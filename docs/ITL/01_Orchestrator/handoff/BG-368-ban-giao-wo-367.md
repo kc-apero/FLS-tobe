@@ -153,6 +153,7 @@ Ngoài bảng (có trong `/models`, ⛔ vào danh mục): bản cũ `anthropic/c
 | grep HÌNH KHOÁ OpenRouter ngoài `tests/` | **0** tệp | mẫu tiền tố + ≥ 16 ký tự; bằng chứng dương: mẫu thấy khoá GIẢ trong `tests/agent/test_mo_hinh_openrouter.py` |
 | `tests/agent` + `tests/nghiem_thu` (trước đường nền) | 3 ĐỎ **có sẵn** | `3 failed, 461 passed, 2 xfailed` — cả 3 (`kq019 … SO_THAT …` · `kq021 … SO_THAT …` · `kq041 … so_that …`) đều trong `docs/ITL/03_Dev/isp-3.1/DUONG_NEN.md` (kho 5436 rỗng); `test_kq357_…` (19/27 khoá biến vắng ⇒ `anthropic`) **xanh trọn** |
 | lượt CLI GIẢ `fleet_eval_voi.py --ma-tran` (bể vắng) | **ĐẠT** | `**KẾT: ĐẠT**` · 2 ứng viên × bể `dung` · 4 lời tới máy chủ 127.0.0.1 · cột USD nhãn `GIẢ` |
+| **sau vòng sửa KQ-369** — `--duong-nen --cong 5436` trên **`9459d94`** | **ĐẠT** | toàn bộ `12 failed, 5448 passed, 2 xfailed, 14 errors in 1476.97s` · `[ĐẠT] … 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5476 bài (mong ≥ 5476) · skipped 0 · deselected 0` · web `3 failed, 687 passed` · `[ĐẠT] … 3 = 3 … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT`. Sàn **5476 / 690** (thu thập thật, ghim cùng commit). `git status --porcelain` sau đường nền = **0**. `lint-imports` 11 kept · `quet_pii_repo` 0 · hình khoá ngoài `tests/` 0 tệp · `kiem_tai_lieu` ĐẠT |
 
 ## G · Giả định CHƯA kiểm (cần lời gọi THẬT — chủ chạy §A3)
 
