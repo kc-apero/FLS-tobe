@@ -190,3 +190,26 @@ def test_tinh__khoa_hoi_bang_read_s__qua_STDIN_gcloud():
     assert doc and all(re.search(r"\bread\b[^|;]*\s-[a-z]*s", x) for x in doc), doc
     tep = re.findall(r"--data-file=([^\s`]+)", s)
     assert tep and set(tep) == {"-"}, tep
+
+
+def test_OR_R1_02_curl_THAT_vao_cong_dong_127_0_0_1_1__ma_000_co_ten(tmp_path):
+    """curl THẬT (⛔ giả) tới `127.0.0.1:1` (cổng đóng) ⇒ mỗi mục HTTP = `000` (⛔ `000000`) kèm tên "tới được openrouter.ai"."""
+    g = May(tmp_path)
+    (tmp_path / "curl").unlink()                       # dùng curl của hệ thống
+    assert shutil.which("curl") is not None
+    env_them = {"FLS_OPENROUTER_GOC_API_THU": "http://127.0.0.1:1/api/v1"}
+    env = dict(os.environ, PATH=f"{g.d}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(g.tt),
+               FLS_NHA_CUNG_CAP="openrouter", **env_them)
+    r = subprocess.run(["bash", str(S09), "--project", DU_AN], capture_output=True, text=True, env=env,
+                       input=KHOA + "\n", timeout=120)
+    out = r.stdout
+    assert r.returncode == 1 and "000000" not in out, out
+    assert "'000'  (mong '200')" in out and out.count("⛔ tới được openrouter.ai (mạng)") >= 4, out
+    assert {"GET /api/v1/models · HTTP", "GET /api/v1/key · HTTP (khoá hợp lệ)", f"gọi thử · {OPUS} · HTTP"} <= do_cua(out)
+
+
+def test_OR_R1_02_loi_thu_chi_nhan_127_0_0_1(g):
+    env = dict(os.environ, PATH=f"{g.d}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(g.tt),
+               FLS_OPENROUTER_GOC_API_THU="https://may-khac.example/api/v1")
+    r = subprocess.run(["bash", str(S09), "--project", DU_AN, "--kiem"], capture_output=True, text=True, env=env, timeout=60)
+    assert r.returncode == 2 and "127.0.0.1" in r.stderr and g.lenh() == []

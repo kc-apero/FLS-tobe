@@ -41,6 +41,13 @@ set -euo pipefail
 PROJECT="" ; SA_NAME="fls-staging-app" ; KIEM=0 ; DOI_KHOA=0 ; GOI_THU=1 ; TRAN_USD="0.10" ; MAX_TOK=16
 BI_MAT="fls-staging-openrouter-key"
 GOC_API="https://openrouter.ai/api/v1"     # trang api_reference/overview.md (tra 2026-11-27)
+# Lối THỬ (bài `test_09…`): CHỈ nhận `http://127.0.0.1:<cổng>/…` — khoá ⛔ bao giờ bị lái tới máy khác qua biến môi trường.
+if [ -n "${FLS_OPENROUTER_GOC_API_THU:-}" ]; then
+  case "$FLS_OPENROUTER_GOC_API_THU" in
+    http://127.0.0.1:[0-9]*) GOC_API="$FLS_OPENROUTER_GOC_API_THU" ;;
+    *) echo "⛔ FLS_OPENROUTER_GOC_API_THU chỉ nhận http://127.0.0.1:<cổng>/…" >&2; exit 2 ;;
+  esac
+fi
 while [ $# -gt 0 ]; do
   case "$1" in
     --project)       PROJECT="$2"; shift 2 ;;
@@ -118,9 +125,14 @@ fi
 rm -f "$TM/k"
 R_IAM_BM="$("${G[@]}" secrets get-iam-policy "$BI_MAT" --format=json 2>/dev/null || echo '{}')"
 
-goi() {   # $1 = tên tệp đáp · $2.. = đối số curl ⇒ in mã HTTP
-  local ra="$1"; shift
-  curl -sS -o "$TM/$ra" -w '%{http_code}' --max-time 120 "$@" 2>/dev/null || echo 000
+goi() {   # $1 = tên tệp đáp · $2.. = đối số curl ⇒ in ĐÚNG 3 chữ số mã HTTP
+  # ⭐ `OR-R1-02` (KQ-369): bản trước `curl -w '%{http_code}' … || echo 000` — curl lỗi mạng VẪN in `000` qua `-w`, rồi `echo`
+  #   in thêm `000` ⇒ `000000` ⇒ nhánh tên "⛔ tới được openrouter.ai" ⛔ bao giờ chạy (câu chung `AG3-GOP-01`). Nay: `-w` MỘT
+  #   lần, mã thoát của curl nuốt bằng `|| true`, kết quả ⛔ đúng 3 chữ số ⇒ `000`. Bài: curl THẬT vào `127.0.0.1:1`.
+  local ra="$1" ma=""; shift
+  ma="$(curl -sS -o "$TM/$ra" -w '%{http_code}' --max-time 120 "$@" 2>/dev/null)" || true
+  case "$ma" in [0-9][0-9][0-9]) ;; *) ma="000" ;; esac
+  printf '%s' "$ma"
 }
 R_MODELS="$(goi models -X GET "$GOC_API/models")"
 R_KEY="000" ; R_GOI=""
@@ -181,6 +193,8 @@ hang = [
     ("khoá ⛔ chứa khoảng trắng/xuống dòng", e["R_KHOA_TRANG"] or None, "khong"),
     ("SA có secretAccessor TRÊN bí mật", co_acc, True),
     ("GET /api/v1/models · HTTP", e["R_MODELS"], "200"),
+] + ([("GET /api/v1/models · nguyên nhân", f"HTTP {e['R_MODELS']} — {TEN.get(e['R_MODELS'], 'lỗi HTTP chưa có tên')}", None)]
+     if e["R_MODELS"] != "200" else []) + [
     ("mọi slug mặc định còn trong /models", sorted(set(mac_dinh) - ids) if ids else None, []),
     ("GET /api/v1/key · HTTP (khoá hợp lệ)", e["R_KEY"], "200"),
 ]

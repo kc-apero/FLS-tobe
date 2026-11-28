@@ -36,12 +36,14 @@ class TrangThai:
     """Hành vi + sổ của máy chủ giả. Mọi trường đổi được GIỮA lượt (bài thử)."""
     luat: dict[str, Callable[[Any], Any]] = field(default_factory=lambda: {"ung_vien_ghep": gnd.luat_gia_v1})
     luat_theo_slug: dict[str, dict[str, Callable[[Any], Any]]] = field(default_factory=dict)
-    loi_lan_toi: list[tuple[int, dict]] = field(default_factory=list)   # (mã HTTP, thân) trả cho các lời KẾ, lần lượt
+    loi_lan_toi: list[tuple] = field(default_factory=list)   # (mã HTTP, thân[, header]) trả cho các lời KẾ, lần lượt
     loi_200: dict | None = None             # thân `error` trong đáp 200 (lỗi GIỮA lúc sinh)
     khong_cost: bool = False                # bỏ `usage.cost` ⇒ adapter phải ƯỚC
     mo_hinh_tra: str | None = None          # ép `model` trả về (thử ⛔ khớp ghim)
     reasoning: bool = True                  # kèm `reasoning_details` (adapter phải gửi lại NGUYÊN)
     arguments_hong: bool = False            # `tool_calls[].function.arguments` ⛔ phải JSON
+    cached: int = 0                         # `prompt_tokens_details.cached_tokens` (GỒM trong prompt_tokens — usage-accounting.md)
+    finish_ep: str | None = None            # ép `finish_reason` (vd `error`)
     yeu_cau: list[dict] = field(default_factory=list)
 
 
@@ -71,11 +73,13 @@ def _dap(tt: TrangThai, than: dict) -> dict:
                                      "format": "anthropic-claude-v1", "index": 0}]
     vao = len(json.dumps(than, ensure_ascii=False)) // 4
     ra = len(tin.get("content") or "") // 4 + 8
-    usage: dict[str, Any] = {"prompt_tokens": vao, "completion_tokens": ra, "total_tokens": vao + ra,
-                             "prompt_tokens_details": {"cached_tokens": 0}}
+    usage: dict[str, Any] = {"prompt_tokens": vao + tt.cached, "completion_tokens": ra, "total_tokens": vao + tt.cached + ra,
+                             "prompt_tokens_details": {"cached_tokens": tt.cached}}
     if not tt.khong_cost:
         g = mh.bang_gia_openrouter().get(slug, {"vao": 1.0, "ra": 1.0})
-        usage["cost"] = round((vao * g["vao"] + ra * g["ra"]) / 1e6, 8)
+        usage["cost"] = round((vao * g["vao"] + tt.cached * g.get("cache_doc", 0) + ra * g["ra"]) / 1e6, 8)
+    if tt.finish_ep:
+        fin = tt.finish_ep
     d = {"id": f"gen-gia-{len(tt.yeu_cau):04d}", "object": "chat.completion", "model": tt.mo_hinh_tra or slug,
          "provider": "Amazon Bedrock", "choices": [{"index": 0, "finish_reason": fin, "native_finish_reason": fin,
                                                     "message": tin}], "usage": usage}
@@ -110,8 +114,10 @@ def _lop_xu_ly(tt: TrangThai) -> type[BaseHTTPRequestHandler]:
             if not (au.startswith("Bearer ") and len(au) > 7):
                 return self._gui(401, {"error": {"code": 401, "message": "No API key in the Authorization header"}})
             if tt.loi_lan_toi:
-                ma, d = tt.loi_lan_toi.pop(0)
-                return self._gui(ma, d, {"Retry-After": "0"} if ma in (429, 503) else None)
+                x = tt.loi_lan_toi.pop(0)
+                ma, d = x[0], x[1]
+                hd = x[2] if len(x) > 2 else ({"Retry-After": "0"} if ma in (429, 503) else None)
+                return self._gui(ma, d, hd)
             return self._gui(200, _dap(tt, than))
     return XuLy
 

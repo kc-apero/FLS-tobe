@@ -151,6 +151,13 @@ TEN_LOI_OPENROUTER: dict[int, str] = {
 }
 #: Mã thử lại (cùng trang §Retry-After: 429 · 503 · 402 *in-flight budget* có `Retry-After`). 402 thường ⛔ thử lại.
 MA_THU_LAI = (408, 429, 502, 503)
+#: ⭐ `OR-R1-01` (KQ-369): 402 có `error.metadata.limit_source = "openrouter_in_flight_budget"` KÈM header `Retry-After` là ca
+#:    *đợi rồi thử lại* (trang `errors-and-debugging.md` §Retry-After, tra 2026-11-27: *"on 402 responses whose
+#:    error.metadata.limit_source is openrouter_in_flight_budget … may include a standard HTTP Retry-After"* · *"A 402 without
+#:    the header is not a wait-and-retry case"*). Bản trước gọi nó "HẾT CREDIT" và ⛔ thử lại. Thử lại vẫn bị chặn bởi
+#:    `max_retries`; hết lượt ⇒ `LoiApi` mang tên RIÊNG (⛔ "HẾT CREDIT"). 402 trơn GIỮ "HẾT CREDIT", ⛔ thử lại.
+NGUON_402_DANG_CHAY = "openrouter_in_flight_budget"
+TEN_402_DANG_CHAY = "NGÂN SÁCH ĐANG CHẠY (in-flight budget) đầy — đợi `Retry-After` rồi thử lại; ⛔ phải hết credit"
 
 
 def duong_goi(moi_truong: dict[str, str] | None = None) -> str:
@@ -637,8 +644,14 @@ def loi_slug_openrouter(slug: str, tep: Path | None = None) -> str | None:
         return f"slug `{slug}` là BÍ DANH (trỏ mô hình mới nhất) — ⛔ ghim được"
     if ":" in slug:
         return f"slug `{slug}` mang BIẾN THỂ định tuyến `:{slug.split(':', 1)[1]}` — ⛔ ghim (đổi nhà cung cấp/giá)"
-    if slug not in ma_tran_openrouter(tep)["mo_hinh"]:
+    dm = ma_tran_openrouter(tep)["mo_hinh"]
+    if slug not in dm:
         return f"slug `{slug}` ⛔ có trong danh mục `{TEP_MA_TRAN.name}` (⛔ giá, ⛔ điểm cuối ZDR đã tra) ⇒ ⛔ gọi"
+    # ⭐ `OR-R1-05` (KQ-369): mọi lời gửi `zdr: true` ⇒ slug 0 điểm cuối ZDR CHẮC CHẮN 503 — nhưng thân (nội dung sổ) đã tới
+    #   bên thứ ba rồi mới bị từ chối. Chặn ở chốt, 0 byte. Danh mục tra `GET /api/v1/endpoints/zdr` (ngày ở tệp cấu hình).
+    if DINH_TUYEN_OPENROUTER.get("zdr") and not dm[slug].get("diem_cuoi_zdr"):
+        return (f"slug `{slug}` có 0 điểm cuối ZDR (danh mục tra /api/v1/endpoints/zdr) — mọi lời gửi `zdr: true` ⇒ 503 sau khi "
+                "nội dung đã tới bên thứ ba ⇒ ⛔ gọi")
     return None
 
 
@@ -739,7 +752,9 @@ class OpenRouterChat:
         self.slug = slug_openrouter(mo_hinh) or ""
         thong = ma_tran_openrouter()["mo_hinh"][self.slug]
         self.canonical = thong.get("canonical") or ""
-        self._mt = mt                       # giữ ÁNH XẠ (⛔ giá trị khoá) — khoá đọc lúc gọi
+        # ⭐ `OR-R1-06` (KQ-369): bản trước giữ `self._mt` ⇒ `repr(vars(adapter))` lộ khoá khi `moi_truong` là dict. Nay chỉ
+        #   giữ HÀM đọc (closure — ⛔ hiện trong `vars`), và chốt `FLS_CHO_GOI_API` + xác nhận dữ liệu KIỂM LẠI ở MỖI `goi`.
+        self._doc_bien = lambda k: mt.get(k)
         import requests  # noqa: PLC0415 — chỉ tới đây khi đủ chốt
         self._requests = requests
         self.mo_hinh, self.effort, self.tran_usd, self.tran_usd_mo_hinh = mo_hinh, effort, tran_usd, tran_usd_mo_hinh
@@ -763,6 +778,15 @@ class OpenRouterChat:
             raise VuotTran(f"mô hình `{self.slug}` đã tiêu ~{da_mh:.4f} USD ≥ trần MÔ HÌNH {self.tran_usd_mo_hinh} USD "
                            f"({len(rieng)} lời gọi) — DỪNG mô hình này")
 
+    @staticmethod
+    def _la_402_dang_chay(r: Any, d: Any) -> bool:
+        """`OR-R1-01`: 402 + `limit_source = openrouter_in_flight_budget` + header `Retry-After` (cả BA)."""
+        if r.status_code != 402 or not r.headers.get("Retry-After"):
+            return False
+        e = d.get("error") if isinstance(d, dict) else None
+        md = e.get("metadata") if isinstance(e, dict) and isinstance(e.get("metadata"), dict) else {}
+        return md.get("limit_source") == NGUON_402_DANG_CHAY
+
     def _ten_loi(self, ma: int, d: Any) -> str:
         e = d.get("error") if isinstance(d, dict) else None
         e = e if isinstance(e, dict) else {}
@@ -772,7 +796,9 @@ class OpenRouterChat:
             them.append(f"limit_source {md['limit_source']}")
         if md.get("provider_name"):
             them.append(f"nhà cung cấp {md['provider_name']}")
-        return (f"HTTP {ma} — {TEN_LOI_OPENROUTER.get(ma, 'lỗi HTTP chưa có tên')}" + (" · " + " · ".join(map(str, them)) if them else "")
+        ten = TEN_402_DANG_CHAY if ma == 402 and md.get("limit_source") == NGUON_402_DANG_CHAY else \
+            TEN_LOI_OPENROUTER.get(ma, "lỗi HTTP chưa có tên")
+        return (f"HTTP {ma} — {ten}" + (" · " + " · ".join(map(str, them)) if them else "")
                 + f" · mô hình `{self.slug}`")
 
     def goi(self, yeu_cau: dict) -> dict:
@@ -782,7 +808,10 @@ class OpenRouterChat:
             raise CamGoiThat(f"yêu cầu mang mô hình `{yeu_cau.get('model')}` ≠ ghim `{self.mo_hinh.ma}`")
         self._kiem_tran()
         than = _doi_yeu_cau_openrouter(yeu_cau, self.slug, self.effort)
-        khoa = self._mt.get(BIEN_OPENROUTER_KHOA) or ""
+        go = [b for b in (BIEN_CHO_GOI, BIEN_OPENROUTER_DU_LIEU) if self._doc_bien(b) != "1"]
+        if go:                                # `OR-R1-06`: chốt bị GỠ giữa lượt ⇒ ⛔ gửi
+            raise CamGoiThat(f"chốt bị gỡ giữa lượt: {' · '.join(f'`{b}` ≠ 1' for b in go)} — ⛔ gửi")
+        khoa = self._doc_bien(BIEN_OPENROUTER_KHOA) or ""
         if not khoa:                          # biến bị gỡ GIỮA lượt ⇒ ⛔ gửi (⛔ để OpenRouter trả 401 kèm thân đã gửi)
             raise CamGoiThat(f"khoá `{BIEN_OPENROUTER_KHOA}` vắng lúc gọi")
         t0 = time.monotonic()
@@ -796,12 +825,14 @@ class OpenRouterChat:
                     lan += 1
                     self._ngu(min(2 ** lan, 30))
                     continue
-                raise LoiApi(f"{type(e).__name__} (mạng/hết giờ) · mô hình `{self.slug}`") from None
+                # `OR-R1-07`: hết giờ có thể ĐÃ bị tính tiền ⇒ nói rõ trong tên (đi vào dòng `loi` của nhật ký vòng)
+                raise LoiApi(f"{type(e).__name__} (mạng/hết giờ — tiền của lời này CHƯA RÕ, xem trang Activity OpenRouter) "
+                             f"· mô hình `{self.slug}`") from None
             try:
                 d = r.json()
             except ValueError:
                 d = {}
-            if r.status_code in MA_THU_LAI and lan < self.max_retries:
+            if (r.status_code in MA_THU_LAI or self._la_402_dang_chay(r, d)) and lan < self.max_retries:
                 lan += 1
                 try:
                     cho = float(r.headers.get("Retry-After") or 2 ** lan)

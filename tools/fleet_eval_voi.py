@@ -357,6 +357,8 @@ def ket_ma_tran(o: dict) -> tuple[bool, list[str]]:
                 do.append(f"`{slug}` × `{b}`: {x['phai_nguoi_bi_noi']} ca phải-để-người bị nối (bar 0)")
     if not o:
         do.append("0 ứng viên (Đ3: ma trận RỖNG ⛔ là ĐẠT)")
+    elif not any(o.values()):                # `OR-R1-04` N5: có ứng viên mà 0 Ô (bể rỗng) — cũng là tập rỗng (Đ3)
+        do.append("0 ô (bể rỗng — Đ3: ⛔ ô nào chạy ⛔ là ĐẠT)")
     return not do, do
 
 
@@ -420,59 +422,99 @@ def md_ma_tran(kq: dict, truoc: dict | None) -> str:
     return "\n".join(L) + "\n"
 
 
-def main_ma_tran(a, goc_api: str | None = None) -> int:
-    """`goc_api` (CHỈ bài thử, ⛔ CLI): lái chế độ THẬT tới máy chủ GIẢ để đo lối thoát + nhật ký mà ⛔ tiền."""
+class UngVienSai(ValueError):
+    """Ứng viên ⛔ qua `loi_slug_openrouter` (cấm · bí danh · biến thể · ngoài danh mục · 0 điểm cuối ZDR) — 0 byte gửi."""
+
+
+class DuongSai(ValueError):
+    """Chế độ THẬT mà `FLS_NHA_CUNG_CAP` ≠ `openrouter` — 0 byte gửi."""
+
+
+def dung_ncc_ma_tran(tran_usd: float, tran_usd_mo_hinh: float | None = None, moi_truong: dict | None = None,
+                     goc_api: str = mh.GOC_API_OPENROUTER):
+    """⭐ `OR-R1-03` (KQ-369): bộ dựng adapter cho MỘT ô ma trận — `dung_ncc(slug, nk)` đưa vào `chay_ma_tran`.
+
+    Gồm `thay_cho` = mã NỘI BỘ của A2 (`claude-opus-5-5` — mã skill gửi trong yêu cầu) ⇒ ô trả lời nó bằng slug ứng viên.
+    Bản trước giấu bước này trong closure của `main_ma_tran(argparse)` ⇒ gọi API §I nguyên văn (`thay_cho=None`) ⇒ mọi ô
+    `CamGoiThat`, 0 lời. `tran_usd_mo_hinh` vắng ⇒ = `tran_usd` (như CLI)."""
+    thay = [d for d in ch.AGENT if d.ma == "A2_PR_MAP"][0].mo_hinh.ma
+    tran_mh = tran_usd_mo_hinh if tran_usd_mo_hinh is not None else tran_usd
+
+    def dung_ncc(slug: str, nk: list):
+        return mh.OpenRouterChat(mh.mo_hinh_openrouter(slug), co_that=True, che_do=CHE_CHINH, tran_usd=tran_usd,
+                                 tran_usd_mo_hinh=tran_mh, nhat_ky=nk, moi_truong=moi_truong, goc_api=goc_api, thay_cho=thay)
+    return dung_ncc
+
+
+def chay_ma_tran_tron(ung_vien: list[str] | None = None, be: Path | None = None, *, that: bool = False,
+                      tran_usd: float = cav.TRAN_USD_MAC_DINH, tran_usd_mo_hinh: float | None = None,
+                      goc_api: str | None = None) -> dict:
+    """⭐ `OR-R1-03`: LÕI TRỌN của `--ma-tran`, ⛔ argparse · ⛔ in · ⛔ ghi report — CLI và `WO-371` (MCP) cùng gọi hàm này.
+
+    · `ung_vien` vắng ⇒ `ung_vien` của `openrouter_mo_hinh.json`; slug sai ⇒ `UngVienSai` (0 byte).
+    · `be` = thư mục chứa `a/` `b/`; vắng ⇒ bể `dung` (12 ca dựng, KHAI ở `kq["be"]`).
+    · `that=False` ⇒ GIẢ: adapter THẬT ↔ máy chủ GIẢ 127.0.0.1, môi trường RIÊNG (⛔ đụng `os.environ`, ⛔ khoá thật).
+      `that=True` ⇒ OpenRouter thật (`goc_api` vắng ⇒ `GOC_API_OPENROUTER`; khác ⇒ CHỈ bài thử) — chốt đọc `os.environ`;
+      đường ≠ openrouter ⇒ `DuongSai` (0 byte). Nhật ký ghi trên MỌI lối thoát (`AG3-R1-01`), đường dẫn ở `kq["tep_nhat_ky"]`.
+    Trả `kq` = {ngay, che_do, be, checksum_prompt, tran_usd, tran_usd_mo_hinh, o, nhat_ky, tep_nhat_ky} ⇒ `ket_ma_tran(kq["o"])` ·
+    `md_ma_tran(kq, truoc)`."""
     from contextlib import ExitStack
     import openrouter_gia as og
-    mt = mh.ma_tran_openrouter()
-    ung_vien = [s.strip() for s in a.ung_vien.split(",")] if a.ung_vien else list(mt["ung_vien"])
-    sai = {s: mh.loi_slug_openrouter(s) for s in ung_vien if mh.loi_slug_openrouter(s)}
+    uv = list(ung_vien) if ung_vien else list(mh.ma_tran_openrouter()["ung_vien"])
+    sai = {s: mh.loi_slug_openrouter(s) for s in uv if mh.loi_slug_openrouter(s)}
     if sai:
-        print("⛔ ĐỎ: ứng viên ⛔ hợp lệ —", sai)
-        return 2
-    be_ds, nhan_be = be_ma_tran(Path(os.environ[BIEN_BE]) if os.environ.get(BIEN_BE) else None)
+        raise UngVienSai(f"ứng viên ⛔ hợp lệ — {sai}")
+    if that and mh.duong_goi() != mh.DUONG_OPENROUTER:
+        raise DuongSai(f"`--that` cần {mh.BIEN_NHA_CUNG_CAP}=openrouter (hiện `{mh.duong_goi()}`)")
+    be_ds, nhan_be = be_ma_tran(be)
     nk: list = []
-    tran_mh = a.tran_usd_mo_hinh if a.tran_usd_mo_hinh is not None else a.tran_usd
+    tran_mh = tran_usd_mo_hinh if tran_usd_mo_hinh is not None else tran_usd
+    kq: dict = {"ngay": date.today().isoformat(), "che_do": "that" if that else "gia", "be": nhan_be,
+                "checksum_prompt": checksum_prompt("A2_PR_MAP"), "tran_usd": tran_usd, "tran_usd_mo_hinh": tran_mh,
+                "tep_nhat_ky": None}
     with ExitStack() as st:
-        if a.that:
+        if that:
             moi, goc = None, (goc_api or mh.GOC_API_OPENROUTER)
-            if mh.duong_goi() != mh.DUONG_OPENROUTER:
-                print(f"⛔ ĐỎ (⛔ gọi): `--that` cần {mh.BIEN_NHA_CUNG_CAP}=openrouter (hiện `{mh.duong_goi()}`)")
-                return 2
-        else:   # GIẢ: adapter THẬT ↔ máy chủ GIẢ cục bộ; chốt thoả bằng môi trường RIÊNG (⛔ đụng os.environ, ⛔ khoá thật)
+        else:
             goc, _tt = st.enter_context(og.may_chu_gia())
             moi = {mh.BIEN_CHO_GOI: "1", mh.BIEN_NHA_CUNG_CAP: mh.DUONG_OPENROUTER, mh.BIEN_OPENROUTER_KHOA: "gia-khong-phai-khoa",
                    mh.BIEN_OPENROUTER_DU_LIEU: "1"}
-
-        def dung_ncc(slug: str, ds: list):
-            return mh.OpenRouterChat(mh.mo_hinh_openrouter(slug), co_that=True, che_do=CHE_CHINH, tran_usd=a.tran_usd,
-                                     tran_usd_mo_hinh=tran_mh, nhat_ky=ds, moi_truong=moi, goc_api=goc,
-                                     thay_cho=[d for d in ch.AGENT if d.ma == "A2_PR_MAP"][0].mo_hinh.ma)
-        loi_ngoai = None
+        loi_ngoai, o = None, None
         try:
-            o = chay_ma_tran(ung_vien, be_ds, dung_ncc, nk)
+            o = chay_ma_tran(uv, be_ds, dung_ncc_ma_tran(tran_usd, tran_mh, moi, goc), nk)
         except BaseException as e:                  # `AG3-R1-01`: ngoại lệ CHƯA lường — tiền đã tiêu vẫn để lại nhật ký
             loi_ngoai = f"{type(e).__name__} (lượt dừng ngoài dự kiến)"
             raise
         finally:
-            if a.that:
-                loi_o = loi_ngoai or "; ".join(x for x in ket_ma_tran(locals().get("o") or {})[1] if "lỗi" in x or "loi" in x
+            if that:
+                loi_o = loi_ngoai or "; ".join(x for x in ket_ma_tran(o or {})[1] if "lỗi" in x or "loi" in x
                                                or "bo_qua" in x)[:400] or None
-                pn = cav.ghi_nhat_ky({"_": _GiuNhatKy(nk)}, "fleet_ma_tran_openrouter", loi=loi_o)
-                if pn:
-                    print(f"  đã ghi nhật ký {_tuong_doi(pn)}")
-    kq = {"ngay": date.today().isoformat(), "che_do": "that" if a.that else "gia", "be": nhan_be,
-          "checksum_prompt": checksum_prompt("A2_PR_MAP"), "tran_usd": a.tran_usd, "tran_usd_mo_hinh": tran_mh,
-          "o": o, "nhat_ky": mh.tong_nhat_ky(nk)}
+                kq["tep_nhat_ky"] = cav.ghi_nhat_ky({"_": _GiuNhatKy(nk)}, "fleet_ma_tran_openrouter", loi=loi_o)
+    kq["o"], kq["nhat_ky"] = o, mh.tong_nhat_ky(nk)
+    return kq
+
+
+def main_ma_tran(a, goc_api: str | None = None) -> int:
+    """Vỏ CLI của `chay_ma_tran_tron`. `goc_api` (CHỈ bài thử, ⛔ CLI): lái chế độ THẬT tới máy chủ GIẢ."""
+    uv = [s.strip() for s in a.ung_vien.split(",")] if a.ung_vien else None
+    be = Path(os.environ[BIEN_BE]) if os.environ.get(BIEN_BE) else None
+    try:
+        kq = chay_ma_tran_tron(uv, be, that=a.that, tran_usd=a.tran_usd, tran_usd_mo_hinh=a.tran_usd_mo_hinh, goc_api=goc_api)
+    except (UngVienSai, DuongSai) as e:
+        print(f"⛔ ĐỎ (⛔ gọi): {e}")
+        return 2
+    if kq["tep_nhat_ky"]:
+        print(f"  đã ghi nhật ký {_tuong_doi(kq['tep_nhat_ky'])}")
     truoc = json.loads(TEP_MT_JSON.read_text(encoding="utf-8")) if TEP_MT_JSON.exists() else None
     trang = md_ma_tran(kq, truoc)
     print(trang)
     if a.ghi:
         TM_VONG.mkdir(parents=True, exist_ok=True)
         TEP_MT_MD.write_text(trang, encoding="utf-8")
-        TEP_MT_JSON.write_text(json.dumps(kq, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        luu = {k: v for k, v in kq.items() if k != "tep_nhat_ky"}      # tệp report GIỮ đúng khoá như bản trước
+        TEP_MT_JSON.write_text(json.dumps(luu, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"  đã ghi {_tuong_doi(TEP_MT_MD)} · {_tuong_doi(TEP_MT_JSON)}")
-    return 0 if ket_ma_tran(o)[0] else 1
+    return 0 if ket_ma_tran(kq["o"])[0] else 1
 
 
 def _tuong_doi(p: Path) -> Path:

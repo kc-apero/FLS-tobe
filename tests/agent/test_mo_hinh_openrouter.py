@@ -295,3 +295,98 @@ def test_nhan_usd_openrouter__THAT_hay_UOC_theo_nguon():
     y = mh.NhatKyGoi("anthropic/claude-opus-5.5", 1, 1, 0, 0, 0.1, 0.5, "end_turn", "a", "b", duong="openrouter",
                      nguon_usd="ƯỚC")
     assert "1 lời THẬT (usage.cost) + 1 lời ƯỚC" in cav.nhan_usd(mh.tong_nhat_ky([x, y]))
+
+
+# ── Vòng sửa sau R1 `KQ-369` ─────────────────────────────────────────────────────────────────────────────────────────
+DANG_CHAY = {"error": {"code": 402, "message": "x", "metadata": {"limit_source": "openrouter_in_flight_budget"}}}
+
+
+def test_OR_R1_01_402_in_flight_co_Retry_After__thu_lai_roi_DAT(may):
+    goc, tt = may
+    a = _dung(goc, max_retries=2)
+    tt.loi_lan_toi = [(402, DANG_CHAY, {"Retry-After": "0"})]
+    assert a.goi(YC)["stop_reason"] == "tool_use" and len(tt.yeu_cau) == 2
+
+
+def test_OR_R1_01_402_in_flight_het_luot__ten_RIENG_khong_HET_CREDIT(may):
+    goc, tt = may
+    a = _dung(goc, max_retries=1)
+    tt.loi_lan_toi = [(402, DANG_CHAY, {"Retry-After": "0"})] * 2
+    with pytest.raises(mh.LoiApi) as e:
+        a.goi(YC)
+    assert "NGÂN SÁCH ĐANG CHẠY" in str(e.value) and "HẾT CREDIT" not in str(e.value) and len(tt.yeu_cau) == 2
+
+
+def test_OR_R1_01_402_in_flight_THIEU_Retry_After__khong_thu_lai(may):
+    goc, tt = may
+    a = _dung(goc, max_retries=2)
+    tt.loi_lan_toi = [(402, DANG_CHAY, {})]
+    with pytest.raises(mh.LoiApi, match="NGÂN SÁCH ĐANG CHẠY"):
+        a.goi(YC)
+    assert len(tt.yeu_cau) == 1                 # tài liệu: "A 402 without the header is not a wait-and-retry case"
+
+
+@pytest.mark.parametrize("bien", ["FLS_OPENROUTER_DU_LIEU_XAC_NHAN", "FLS_CHO_GOI_API"])
+@pytest.mark.parametrize("gia_tri", ["0", "true", "yes", " 1"])
+def test_OR_R1_04_N1_chot_gia_tri_KHAC_1__CamGoiThat_0_byte(may, bien, gia_tri):
+    """Đột biến N1 (`!= "1"` ⇒ `not …`) sống sót vì bài cũ chỉ canh chốt VẮNG. Giá trị nào ≠ `"1"` đều ĐÓNG."""
+    goc, tt = may
+    with pytest.raises(mh.CamGoiThat, match=bien):
+        mh.tao_that(mh.OPUS_5_5, True, moi_truong={**DU, bien: gia_tri}, goc_api=goc)
+    assert len(tt.yeu_cau) == 0
+
+
+def test_OR_R1_04_N4_cache_KHONG_dem_hai_lan(may):
+    """Đột biến N4 (`vao = pt`): `prompt_tokens` GỒM `cached_tokens` (usage-accounting.md) ⇒ vào chưa cache = pt − cache."""
+    goc, tt = may
+    tt.cached, tt.khong_cost = 1000, True
+    a = _dung(goc)
+    a.goi(YC)
+    x = a.nhat_ky[-1]
+    pt = tt.yeu_cau[-1]["than"]                 # thân gửi đi; số token do máy chủ giả tính từ nó
+    vao_gia = len(json.dumps(pt, ensure_ascii=False)) // 4
+    assert x.cache_doc == 1000 and x.token_vao == vao_gia
+    g = mh.bang_gia_openrouter()["anthropic/claude-opus-5.5"]
+    assert x.chi_phi_usd == pytest.approx((vao_gia * g["vao"] + 1000 * g["cache_doc"] + x.token_ra * g["ra"]) / 1e6)
+
+
+def test_OR_R1_04_N9_finish_reason_error__LoiApi_va_van_ghi_nhat_ky(may):
+    goc, tt = may
+    tt.finish_ep = "error"
+    a = _dung(goc)
+    with pytest.raises(mh.LoiApi, match="finish_reason `error`"):
+        a.goi(YC)
+    assert len(a.nhat_ky) == 1
+
+
+def test_OR_R1_05_slug_0_ZDR__CamGoiThat_0_byte(may):
+    goc, tt = may
+    assert "0 điểm cuối ZDR" in (mh.loi_slug_openrouter("anthropic/claude-fable-5.2") or "")
+    with pytest.raises(mh.CamGoiThat, match="0 điểm cuối ZDR"):
+        mh.tao_that(mh.mo_hinh_openrouter("anthropic/claude-fable-5.2"), True, moi_truong=dict(DU), goc_api=goc)
+    assert len(tt.yeu_cau) == 0
+    for s, v in mh.ma_tran_openrouter()["mo_hinh"].items():      # luật áp đúng danh mục: 0 ZDR ⇔ bị chặn
+        assert (mh.loi_slug_openrouter(s) is None) == bool(v["diem_cuoi_zdr"]), s
+
+
+def test_OR_R1_06_chot_go_GIUA_luot__0_loi_them__khoa_khong_o_vars(may):
+    goc, tt = may
+    mt = dict(DU)
+    a = mh.tao_that(mh.OPUS_5_5, True, moi_truong=mt, goc_api=goc)
+    a.goi(YC)
+    assert KHOA not in repr(vars(a))           # bản trước: `self._mt` mang khoá
+    for b in ("FLS_CHO_GOI_API", "FLS_OPENROUTER_DU_LIEU_XAC_NHAN"):
+        mt2 = dict(DU)
+        a2 = mh.tao_that(mh.OPUS_5_5, True, moi_truong=mt2, goc_api=goc)
+        mt2[b] = "0"
+        n = len(tt.yeu_cau)
+        with pytest.raises(mh.CamGoiThat, match=b):
+            a2.goi(YC)
+        assert len(tt.yeu_cau) == n
+
+
+def test_OR_R1_07_loi_mang__ten_noi_tien_CHUA_RO():
+    a = mh.tao_that(mh.OPUS_5_5, True, moi_truong=dict(DU), goc_api="http://127.0.0.1:1/api/v1", max_retries=0,
+                    ngu=lambda s: None)
+    with pytest.raises(mh.LoiApi, match="CHƯA RÕ"):
+        a.goi(YC)

@@ -189,3 +189,42 @@ def test_AC4_THAT_nhat_ky_tren_MOI_loi_thoat(be, ra_tmp, monkeypatch, tmp_path):
     assert any("KeyError" in (x.get("loi") or "") for x in d)
     for x in d:
         assert "khoa-gia-bai-thu" not in json.dumps(x)
+
+
+# ── Vòng sửa sau R1 `KQ-369` ─────────────────────────────────────────────────────────────────────────────────────────
+def test_OR_R1_04_N5_ma_tran_RONG_va_0_o__DO():
+    dat0, ly0 = fe.ket_ma_tran({})
+    assert dat0 is False and any("0 ứng viên" in x for x in ly0), ly0      # tên ĐÚNG ca (N5b — hai chốt chồng nhau)
+    dat, ly = fe.ket_ma_tran({OPUS: {}, SONNET: {}})
+    assert dat is False and any("0 ô" in x for x in ly)
+
+
+def test_OR_R1_03_API_lo_i_chay_NGUYEN_VAN_khoi_python_trong_BG368_muc_I():
+    """Trích khối ```python dưới `## I ·` của BG-368 và chạy NGUYÊN VĂN (tiến trình riêng, cwd = gốc repo)."""
+    import re
+    import subprocess
+    bg = (GOC / "docs/ITL/01_Orchestrator/handoff/BG-368-ban-giao-wo-367.md").read_text(encoding="utf-8")
+    muc = bg[bg.index("## I ·"):]
+    khoi = re.findall(r"```python\n(.*?)```", muc, re.S)
+    assert len(khoi) == 1, len(khoi)
+    r = subprocess.run([sys.executable, "-c", khoi[0]], cwd=GOC, capture_output=True, text=True, timeout=300,
+                       env={k: v for k, v in __import__("os").environ.items() if k != fe.BIEN_BE})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "KQ §I: ĐẠT · 4 lời" in r.stdout
+
+
+def test_OR_R1_03_chay_ma_tran_tron__khong_argparse__nhat_ky_THAT(be, monkeypatch, tmp_path):
+    for k, v in MT_GIA.items():
+        monkeypatch.setenv(k, v)
+    with og.may_chu_gia() as (goc, tt):
+        kq = fe.chay_ma_tran_tron([OPUS], be, that=True, tran_usd=1.0, goc_api=goc)
+    assert fe.ket_ma_tran(kq["o"])[0] and kq["tep_nhat_ky"] is not None and kq["tep_nhat_ky"].parent == tmp_path / "nhat_ky"
+    assert set(kq["o"][OPUS]) == {"a", "b"} and len(tt.yeu_cau) == 4
+
+
+def test_OR_R1_05_ung_vien_0_ZDR__UngVienSai_0_byte_va_CLI_exit_2(be):
+    with og.may_chu_gia() as (_, tt):
+        with pytest.raises(fe.UngVienSai, match="0 điểm cuối ZDR"):
+            fe.chay_ma_tran_tron(["anthropic/claude-fable-5.2"], be)
+    assert len(tt.yeu_cau) == 0
+    assert fe.main(["--ma-tran", "--ung-vien", f"{OPUS},anthropic/claude-fable-5.2"]) == 2
