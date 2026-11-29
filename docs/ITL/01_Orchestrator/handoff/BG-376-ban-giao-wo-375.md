@@ -187,7 +187,20 @@ Script ở scratchpad phiên (⛔ repo): mỗi đột biến thay ĐÚNG một c
 
 ## G · Cổng (dán thật — container cloud, cụm PG 16 cổng **5447**)
 
-_(điền sau lượt `--duong-nen` — §G2)_
+Đo trên commit mã **`e5f71eb`** (commit sau chỉ thêm §G này + `THANG-11` — tài liệu).
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5447` lượt 1 (trên `ab1082f`) | **ĐỎ** | toàn bộ `13 failed, 5493 passed, 2 xfailed, 14 errors in 2101.14s` · `[ĐỎ] … đo: 29 (XFAIL 2) · thêm 1 · bớt 0 · chạy 5522` · `+ THÊM tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` ⇒ §H `THANG-11` |
+| `--duong-nen --cong 5447` lượt 2 (trên `e5f71eb`, MỘT mình) | **ĐẠT** | toàn bộ `12 failed, 5494 passed, 2 xfailed, 14 errors in 2067.70s` · `[ĐẠT] … 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5522 bài (mong ≥ 5522) · skipped 0 · deselected 0` · web `3 failed, 687 passed` · `[ĐẠT] … 3 = 3 node id … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT — mọi phép kiểm khớp mong` |
+| sàn | **5522** (toàn bộ) · **690** (web) | `pytest --collect-only` ⇒ `5522 tests collected` = 5476 + **46** bài mới (19 + 27); ghim `tools/dung_moi_truong_isp.sh` + `tests/test_dung_moi_truong_isp.py` CÙNG commit |
+| `git status --porcelain` NGAY sau đường nền | **0** dòng | |
+| `kiem_tai_lieu.py` | **ĐẠT** | `✅ cong tai lieu DAT — va no da do duoc that (553 file, 3217 bang, 1003 o ngay, 104 ma QD)` |
+| `lint-imports` | **ĐẠT** | `Contracts: 11 kept, 0 broken.` |
+| `quet_pii_repo.py` (SAU `git add` — `THANG-08`) | **ĐẠT** | `quét 1498 tệp theo dõi` (= 1.489 + 9 tệp mới) · `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| chuỗi `FT` + ≥ 8 chữ số ở bản khai + report | **0** | `grep -rnE "FT[0-9]{8,}" docs/ITL/05_FleetEval/bo_thang docs/ITL/06_Agent/thang` |
+| `dung_bo_thang.py --kiem` | **ĐẠT** | `KIỂM: ĐẠT` (23 tháng, vân tay tính lại = bản khai) |
+| bản thô `/tmp/wo375` | **đã xoá** | cuối phiên |
 
 ## H · Sổ phát hiện (10 cột)
 
@@ -203,6 +216,8 @@ _(điền sau lượt `--duong-nen` — §G2)_
 | 8 | `THANG-08` | GHI NHẬN (Đ3) | `tools/quet_pii_repo.py:118` | máy quét PII chỉ đọc `git ls-files` ⇒ tệp MỚI chưa `git add` = tập rỗng, xanh suông | lượt trước `git add`: 1.489 tệp theo dõi (tệp mới ⛔ trong tập) | thiết kế WO-234 | chạy SAU `git add` (§G) | — | GHI NHẬN |
 | 9 | `THANG-09` | GHI NHẬN | `tools/chay_thang_voi.py` `NHAN_O_THANG` | mã ô skill GIỮ chữ, NGHĨA theo tháng khác (vd `co` = dòng RI, ⛔ dòng sổ) | 20 mã khai nghĩa | skill ⛔ được sửa (checksum agent) | report in bảng nghĩa | — | GHI NHẬN |
 | 10 | `THANG-10` | GHI NHẬN | `tools/chay_thang_voi.py` `--that` | VuotTran giữa chuỗi bị `chuoi.chay_skill` BẮT (là `RuntimeError`) ⇒ ⛔ nổ tới `main`; tháng DỪNG có tên | bài vượt trần: chuỗi `DỪNG … VuotTran` | khuôn chuỗi có sẵn | nhật ký tháng mang `loi` = tên lối dừng; tháng kế ⛔ chạy khi trần tổng hết | `test_that_gia_vuot_tran_…` · M16 · M17 | ĐÃ XỬ |
+
+| 11 | `THANG-11` | NÊN SỬA (đã sửa) | `tools/dung_bo_thang.py` `CCR_TIEU_DE` | bản đầu CHÉP 7 tên cột `Bank Transactions` — đã khai ở `fls/adapters/sao_ke.py` `KHUON_RA` | đường nền lượt 1: thêm 1 node đỏ `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` | ⛔ grep `fls/` trước khi khai hằng (Đ1) | `CCR_TIEU_DE = KHUON_RA[:7]` (`e5f71eb`) | chính bài ấy (có sẵn) | ĐÃ SỬA |
 
 ## I · Giả định CHƯA kiểm · tự thấy yếu
 
