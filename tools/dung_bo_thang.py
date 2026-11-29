@@ -50,6 +50,7 @@ sys.path.insert(0, str(GOC))
 sys.path.insert(0, str(GOC / "tools"))
 
 from fls.adapters.pm_join import canon_ref  # noqa: E402
+from fls.adapters.sao_ke import KHUON_RA  # noqa: E402
 from fls.canon.o_loi import la_o_loi  # noqa: E402
 from tools.khuon_dong_bang import _bo_ba_hd1 as BB  # noqa: E402
 
@@ -78,7 +79,9 @@ L1_TEN = {0: "Ngày chứng từ", 1: "Số chứng từ", 3: "Đơn vị tiền
           13: "ID PMLine", **{v: TEN_KHOI[k] for k, v in L1_VT_KHOI.items()}}
 #: lưới `R:AT` của sổ *(R = 0)*: khối j chiếm 1+4j … 4+4j = Classifying · Manual input · MID · Final.
 SO_VT_FINAL = {k: 1 + 4 * j + 3 for j, k in enumerate(KHOI)}
-CCR_TIEU_DE = ("Transaction date", "Description", "Currency", "Debit", "Credit", "Reference number", "Source")
+#: 7 tên cột đầu của `Bank Transactions` / `Cash Ledger Transactions` *(A-CCR)* = CHÍNH khuôn ra của sao kê
+#: `fls.adapters.sao_ke.KHUON_RA[:7]` — ⛔ chép bản khai (bài `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` canh).
+CCR_TIEU_DE = KHUON_RA[:7]
 NHAN_DIF = "DIF = Treasury - Accounting"
 DUNG_SAI_DIF = 1000.0                     # `QĐ-ITL-57` — CÙNG thước với `do_trong_tai.DUNG_SAI`
 PHAM_VI_DOC = ["https://www.googleapis.com/auth/spreadsheets.readonly"]   # ⛔ chỉ đọc (QĐ-ITL-34)
