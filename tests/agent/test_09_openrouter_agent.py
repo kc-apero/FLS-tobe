@@ -213,3 +213,32 @@ def test_OR_R1_02_loi_thu_chi_nhan_127_0_0_1(g):
                FLS_OPENROUTER_GOC_API_THU="https://may-khac.example/api/v1")
     r = subprocess.run(["bash", str(S09), "--project", DU_AN, "--kiem"], capture_output=True, text=True, env=env, timeout=60)
     assert r.returncode == 2 and "127.0.0.1" in r.stderr and g.lenh() == []
+
+
+# ── Vòng sửa sau R2 `KQ-370` ─────────────────────────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1:1@evil.example/api/v1",       # userinfo ⇒ host thật = evil.example (OR-R2-01)
+    "http://127.0.0.1.evil:1/api/v1",
+    "http://[::1]:1/api/v1",
+    "HTTP://127.0.0.1:1/api/v1",
+    "http://LOCALHOST:1/api/v1",
+    "http://127.0.0.1:1/api/v1 ",                   # khoảng trắng đuôi
+    "https://openrouter.ai.evil/api/v1",
+    "http://evil.example/api/v1",
+    "http://127.0.0.1:1/api/v1?x=@evil.example",
+    "http://127.0.0.1/api/v1",                      # thiếu cổng
+])
+def test_OR_R2_01_loi_thu_PHAN_TICH_CHAT__tu_choi(g, url):
+    env = dict(os.environ, PATH=f"{g.d}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(g.tt),
+               FLS_OPENROUTER_GOC_API_THU=url)
+    r = subprocess.run(["bash", str(S09), "--project", DU_AN, "--kiem"], capture_output=True, text=True, env=env, timeout=60)
+    assert r.returncode == 2 and "FLS_OPENROUTER_GOC_API_THU" in r.stderr, (url, r.returncode, r.stderr[-200:])
+    assert g.lenh() == []                          # ⛔ một lệnh nào chạy (khoá ⛔ được đọc ra)
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1:1/api/v1", "http://localhost:1/api/v1"])
+def test_OR_R2_01_loi_thu_dung_dang__duoc_nhan(g, url):
+    env = dict(os.environ, PATH=f"{g.d}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(g.tt),
+               FLS_OPENROUTER_GOC_API_THU=url, FLS_NHA_CUNG_CAP="openrouter")
+    r = subprocess.run(["bash", str(S09), "--project", DU_AN, "--kiem"], capture_output=True, text=True, env=env, timeout=60)
+    assert r.returncode != 2 and "BÁO CÁO" in r.stdout, r.stderr[-300:]

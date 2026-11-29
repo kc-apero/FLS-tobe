@@ -390,3 +390,73 @@ def test_OR_R1_07_loi_mang__ten_noi_tien_CHUA_RO():
                     ngu=lambda s: None)
     with pytest.raises(mh.LoiApi, match="CHƯA RÕ"):
         a.goi(YC)
+
+
+# ── Vòng sửa sau R2 `KQ-370` ─────────────────────────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("ra,khoang", [("3600", (0, 30)), ("-1", (0, 30)), ("abc", (0, 30))])
+def test_OR_R2_02_M3_thoi_gian_cho_CHAN_trong_0_30(may, ra, khoang):
+    goc, tt = may
+    ngu: list = []
+    a = mh.tao_that(mh.OPUS_5_5, True, moi_truong=dict(DU), goc_api=goc, ngu=ngu.append, max_retries=1)
+    tt.loi_lan_toi = [(429, {"error": {"code": 429}}, {"Retry-After": ra})]
+    a.goi(YC)
+    assert len(ngu) == 1 and khoang[0] <= ngu[0] <= khoang[1], ngu
+
+
+def test_OR_R2_02_M5_cache_write_KHONG_dem_vao_token_vao(may):
+    goc, tt = may
+    tt.cache_write, tt.khong_cost = 500, True
+    a = _dung(goc)
+    a.goi(YC)
+    x = a.nhat_ky[-1]
+    vao_gia = len(json.dumps(tt.yeu_cau[-1]["than"], ensure_ascii=False)) // 4
+    assert x.cache_ghi == 500 and x.token_vao == vao_gia
+
+
+def test_OR_R2_03_b_402_in_flight_THIEU_header__ten_KHONG_bao_doi_Retry_After(may):
+    goc, tt = may
+    a = _dung(goc, max_retries=2)
+    tt.loi_lan_toi = [(402, DANG_CHAY, {})]
+    with pytest.raises(mh.LoiApi) as e:
+        a.goi(YC)
+    s = str(e.value)
+    assert "NGÂN SÁCH ĐANG CHẠY" in s and "đợi `Retry-After`" not in s and "HẾT CREDIT" not in s
+    tt.loi_lan_toi = [(402, DANG_CHAY, {"Retry-After": "0"})] * 3
+    with pytest.raises(mh.LoiApi, match="đợi `Retry-After`"):
+        a.goi(YC)
+
+
+def _kq_vong_that(monkeypatch):
+    import vong_that_voi as vt
+    for k, v in DU.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    monkeypatch.delenv(vt.cav.BIEN_HELDOUT, raising=False)
+    return vt, vt.chay(co_that=True)
+
+
+def _nk(nguon: list[str]) -> list:
+    return [mh.NhatKyGoi("anthropic/claude-opus-5.5", 100, 10, 0, 0, 1.0, 0.01, "end_turn", "a", "b", duong="openrouter",
+                         nguon_usd=n) for n in nguon]
+
+
+def test_OR_THAT_01_24_loi_THAT__muc_chi_phi_0_chu_UOC(monkeypatch):
+    vt, kq = _kq_vong_that(monkeypatch)
+    kq["nhat_ky"] = mh.tong_nhat_ky(_nk(["THẬT"] * 24))
+    muc = vt.md(kq).split("## Token + chi phí", 1)[1]
+    assert muc.count("ƯỚC") == 0 and muc.lower().count("ước") == 0, muc
+    assert "USD THẬT" in muc and "| 24 |" in muc
+
+
+def test_OR_THAT_01_tron__TACH_hai_cot(monkeypatch):
+    vt, kq = _kq_vong_that(monkeypatch)
+    kq["nhat_ky"] = mh.tong_nhat_ky(_nk(["THẬT"] * 3 + ["ƯỚC"] * 2))
+    muc = vt.md(kq).split("## Token + chi phí", 1)[1]
+    assert "| USD THẬT | USD ƯỚC |" in muc and "| 0.03 | 0.02 |" in muc, muc
+
+
+def test_OR_THAT_01_duong_khac_GIU_chu_UOC(monkeypatch):
+    vt, kq = _kq_vong_that(monkeypatch)
+    kq["nhat_ky"] = mh.tong_nhat_ky([mh.NhatKyGoi("claude-opus-5-5", 1, 1, 0, 0, 1.0, 0.5, "end_turn", "a", "b")])
+    muc = vt.md(kq).split("## Token + chi phí", 1)[1]
+    assert "USD ước" in muc and "USD là ƯỚC" in muc

@@ -228,3 +228,18 @@ def test_OR_R1_05_ung_vien_0_ZDR__UngVienSai_0_byte_va_CLI_exit_2(be):
             fe.chay_ma_tran_tron(["anthropic/claude-fable-5.2"], be)
     assert len(tt.yeu_cau) == 0
     assert fe.main(["--ma-tran", "--ung-vien", f"{OPUS},anthropic/claude-fable-5.2"]) == 2
+
+
+# ── Vòng sửa sau R2 `KQ-370` ─────────────────────────────────────────────────────────────────────────────────────────
+def test_OR_R2_02_M8_report_JSON_qua_ghi__dung_tap_khoa_khong_lo_duong_nhat_ky(ra_tmp, monkeypatch):
+    monkeypatch.delenv(fe.BIEN_BE, raising=False)
+    assert fe.main(["--ma-tran", "--ghi"]) == 0
+    d = json.loads((ra_tmp / "MA_TRAN_OPENROUTER.json").read_text(encoding="utf-8"))
+    assert set(d) == {"ngay", "che_do", "be", "checksum_prompt", "tran_usd", "tran_usd_mo_hinh", "o", "nhat_ky"}
+
+
+def test_OR_R2_02_M12_dung_ncc_ma_tran__tran_MO_HINH_mac_dinh_BANG_tran_tong():
+    with og.may_chu_gia() as (goc, _):
+        a = fe.dung_ncc_ma_tran(1.5, None, dict(MT_GIA), goc)(OPUS, [])
+        b = fe.dung_ncc_ma_tran(1.5, 0.4, dict(MT_GIA), goc)(OPUS, [])
+    assert (a.tran_usd, a.tran_usd_mo_hinh) == (1.5, 1.5) and b.tran_usd_mo_hinh == 0.4
