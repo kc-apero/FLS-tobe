@@ -12,6 +12,7 @@ Mỗi bài canh MỘT quyết định chủ 30/11 và được CHỨNG MINH Đ�
 from __future__ import annotations
 
 import csv
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -303,3 +304,60 @@ def test_phan_tich_ngay_mo_ho_dm_duoc_danh_dau_va_rac_la_none():
     assert rt.phan_tich_ngay("03/09/2026") == ("2026-09-03", True)       # D/M mơ hồ (VN) ⇒ đánh dấu
     assert rt.phan_tich_ngay("25/09/2026") == ("2026-09-25", False)
     assert rt.phan_tich_ngay("không phải ngày")[0] is None and rt.phan_tich_ngay("")[0] is None
+
+
+def test_cach_ly_mang_ghi_ten_may_tu_dns_khong_phai_ip():
+    """`socket.connect` chỉ cho IP (openrouter.ai ⇒ IP đổi ⇒ canh theo IP sẽ ĐỎ GIẢ khi chủ chạy THẬT). Canh theo TÊN MÁY tra DNS."""
+    import socket
+    with crt.CanhDoc() as canh:
+        with pytest.raises(OSError):
+            socket.getaddrinfo("khong-ton-tai.invalid", 80)
+    xet = crt.cho_phep([], [])
+    assert dict(canh.mang) == {"khong-ton-tai.invalid": 1}
+    assert crt.phan_loai_doc(canh, xet, {"localhost"})["mang_vi_pham"] == ["khong-ton-tai.invalid"]
+    assert crt.phan_loai_doc(canh, xet, {"localhost", "khong-ton-tai.invalid"})["mang_vi_pham"] == []
+
+
+# ═════════════════════════ `--that` qua máy chủ OpenRouter GIẢ 127.0.0.1 (⛔ mạng ngoài, ⛔ tiền) ═════════════════════════
+MT_GIA = {"FLS_CHO_GOI_API": "1", "FLS_NHA_CUNG_CAP": "openrouter", "OPENROUTER_API_KEY": "khoa-gia-bai-thu",
+          "FLS_OPENROUTER_DU_LIEU_XAC_NHAN": "1"}
+
+
+def _ns(lo, ra, **kw):
+    d = dict(lo=str(lo), ky=KY, ra=str(ra), kho_truoc=None, kho="sqlite", dsn=None, toi_da_ca=400, that=False,
+             mo_hinh=None, tran_usd=1.5)
+    d.update(kw)
+    return crt.argparse.Namespace(**d)
+
+
+@pytest.mark.parametrize("ten", ["sonnet", "opus"])
+def test_that_gia_hai_mo_hinh_chay_het_chuoi_va_ghi_nhat_ky(ten, lo_day_du, tmp_path, monkeypatch):
+    """Đường THẬT (adapter `requests` ↔ máy chủ giả): cả A1·A2·A3 gọi ĐÚNG slug chủ chọn · có token · USD nhãn · nhật ký CHỈ đếm."""
+    import openrouter_gia as og
+    ra = tmp_path / "ra"
+    with og.may_chu_gia() as (goc, tt):
+        real = crt.dung_ncc_that
+        monkeypatch.setattr(crt, "dung_ncc_that", lambda m, t, nk: real(m, t, nk, moi_truong=dict(MT_GIA), goc_api=goc))
+        ma, b = crt.chay(_ns(lo_day_du, ra, that=True, mo_hinh=ten))
+    assert ma == 0, b["do"]
+    assert b["che_do"] == "THẬT" and b["chuoi"] == "ĐẠT"
+    assert b["chi_phi"]["so_goi"] > 0 and b["chi_phi"]["token_vao"] > 0 and len(tt.yeu_cau) == b["chi_phi"]["so_goi"]
+    assert {y["than"].get("model") for y in tt.yeu_cau} == {crt.SLUG_MO_HINH[ten]}        # ⛔ lẫn mô hình
+    assert "THẬT" in b["usd_nhan"] or "ƯỚC" in b["usd_nhan"]
+    assert b["canh"]["mang_vi_pham"] == [] and b["canh"]["vi_pham"] == {}
+    nk = list(ra.glob("*_ri_thang_2026-09.json"))
+    assert len(nk) == 1 and "khoa-gia-bai-thu" not in nk[0].read_text(encoding="utf-8") and EMAIL_GIA not in nk[0].read_text(encoding="utf-8")
+    for x in tt.yeu_cau:                                                                   # ⛔ email giả không bao giờ tới mô hình
+        assert EMAIL_GIA not in json.dumps(x["than"], ensure_ascii=False)
+
+
+def test_that_gia_vuot_tran_dung_co_ten_nhung_van_ghi_itl_va_ccr(lo_day_du, tmp_path, monkeypatch):
+    """Trần 1,50 USD/lô: hết trần giữa chừng ⇒ chuỗi DỪNG có tên, lượt ĐỎ — nhưng ITL + CCR của máy vẫn ghi (chủ có số để so)."""
+    import openrouter_gia as og
+    ra = tmp_path / "ra"
+    with og.may_chu_gia() as (goc, _tt):
+        real = crt.dung_ncc_that
+        monkeypatch.setattr(crt, "dung_ncc_that", lambda m, t, nk: real(m, 0.0000001, nk, moi_truong=dict(MT_GIA), goc_api=goc))
+        ma, b = crt.chay(_ns(lo_day_du, ra, that=True, mo_hinh="opus"))
+    assert ma == 1 and any("VuotTran" in x for x in b["do"])
+    assert (ra / f"ITL_ADJUST_{KY}.csv").is_file() and (ra / f"CCR_{KY}.csv").is_file()

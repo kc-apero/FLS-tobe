@@ -28,7 +28,7 @@ Lời chủ 30/11: *"Agents đang có dấu hiệu bị overfit với data quá 
 ⭐⭐ CÁCH LY chống overfit (AC23) — ĐO, ⛔ hứa: `CanhDoc` (`sys.addaudithook`) ghi MỌI sự kiện `open` + `socket.connect` trong lượt;
    tệp đọc phải ⊆ CHO PHÉP = thư mục lô · thư mục lô trước · thư mục ra · mã `fls/` `tools/` · bộ skill · thư viện Python · tệp
    hệ thống. ⛔ `docs/` (gồm `voi_so_luong.json` · `hd2_cong.json`) · ⛔ `tests/` (gồm `tests/fixture/**`) · ⛔ `$FLS_BO_THANG` ·
-   ⛔ `$FLS_HELDOUT_NOI_DUNG`. Tệp/URL ngoài danh sách ⇒ lượt ĐỎ có tên. Mạng: chỉ máy kho (`--kho pg`) + `openrouter.ai` khi `--that`.
+   ⛔ `$FLS_HELDOUT_NOI_DUNG`. Tệp/URL ngoài danh sách ⇒ lượt ĐỎ có tên. Mạng: tên máy tra DNS (`socket.getaddrinfo`) chỉ máy kho (`--kho pg`) + `openrouter.ai` khi `--that` (⛔ IP — IP của openrouter.ai đổi).
 ⛔ Khoá OpenRouter ⛔ argv/log: chỉ đọc từ biến môi trường `OPENROUTER_API_KEY` bởi `fls.agent.mo_hinh`.
 """
 from __future__ import annotations
@@ -72,7 +72,8 @@ class CanhDoc:
 
     def __init__(self) -> None:
         self.tep: Counter = Counter()
-        self.mang: Counter = Counter()
+        self.mang: Counter = Counter()        # TÊN MÁY tra DNS (`socket.getaddrinfo`) — căn cứ cho "mạng vi phạm"
+        self.ip: Counter = Counter()          # địa chỉ IP đã `connect` (chỉ ĐẾM, ⛔ phán: IP ≠ tên máy, openrouter.ai ⇒ IP lạ)
 
     @classmethod
     def _hook(cls, ev: str, args: tuple) -> None:
@@ -82,9 +83,13 @@ class CanhDoc:
         if ev == "open" and args and isinstance(args[0], (str, bytes, os.PathLike)):
             p = os.fsdecode(args[0])
             c.tep[os.path.abspath(p)] += 1
+        elif ev == "socket.getaddrinfo" and args:
+            h = args[0].decode(errors="replace") if isinstance(args[0], bytes) else args[0]
+            if isinstance(h, str) and h:
+                c.mang[h] += 1
         elif ev == "socket.connect" and len(args) >= 2:
             a = args[1]
-            c.mang[a[0] if isinstance(a, tuple) else str(a)] += 1
+            c.ip[a[0] if isinstance(a, tuple) else str(a)] += 1
 
     def __enter__(self) -> "CanhDoc":
         if not CanhDoc._hook_da_gan:
@@ -107,7 +112,7 @@ def cho_phep(tep_vao: list[Path], thu_muc: list[Path]) -> Callable[[str], str | 
     cho = [GOC / "fls", GOC / "tools", Path(sys.prefix), Path(sys.base_prefix), Path(sys.exec_prefix)]
     cho += [Path(p) for p in sys.path if p and Path(p).is_absolute() and "site-packages" in p]
     cho += [Path(x) for x in ("/dev", "/proc", "/sys", "/etc", "/usr/lib", "/usr/local/lib", "/usr/share", "/lib",
-                              "/lib64", "/tmp/pymp", "/root/.ccr")]
+                              "/lib64", "/tmp/pymp", "/root/.ccr", Path.home() / ".netrc")]    # `requests` đọc ~/.netrc nếu có
     for b in ("REQUESTS_CA_BUNDLE", "SSL_CERT_FILE", "CURL_CA_BUNDLE"):
         if os.environ.get(b):
             cho.append(Path(os.environ[b]))
@@ -147,7 +152,7 @@ def phan_loai_doc(canh: CanhDoc, xet: Callable[[str], str | None], may_cho: set[
             nhom["ngoài repo"] += 1
     mang_vi = sorted(h for h in canh.mang if h not in may_cho)
     return {"so_tep": len(canh.tep), "vi_pham": vi, "theo_nhom": dict(sorted(nhom.items())),
-            "mang": dict(canh.mang), "mang_vi_pham": mang_vi,
+            "mang": dict(canh.mang), "mang_vi_pham": mang_vi, "so_ket_noi_ip": sum(canh.ip.values()),
             "doc_du_lieu": sorted(p for p in canh.tep if not p.endswith((".py", ".pyc", ".so"))
                                   and Path(p).is_relative_to(GOC))}
 
@@ -436,7 +441,7 @@ def sinh_bao_cao(b: dict) -> str:
               f"USD: {b['usd_nhan']} · trần {TRAN_USD_LO if b['che_do'] == 'THẬT' else '—'} USD/lô.", "",
               "## 6 · Cách ly (AC23)", "",
               f"Tệp mở: **{b['canh']['so_tep']}** · VI PHẠM: **{len(b['canh']['vi_pham'])}** · mạng: "
-              f"{json.dumps(b['canh']['mang'], ensure_ascii=False)} · mạng VI PHẠM: {b['canh']['mang_vi_pham']} · "
+              f"tên máy tra DNS {json.dumps(b['canh']['mang'], ensure_ascii=False)} · mạng VI PHẠM: {b['canh']['mang_vi_pham']} · "
               f"tệp DỮ LIỆU trong repo đã mở: {len(b['canh']['doc_du_lieu'])}"]
         if b["canh"]["vi_pham"]:
             h += [f"- `{p}` — {l}" for p, l in list(b["canh"]["vi_pham"].items())[:10]]
@@ -445,12 +450,15 @@ def sinh_bao_cao(b: dict) -> str:
 
 
 # ───────────────────────────── LƯỢT ─────────────────────────────
-def dung_ncc_that(mo_hinh: str, tran_usd: float, nk: list) -> dict[str, Any]:
+def dung_ncc_that(mo_hinh: str, tran_usd: float, nk: list, moi_truong: dict | None = None,
+                  goc_api: str | None = None) -> dict[str, Any]:
     """Nhà cung cấp THẬT (OpenRouter, ZDR) cho ĐÚNG mô hình chủ chọn — CÙNG đường `fleet_eval_voi.dung_ncc_ma_tran`
     (`thay_cho` = mã nội bộ của A2 ⇒ ô trả lời bằng slug). Mọi chốt `mo_hinh.kiem_chot_that` chạy TRƯỚC khi gửi 1 byte."""
     import fleet_eval_voi as fev
     from fls.agent import chuoi as ch
-    dung = fev.dung_ncc_ma_tran(tran_usd)
+    from fls.agent import mo_hinh as mh
+    # `moi_truong`/`goc_api` CHỈ cho bài thử (máy chủ GIẢ 127.0.0.1); chủ chạy THẬT ⇒ cả hai vắng ⇒ `os.environ` + openrouter.ai
+    dung = fev.dung_ncc_ma_tran(tran_usd, moi_truong=moi_truong, goc_api=goc_api or mh.GOC_API_OPENROUTER)
     slug = SLUG_MO_HINH[mo_hinh]
     return {dn.ma: dung(slug, nk) for dn in ch.AGENT if ch.can_mo_hinh(dn.ma)}
 
