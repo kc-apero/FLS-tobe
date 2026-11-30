@@ -361,3 +361,46 @@ def test_that_gia_vuot_tran_dung_co_ten_nhung_van_ghi_itl_va_ccr(lo_day_du, tmp_
         ma, b = crt.chay(_ns(lo_day_du, ra, that=True, mo_hinh="opus"))
     assert ma == 1 and any("VuotTran" in x for x in b["do"])
     assert (ra / f"ITL_ADJUST_{KY}.csv").is_file() and (ra / f"CCR_{KY}.csv").is_file()
+
+
+def test_muon_p100_so_mo_khi_lo_khong_co_tep_fps(tmp_path):
+    """FPS (= P100) là SỔ MỞ: lô ⛔ có tệp FPS ⇒ mượn TRỌN tệp FPS lô trước mới nhất (dòng ≤ cuối kỳ); dòng mang `MUON`."""
+    lo, truoc = tmp_path / "lo", tmp_path / "truoc"
+    sinh.ghi_lo(lo, KY, hat=7, bo_ho=("p100",))
+    sinh.ghi_lo(truoc / "lo_8", "2026-08", hat=3)
+    ds, _ = rt.doc_thu_muc(lo)
+    tr, _ = rt.doc_thu_muc(truoc, True)
+    r = rt.lap_lo(ds, tr, KY, True)
+    m = [x for x in r.muon if x["ho"] == "p100"]
+    assert not r.loi and len(m) == 1 and m[0]["kieu"] == "so_mo" and m[0]["so_dong"] > 0
+    assert len(r.dong["p100"]) == m[0]["so_dong"] and all(d.muon == "MUON" for d in r.dong["p100"])
+
+
+def test_nhieu_tep_cung_ho_duoc_gop_va_canh_bao(lo_day_du, tmp_path):
+    d = tmp_path / "lo2"
+    sinh.ghi_lo(d, KY, hat=7)
+    bank = [t for t in rt.doc_thu_muc(d)[0] if t.ho == "bank"][0].duong
+    (d / "them.csv").write_bytes(bank.read_bytes())                  # tệp bank thứ hai (cùng tiêu đề)
+    ds, _ = rt.doc_thu_muc(d)
+    r = rt.lap_lo(ds, [], KY, False)
+    assert len(r.dong["bank"]) == 120 and any("họ bank: 2 tệp" in w for w in r.canh_bao)
+
+
+def test_cli_in_dong_nhan_ho_cho_chu_thay_ngay(lo_day_du, tmp_path):
+    cp = chay_cli(lo_day_du, tmp_path / "ra")
+    nhan = [l for l in cp.stdout.splitlines() if l.startswith("NHẬN ")]
+    assert len(nhan) == 4 and {l.split()[1] for l in nhan} == set(rt.HO)
+    assert any("p100" in l and "bỏ cột Email Address + Email cấp quản lý/ liên quan PI" in l for l in nhan)
+
+
+def test_tieu_de_khac_hoa_thuong_va_khoang_trang_van_nhan_va_doc_dung_cot(tmp_path):
+    """Vân tay so KHÔNG phân biệt hoa/thường + gộp khoảng trắng ⇒ phép CHIẾU cột cũng phải thế (bản đầu: nhận họ nhưng đọc cột = rỗng)."""
+    td = [c.upper() if i % 2 else f" {c}  " for i, c in enumerate(sinh.TD_L1)]
+    p = tmp_path / "b.csv"
+    hang = [td, ["2026-09-02", "FAKE-9", "mô tả", "VND", "1000", "", "1121.01"] + [""] * (len(td) - 7)]
+    with open(p, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows(hang)
+    t = rt.doc_tep(p)
+    assert (t.ho, t.luat) == ("bank", "NH-01") and len(t.hang) == 1
+    v = dict(zip(rt.LUOC_DO["bank"], t.hang[0][1]))
+    assert v["Số chứng từ"] == "FAKE-9" and v["PS Nợ"] == "1000" and v["Tài khoản"] == "1121.01" and v["Đơn vị tiền tệ"] == "VND"

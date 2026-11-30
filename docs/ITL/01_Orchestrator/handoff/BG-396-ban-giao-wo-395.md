@@ -1,0 +1,182 @@
+# BG-396 — bàn giao `WO-395` · R0 (ISP v3.2.2 Step 0) · lô 4 CSV ⇒ agent ⇒ ITL adjust + CCR tháng
+
+| | |
+|---|---|
+| **Thuộc** | `WO-395` (ISP v3.2.2 Step 0 · R0 · làn DATA) |
+| **Phát bởi** | `fls-dev` · 2026-11-30 |
+| **Nhận** | `fls-test` (R1 → `KQ-397`; R2 cuối → `KQ-398`) · CHỦ (Cloud Shell — §B) |
+| **Nhánh** | `claude/bold-galileo-zukpaf-isp/RI9` · nền = nhánh làm việc `98aeeff` (AP/ISP v3.2.2 + `isp/AP32` + `isp/OR`) ⊕ `isp/A204` ⊕ `isp/THANG` ⊕ WIP `2051ba8` |
+| **Kho thật** | `KHONG_CHAM` — **0** lời gọi API thật · **0** lần chạm GCP từ phiên này (luật WO: CHỦ chạy `--that`) |
+
+**Một câu:** `tools/chay_ri_thang.py --lo <thư mục CSV> --ky 2026-09 --ra <thư mục ra> [--kho-truoc <thư mục lô trước>] [--that --mo-hinh sonnet|opus]` — nhận 4 họ (bank · FPS = P100 · PLT · H1000) **bằng vân tay tiêu đề**, bỏ cột email trước khi đọc giá trị, **mượn** bản gần nhất trước đó khi thiếu họ/kỳ (cờ `MƯỢN`, ghi tệp + vân tay), chạy chuỗi A1→A4 cách ly (AC23) rồi ghi `ITL_ADJUST_<kỳ>.csv` (46 cột khuôn `ITL Ledge` + cờ) · `CCR_<kỳ>.csv` (một cột mỗi ngày; EBT·EBA·DIF = `chưa đo được`) · `BAO_CAO_<kỳ>.md` (một trang).
+
+## A · Đã đổi
+
+| Tệp | Vì sao |
+|---|---|
+| `tools/ri_thang.py` | lõi: lược đồ 4 họ (tên cột THẬT đã đo) · **vân tay nhận họ** (5 luật `NH-01…05`, tìm hàng tiêu đề trong 10 hàng đầu) · đọc CHỈ cột `LUOC_DO` (cột email ⛔ vào bộ nhớ) · ngày chuẩn hoá (ISO · `D/M/YYYY` · `D-Mon-YY` · `YYYYMM` · seri Sheets) · `lap_lo` = chọn dòng kỳ + **mượn** · kho TẠM (sqlite mặc định; pg tuỳ chọn) · khuôn ra ĐO `KHUON_ITL_DO` (46 cột) · `KHUON_CCR_NHAN` |
+| `tools/chay_ri_thang.py` | CLI + luồng + `CanhDoc` (cách ly) + ITL/CCR/BÁO CÁO · chế độ THẬT = CÙNG đường `fleet_eval_voi.dung_ncc_ma_tran` (slug ghim, ZDR, trần) |
+| `tools/sinh_lo_gia.py` | sinh lô 4 CSV GIẢ (giá trị tổng hợp, tiêu đề = chữ thật đo 30/11, tên tệp trung tính + XÁO thứ tự) |
+| `fls/agent/skill_ri_thang/**` | bộ skill THÁNG (A1 4 họ · A3 bỏ `tu_sinh`/HD2 + `03_ccr_ngay` · A4 bỏ `cong_hd2`) — từ WIP, chữ CCR sửa theo quyết #9 |
+| `fls/agent/chuoi.py` · `cong_skill.py` | từ WIP `2051ba8`: `goc_skill` (bộ skill theo agent) + cổng `khop_khai_thang` |
+| `tests/agent/test_ri_thang.py` | **35** bài (§C) |
+| `tools/dung_moi_truong_isp.sh` · `tests/test_dung_moi_truong_isp.py` | sàn `MONG_PYTEST_TOAN_BO` = thu thập THẬT (§E) |
+| `docs/ITL/03_Dev/08_CHANGELOG_RELEASE.md` | một dòng |
+
+**Gộp nhánh làm việc `98aeeff` vào RI9 KHÔNG sạch như dự kiến:** xung đột CHỈ ở sàn pytest (`tools/dung_moi_truong_isp.sh` + bài ghim) vì nhánh làm việc đã gộp `isp/OR` (5.594) còn RI9 gộp `isp/OR` riêng (5.485) ⇒ lấy bản nhánh làm việc rồi đặt lại = thu thập thật (§E). 0 xung đột ở `docs/`.
+
+## B · Khối lệnh CHỦ (Cloud Shell `fp-a-project`) — chạy THẬT từng mô hình
+
+**B0 · Đưa mã lên** (máy Windows, PowerShell, `C:\Users\Admin\Downloads\FLS-i2`):
+```powershell
+cd C:\Users\Admin\Downloads\FLS-i2
+git fetch origin claude/bold-galileo-zukpaf-isp/RI9
+git archive --format=tar.gz -o x.tar.gz FETCH_HEAD
+git rev-parse --short FETCH_HEAD        # mong = sha cuối §G (tin nhắn của Dev). KHÁC ⇒ DỪNG, hỏi lại
+```
+Cloud Shell ⇒ ⋮ **Upload** `x.tar.gz` (vào `~`). Rồi **4 tệp CSV của lô** cũng Upload vào `~`, và (tuỳ chọn) các CSV của lô tháng trước vào `~/lo_truoc/`:
+```bash
+D=~/fls-ri9-$(date +%m%d-%H%M)                       # thư mục MỚI mỗi lần — ⛔ đè bản cũ (⛔ `set -e` trong Cloud Shell: một lệnh lỗi đóng cả phiên)
+mkdir -p "$D" && tar -xzf ~/x.tar.gz -C "$D" && rm ~/x.tar.gz
+[ -x ~/.fls-agent-venv/bin/python ] || python3 -m venv ~/.fls-agent-venv
+~/.fls-agent-venv/bin/pip install -q requests         # đủ cho FAKE + THẬT (đo ở thư mục sạch: chỉ cần `requests`)
+mkdir -p ~/lo_2026-09 ~/lo_truoc && chmod 700 ~/lo_2026-09 ~/lo_truoc
+ls ~/*.csv                                            # mong: ĐÚNG 4 tệp lô (tên gì cũng được — nhận họ theo TIÊU ĐỀ)
+mv ~/<tệp1>.csv ~/<tệp2>.csv ~/<tệp3>.csv ~/<tệp4>.csv ~/lo_2026-09/      # ⇐ gõ tên 4 tệp thật
+cd "$D" && export PYTHONUTF8=1 && PY=~/.fls-agent-venv/bin/python
+```
+⛔ KHÔNG đặt CSV vào thư mục `$D` (đó là bản sao repo; lượt chạy từ chối thư mục lô/ra nằm trong repo).
+
+**B1 · Tự thử máy (lô GIẢ, 0 đồng, ~2 giây)**
+```bash
+$PY tools/sinh_lo_gia.py --ra ~/lo_gia
+$PY tools/chay_ri_thang.py --lo ~/lo_gia --ky 2026-09 --ra ~/ra_gia
+```
+`mong`: exit 0 · `chuỗi ĐẠT · ITL 60×47 (MƯỢN 0) · CCR 18×37 …` · `cách ly: … vi phạm 0 · mạng vi phạm []` · `USD 0 USD — GIẢ: 0 lời gọi thật` · dòng cuối `KẾT: ĐẠT`. ĐỎ ở đây ⇒ môi trường (Python < 3.9? thiếu `requests`?) — dán lỗi nguyên văn.
+
+**B2 · Lượt GIẢ trên 4 tệp THẬT của chủ (0 đồng — thấy ngay họ nào nhận · mượn gì · tệp nào đỏ TRƯỚC khi tốn tiền)**
+```bash
+$PY tools/chay_ri_thang.py --lo ~/lo_2026-09 --ky 2026-09 --ra ~/ra_2026-09_gia --kho-truoc ~/lo_truoc
+sed -n 1,25p ~/ra_2026-09_gia/BAO_CAO_2026-09.md        # §1 bảng 4 họ · §2 mục MƯỢN
+```
+`mong` (mỗi dòng PHẢI đúng, trừ chỗ ghi khác):
+- stdout có **4 dòng `NHẬN <họ> ← <tệp> · luật NH-0x · hàng tiêu đề n · N dòng`** (mỗi họ đúng một) và REPORT §1 có **4 hàng, mỗi hàng 1 tệp**, luật `NH-01`(bank) `NH-02`(FPS) `NH-03`(H1000) `NH-04`(PLT); cột `thuộc kỳ` + `MƯỢN` = `dùng`; cột `cột email đã bỏ` của FPS = `Email Address, Email cấp quản lý/ liên quan PI` (nếu tệp có).
+- H1000 / PLT kỳ 2026-09 đo 30/11 = **0 dòng** ở nguồn ⇒ **mong thấy** dòng `MƯỢN h1000 2026-08 ← …` / `MƯỢN plt 2026-08 ← …` (nếu có tháng 8 ở tệp lô hoặc `~/lo_truoc`) — kèm vân tay tiêu đề. ⛔ có ⇒ `R-MUON-01` ĐỎ và NÊU HỌ: đưa tệp tháng 8 vào `~/lo_truoc/` rồi chạy lại.
+- `ITL N×47`: **N = số ở cột `dùng` của hàng bank** · `CCR …×37` (6 nhãn + 30 ngày + cờ).
+- `cách ly: … vi phạm 0 · mạng vi phạm []` · `KẾT: ĐẠT` (chuỗi GIẢ ⇒ 0 lời gọi, 0 đồng).
+- ĐỎ ⇒ bảng luật ở §B5. Gửi lại `BAO_CAO_2026-09.md` (CHỈ số đếm + tên tệp + vân tay — ⛔ giá trị ô).
+
+**B3 · THẬT — Sonnet 5.5 rồi Opus 5.5** (mỗi lượt trần **1,50 USD**; khoá đọc từ Secret Manager, ⛔ argv/echo):
+```bash
+export FLS_NHA_CUNG_CAP=openrouter FLS_CHO_GOI_API=1 FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1
+unset ANTHROPIC_API_KEY FLS_GCP_PROJECT FLS_CLAUDE_WORKSPACE_ID
+export OPENROUTER_API_KEY="$(gcloud secrets versions access latest --secret=fls-staging-openrouter-key --project=fp-a-project)"
+for M in sonnet opus; do
+  $PY tools/chay_ri_thang.py --lo ~/lo_2026-09 --ky 2026-09 --ra ~/ra_2026-09_$M --kho-truoc ~/lo_truoc \
+      --that --mo-hinh $M --tran-usd 1.5 | tail -8
+done
+unset OPENROUTER_API_KEY
+```
+`mong` — với MỖI mô hình:
+- exit 0 và dòng cuối `KẾT: ĐẠT`; `chuỗi ĐẠT`.
+- `USD … THẬT (usage.cost OpenRouter trả, N lời)` **≤ 1,5** (nhãn **THẬT** khi OpenRouter trả `usage.cost`; **ƯỚC** khi tính theo bảng giá — báo lại nhãn).
+- dòng `…s / <D> ngày = <X>s/ngày` với **X ≤ 300** (chủ: ≤ 5 phút/ngày dữ liệu); REPORT §5 ghi `ĐẠT`.
+- `cách ly: … vi phạm 0 · mạng vi phạm []` (mạng chỉ `openrouter.ai`).
+- Số ô `AGENT` ở REPORT §4 (A2.04) **có thể 0 hoặc rất thấp** — recall A2.04 sau `WO-379` = 0,0–0,033 là **chủ đã chấp nhận** (#11), ⛔ coi là lỗi.
+- ĐỎ vì `VuotTran` (chạm trần 1,50) ⇒ chuỗi dừng có tên, **ITL + CCR của máy vẫn ghi** (so được với kế toán), REPORT ghi lý do — gửi lại `BAO_CAO`.
+- ĐỎ vì `CamGoiThat` ⇒ thiếu chốt/khoá (0 byte gửi đi): kiểm 3 biến `FLS_*` + khoá — ⛔ dán khoá.
+
+**B4 · Kiểm đầu ra rồi tải về so với kế toán**
+```bash
+for M in gia sonnet opus; do R=~/ra_2026-09_$M
+  echo "== $M"; ls -l $R | awk '{print $1, $5, $9}'
+  head -1 $R/ITL_ADJUST_2026-09.csv | tr ',' '\n' | wc -l          # mong: 47 (46 khuôn + cờ MƯỢN)
+  grep -c 'chưa đo được' $R/CCR_2026-09.csv                           # mong: ≥ 3 × số tài khoản (EBT·EBA·DIF mỗi dòng)
+  grep -l '@' $R/*.csv || echo "0 tệp CSV chứa @"                     # mong: "0 tệp CSV chứa @"
+done
+for M in sonnet opus; do for F in ITL_ADJUST CCR BAO_CAO; do cloudshell download ~/ra_2026-09_$M/${F}_2026-09.$( [ $F = BAO_CAO ] && echo md || echo csv ); done; done   # hoặc ⋮ Download ở Cloud Shell
+```
+⛔ commit/dán lên chat tệp `ITL_ADJUST` · `CCR` (giá trị thật). Chỉ gửi `BAO_CAO_*.md` (CHỈ đếm). Cột `MƯỢN` ≠ rỗng = dòng dựng trên dữ liệu mượn (ITL: `MUON:bank` · `MUON:p100`; CCR: `MUON:bank:<ngày>;…`).
+
+**B5 · ĐỎ nào = nghĩa gì**
+
+| Dòng ĐỎ | Nghĩa · việc chủ làm |
+|---|---|
+| `R-NHAN-HO-01 … gần nhất họ X (… thiếu/thừa cột: [...])` | tệp ⛔ khớp vân tay họ nào; danh sách là TÊN cột còn thiếu so với họ gần nhất — kiểm xuất đúng tab, hàng tiêu đề trong 10 hàng đầu, mã hoá UTF-8 |
+| `R-NHAN-HO-02` | tiêu đề khớp hai họ ngang nhau (⛔ đoán) — gửi tên cột |
+| `R-DOC-01` / `R-DOC-02` | tệp ⛔ UTF-8 / ⛔ phải CSV — xuất lại "CSV UTF-8" |
+| `R-MUON-01 … họ H …` | thiếu họ/kỳ và ⛔ có bản trước ⇒ đưa tệp tháng trước vào `~/lo_truoc/` (hoặc nêu kỳ ⇒ tệp) rồi chạy lại |
+| `R-KY-01` | dòng bank/FPS có ô ngày ⛔ đọc được — dòng CSV in kèm |
+| `R-SO-01` | PS Nợ/Có ⛔ phải số — dòng CSV in kèm. ⚠ `3,080` (MỘT dấu phẩy) đọc là **3,08** (quy ước VN của `fls.canon.validate.parse_so`); xuất số **không định dạng** |
+| `CamGoiThat …` | thiếu chốt (`FLS_CHO_GOI_API` · `FLS_NHA_CUNG_CAP` · `FLS_OPENROUTER_DU_LIEU_XAC_NHAN` · khoá) — 0 byte đã gửi |
+| `VuotTran …` | hết trần 1,50 USD giữa chừng |
+| `CÁCH LY: …` | lượt đọc tệp/mạng ngoài danh sách cho phép (AC23) — dán dòng `VI PHẠM` ở REPORT §6 |
+
+## C · Bằng chứng từng AC (`ISP v3.2.2 Step 0` mục 6: R0-1…R0-4 + quyết định chủ 30/11)
+
+Đo trên **lô GIẢ** (`sinh_lo_gia.py --hat 7`: bank 60 · FPS 36 · H1000 12 · PLT 10 dòng; 4 tệp tên `tep_1…4.csv` xáo thứ tự; 3 bài thêm ở §C cuối: mượn FPS sổ mở · gộp nhiều tệp cùng họ · tiêu đề khác hoa/thường). Lượt GIẢ end-to-end (mô hình GIẢ): `chuỗi ĐẠT` · cổng A4 xanh cả 4 agent (A1 khớp 20/20 · A2 17/17 · A3 58/58 · A4 4/4) · `ITL 60×47` · `CCR 18×37` · cách ly **0 vi phạm** · 0 byte email ở đầu ra.
+
+| AC / quyết định | Mong | Kết | Bài |
+|---|---|---|---|
+| R0-1 · bốn họ, đúng lược đồ (phần ĐỌC; phần XUẤT 4 CSV = `RI9-08`, bỏ) | 4 tệp ⇒ 4 họ đúng; hàng tiêu đề tìm trong 10 hàng đầu (đo: bank 3 · FPS 2 · H1000 3 · PLT 7) | **ĐẠT** | `test_nhan_ho_bang_van_tay_khong_theo_ten` (mẫu số 4 · luật `NH-01…04`) |
+| #4 · nhận họ theo NỘI DUNG, ⛔ tên tệp | đổi tên bank thành `p100.csv` ⇒ vẫn bank | **ĐẠT** | `test_nhan_ho_doi_ten_tep_khong_doi_ket_qua` |
+| #4 · tệp lạ ⇒ ĐỎ nêu luật | `R-NHAN-HO-01` + thoát 1 | **ĐẠT** | `test_nhan_ho_tep_la_do_co_ten_luat` · `test_nhan_ho_tieu_de_khuyet_cot_…` (bank dạng 7 = `NH-05`, đếm cột vắng) |
+| #5 · MƯỢN tìm thấy | H1000 thiếu ⇒ mượn kỳ 2026-08 của lô trước: in tệp + vân tay, đúng 1 lần | **ĐẠT** | `test_muon_thang_h1000_tu_kho_truoc_tim_thay` · `test_muon_thang_trong_chinh_tep_lo` (tab năm: tháng 8 ngay trong tệp) |
+| #5 · MƯỢN bank theo NGÀY + cờ | dòng ITL mượn = số dòng mượn, cờ `MUON:bank`; CCR cờ theo ngày | **ĐẠT** | `test_muon_ngay_bank_co_co_muon_o_itl_va_ccr` |
+| #5 · ⛔ có bản trước ⇒ ĐỎ có tên | `R-MUON-01` nêu họ; ⛔ ghi ITL/CCR; kỳ SAU ⛔ mượn | **ĐẠT** | `test_muon_khong_co_ban_truoc_la_do_co_ten` (a: không khai · b: chỉ có kỳ 2026-10) |
+| #7 · bỏ 2 cột email trước khi đọc giá trị | `bo_cam` = 2 tên · 0 byte email ở kho/ITL/CCR/BÁO CÁO/nhật ký/yêu cầu gửi mô hình | **ĐẠT** | `test_rieng_tu_*` (3) — mẫu số: tệp nguồn CÓ email giả (Đ3) |
+| R0-3 · khuôn ITL = đo | **46** cột (A–R 18 + S…AT 28) + 1 cờ; khối j = `S`+4j; ghim `KHOI`/`TEN_KHOI` = `dung_bo_thang` | **ĐẠT** | `test_khuon_itl_do_46_cot_va_ghim_voi_bo_thang` · `test_khuon_itl_va_ccr_ghi_ra_dung_so_cot` |
+| #2 · CCR một cột mỗi ngày | 6 nhãn + 30 ngày (`1-Sep-26`…`30-Sep-26`) + cờ | **ĐẠT** | `test_khuon_itl_va_ccr_ghi_ra_dung_so_cot` |
+| #9 · EBT·EBA·DIF | `chưa đo được` ở MỌI ô ngày (⛔ `0`, ⛔ trống); mẫu số 3 TK × 3 dòng = 9 | **ĐẠT** | `test_ccr_ebt_eba_dif_la_chua_do_duoc_khong_phai_0_hay_trong` |
+| R0-2 · cách ly (AC23) | tệp mở ⊆ cho phép; `docs/` · `tests/` bị chặn; mạng theo TÊN MÁY (DNS) | **ĐẠT** | `test_cach_ly_*` (4) — gồm canh CÓ RĂNG: một bước lén đọc `docs/…` ⇒ lượt ĐỎ `CÁCH LY` |
+| #3/#6 · hai mô hình · trần 1,50 | `--that` đòi `--mo-hinh`; slug ghim đúng; trần 1,5; ⛔ lộ khoá; qua máy chủ OpenRouter GIẢ: cả A1·A2·A3 gọi ĐÚNG slug, nhật ký chỉ đếm, hết trần ⇒ ĐỎ nhưng vẫn ghi ITL/CCR | **ĐẠT** | `test_that_doi_mo_hinh_va_tran_mac_dinh` · `test_that_gia_hai_mo_hinh_chay_het_chuoi_va_ghi_nhat_ky[sonnet,opus]` · `test_that_gia_vuot_tran_dung_co_ten_…` |
+| R0-4 · so đáp án ở tiến trình riêng | **KHÔNG LÀM** (ngoài lệnh orchestrator 30/11): lượt này ⛔ có đáp án trong tay — chủ so tay với kế toán; chuỗi chạy với `dap_an={"noi": {}}` | — | — |
+
+## D · Bảng đột biến (Đ5 — phá → chạy bài canh → cắn → trả nguyên)
+
+Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 chỗ (mẫu khớp ≠ 1 lần ⇒ ĐỎ `⛔ đo được`), chạy bài canh, **trả byte gốc + xoá `__pycache__`** (⚠ bia: M12 thay `1.5 `→`5.0 ` cùng kích cỡ + cùng giây ⇒ Python dùng `.pyc` cũ ⇒ bài đỏ GIẢ sau khi đã trả nguyên — script nay xoá cache). Sau trả: **35 passed**. **17/17 CẮN**.
+
+| # | Tệp | Phá | Bài canh cắn | Kết |
+|---|---|---|---|---|
+| M1 | `ri_thang.py` | nhận họ theo TÊN tệp (`p.stem`) | `test_nhan_ho_doi_ten_tep_khong_doi_ket_qua` | CẮN |
+| M2 | `ri_thang.py` | bỏ ĐỎ tệp lạ | `test_nhan_ho_tep_la_do_co_ten_luat` | CẮN |
+| M3 | `ri_thang.py` | tắt mượn THÁNG | `test_muon_thang_*` | CẮN |
+| M4 | `ri_thang.py` | bỏ `R-MUON-01` (rỗng im lặng) | `test_muon_khong_co_ban_truoc_la_do_co_ten` | CẮN |
+| M5 | `ri_thang.py` | tắt mượn NGÀY bank | `test_muon_ngay_bank_co_co_muon_o_itl_va_ccr` | CẮN |
+| M6 | `chay_ri_thang.py` | không ghi cột cờ `MƯỢN` ở ITL | `test_muon_ngay_bank_…` | CẮN |
+| M7 | `ri_thang.py` | giữ cột `Email Address` ở lược đồ FPS | `test_rieng_tu_bo_hai_cot_email_truoc_khi_doc` | CẮN |
+| M8 | `ri_thang.py` | khối thiếu cột `MID` | `test_khuon_itl_do_46_cot_…` | CẮN |
+| M9 | `ri_thang.py` | EBT/EBA/DIF ghi `0` | `test_ccr_ebt_eba_dif_la_chua_do_duoc_…` | CẮN |
+| M10 | `chay_ri_thang.py` | gỡ cấm `docs/` `tests/` khỏi canh | `test_cach_ly_xet_cam_docs_tests_va_cho_phep_lo` | CẮN |
+| M11 | `chay_ri_thang.py` | `--that` không đòi `--mo-hinh` | `test_that_doi_mo_hinh_va_tran_mac_dinh` | CẮN |
+| M12 | `chay_ri_thang.py` | trần mặc định 5 USD | `test_that_doi_mo_hinh_va_tran_mac_dinh` | CẮN |
+| M13 | `chay_ri_thang.py` | canh mạng bỏ tra DNS | `test_cach_ly_mang_ghi_ten_may_tu_dns_khong_phai_ip` | CẮN |
+| M14 | `ri_thang.py` | tắt mượn FPS sổ mở | `test_muon_p100_so_mo_khi_lo_khong_co_tep_fps` | CẮN |
+| M15 | `ri_thang.py` | bỏ cảnh báo GỘP nhiều tệp cùng họ | `test_nhieu_tep_cung_ho_duoc_gop_va_canh_bao` | CẮN |
+| M16 | `chay_ri_thang.py` | CLI ⛔ in dòng `NHẬN <họ> ← <tệp>` | `test_cli_in_dong_nhan_ho_cho_chu_thay_ngay` | CẮN |
+| M17 | `ri_thang.py` | phép CHIẾU cột phân biệt hoa/thường (vân tay thì không ⇒ nhận họ nhưng đọc ô rỗng) | `test_tieu_de_khac_hoa_thuong_va_khoang_trang_van_nhan_va_doc_dung_cot` | CẮN |
+
+⚠ **Bia đã bắt khi tự soi (ghi để R1 đừng tìm lại):** bản WIP canh mạng theo `socket.connect` (địa chỉ **IP**) ⇒ khi chủ chạy THẬT, `openrouter.ai` ⇒ IP lạ ⇒ lượt ĐỎ GIẢ. Nay canh theo **tên máy tra DNS** (`socket.getaddrinfo`); IP chỉ đếm. M13 chứng minh canh cắn.
+
+## E · Cổng (container cloud, cụm PG 16 cổng **5435**)
+
+ĐIỀN_E
+
+## F · Sổ phát hiện (10 cột) — Dev tự thấy còn yếu
+
+| # | Mã | Mức | Tệp:dòng | Hiện tượng | Đo | Nguyên nhân | Sửa | Bài canh | Trạng thái |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `RI9-01` | NÊN | `ri_thang.py` `LUAT_NHAN` | Vân tay PLT `NH-04` = {`No Transactions Per Vendor` · `PE Amount` · `PM Amount` · `ITL ID`} dựng từ MID 3 (hàng 7) + CFA1 (`gi_cfa1.py`); PLT thật của chủ **chưa thấy** ⇒ có thể ĐỎ `R-NHAN-HO-01` | 0 tệp PLT thật đã mở (Đ3) | quyết #10: lược đồ PLT theo tệp chủ | `--kho-truoc`/gửi tên cột thiếu (REPORT nêu) ⇒ sửa 1 dòng | `test_nhan_ho_*` (tệp giả) | MỞ — chờ B2 của chủ |
+| 2 | `RI9-02` | NÊN | `ri_thang.py` `phan_tich_ngay` · `parse_so` | Ngày/số CSV chủ xuất có thể ở dạng ⛔ lường: ngày `a/b/YYYY` mơ hồ (coi D/M, ĐÁNH DẤU + đếm); số một dấu phẩy `3,080` ⇒ 3,08 (quy ước VN repo) | `test_phan_tich_ngay_*` (6 dạng + mơ hồ D/M) | CSV hiển thị theo locale | cảnh báo in ở `CẢNH BÁO` + B5 | `test_phan_tich_ngay_*` | GHI NHẬN |
+| 3 | `RI9-03` | GHI | `ri_thang.py` `lap_lo` | Ngày bank KHÔNG có dòng ở lô lẫn lô trước ⇒ **cảnh báo + để trống** (⛔ ĐỎ): cuối tuần hợp lệ. Chỉ ĐỎ khi cả họ 0 dòng. Spec nói "dữ liệu ngày theo ngày; ⛔ có bản ⇒ ĐỎ" — Dev chọn phương án hẹp (giả định, chờ BA) | mẫu: 12/30 ngày ở lô giả | ngày không giao dịch ≠ thiếu tệp | đổi thành ĐỎ nếu BA muốn | `test_muon_khong_co_ban_truoc_…` (họ 0 dòng) | GIẢ ĐỊNH |
+| 4 | `RI9-04` | GHI | `chay_ri_thang.py` `dung_itl` | H1000 · PLT được nhận · đếm · MƯỢN nhưng **chưa vào ô ITL nào** (ITL = một dòng mỗi giao dịch bank; engine `WO-375` chỉ dùng bank + FPS) ⇒ cờ `MƯỢN` ở ô chỉ có `bank`·`p100`; mượn H1000/PLT chỉ ghi ở REPORT §2 | REPORT ghi rõ | engine tháng ⛔ có dòng H1000/PLT | bước sau (T1·O1) | — | GIẢ ĐỊNH |
+| 5 | `RI9-05` | GHI | `ri_thang.py` `ITL_A_R` | Cột `File đính kèm: Khác` · `No` · `ITL ID` (R) luôn TRỐNG: ⛔ có trong 27 cột bank; `ITL ID` là công thức AS-IS | 3/46 cột | lược đồ đọc | — | `test_khuon_*` | GHI NHẬN |
+| 6 | `RI9-06` | GHI | `chay_ri_thang.py` `dung_ccr` | CCR nhãn `Bank` luôn rỗng (4 tệp ⛔ có ánh xạ TK → ngân hàng); `Entity` = `LE` nhiều nhất của cặp (TK, tiền tệ) | — | quyết #9 | tệp thứ 5 | — | GHI NHẬN |
+| 7 | `RI9-07` | GHI | `sinh_lo_gia.py` | Lô GIẢ: A2.04 chỉ nhận 0 ca gửi mô hình (8 ca bị MÃ chặn `CHAN-L3`; 22 `khong_ung_vien`) ⇒ đường ô `AGENT` chạy trên GIẢ **chưa có ô AGENT**; ô `AGENT` thật chỉ thấy ở lượt THẬT của chủ | `a204: so_ca 8 · de_nguoi 8` | bể ca ghép tổng hợp nhỏ | chủ B3 | — | GHI NHẬN |
+| 8 | `RI9-08` | GHI | — | `tools/xuat_ri_csv.py` **chưa viết** (ISP ghi sở hữu; chủ 30/11: "chủ tự chuẩn bị 4 tệp ⇒ tuỳ chọn, làm cuối hoặc bỏ") — bỏ | — | phạm vi | WO riêng nếu cần | — | BỎ (theo lệnh) |
+| 9 | `RI9-09` | GHI | `chay_ri_thang.py` `dung_ca` | Dữ liệu RỜI MÁY khi `--that`: CHỈ ca A2.04 (≤ 400, hình A·B·C): số tiền · tiền tệ · ngày · mã TK sổ · **Diễn giải** · mã PM của ứng viên; A1/A3 chỉ nhận ĐẾM + vân tay. Đi qua OpenRouter **ZDR** (chủ duyệt 29/11). Email ⛔ tới đây (bài `…hai_mo_hinh…` soi từng thân yêu cầu) | bài soi `yeu_cau` | thiết kế `WO-379` | — | `test_that_gia_hai_mo_hinh_…` | GHI NHẬN |
+| 10 | `RI9-10` | GHI | `test_ri_thang.py` | **Chưa chạy trên tệp THẬT** (⛔ trong phiên cloud): vân tay + định dạng ngày/số của chủ là phần RỦI RO DUY NHẤT còn lại của đường chắc chắn; B2 (lượt GIẢ 0 đồng) tồn tại để lộ nó TRƯỚC khi tốn tiền | — | luật WO | B2 | — | MỞ |
+
+## G · Báo lại orchestrator
+
+ĐIỀN_G

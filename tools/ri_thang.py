@@ -353,10 +353,10 @@ def doc_tep(p: Path | str) -> TepDoc:
             vt: dict[str, int] = {}
             for i, c in enumerate(tieu):
                 if c:
-                    vt[c] = i                                   # TRÙNG ⇒ lần CUỐI
+                    vt[c.casefold()] = i                        # TRÙNG ⇒ lần CUỐI; khoá casefold (cùng phép với vân tay)
             td_.bo_cam = sorted({c for c in tieu if c and la_cot_cam(c)})
             ten = ten_cot(ho)
-            chieu = [vt.get(chuan_ten(t)) for t in ten]
+            chieu = [vt.get(chuan_ten(t).casefold()) for t in ten]
             td_.cot_vang = [t for t, j in zip(ten, chieu) if j is None]
             cot_ky = [ten.index(c) for c in COT_KY[ho] if c in ten]
             cot_ngay = {ten.index(COT_KY[ho][0])} if ho in ("bank", "p100", "h1000") else set(cot_ky)
@@ -467,6 +467,9 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
                               f"{t.cot_vang[:4]}{'…' if len(t.cot_vang) > 4 else ''}")
         if t.mo_ho_dm:
             r.canh_bao.append(f"{t.ten}: {t.mo_ho_dm} ngày dạng `a/b/YYYY` mơ hồ ⇒ coi là NGÀY/THÁNG (VN)")
+    for ho, ts in theo_ho.items():
+        if len(ts) > 1:
+            r.canh_bao.append(f"họ {ho}: {len(ts)} tệp ({', '.join(t.ten for t in ts)}) ⇒ GỘP dòng (trùng dòng ⛔ khử)")
     truoc_ho: dict[str, list[TepDoc]] = {h: [] for h in HO}
     for t in truoc:
         if t.ho:

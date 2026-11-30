@@ -596,6 +596,9 @@ def main(argv: list[str] | None = None) -> int:
     rt.ghi_600(ra / f"BAO_CAO_{a.ky}.md", sinh_bao_cao(b))
     r = b.get("lo")
     if r:
+        for t in r.tep:
+            print(f"NHẬN {t['ho']} ← {t['ten']} · luật {t['luat']} · hàng tiêu đề {t['dong_td']} · {t['so_dong_tho']} dòng"
+                  f"{' · bỏ cột ' + ' + '.join(t['bo_cam']) if t['bo_cam'] else ''}")
         for m in r.muon:
             print(f"MƯỢN {m['ho']} {m.get('ky_muon') or m.get('ngay')} ← {m['tep']} · vân tay tiêu đề {m['van_tay_td']} · {m['so_dong']} dòng")
         for w in r.canh_bao[:12]:
