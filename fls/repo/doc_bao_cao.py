@@ -35,7 +35,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -55,6 +55,7 @@ from fls.ledger.allocate import suy_allocate
 from fls.ledger.final_rule import BAY_KHOI
 # ⚠ Chi lay HANG SO (`TRUONG_HOP_DONG`), ⛔ khong ham ghi nao — luat
 # ranh gioi cua `import-linter`: tang doc ⛔ khong duoc goi tang ghi.
+from fls.repo import ket_qua_chuoi as kqc    # ⭐ WO-387 — muc module: `soi_bang_tuyen` bam do thi goi tu day
 from fls.repo.anh_pm import anh_pm_hieu_luc
 from fls.repo.ghi_tay import TRUONG_HOP_DONG
 from fls.repo.pham_vi import PhamVi
@@ -846,6 +847,10 @@ class Cong:
     # ⭐ ITE-R1-01 (`KQ-231`, Đ4) — chỉ cổng HD2: số Ô lệch CÓ CHỦ ĐÍCH đã khai mong (⛔ cộng vào tử số `khop`).
     #   Cổng lá đọc từ khối gói (`lech_co_chu_dich`, vắng ⇒ 0); cổng cha = Σ con. Trường THÊM — hợp đồng cũ giữ.
     lech_co_chu_dich: int = 0
+    # ⭐ `WO-387` (AC-1) — chỉ cổng HD1/HD2: số này đến từ ĐÂU. `"kho lần <mã> lúc <giờ>"` = lần chạy chuỗi mới nhất
+    #   trong kho (`fls_chuoi_lan`) · `"tệp <tên> — số đóng băng repo"` = tệp đóng trong ảnh/repo · `""` = cổng khác
+    #   (đo trên kho đang mở). Trường THÊM — hợp đồng `/gates` cũ giữ (tiền lệ `lat_bo_nguon`).
+    nguon_so: str = ""
 
     def __post_init__(self) -> None:
         if self.dat is True and not self.da_do.strip():
@@ -1135,6 +1140,12 @@ def doc_cong_tep_do(tep_do) -> list[Cong]:
     """`[FINAL, HD1_THANG]` đọc từ tệp đo `tep_do` *(`None` / vắng / hỏng ⇒ cả hai `dat=None`
     kèm lý do)*. Hàm thuần — ⛔ chạm kho; hai cổng hai khối, hỏng khối này ⛔ kéo cổng kia."""
     d, ly = _doc_tep_do(tep_do)
+    return doc_cong_tep_do_dict(d, ly)
+
+
+def doc_cong_tep_do_dict(d: dict | None, ly: str = "") -> list[Cong]:
+    """`[FINAL, HD1_THANG]` từ NỘI DUNG tệp đo đã đọc *(`WO-387`: cùng hàm cho tệp đóng băng LẪN khối `HD1` của
+    một lần chạy chuỗi trong kho — ⛔ hai luật đọc)*. `d=None` ⇒ cả hai `dat=None` với lý do `ly`."""
     if d is None:
         return [Cong(ma="FINAL", ten=_TEN_FINAL, dat=None, ly_do=ly),
                 Cong(ma="HD1_THANG", ten=_TEN_HD1, dat=None, ly_do=ly)]
@@ -1319,10 +1330,15 @@ def doc_cong_hd2(tep_hd2) -> list[Cong]:
     Hàm thuần — ⛔ chạm kho.
     """
     d, ly = _doc_hd2(tep_hd2)
+    return doc_cong_hd2_dict(d, Path(os.fspath(tep_hd2)).name if tep_hd2 is not None else "", ly)
+
+
+def doc_cong_hd2_dict(d: dict | None, ten: str, ly: str = "") -> list[Cong]:
+    """Cổng HD2 từ NỘI DUNG khuôn `hd2_cong.json` *(`WO-387`: tệp đóng băng HOẶC khối dựng lại từ `fls_chuoi_cong`
+    — cùng một luật gộp)*. `ten` = tên nguồn in trong lý do hỏng. `d=None` ⇒ 4 cha `dat=None` với lý do `ly`."""
     if d is None:
         return [Cong(ma=_ma_hd2(g), ten=_ten_hd2(g), dat=None, ly_do=ly)
                 for g in _GOI_CHA_KHAI_SAN]
-    ten = Path(os.fspath(tep_hd2)).name
     goi_co: dict[str, dict] = {}                         # tên gói → khối
     g0 = d.get("goi")
     if isinstance(g0, str) and _MAU_GOI.fullmatch(g0):
@@ -1345,8 +1361,48 @@ def doc_cong_hd2(tep_hd2) -> list[Cong]:
     return ra
 
 
+def nguon_cong_hd(conn, tep_do, tep_hd2) -> dict[str, Any]:
+    """Nguồn số của các cổng HD1/HD2 *(`WO-387` · AC-1)* — khối `nguon_so` của `GET /gates` (THÊM, hợp đồng cũ giữ).
+
+    `{"loai": "kho", "ma_lan_chay", "xong", "ngon_ma", "nguoi_chay", "noi_chay", "so_goi", "so_goi_dat", "nhan"}` khi
+    kho có ≥ 1 lần chạy chuỗi; ⛔ thì `{"loai": "tep", "tep_do", "tep_hd2", "nhan": "… số đóng băng repo"}`."""
+    return cong_hd(conn, tep_do, tep_hd2)[1]
+
+
+def _ten_tep(t) -> str:
+    return Path(os.fspath(t)).name if t is not None else "(⛔ truyền)"
+
+
+def cong_hd(conn, tep_do, tep_hd2) -> tuple[list[Cong], dict[str, Any]]:
+    """`(cổng HD1 + HD2, nguồn)` — lần chạy chuỗi MỚI NHẤT trong kho nếu có, ⛔ thì tệp *(`WO-387`)*.
+
+    ⛔⛔ ⛔ trộn hai nguồn trong một lần đọc: kho có lần ⇒ CẢ HD1 lẫn HD2 từ lần ấy *(lần thiếu khối `HD1` ⇒ hai cổng
+    HD1 `dat=None` CÓ TÊN, ⛔ lặng lẽ lấy tệp)*. Ghép số của hai thời điểm dưới một nhãn là một con số ⛔ ai chạy."""
+    lan = kqc.doc_lan_moi_nhat(conn)
+    if lan is None:
+        nhan = (f"tệp `{_ten_tep(tep_hd2)}` + `{_ten_tep(tep_do)}` — số đóng băng repo "
+                f"(kho chưa có lần chạy chuỗi nào)")
+        ra = doc_cong_tep_do(tep_do) + doc_cong_hd2(tep_hd2)
+        ng = {"loai": "tep", "tep_do": _ten_tep(tep_do), "tep_hd2": _ten_tep(tep_hd2), "nhan": nhan}
+    else:
+        nhan = f"kho lần {lan.ma_lan_chay} lúc {lan.xong_chu}"
+        ten = f"kho lần {lan.ma_lan_chay}"
+        ra = (doc_cong_tep_do_dict(lan.hd1, f"lần {lan.ma_lan_chay} ⛔ có khối HD1 ⇒ ⛔ đo được gì")
+              + doc_cong_hd2_dict(lan.hd2, ten, f"lần {lan.ma_lan_chay} ⛔ có khối HD2 nào ⇒ ⛔ đo được gì"))
+        ng = {"loai": "kho", "ma_lan_chay": lan.ma_lan_chay, "xong": lan.xong_chu, "ngon_ma": lan.ngon_ma,
+              "nguoi_chay": lan.nguoi_chay, "noi_chay": lan.noi_chay, "so_goi": lan.so_goi,
+              "so_goi_dat": lan.so_goi_dat, "nhan": nhan}
+    return [replace(c, nguon_so=nhan) for c in ra], ng
+
+
 def doc_cong(conn, pv: PhamVi, tep_do: str | os.PathLike | None = None,
              tep_hd2: str | os.PathLike | None = None) -> list[Cong]:
+    """Danh sách cổng — xem `doc_cong_va_nguon` (hàm này bỏ khối nguồn; chữ ký cũ giữ cho người gọi cũ)."""
+    return doc_cong_va_nguon(conn, pv, tep_do, tep_hd2)[0]
+
+
+def doc_cong_va_nguon(conn, pv: PhamVi, tep_do: str | os.PathLike | None = None,
+                      tep_hd2: str | os.PathLike | None = None) -> tuple[list[Cong], dict[str, Any]]:
     """Cac cong doc duoc tu kho, cong bon cong ke toan khai la **chua do duoc**.
 
     ⛔ Ham nay ⛔ khong bao gio tra danh sach toan xanh: bon cong `_CHUA_DO_DUOC`
@@ -1460,12 +1516,14 @@ def doc_cong(conn, pv: PhamVi, tep_do: str | os.PathLike | None = None,
 
     # ⓓ ⭐ CG1 — hai cổng HD1 đọc từ TỆP ĐO truyền vào (ngoài kho, ⛔ theo phạm vi lần nạp:
     #    số của ẢNH đóng băng, `ly_do` ghi ngày ảnh).
-    ra += doc_cong_tep_do(tep_do)
     # ⓔ ⭐ CG2 (`WO-208`) — cổng HD2 theo gói từ `hd2_cong.json` truyền vào.
-    ra += doc_cong_hd2(tep_hd2)
+    # ⭐ `WO-387`: kho có LẦN CHẠY CHUỖI ⇒ ⓓ ⓔ đọc lần MỚI NHẤT từ kho (`fls_chuoi_lan`), ⛔ tệp; ⛔ có ⇒ như cũ.
+    #   Mỗi cổng mang `nguon_so` nói thẳng nguồn — xem `nguon_cong_hd`.
+    hd, nguon = cong_hd(conn, tep_do, tep_hd2)
+    ra += hd
 
     ra += [Cong(ma=m, ten=t, dat=None, ly_do=l) for m, t, l in _CHUA_DO_DUOC]
-    return ra
+    return ra, nguon
 
 
 def la_chi_doc(conn) -> bool:

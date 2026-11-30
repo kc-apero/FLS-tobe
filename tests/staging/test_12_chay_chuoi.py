@@ -1,0 +1,380 @@
+"""Bài thử bước 12 — `WO-387` AC-2 · AC-3 · AC-4: `tools/staging/12_chay_chuoi.sh` + `app/chuoi_job.sh` + `tools/chay_chuoi_kho.py`.
+
+  ⓐ CHUỖI THẬT: gcloud GIẢ có trạng thái (`gcloud_gia.py`, nhánh Cloud Run JOBS) — `run jobs execute --wait` CHẠY
+     `tools/chay_chuoi_kho.py` THẬT trên một kho TEST đã nạp config (IX.FX · IX.PER · IX.ALR · IX.PL · IX.ORG · IX.VEN —
+     CHÍNH bộ nạp của bài I2). Lần 1 CHƯA ký ⇒ 11/11 `FX_CHAN` ⇒ 12 ĐỎ ĐÚNG hai mục có tên (gói ĐẠT · tháng chưa ký),
+     tên tháng in ra. Ký 36 tháng qua TUYẾN THẬT `POST /config/fx/{yyyymm}/sign` (đường F08) ⇒ chạy lại 12 ⇒ ĐẠT;
+     kho có HAI lần (chỉ-thêm); `GET /gates` đọc lần thứ hai.
+  ⓑ GCLOUD: lệnh GHI ⊆ tập cho phép · `--condition=None` (project có binding ĐIỀU KIỆN) · ⛔ `beta` (G-10) · cờ deploy ·
+     `--kiem` 0 lệnh ghi · ⛔ có web ⇒ exit 2 · nhật ký trễ ⇒ thử lại · phá từng thứ ⇒ ĐÚNG tập mục ĐỎ (so `==`).
+  ⓒ `chuoi_job.sh` CHẠY THẬT trên kho scratch đã qua bước 02 (vai `fls_doc`/`fls_ghi` THẬT, Secret Manager GIẢ): ghi bằng
+     `fls_ghi`, đọc bằng `fls_doc`; mật khẩu ⛔ ra đầu ra; tệp mật khẩu bị xoá; gói con ⛔ thấy DSN ghi.
+Giả ⛔ chứng được (khuôn JSON `describe` job thật · khoá nhật ký `labels.execution_name`) ⇒ giả định có tên ở BG-388.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+import psycopg
+import pytest
+
+from fls.db.kho import doi_ten_kho, dsn_test, dung_lai_kho_test
+from fls.repo import cau_hinh_repo as chc
+from tests.staging import ho_tro as H
+from tools.do_hd2 import GOI_BIET
+
+pytestmark = pytest.mark.pg
+
+S12 = H.STG / "12_chay_chuoi.sh"
+GCLOUD_GIA = H.GOC / "tests" / "staging" / "gcloud_gia.py"
+TAG = "abc1234"
+IMAGE = f"asia-southeast1-docker.pkg.dev/du-an-gia/fls/fls-app:{TAG}"
+SA = "fls-staging-app@du-an-gia.iam.gserviceaccount.com"
+SA_M = "serviceAccount:" + SA
+NGUOI = "chu.du.an"
+GHI_CHO_PHEP = ("services enable", "projects add-iam-policy-binding", "run jobs deploy", "run jobs execute")
+DOC = ("services list", "run services describe", "sql instances describe", "run jobs describe", "projects get-iam-policy",
+       "secrets get-iam-policy", "run jobs executions list", "logging read")
+M_GOI_DAT = f"gói HD2 ĐẠT (đếm / {len(GOI_BIET)})"
+M_CHUA_KY = "tháng IX.FX CHƯA ký (đếm, từ kho — ⛔ kể tháng LẠC)"
+#: Lần chạy "đẹp" bằng dòng nhật ký ĐÓNG HỘP (bài nhanh — phá từng thứ). `{exec}` = tên lần do giả đặt.
+RA_DEP = [f"CHUOI_GOI {g} dat=true fx_chan=- giay=1.0 ly_do=-" for g in GOI_BIET] + [
+    "CHUOI_GOI HD1 co=co giay=2.0 ly_do=-",
+    f"CHUOI_KQ ma_lan={{exec}} goi_hd2={len(GOI_BIET)}/{len(GOI_BIET)} hd2_dat={len(GOI_BIET)} hd1=co dong_lan=1 "
+    f"dong_cong={len(GOI_BIET) + 1} doc_lai={{exec}} ngon_ma={TAG} fx_chan=- thang_fx=36 chua_ky=0 chua_ky_ds=-"]
+
+
+def _svc():
+    return {"spec": {"template": {"spec": {"containers": [{"image": IMAGE}]}}}}
+
+
+def _bi_mat():
+    iam = [{"role": "roles/secretmanager.secretAccessor", "members": [SA_M]}]
+    return {"fls-staging-pg-fls_doc": {"versions": ["x"], "iam": iam}, "fls-staging-pg-fls_ghi": {"versions": ["x"], "iam": iam}}
+
+
+class Gcp:
+    def __init__(self, thu_muc, **them):
+        self.dir = thu_muc
+        self.tt = thu_muc / "trang_thai.json"
+        self.log = thu_muc / "trang_thai.json.log"
+        shutil.copy(GCLOUD_GIA, thu_muc / "gcloud")
+        (thu_muc / "gcloud").chmod(0o755)
+        s = {"apis": [], "conn": "du-an-gia:asia-southeast1:fls-staging", "anh_tags": [TAG], "quyen": [],
+             "run": _svc(), "secrets": _bi_mat(), "job_ra": RA_DEP}
+        s.update(them)
+        self.dat(s)
+
+    def doc(self):
+        return json.loads(self.tt.read_text(encoding="utf-8"))
+
+    def dat(self, s):
+        self.tt.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
+
+    def sua(self, f):
+        s = self.doc()
+        f(s)
+        self.dat(s)
+
+    def lenh(self):
+        if not self.log.exists():
+            return []
+        return [re.sub(r"^--project=\S+ --quiet ", "", d) for d in self.log.read_text(encoding="utf-8").splitlines()]
+
+    def chay(self, *args, nguoi=NGUOI, env_them=None):
+        env = dict(os.environ, PATH=f"{self.dir}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(self.tt),
+                   PYTHONUTF8="1", FLS_STG_CHO_GIAY="0", FLS_STG_LAN_DOC_NK="3")
+        env.update(env_them or {})
+        return subprocess.run(["bash", str(S12), "--project", "du-an-gia", *(["--nguoi-chay", nguoi] if nguoi else []), *args],
+                              capture_output=True, text=True, env=env, timeout=900)
+
+
+@pytest.fixture
+def gcp(tmp_path):
+    return Gcp(tmp_path)
+
+
+def _ghi(lenh):
+    return [l for l in lenh if not l.startswith(DOC)]
+
+
+# ══ ⓑ GCLOUD — lệnh, cờ, hai chiều ════════════════════════════════════════════════════════════════════════════════
+def test_mong_goi_trong_script_bang_GOI_BIET():
+    m = re.search(r"^MONG_GOI=(\d+)$", S12.read_text(encoding="utf-8"), re.M)
+    assert m and int(m.group(1)) == len(GOI_BIET) == 11
+
+
+def test_dung_tu_trong_ra_DAT_lenh_GA_va_condition_None(gcp):
+    r = gcp.chay()
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
+    assert "KẾT: ĐẠT" in r.stdout and not H.muc_do(r.stdout)
+    n_dat = len([k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"])
+    assert n_dat == 23, f"số mục có `mong` = {n_dat} (mong 23: 21 mục + deploy + execute) — đổi thì ghi lại bản khai"
+    lenh = gcp.lenh()
+    ghi = _ghi(lenh)
+    assert not [l for l in ghi if not l.startswith(GHI_CHO_PHEP)], ghi
+    assert not [l for l in lenh if l.startswith(("beta ", "alpha "))], "⛔ track beta/alpha (G-10)"
+    assert not [l for l in lenh if re.search(r"\b(compute|firewall|sql users|delete|run deploy|services update)\b", l)]
+    iam = [l for l in ghi if l.startswith("projects add-iam-policy-binding")]
+    assert iam and all("--condition=None" in l for l in iam), iam
+    dep = next(l for l in ghi if l.startswith("run jobs deploy"))
+    for c in (f"--image={IMAGE}", f"--service-account={SA}", "--command=bash",
+              "--args=/app/tools/staging/app/chuoi_job.sh", "--max-retries=0", "--tasks=1", "--memory=2Gi"):
+        assert c in dep.split(), (c, dep)
+    env = dict(x.split("=", 1) for x in re.search(r"--set-env-vars=(\S+)", dep).group(1).split(","))
+    assert env == {"FLS_STG_PROJECT": "du-an-gia", "FLS_STG_CONN": "du-an-gia:asia-southeast1:fls-staging",
+                   "FLS_STG_NGUOI_CHAY": NGUOI, "FLS_NGON_MA": TAG}                         # ⛔ mật khẩu/khoá
+    ex = [l for l in ghi if l.startswith("run jobs execute")]
+    assert len(ex) == 1 and "--wait" in ex[0].split()
+    assert ghi.index(dep) < ghi.index(ex[0])
+    assert "⭐ XEM" in r.stdout and "fls-staging-chuoi-gia01" in r.stdout
+
+
+def test_gia_co_rang__beta_run_jobs_va_binding_thieu_condition_bi_TU_CHOI(gcp):
+    """Đ5: giả phải CẮN đúng hai lỗi THẬT đã gặp — ⛔ thì bài trên xanh vô nghĩa."""
+    env = dict(os.environ, FLS_GIA_TRANG_THAI=str(gcp.tt))
+    g = [sys.executable, str(gcp.dir / "gcloud"), "--project=du-an-gia", "--quiet"]
+    r1 = subprocess.run(g + ["beta", "run", "jobs", "deploy", "j", "--image=x:abc1234"], capture_output=True, text=True, env=env)
+    assert r1.returncode == 99
+    r2 = subprocess.run(g + ["projects", "add-iam-policy-binding", "du-an-gia", f"--member={SA_M}",
+                             "--role=roles/cloudsql.client"], capture_output=True, text=True, env=env)
+    assert r2.returncode == 1 and "--condition=None" in r2.stderr
+    r3 = subprocess.run(g + ["run", "jobs", "deploy", "j", "--image=x:abc1234", "--set-cloudsql-instances=a"],
+                        capture_output=True, text=True, env=dict(env))
+    assert r3.returncode == 2 and "unrecognized arguments" in r3.stderr
+
+
+def test_kiem_CHI_DOC_0_lenh_ghi_va_doc_lan_moi_nhat(gcp):
+    assert gcp.chay().returncode == 0
+    n = len(gcp.lenh())
+    truoc = gcp.doc()
+    r = gcp.chay("--kiem", nguoi=None)
+    assert r.returncode == 0, r.stdout[-2000:]
+    assert _ghi(gcp.lenh()[n:]) == [], "--kiem gọi lệnh GHI"
+    assert gcp.doc() == truoc
+    assert "fls-staging-chuoi-gia01" in r.stdout and "chế độ: --kiem" in r.stdout
+
+
+def test_chua_co_web_thi_exit_2_va_0_lenh_ghi(tmp_path):
+    g = Gcp(tmp_path, run=None)
+    r = g.chay()
+    assert r.returncode == 2 and "CHUA_CO_WEB" in r.stderr
+    assert _ghi(g.lenh()) == []
+
+
+@pytest.mark.parametrize("args,mau", [
+    ((), "--nguoi-chay"), (("--nguoi-chay", "thu@apero.vn"), "thu@apero.vn"), (("--nguoi-chay", "ten co cach"), "chỉ"),
+    (("--job", "Job_La"), "chỉ gồm"), (("--la",), "tham số lạ")])
+def test_tham_so_xau_exit_2_va_0_lenh_gcloud(gcp, args, mau):
+    r = gcp.chay(*args, nguoi=None)
+    assert r.returncode == 2 and mau in r.stderr, r.stderr
+    assert gcp.lenh() == []
+
+
+def test_nhat_ky_tre_thi_thu_lai_roi_DAT__tre_qua_han_thi_DO_dung_muc(gcp):
+    gcp.sua(lambda s: s.update(nk_tre=2))
+    r = gcp.chay()
+    assert r.returncode == 0 and "chưa có dòng CHUOI_KQ" in r.stdout, r.stdout[-2000:]
+    gcp.sua(lambda s: s.update(nk_tre=99))
+    r = gcp.chay("--kiem", nguoi=None)
+    assert H.muc_do(r.stdout) == {
+        "nhật ký · dòng CHUOI_KQ của lần này", f"gói HD2 đã CHẠY (đếm / {len(GOI_BIET)})", "khối HD1 đã chạy",
+        "dòng thêm vào fls_chuoi_lan (đếm)", f"dòng thêm vào fls_chuoi_cong (đếm = {len(GOI_BIET)} gói + HD1)",
+        "lần mới nhất ĐỌC LẠI qua hàm của cửa (vai fls_doc) = lần này", "ngọn mã của lần = tag ảnh job",
+        M_GOI_DAT, M_CHUA_KY}, r.stdout
+
+
+def _kq(**sua):
+    d = {"goi_hd2": f"{len(GOI_BIET)}/{len(GOI_BIET)}", "hd2_dat": str(len(GOI_BIET)), "hd1": "co", "dong_lan": "1",
+         "dong_cong": str(len(GOI_BIET) + 1), "doc_lai": "{exec}", "ngon_ma": TAG, "fx_chan": "-", "thang_fx": "36",
+         "chua_ky": "0", "chua_ky_ds": "-"}
+    d.update(sua)
+    return RA_DEP[:-1] + ["CHUOI_KQ ma_lan={exec} " + " ".join(f"{k}={v}" for k, v in d.items())]
+
+
+# (tên, sửa trạng thái TRƯỚC khi chạy, tập mục ĐỎ mong — nguyên văn nhãn). Đ5: mỗi mục bị PHÁ một mình ⇒ ĐỎ một mình.
+PHA = [
+    ("job_that_bai", lambda s: s.update(job_rc=1),
+     {"gcloud run jobs execute --wait (exit)", "lần chạy mới nhất XONG thành công (succeededCount = 1)"}),
+    ("thieu_goi", lambda s: s.update(job_ra=_kq(goi_hd2=f"10/{len(GOI_BIET)}", hd2_dat="10")),
+     {f"gói HD2 đã CHẠY (đếm / {len(GOI_BIET)})", M_GOI_DAT}),
+    ("thieu_HD1", lambda s: s.update(job_ra=_kq(hd1="khong", dong_cong=str(len(GOI_BIET)))),
+     {"khối HD1 đã chạy", f"dòng thêm vào fls_chuoi_cong (đếm = {len(GOI_BIET)} gói + HD1)"}),
+    ("doc_lai_lan_khac", lambda s: s.update(job_ra=_kq(doc_lai="lan-cu")),
+     {"lần mới nhất ĐỌC LẠI qua hàm của cửa (vai fls_doc) = lần này"}),
+    ("ngon_ma_khac", lambda s: s.update(job_ra=_kq(ngon_ma="zzz9999")), {"ngọn mã của lần = tag ảnh job"}),
+    ("fx_chan", lambda s: s.update(job_ra=_kq(hd2_dat="0", fx_chan="202510", chua_ky="1", chua_ky_ds="202510")),
+     {M_GOI_DAT, M_CHUA_KY}),
+    ("SA_mat_bi_mat_ghi", lambda s: s["secrets"]["fls-staging-pg-fls_ghi"].update(iam=[]),
+     {"SA đọc được bí mật fls-staging-pg-fls_ghi"}),
+    ("hai_lan_ghi", lambda s: s.update(job_ra=_kq(dong_lan="2")), {"dòng thêm vào fls_chuoi_lan (đếm)"}),
+]
+
+
+@pytest.mark.parametrize("ten,pha,mong_do", PHA, ids=[p[0] for p in PHA])
+def test_pha_mot_thu_thi_DUNG_tap_muc_DO(gcp, ten, pha, mong_do):
+    gcp.sua(pha)
+    r = gcp.chay()
+    assert r.returncode == 1 and "KẾT: ĐỎ" in r.stdout, (ten, r.stdout[-2000:])
+    assert H.muc_do(r.stdout) == mong_do, (ten, H.muc_do(r.stdout) ^ mong_do)
+
+
+def test_SA_chi_co_cloudsql_DIEU_KIEN_thi_DO__script_gan_KHONG_dieu_kien(gcp):
+    """Binding CÓ điều kiện ⛔ tính (hết hạn là mất quyền) — mục chỉ ĐẠT nhờ binding ⛔ điều kiện script gán."""
+    gcp.sua(lambda s: s.update(piam=[{"role": "roles/cloudsql.client", "members": [SA_M],
+                                      "condition": {"title": "t", "expression": "false"}}]))
+    r = gcp.chay("--kiem", nguoi=None)          # chưa có job + binding chỉ có điều kiện
+    assert "SA có cloudsql.client mức project (binding ⛔ điều kiện)" in H.muc_do(r.stdout)
+    r = gcp.chay()
+    assert r.returncode == 0, H.muc_do(r.stdout)
+
+
+# ══ ⓐ CHUỖI THẬT trên kho TEST — FX_CHAN có tên ⇒ ký qua tuyến F08 ⇒ ĐẠT; chỉ-thêm ══════════════════════════════════
+TEN_KHO = "fls_test_chuoi12"
+
+
+@pytest.fixture(scope="module")
+def chuoi_that(tmp_path_factory):
+    from tests.tich_hop.test_hd2_xuyen_suot import _goi, _may, _nap_config
+    from fls.api import bang_tuyen as bt
+    dsn = doi_ten_kho(dsn_test(), TEN_KHO)
+    dung_lai_kho_test(dsn)
+    _nap_config(dsn)
+    g = Gcp(tmp_path_factory.mktemp("gcp12"),
+            job_lenh=[sys.executable, str(H.GOC / "tools" / "chay_chuoi_kho.py"), "--nguoi-chay", NGUOI, "--noi-chay", "thu"],
+            job_env_them={"PG_DSN": dsn, "PG_DSN_GHI": dsn, "PYTHONUTF8": "1"})
+    r1 = g.chay()
+    with psycopg.connect(dsn, autocommit=True) as c:
+        thang = [d.yyyymm for d in chc.doc_fx(c).ky if d.yyyymm not in set(chc.doc_fx(c).lac)]
+    with _may(dsn, ghi=True) as m:
+        ky = {t: _goi(m, f"{bt.TIEN_TO}/config/fx/{t}/sign", "POST")[0] for t in thang}
+    r2 = g.chay()
+    with psycopg.connect(dsn, autocommit=True) as c:
+        lan = c.execute("SELECT ma_lan_chay, so_goi, so_goi_dat FROM fls_chuoi_lan ORDER BY lan_id").fetchall()
+        cong = c.execute("SELECT count(*) FROM fls_chuoi_cong").fetchone()[0]
+    return {"dsn": dsn, "g": g, "r1": r1, "r2": r2, "ky": ky, "thang": thang, "lan": lan, "cong": cong}
+
+
+def test_THAT_chua_ky_FX_CHAN_DO_dung_hai_muc_co_TEN_thang(chuoi_that):
+    r = chuoi_that["r1"]
+    assert r.returncode == 1, r.stdout[-3000:] + str(chuoi_that["g"].doc().get("job_stderr"))
+    assert H.muc_do(r.stdout) == {M_GOI_DAT, M_CHUA_KY}, r.stdout[-3000:]
+    assert len(chuoi_that["thang"]) == 36                                       # mẫu số: 36 tháng ⛔ kể LẠC (Đ3)
+    assert re.search(r"tháng CHƯA ký \(thông tin.*\)\s+202401,202402,", r.stdout)
+    assert r.stdout.count("FX_CHAN ") >= len(GOI_BIET), "mỗi gói phải nói tháng nào chặn"
+    for g in GOI_BIET:
+        assert re.search(rf"· {re.escape(g)}\s+dat=false fx_chan=\d{{6}}", r.stdout), g
+
+
+def test_THAT_ky_qua_tuyen_F08_roi_chay_lai_DAT_va_kho_co_HAI_lan(chuoi_that):
+    assert set(chuoi_that["ky"].values()) == {201}, chuoi_that["ky"]            # tuyến ký THẬT, actor từ thẻ
+    r = chuoi_that["r2"]
+    assert r.returncode == 0, H.muc_do(r.stdout) and r.stdout[-3000:]
+    assert "KẾT: ĐẠT" in r.stdout
+    # (mã lần, số khối, số khối đạt): lần 1 = 0 đạt (11 FX_CHAN + HD1 đỏ có sẵn 5/23 kỳ); lần 2 = 11 gói HD2 đạt + HD1 đỏ
+    assert chuoi_that["lan"] == [("fls-staging-chuoi-gia01", 12, 0), ("fls-staging-chuoi-gia02", 12, len(GOI_BIET))]
+    assert chuoi_that["cong"] == 24                                             # chỉ-THÊM: lần cũ còn nguyên
+
+
+def test_THAT_gates_doc_LAN_2_tu_kho(chuoi_that):
+    from tests.repo.test_ket_qua_chuoi import gates
+    d = gates(chuoi_that["dsn"])
+    assert d["nguon_so"]["loai"] == "kho" and d["nguon_so"]["ma_lan_chay"] == "fls-staging-chuoi-gia02"
+    assert d["nguon_so"]["nguoi_chay"] == NGUOI and d["nguon_so"]["ngon_ma"] == TAG
+    hd2 = {c["ma"]: c["dat"] for c in d["cong"] if c["ma"].startswith("HD2_")}
+    assert hd2 and all(v is True for k, v in hd2.items() if k in ("HD2_WP_C2", "HD2_WP_C3", "HD2_WP_C4")), hd2
+
+
+# ══ ⓒ chuoi_job.sh CHẠY THẬT — vai fls_doc/fls_ghi THẬT, Secret Manager GIẢ ═════════════════════════════════════════
+def test_chuoi_job_sh_ghi_bang_fls_ghi_doc_bang_fls_doc_mat_khau_khong_ro(kho_san, tmp_path):
+    from tests.staging.test_03_dung_app import _may_chu
+    sv = _may_chu(H.MK)
+    proxy = tmp_path / "proxy"
+    proxy.write_text("#!/usr/bin/env bash\nexec sleep 600\n")
+    proxy.chmod(0o755)
+    tam = tmp_path / "tam"
+    tam.mkdir()
+    env = {k: v for k, v in os.environ.items() if k not in ("PG_DSN", "PG_DSN_TEST", "PGPASSWORD", "PGPASSFILE")}
+    env.update(FLS_STG_PROJECT="du-an-gia", FLS_STG_CONN="du-an-gia:asia-southeast1:fls-staging",
+               FLS_STG_NGUOI_CHAY=NGUOI, FLS_NGON_MA=TAG, FLS_STG_CONG_PROXY=str(H.cong_pg()),
+               FLS_STG_KHO=kho_san["kho"], FLS_STG_PYTHON=sys.executable, FLS_STG_PROXY=str(proxy),
+               FLS_STG_NOI_CHAY="thu", CLOUD_RUN_EXECUTION="fls-staging-chuoi-thu01", TMPDIR=str(tam),
+               FLS_STG_URL_METADATA=f"http://127.0.0.1:{sv.server_port}", FLS_STG_URL_SM=f"http://127.0.0.1:{sv.server_port}",
+               PYTHONUTF8="1")
+    try:
+        r = subprocess.run(["bash", str(H.STG / "app" / "chuoi_job.sh")], capture_output=True, text=True, env=env, timeout=600)
+    finally:
+        sv.shutdown()
+    ra = r.stdout + r.stderr
+    assert r.returncode == 0, ra[-3000:]
+    for mk in H.MK.values():
+        assert mk not in ra, "mật khẩu rò ra đầu ra"
+    assert list(tam.iterdir()) == [], "thư mục tạm (PGPASSFILE) ⛔ bị xoá"
+    assert {s for _, s in sv.da_doc} == {"fls-staging-pg-fls_doc", "fls-staging-pg-fls_ghi"}   # ⛔ jwt/admin/postgres
+    kq = re.search(r"^CHUOI_KQ (.+)$", r.stdout, re.M)
+    assert kq, r.stdout[-2000:]
+    d = dict(x.split("=", 1) for x in kq.group(1).split())
+    # kho scratch ⛔ nạp config ⇒ 11 gói ĐỎ "IX.FX ⛔ đọc được" (Đ5: ⛔ nổ) — nhưng ĐỦ 11 khối + HD1 vào kho
+    assert (d["goi_hd2"], d["dong_lan"], d["dong_cong"], d["doc_lai"], d["thang_fx"]) == \
+        (f"{len(GOI_BIET)}/{len(GOI_BIET)}", "1", str(len(GOI_BIET) + 1), "fls-staging-chuoi-thu01", "0")
+    dsn = lambda v: f"host=127.0.0.1 port={H.cong_pg()} dbname={kho_san['kho']} user={v} password={H.MK['fls-staging-pg-' + v]}"  # noqa: E731
+    with psycopg.connect(dsn("fls_doc"), autocommit=True) as c:
+        assert c.execute("SELECT nguoi_chay, noi_chay, ngon_ma FROM fls_chuoi_lan").fetchall() == [(NGUOI, "thu", TAG)]
+        with pytest.raises(psycopg.Error):
+            c.execute("INSERT INTO fls_chuoi_lan (ma_lan_chay, bat_dau, xong, ngon_ma, nguoi_chay, noi_chay, so_goi,"
+                      " so_goi_dat) VALUES ('x', now(), now(), 'a', 'b', 'thu', 0, 0)")
+    with psycopg.connect(dsn("fls_ghi"), autocommit=True) as c:
+        for sql in ("UPDATE fls_chuoi_lan SET nguoi_chay = 'ke.gian' WHERE false", "DELETE FROM fls_chuoi_cong WHERE false"):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                c.execute(sql)
+
+
+def test_chuoi_job_sh_thieu_bi_mat_ghi_DUNG_truoc_proxy(kho_san, tmp_path):
+    from tests.staging.test_03_dung_app import _may_chu
+    sv = _may_chu(H.MK, thieu={"fls-staging-pg-fls_ghi"})
+    proxy = tmp_path / "proxy"
+    proxy.write_text(f"#!/usr/bin/env bash\ntouch {tmp_path}/proxy_da_chay\nexec sleep 600\n")
+    proxy.chmod(0o755)
+    env = dict(os.environ, FLS_STG_PROJECT="du-an-gia", FLS_STG_CONN="a:b:c", FLS_STG_NGUOI_CHAY=NGUOI, FLS_NGON_MA=TAG,
+               FLS_STG_PYTHON=sys.executable, FLS_STG_PROXY=str(proxy),
+               FLS_STG_URL_METADATA=f"http://127.0.0.1:{sv.server_port}", FLS_STG_URL_SM=f"http://127.0.0.1:{sv.server_port}")
+    try:
+        r = subprocess.run(["bash", str(H.STG / "app" / "chuoi_job.sh")], capture_output=True, text=True, env=env, timeout=120)
+    finally:
+        sv.shutdown()
+    assert r.returncode != 0 and not (tmp_path / "proxy_da_chay").exists()
+
+
+def test_goi_con_KHONG_thay_DSN_ghi(monkeypatch):
+    """Tiến trình con của gói/HD1 chỉ được vai ĐỌC — `PG_DSN_GHI` ⛔ lọt vào môi trường của nó (chạy `main` thật)."""
+    import psycopg as pg
+    import tools.chay_chuoi_kho as ck
+    thay = []
+
+    class Dung(Exception):
+        pass
+
+    def gia_run(cmd, **k):
+        thay.append(k["env"])
+        return subprocess.CompletedProcess(cmd, 1, "", "gia")
+    monkeypatch.setattr(ck.subprocess, "run", gia_run)
+    monkeypatch.setattr(pg, "connect", lambda *a, **k: (_ for _ in ()).throw(Dung()))
+    monkeypatch.setenv("PG_DSN", "postgresql://doc@x/fls")
+    monkeypatch.setenv("PG_DSN_GHI", "postgresql://ghi@x/fls")
+    with pytest.raises(Dung):
+        ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"])
+    assert len(thay) == len(GOI_BIET) + 1                                  # 11 gói + HD1 (Đ3: tập ⛔ rỗng)
+    assert all("PG_DSN_GHI" not in e and e["PG_DSN"] == "postgresql://doc@x/fls" for e in thay)
+
+
+def test_thieu_DSN_ghi_exit_2_TRUOC_khi_chay_goi(monkeypatch):
+    import tools.chay_chuoi_kho as ck
+    monkeypatch.setattr(ck.subprocess, "run", lambda *a, **k: pytest.fail("chạy gói khi ⛔ ghi được"))
+    monkeypatch.setenv("PG_DSN", "postgresql://doc@x/fls")
+    monkeypatch.delenv("PG_DSN_GHI", raising=False)
+    assert ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"]) == 2

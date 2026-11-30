@@ -426,8 +426,9 @@ MONG_HD1_CHAY=9845
 # Gộp origin/claude/bold-galileo-zukpaf @ 6f996cf (… + AG3 + SONG + WO-367, sàn 5.389) ⊕ STG-WEB (vòng sửa tích hợp 27/11 — orchestrator: gộp thử ⇒ 5.484): `pytest --collect-only` đo 27/11 = 5485 = 5484 gộp thử + 1 bài mới test_iam_dieu_kien (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web 690.
 # WO-363 sửa lỗi THẬT 30/11 (`services identity` chỉ ở beta): + 1 bài test_07 (`test_services_identity_CHI_o_beta…`): `pytest --collect-only` đo 30/11 = 5.486; tests/web 690.
 # WO-363 lỗi THẬT 30/11 lần 2 (Cloud Resource Manager API · project ⛔ tổ chức ⇒ OAuth client riêng): + 4 bài test_07: `pytest --collect-only` đo 30/11 = 5.490; tests/web 690.
-MONG_PYTEST_TOAN_BO=5490
-MONG_PYTEST_WEB=690
+# WO-387 (chạy chuỗi bằng Cloud Run Job, kết quả trong kho, F03 nói nguồn): nền `isp/CHUOI` = nhánh làm việc ⊕ ngọn STG-WEB (5.490) + 51 bài (tests/repo/test_ket_qua_chuoi 17 · tests/staging/test_12_chay_chuoi 27 · test_02 +3 phép phá · tests/web/test_f03_nguon_so 4): `pytest --collect-only` đo 30/11 = 5.541 (sàn = thu thập THẬT, ⛔ cộng tay); tests/web 694.
+MONG_PYTEST_TOAN_BO=5541
+MONG_PYTEST_WEB=694
 
 echo
 echo "══ KIỂM"

@@ -37,7 +37,28 @@ const F03 = (function () {
     return d;
   }
 
+  /* ⭐ WO-387 (AC-1) — NGUỒN số của các cổng HD1/HD2. Hai thẻ "HD2 WP-C3 ✓ ĐẠT" trông Y HỆT nhau dù một thẻ là
+     lần chạy chuỗi SÁNG NAY trong kho, thẻ kia là tệp đóng băng trong ảnh từ tuần trước ⇒ người xem PHẢI thấy
+     nguồn trước khi tin màu. ⛔ có khối `nguon_so` (cửa cũ) ⇒ ⛔ vẽ gì (⛔ đoán). */
+  function _nguon(ng) {
+    const d = TP.el('div', 'hint');
+    d.id = 'f03-nguon';
+    if (ng.loai === 'kho') {
+      d.innerHTML = 'Nguồn số HD1 · HD2: ' + TP.chip('ok', 'kho') +
+        ' <b>lần ' + TP.chu(ng.ma_lan_chay) + '</b> lúc ' + TP.chu(ng.xong) +
+        ' <span class="muted">· mã ' + TP.chu(ng.ngon_ma) + ' · người chạy ' +
+        TP.chu(ng.nguoi_chay) + ' · ' + TP.chu(String(ng.so_goi_dat)) + '/' +
+        TP.chu(String(ng.so_goi)) + ' khối đạt</span>';
+    } else {
+      d.innerHTML = 'Nguồn số HD1 · HD2: ' + TP.chip('lock', 'số đóng băng repo') +
+        ' <span class="muted">' + TP.chu(ng.nhan || '') +
+        ' — chạy chuỗi (bước 12) để có số của kho</span>';
+    }
+    return d;
+  }
+
   function _ve(data, meta, o) {
+    if (data.nguon_so) o.appendChild(_nguon(data.nguon_so));
     const luoi = TP.el('div', 'grid4');
     (data.cong || []).forEach(c => luoi.appendChild(_the_cong(c)));
     o.appendChild(luoi);

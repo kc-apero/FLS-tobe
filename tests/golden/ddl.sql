@@ -241,6 +241,33 @@ CREATE TABLE IF NOT EXISTS fls_cau_hinh_dong (
   CONSTRAINT fls_cau_hinh_dong_ban_id_khoa_uq UNIQUE (ban_id, khoa)
 );
 
+CREATE TABLE IF NOT EXISTS fls_chuoi_lan (
+  lan_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  ma_lan_chay text NOT NULL UNIQUE,
+  bat_dau timestamptz NOT NULL,
+  xong timestamptz NOT NULL,
+  ngon_ma text NOT NULL,
+  nguoi_chay text NOT NULL,
+  noi_chay text NOT NULL,
+  so_goi int NOT NULL,
+  so_goi_dat int NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS fls_chuoi_cong (
+  cong_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  lan_id bigint NOT NULL REFERENCES fls_chuoi_lan(lan_id),
+  goi text NOT NULL,
+  dat boolean,
+  tong_o bigint,
+  khop bigint,
+  fx_chan int,
+  ly_do text NOT NULL,
+  khoi jsonb NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT fls_chuoi_cong_lan_id_goi_uq UNIQUE (lan_id, goi)
+);
+
 CREATE OR REPLACE VIEW fls_queue_state AS SELECT itl_id,
        (ARRAY_AGG(reason ORDER BY at DESC)
           FILTER (WHERE evt_type = 'reason'))[1]            AS reason,

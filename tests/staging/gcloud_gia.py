@@ -353,6 +353,93 @@ elif lenh("secrets", "get-iam-policy"):
     if a[2] not in S.get("secrets", {}) or S.get("secrets_iam_hong"):
         sys.exit(1)
     xuat_json({"bindings": S["secrets"][a[2]]["iam"]})
+# ══ bước 12 (WO-387) · Cloud Run JOBS ════════════════════════════════════════════════════════════════════════
+#  ⭐ Học từ G-10 (30/11: `services identity` CHỈ có ở beta — giả cũ nhận lệnh ⛔ có ở GA ⇒ xanh giả): `run jobs
+#  deploy/execute/describe/executions list` CHỈ nhận ở track MẶC ĐỊNH, cờ CHỈ trong tập tra từ trang tham chiếu gcloud
+#  (30/11); `beta run jobs …` ⇒ lệnh lạ (99) — script phải dùng GA. Cờ lạ ⇒ đúng lời gcloud "unrecognized arguments".
+#  `execute --wait` CHẠY job: lệnh `job_lenh` của bài (vd `chay_chuoi_kho.py` trên kho TEST) với biến của job +
+#  `CLOUD_RUN_EXECUTION`; stdout ⇒ nhật ký của ĐÚNG lần ấy (`logging read` lọc `labels.execution_name`). `nk_tre` = N:
+#  N lần đọc đầu trả RỖNG (nhật ký Cloud Logging trễ — hành vi GCP thường gặp).
+elif lenh("beta", "run", "jobs") or lenh("alpha", "run", "jobs"):
+    print("gcloud GIẢ: `beta/alpha run jobs` — bước 12 phải dùng track GA (G-10)", file=sys.stderr)
+    sys.exit(99)
+elif lenh("run", "jobs", "deploy"):
+    CO_JOB = {"--region", "--image", "--service-account", "--command", "--args", "--set-env-vars", "--cpu", "--memory",
+              "--tasks", "--parallelism", "--max-retries", "--task-timeout"}
+    la = [x.split("=", 1)[0] for x in a[4:] if x.startswith("--") and x.split("=", 1)[0] not in CO_JOB]
+    if la:
+        print(f"ERROR: (gcloud.run.jobs.deploy) unrecognized arguments: {' '.join(la)}", file=sys.stderr)
+        sys.exit(2)
+    if "run.googleapis.com" not in S["apis"]:
+        print("ERROR: (gcloud.run.jobs.deploy) PERMISSION_DENIED: Cloud Run Admin API has not been used", file=sys.stderr)
+        sys.exit(1)
+    anh = co("--image")
+    if anh.rsplit(":", 1)[1] not in S["anh_tags"]:
+        print(f"ERROR: (gcloud.run.jobs.deploy) Image '{anh}' not found.", file=sys.stderr)
+        sys.exit(1)
+    env = [{"name": k, "value": v} for k, v in kv(co("--set-env-vars") or "").items()]
+    S["job"] = {"apiVersion": "run.googleapis.com/v1", "kind": "Job", "metadata": {"name": a[3]},
+                "spec": {"template": {"spec": {"parallelism": int(co("--parallelism") or 1), "taskCount": int(co("--tasks") or 1),
+                         "template": {"spec": {"containers": [{"image": anh, "command": [co("--command")], "args": [co("--args")],
+                                                               "env": env, "resources": {"limits": {"cpu": co("--cpu"),
+                                                                                                    "memory": co("--memory")}}}],
+                                               "maxRetries": int(co("--max-retries")) if co("--max-retries") is not None else 3,
+                                               "timeoutSeconds": (co("--task-timeout") or "600s").rstrip("s"),
+                                               "serviceAccountName": co("--service-account")}}}}}}
+    luu()
+elif lenh("run", "jobs", "describe"):
+    if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
+        print("ERROR: (gcloud.run.jobs.describe) Cannot find job", file=sys.stderr)
+        sys.exit(1)
+    xuat_json(S["job"])
+elif lenh("run", "jobs", "execute"):
+    if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
+        print("ERROR: (gcloud.run.jobs.execute) NOT_FOUND: Job not found", file=sys.stderr)
+        sys.exit(1)
+    la = [x.split("=", 1)[0] for x in a[4:] if x.startswith("--") and x.split("=", 1)[0] not in ("--region", "--wait", "--async")]
+    if la:
+        print(f"ERROR: (gcloud.run.jobs.execute) unrecognized arguments: {' '.join(la)}", file=sys.stderr)
+        sys.exit(2)
+    ds = S.setdefault("executions", [])
+    ten = f"{a[3]}-gia{len(ds) + 1:02d}"
+    ct = S["job"]["spec"]["template"]["spec"]["template"]["spec"]["containers"][0]
+    if S.get("job_lenh"):
+        import subprocess
+        env = dict(os.environ, **{x["name"]: x["value"] for x in ct["env"]}, CLOUD_RUN_EXECUTION=ten,
+                   **S.get("job_env_them", {}))
+        r = subprocess.run(S["job_lenh"], capture_output=True, text=True, env=env, timeout=900)
+        ra, rc = r.stdout.splitlines(), r.returncode
+        S.setdefault("job_stderr", {})[ten] = r.stderr[-4000:]
+    else:
+        ra, rc = [l.format(exec=ten) for l in S.get("job_ra", [])], S.get("job_rc", 0)
+    S.setdefault("nhat_ky_job", {})[ten] = ra
+    ds.append({"metadata": {"name": ten, "creationTimestamp": f"2026-11-30T10:{len(ds):02d}:00Z"},
+               "status": {"succeededCount": 1} if rc == 0 else {"failedCount": 1}})
+    luu()
+    if rc != 0 and "--wait" in a:
+        print(f"ERROR: (gcloud.run.jobs.execute) The execution failed.", file=sys.stderr)
+        sys.exit(1)
+elif lenh("run", "jobs", "executions", "list"):
+    if co("--job") is None:
+        sys.exit(99)
+    xuat_json(S.get("executions", []))
+elif lenh("projects", "get-iam-policy"):
+    # Chính sách project CÓ binding điều kiện (như `fp-a-project`, `STG-WEB-R1-03`) + mọi binding script đã thêm.
+    b = [dict(x) for x in S.get("piam", [{"role": "roles/cloudsql.client", "members": ["user:khac@vi-du.vn"],
+                                         "condition": {"title": "het-han", "expression": "request.time < timestamp('2027-01-01T00:00:00Z')"}}])]
+    for q in S.get("quyen", []):
+        if q["lenh"].startswith("projects add-iam-policy-binding"):
+            b.append({"role": q["role"], "members": [q["member"]]})
+    xuat_json({"bindings": b})
+elif lenh("logging", "read") and 'resource.type="cloud_run_job"' in a[2]:
+    m = re.search(r'labels\.execution_name="([^"]+)"', a[2])
+    if S.get("nk_tre", 0) > 0:
+        S["nk_tre"] -= 1
+        luu()
+    elif m:
+        for d in S.get("nhat_ky_job", {}).get(m.group(1), []):
+            if d.startswith("CHUOI_"):
+                print(d)
 elif lenh("logging", "read"):
     m = re.search(r'textPayload:"([^"]+)"', a[2])
     for d in reversed(S.get("nhat_ky", [])):

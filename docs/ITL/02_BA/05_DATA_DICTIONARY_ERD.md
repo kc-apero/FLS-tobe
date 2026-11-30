@@ -1055,6 +1055,8 @@ flowchart TB
     direction LR
     fls_cau_hinh_ban["fls_cau_hinh_ban"]
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
+    fls_chuoi_cong["fls_chuoi_cong"]
+    fls_chuoi_lan["fls_chuoi_lan"]
     fls_migration["fls_migration"]
   end
 
@@ -1062,6 +1064,7 @@ flowchart TB
   fls_adjustment -->|reversal_of| fls_adjustment
   fls_adjustment -->|evt_id| fls_queue_event
   fls_cau_hinh_dong -->|ban_id| fls_cau_hinh_ban
+  fls_chuoi_cong -->|lan_id| fls_chuoi_lan
   fls_chup_dong -->|chup_id| fls_chup
   fls_chup_dong -->|source_id| fls_source
   fls_chup_nguon -->|chup_id| fls_chup
@@ -1154,6 +1157,8 @@ flowchart LR
     direction TB
     fls_cau_hinh_ban["fls_cau_hinh_ban"]
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
+    fls_chuoi_cong["fls_chuoi_cong"]
+    fls_chuoi_lan["fls_chuoi_lan"]
     fls_migration["fls_migration"]
   end
 
@@ -1216,6 +1221,8 @@ flowchart LR
 | `fls_migration` | sổ di trú | ⛔ FLS dựng mới | hạ tầng |
 | `fls_cau_hinh_ban` | một lần nạp config | ⛔ FLS dựng mới | ⭐ `C5` *(`WO-142`)* — kho config CHỈ-THÊM có phiên bản *(`IX.FX`/`IX.HD`/`IX.HD · IX.ORG`)*; chép khuôn `fls_khai_cot` |
 | `fls_cau_hinh_dong` | một dòng config | ⛔ FLS dựng mới | ⭐ `C5` — `khoa` *(yyyymm / mã HD)* + `gia_tri jsonb`; MM chỉ lưu `hd_code` *(⛔ bảng phụ `tho`)* |
+| `fls_chuoi_lan` | một lần chạy chuỗi báo cáo | ⛔ FLS dựng mới | ⭐ `WO-387` — HD2 11 gói + HD1, CHỈ-THÊM; F03 đọc lần mới nhất |
+| `fls_chuoi_cong` | kết quả một gói trong một lần chạy | ⛔ FLS dựng mới | ⭐ `WO-387` — khối `hd2_cong`/`voi_so_luong` + `dat`·`fx_chan` |
 | `fls_moi_noi` | mối nối đang hiệu lực | ⛔ FLS dựng mới | khung xem — `fls_pm_link` **trừ** `fls_pm_unlink` |
 | `fls_nguon_dai` | dải nhãn thô ↔ danh mục | `Range_Condition`/`Debit`/`Credit` ở danh mục | ⚠ bản khai **THỨ HAI** — script `Run` của trang tính đọc nó, FLS thì đọc dòng 1 *(`GAP-KHAI-01`)* |
 | `fls_pm_line` | dòng lệnh chi *(PM)* | `PM_Unpivot` | ẢNH CHỤP một lần nạp — `run_id` nằm **trong** khoá chính |
@@ -1263,6 +1270,8 @@ flowchart LR
 |  | `fls_queue_state` | khung xem | ⑤ VIỆC CỦA NGƯỜI | 4 | — |
 | **HẠ TẦNG** | `fls_cau_hinh_ban` | bảng | ⑦ HẠ TẦNG | 7 | `ban_id` |
 |  | `fls_cau_hinh_dong` | bảng | ⑦ HẠ TẦNG | 4 | `dong_id` |
+|  | `fls_chuoi_cong` | bảng | ⑦ HẠ TẦNG | 10 | `cong_id` |
+|  | `fls_chuoi_lan` | bảng | ⑦ HẠ TẦNG | 10 | `lan_id` |
 |  | `fls_migration` | bảng | ⑦ HẠ TẦNG | 4 | `version` |
 
 ### Ma trận `tầng × khâu` — chỗ HAI TRỤC LỆCH nhau
@@ -1275,8 +1284,8 @@ flowchart LR
 | **④ GHÉP LỆNH CHI** | · | 4 | · | · | · | · | **4** |
 | **⑤ VIỆC CỦA NGƯỜI** | · | · | · | · | 4 | · | **4** |
 | **⑥ SỬA & VẾT** | · | · | 4 | · | · | · | **4** |
-| **⑦ HẠ TẦNG** | · | · | · | · | · | 3 | **3** |
-| **Σ** | **9** | **4** | **4** | **3** | **4** | **3** | **27** |
+| **⑦ HẠ TẦNG** | · | · | · | · | · | 5 | **5** |
+| **Σ** | **9** | **4** | **4** | **3** | **4** | **5** | **29** |
 
 ⭐⭐ **Ba ô đáng nhìn nhất, và cả ba là chỗ hai trục ⛔ không trùng:**
 
@@ -1320,6 +1329,30 @@ erDiagram
         bigint ban_id FK
         text khoa
         jsonb gia_tri
+    }
+    fls_chuoi_cong {
+        bigint cong_id PK
+        bigint lan_id FK
+        text goi
+        boolean dat
+        bigint tong_o
+        bigint khop
+        int fx_chan
+        text ly_do
+        jsonb khoi
+        timestamptz luc
+    }
+    fls_chuoi_lan {
+        bigint lan_id PK
+        text ma_lan_chay
+        timestamptz bat_dau
+        timestamptz xong
+        text ngon_ma
+        text nguoi_chay
+        text noi_chay
+        int so_goi
+        int so_goi_dat
+        timestamptz luc
     }
     fls_chup {
         bigint chup_id PK
@@ -1560,6 +1593,7 @@ erDiagram
     fls_adjustment ||--o{ fls_adjustment : "reversal_of"
     fls_queue_event ||--o{ fls_adjustment : "evt_id"
     fls_cau_hinh_ban ||--o{ fls_cau_hinh_dong : "ban_id"
+    fls_chuoi_lan ||--o{ fls_chuoi_cong : "lan_id"
     fls_chup ||--o{ fls_chup_dong : "chup_id"
     fls_source ||--o{ fls_chup_dong : "source_id"
     fls_chup ||--o{ fls_chup_nguon : "chup_id"
