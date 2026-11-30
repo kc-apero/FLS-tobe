@@ -424,7 +424,7 @@ MONG_HD1_CHAY=9845
 # WO-363 (staging link web sau IAP): nền `isp/STG` 3223419 (KQ-351 +5 bài độc lập) đo = 5.087; + 81 bài (test_07_link_web 37 · test_08_dat_dang_nhap 13 · test_cong_iap 31 — gồm đăng nhập FLS sau IAP): `pytest --collect-only` đo 24/11 = 5.168; tests/web 690.
 # WO-363 vòng sửa sau R1 `KQ-365`: + 14 bài (test_07_link_web +4 · test_cong_iap +8 · test_iam_dieu_kien 2): `pytest --collect-only` đo 25/11 = 5.182; tests/web 690.
 # Gộp origin/claude/bold-galileo-zukpaf @ 6f996cf (… + AG3 + SONG + WO-367, sàn 5.389) ⊕ STG-WEB (vòng sửa tích hợp 27/11 — orchestrator: gộp thử ⇒ 5.484): `pytest --collect-only` đo 27/11 = 5485 = 5484 gộp thử + 1 bài mới test_iam_dieu_kien (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web 690.
-MONG_PYTEST_TOAN_BO=5594
+MONG_PYTEST_TOAN_BO=5647
 MONG_PYTEST_WEB=690
 
 echo
