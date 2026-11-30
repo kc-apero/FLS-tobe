@@ -241,6 +241,51 @@ CREATE TABLE IF NOT EXISTS fls_cau_hinh_dong (
   CONSTRAINT fls_cau_hinh_dong_ban_id_khoa_uq UNIQUE (ban_id, khoa)
 );
 
+CREATE TABLE IF NOT EXISTS fls_agent_vong (
+  vong_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  loai text NOT NULL,
+  van_tay text NOT NULL UNIQUE,
+  thoi_diem timestamptz NOT NULL,
+  ngon_ma text NOT NULL,
+  checksum_skill text NOT NULL,
+  che_do text NOT NULL,
+  ket text NOT NULL,
+  ly_do jsonb NOT NULL,
+  chi_so jsonb NOT NULL,
+  so_goi int NOT NULL,
+  usd_that numeric NOT NULL,
+  usd_uoc numeric NOT NULL,
+  tep_nguon text NOT NULL,
+  actor text NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS fls_agent_goi (
+  goi_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  vong_id bigint NOT NULL REFERENCES fls_agent_vong(vong_id),
+  tep_nhat_ky text NOT NULL,
+  van_tay_tep text NOT NULL,
+  thu_tu int NOT NULL,
+  mo_hinh text NOT NULL,
+  agent text,
+  skill text,
+  token_vao int NOT NULL,
+  token_ra int NOT NULL,
+  cache_doc int NOT NULL,
+  cache_ghi int NOT NULL,
+  giay numeric NOT NULL,
+  usd numeric NOT NULL,
+  nguon_usd text NOT NULL,
+  stop_reason text NOT NULL,
+  nha_cung_cap text,
+  duong text,
+  vung text,
+  van_tay_yeu_cau text NOT NULL,
+  van_tay_dap text NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT fls_agent_goi_van_tay_tep_thu_tu_uq UNIQUE (van_tay_tep, thu_tu)
+);
+
 CREATE OR REPLACE VIEW fls_queue_state AS SELECT itl_id,
        (ARRAY_AGG(reason ORDER BY at DESC)
           FILTER (WHERE evt_type = 'reason'))[1]            AS reason,

@@ -95,6 +95,10 @@ BANG_CHO_PHEP: frozenset[str] = frozenset({
     #    trigger chan UPDATE/DELETE ⇒ doc lai duoc *ai nap config nao, luc nao*.
     "fls_cau_hinh_ban",
     "fls_cau_hinh_dong",
+    # ⭐⭐ `WO-383` — hai so KET QUA CHAY AGENT chi-THEM (di tru `0028`). Cua chi DOC (hai tuyen `GET`); ghi CHI
+    #    qua bo day `tools/staging/day_ket_qua_agent.py` bang vai `fls_ghi`.
+    "fls_agent_vong",
+    "fls_agent_goi",
 })
 
 
@@ -748,6 +752,13 @@ BANG_TUYEN: tuple[Tuyen, ...] = (
           ("fls_cau_hinh_ban", "fls_cau_hinh_dong"),
           mo_ta="IX.DRV driver theo (loai GI_PE·GI_PM·NOEM, CDT1, thang) 238 o so + 146 o thieu "
                 "CO TEN (⛔ 0, ⛔ o cung H1000); doc tu KHO config chi-them (C10)"),
+    # ⭐⭐ `WO-383` (AC-3/AC-4): ket qua chay agent tren staging — `GET`, ⛔ ghi. Sau cong IAP + `/login` nhu MOI tuyen.
+    Tuyen("GET", f"{TIEN_TO}/agent/vong", "agent_vong_ds", ("fls_agent_vong", "fls_agent_goi"),
+          mo_ta="danh sach vong chay agent (vong_that · ma_tran · thang) moi → cu: thoi diem · loai · KET · "
+                "USD THAT/UOC · so loi; so rong ⇒ vong=[]"),
+    Tuyen("GET", f"{TIEN_TO}/agent/vong/{{vong_id}}", "agent_vong_ct", ("fls_agent_vong", "fls_agent_goi"),
+          mo_ta="mot vong: ly do DO · bang chi so (chi so dem) + tung loi goi + tong theo mo hinh/agent/skill; "
+                "vong_id ⛔ so ⇒ 400; ⛔ co ⇒ 404"),
 )
 
 

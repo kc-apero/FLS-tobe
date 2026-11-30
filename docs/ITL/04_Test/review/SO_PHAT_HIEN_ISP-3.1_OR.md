@@ -1,6 +1,6 @@
 # SỔ PHÁT HIỆN REVIEW — ISP 3.1 · phần `OR` *(tệp riêng, chờ gộp vào `SO_PHAT_HIEN_ISP-3.1.md`)*
 
-**Version:** v0.2 · **Ngày:** 2026-11-28 · **Chủ sở hữu:** `fls-test` *(R1 `KQ-369`)* · **Nguồn:** `WO-367` · `BG-368`
+**Version:** v0.3 · **Ngày:** 2026-11-29 · **Chủ sở hữu:** `fls-test` *(R1 `KQ-369`)* · **Nguồn:** `WO-367` · `BG-368`
 
 > Thang lớp *(A1 · A2 · B1 · B2)* và mức *(CHẶN · NÊN SỬA · GHI NHẬN)*: **y như** §1 sổ chung. Sổ **chỉ THÊM**. MỘT bảng cho mọi vòng.
 > Kiểm `isp/OR` @ `b219484` (R1) · `3014293` (R2) *(mã đo `78abf77`)*. ⛔ sửa mã · ⛔ gọi API thật *(0 lời gọi ra ngoài; chỉ `GET` tài liệu/`/models`/`/endpoints/zdr` công khai)* · ⛔ GCP · ⛔ khoá. Đột biến chỉ trên bản sao `git archive` ngoài repo, trả nguyên *(sha trước = sau)*.

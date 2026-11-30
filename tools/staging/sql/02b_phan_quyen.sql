@@ -31,5 +31,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"ghi";
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE :"so" FROM :"ghi";
 --   2c · … và sổ di trú `fls_migration`: ứng dụng ⛔ có lý do sửa lịch sử di trú ⇒ chỉ ĐỌC.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE :"so_di_tru" FROM :"ghi";
+--   2c' · … và hai sổ KẾT QUẢ AGENT (`WO-383`, di trú `0028`): CHỈ-THÊM như `fls_itl` — bộ đẩy
+--        `tools/staging/day_ket_qua_agent.py` chỉ INSERT; trigger `fls_chan_sua_agent` chặn thêm một lớp.
+--        Tên GÕ thẳng (⛔ biến psql): hai bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_agent_vong, fls_agent_goi FROM :"ghi";
 --   2d · sequence (cấp `itl_id`…): dùng được
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO :"ghi";
