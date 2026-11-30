@@ -22,6 +22,7 @@ import ve_man_v322 as V  # noqa: E402
 from ve_man_v322 import (ACC, ALT, CRIT, FAINT, GOOD, INFO, INK, LINE, MUTED, SANS, SURF, W, WARN, Ve, KIEU, rong)  # noqa: E402
 
 PV_C = "kỳ 2026-09 · lô mới — FLS nhận tệp GỐC qua bản ánh xạ đã duyệt; tệp đã ở dạng RI đi thẳng bằng vân tay (QĐ-ITL-154)"
+PV_E = "kỳ 2026-09 · lô nháp — A1 báo cáo ĐỦ / THIẾU so với RI; kế toán bổ sung tệp vào CÙNG lô tới khi đủ (QĐ-ITL-154 · lời chủ 30/11)"
 PV_D = "Duyệt ánh xạ · khuôn K-0009 (sao_ke_B_2026-09.csv) · A1 đề xuất — người duyệt MỘT lần, MÃ áp mỗi lô · A4 đối chiếu Σ"
 
 
@@ -66,6 +67,48 @@ def f04_khuon() -> str:
     v.nut(x + 10, yy + 11, "Nạp lô", "pri", tat=True)
     v.t(34, yy + 62, "Số liệu trong hình (tên tệp, băm, số tiền chênh) là GIẢ; tên cột lấy từ tiêu đề P100 ▸ Bank Transactions đo 07/09 làm ví dụ — tiêu đề tệp chủ: chờ.", 11.5, FAINT, w=1372)
     return v.svg("F04 tải lô tệp gốc: khuôn mới chờ duyệt ánh xạ")
+
+
+def f04_du_thieu() -> str:
+    """Figure 4.5.4.2-e — F04 › Tải lô: báo cáo ĐỦ / THIẾU so với RI + `Bổ sung tệp` (bốn trạng thái dòng: thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn)."""
+    v = Ve(960, "④ Nạp nguồn · F04", "lô: (nháp) · kỳ 2026-09 · báo cáo r3", PV_E)
+    y = v.the(20, 140, 1400, 66, "Nạp nguồn — cách lấy dữ liệu", "GET /sources")
+    v.phan_doan(34, y + 10, ["Đọc sheet R |", "Tải CSV", "Duyệt ánh xạ"], "Tải CSV")
+    v.t(450, y + 29, "Kỳ:", 12.5, MUTED)
+    v.r(476, y + 10, 110, 28, SURF, LINE, 6)
+    v.t(486, y + 29, "2026-09  ▾", 12.5, INK, mono=True)
+    y = v.the(20, 220, 1400, 720, "Bước 1 · Tải lô — báo cáo đủ / thiếu so với RI · r3", "GET /lo/{id}/du-thieu")
+    # dải tóm tắt
+    v.ghi_chu(34, y + 12, 1010, 44, "crit", ["CHƯA ĐỦ — 2 cột BẮT BUỘC thiếu · 1 ánh xạ chờ duyệt · 1 dòng NÊN CÓ thiếu",
+                                             "Chạy agent khoá cho tới khi hết THIẾU và hết CHỜ DUYỆT (đủ-nhờ-mượn vẫn chạy được, kèm cờ MƯỢN)."])
+    x = v.nut(1066, y + 20, "Bổ sung tệp", "pri")
+    v.nut(x + 10, y + 20, "Chạy agent", "pri", tat=True)
+    v.t(34, y + 76, "Lịch sử báo cáo của lô (chỉ-thêm):  r1 12:01 · 7 THIẾU   →   r2 12:06 · 4 THIẾU   →   r3 12:09 · 2 THIẾU · 1 CHỜ  (r1 r2 còn xem được)", 12, MUTED, w=1370)
+    # bốn họ
+    hang = [
+        ["bank txns", "2026-09 · 1.204 dòng", "6 / 6", "22 / 23", ("chip", "ĐỦ", "good"), "bank_2026-09.csv · ánh xạ v2"],
+        ["FPS", "2026-09 · 318 dòng", "0 / 2", "13 / 13", ("chip", "THIẾU 2 BẮT BUỘC", "crit"), "fps_2026-09.csv · ánh xạ v1"],
+        ["H1000", "thiếu 2026-09 · mượn 2026-08", "7 / 7", "2 / 2", ("chip", "ĐỦ-NHỜ-MƯỢN", "warn"), "lô L-0398 · vân tay 5d2e…a71"],
+        ["PLT", "2026-09 · 211 dòng", "chưa khai", "chưa khai", ("chip", "CHỜ DUYỆT ÁNH XẠ", "info"), "plt_2026-09.csv · khuôn K-0009"],
+    ]
+    yy = v.bang(34, y + 92, [120, 250, 130, 130, 250, 492], ["họ", "kỳ phủ", "BẮT BUỘC có", "NÊN CÓ có", "trạng thái", "nguồn phủ"], hang, cao=32, mono_cot=(5,))
+    # dòng cần làm
+    v.t(34, yy + 24, "Dòng cần làm (dòng ĐỦ thu gọn):", 12.5, INK, 700)
+    hang2 = [
+        ["FPS", "ID PMLine", "BẮT BUỘC", ("chip", "THIẾU", "crit"), "thiếu cột `ID PMLine` họ FPS — cần tệp/tab `PM_Unpivot` (CSV); ví dụ tiêu đề: ID PMLine", ("chip", "+ Bổ sung tệp", "mute")],
+        ["FPS", "Reference number", "BẮT BUỘC", ("chip", "THIẾU", "crit"), "thiếu cột `Reference number` cho họ FPS — cùng tệp/tab `PM_Unpivot`; A1 gợi ý: tab đủ 28 cột", ("chip", "+ Bổ sung tệp", "mute")],
+        ["H1000", "kỳ 2026-09", "BẮT BUỘC", ("chip", "MƯỢN 2026-08", "warn"), "thiếu kỳ 2026-09 của H1000 — tải bản tháng 9, hoặc dùng luật mượn (đang dùng 2026-08, cờ MƯỢN)", ("chip", "+ Bổ sung tệp", "mute")],
+        ["PLT", "(cả khuôn)", "BẮT BUỘC", ("chip", "CHỜ DUYỆT", "info"), "ánh xạ của khuôn K-0009 chưa duyệt (R-ANHXA-02)", ("chip", "Mở Duyệt ánh xạ →", "acc")],
+        ["bank txns", "Mã đối tác (ID Payee)", "NÊN CÓ", ("chip", "THIẾU NÊN CÓ", "warn"), "không chặn; có thì engine ghép chính xác hơn — cần cột `Mã đối tác (ID Payee)` ở tệp bank L1", ("chip", "+ Bổ sung tệp", "mute")],
+    ]
+    yy = v.bang(34, yy + 36, [80, 185, 90, 140, 715, 162], ["họ", "cột RI / kỳ", "mức", "trạng thái", "lời nhắc (A1: mã tính; mô hình chỉ gợi ý nguồn)", "hành động"], hang2, cao=34, mono_cot=(1,))
+    v.t(34, yy + 22, "▸ Xem các dòng ĐỦ (đang thu gọn)", 12.5, ACC, 600)
+    v.ghi_chu(34, yy + 36, 1372, 74, "info", [
+        "Đủ / thiếu do MÃ tính (vân tay + phủ cột + phủ kỳ); mô hình A1 chỉ gợi ý TỆP / TAB nào lấp được lỗ, trong danh mục nguồn đã đo, kèm lý do.",
+        "Mô hình lỗi hoặc hết giờ ⇒ lời nhắc bằng mã vẫn hiện, ⛔ chặn. Mọi dòng THIẾU đều nêu họ · cột · cần tệp/tab gì · ví dụ.",
+        "Bổ sung tệp vào CÙNG lô, chỉ-thêm, vân tay lại ⇒ báo cáo r+1; tệp cùng vân tay ⇒ không đổi; thay một tệp cũ là hành động riêng (Thay tệp…)."])
+    v.t(34, yy + 130, "Số liệu trong hình (tên tệp, số dòng, băm) là GIẢ; tên cột RI là tên đích đã đo (tools/ri_thang.py · P100 ▸ Bank Transactions).", 11.5, FAINT, w=1372)
+    return v.svg("F04 báo cáo đủ thiếu so với RI và bổ sung tệp")
 
 
 def f04_anh_xa() -> str:
@@ -187,7 +230,7 @@ def ban_do() -> str:
     hop(50, 40, 734, 52, "④ Nạp nguồn · F04", "thẻ Tải CSV — trạng thái nối nhau; Duyệt ánh xạ = phân đoạn của tab này (không thêm tab)", "", "", ALT, INK)
     hop(850, 40, 534, 52, "⑦ Duyệt lô · F10", "phân đoạn Kết quả · sửa | Duyệt | Đầu ra", "", "", ALT, INK)
     xs = [50, 250, 450, 650, 850, 1050, 1250]
-    ten = [("Tải lô", "Fig 4.5.4.2-a · -c", "UF-3.2–3.3 · 3.11", "UF-3.13 · 3.14"), ("Duyệt ánh xạ", "Fig 4.5.4.2-d", "UF-3.12", ""),
+    ten = [("Tải lô", "Fig 4.5.4.2-a · c · e", "UF-3.2–3.3 · 3.11", "UF-3.13–3.16"), ("Duyệt ánh xạ", "Fig 4.5.4.2-d", "UF-3.12", ""),
            ("Nạp", "Fig 4.5.4.2-b", "UF-3.4 · 3.10", ""), ("Agent chạy", "Fig 4.5.4.3", "UF-3.5", ""),
            ("Kết quả · sửa", "Fig 4.5.4.4-a", "UF-3.6–3.7", ""), ("Duyệt", "Fig 4.5.4.4-b", "UF-3.8", ""), ("Đầu ra", "Fig 4.5.4.5", "UF-3.9", "")]
     for x, (a, b, c, d) in zip(xs, ten):
@@ -211,7 +254,7 @@ def ban_do() -> str:
             + "".join(o) + "</svg>")
 
 
-MAN = {"ban_do": ban_do, "f04_khuon": f04_khuon, "f04_anh_xa": f04_anh_xa}
+MAN = {"ban_do": ban_do, "f04_khuon": f04_khuon, "f04_anh_xa": f04_anh_xa, "f04_du_thieu": f04_du_thieu}
 
 if __name__ == "__main__":
     ra = Path(sys.argv[1] if len(sys.argv) > 1 else ".")

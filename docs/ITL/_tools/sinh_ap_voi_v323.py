@@ -9,7 +9,9 @@ Bốn chương cuối của §4.5 đã đủ 5 nhánh (`toc-tree-check` ≤ 5) �
 hai hình màn mới nằm trong §4.5.4.2 (h4 đã có hình `-a` `-b` ⇒ `-c` `-d`), ⛔ thêm h3 thứ 6.
 
 CHỨNG MINH *(Đ5: khai `mong` TRƯỚC, khác ⇒ ĐỎ cả hai chiều)*: thêm = đúng `MONG_THEM` · đổi thân = đúng `MONG_DOI` · mất = ∅ ·
-63 đơn vị `approved` giữ nguyên băm · lưới UF-3 × L1–L5 phủ đủ AC12–AC31.
+63 đơn vị `approved` giữ nguyên băm · lưới UF-3 × L1–L5 phủ đủ AC12–AC35.
+Lời chủ bổ sung 30/11 (qua orchestrator): A1 báo cáo ĐỦ/THIẾU so với RI + vòng bổ sung tệp — §4.5.1.5 (chương thiết kế) · Figure 4.5.4.2-e · UF-3.15–3.16 · AC32–AC35;
+§4.5.1.4 gộp thêm ba phương án (cũ §4.5.1.5) để nhường h4 thứ 5 của §4.5.1.
 ⛔ Giá trị dữ liệu thật: chỉ TÊN CỘT đã đo + SỐ ĐẾM đã đo (mỗi số nói nó đếm gì — Đ4). Tên tệp, băm khuôn, số tiền trong hình = GIẢ.
 """
 from __future__ import annotations
@@ -39,18 +41,18 @@ MONG_HA = set()                                           # ⛔ đơn vị appro
 SO_APPROVED = 63
 
 # ═══════════════════════════════════════ §4.5.1.4 ═══════════════════════════════════════
-S1_4 = H("h4", "v323-1-4", "4.5.1.4", "SYSTEM: v3.2.3 — A1 nhận TỆP GỐC: vai mới và QĐ-ITL-154 thay MỘT PHẦN QĐ-ITL-109 " + DE) + """
+S1_4 = H("h4", "v323-1-4", "4.5.1.4", "SYSTEM: v3.2.3 — A1 nhận TỆP GỐC: vai mới, ba phương án và QĐ-ITL-154 thay MỘT PHẦN QĐ-ITL-109 " + DE) + """
 <blockquote><i>“agent 1 xử lý việc này, tôi sẽ đưa lên các file như vậy và agents phải xử lý, duỗi và đưa về đúng định dạng. Đó là mục đích của agents 1.
 Tại sao không đưa agents 1 xử lý?”</i> — chủ, 2026-11-30 (qua orchestrator, <code>WO-403</code>). Orchestrator trình ba phương án (§4.5.1.5) ⇒ chủ:
 <i>“Đồng ý phương án A”</i>.</blockquote>
 <p>v3.2.2 ghi <b>chủ tự chuẩn bị bốn tệp dạng RI</b> (§4.5.1.1, dòng 2). v3.2.3 đổi: chủ <b>tải tệp GỐC</b>; <b>A1</b> đưa chúng về dạng RI bằng một
-<b>bản ánh xạ</b> — mô hình đề xuất một lần cho mỗi khuôn mới, người duyệt, <b>mã</b> áp mỗi lô, A4 đối chiếu tổng. <b>Số tiền không bao giờ đi qua mô hình.</b></p>
+<b>bản ánh xạ</b> — mô hình đề xuất một lần cho mỗi khuôn mới, người duyệt, <b>mã</b> áp mỗi lô, A4 đối chiếu tổng — và A1 <b>báo cho kế toán biết còn thiếu gì để đủ RI</b> (§4.5.1.5). <b>Số tiền không bao giờ đi qua mô hình.</b></p>
 """ + bang([14, 43, 43], [
     ["đầu vào", "bốn CSV đã ở dạng RI (chủ tự chuẩn bị)", "tệp GỐC của kế toán — cột, ngày, dấu theo từng nguồn; tệp đã ở dạng RI vẫn đi thẳng bằng vân tay"],
     ["việc của A1", "nhận họ (vân tay trước, mô hình khi mơ hồ) · chứng minh ảnh đủ dòng (skill hiện hành <code>fls/agent/skill/A1_RI/00_he_thong.md</code>: "
      "Σ dòng ảnh = Σ dòng nguồn tự khai)",
      "nhận <b>khuôn</b> (vân tay thứ tự tên cột) · khuôn mới ⇒ <b>đề xuất bản ánh xạ</b> (cột gốc → cột RI · dạng ngày · dạng số · quy tắc dấu · lý do) · giữ việc nhận họ "
-     "và việc chứng minh đủ dòng"],
+     "và việc chứng minh đủ dòng · <b>báo cáo đủ / thiếu so với RI</b> cho tệp kế toán đang có (§4.5.1.5)"],
     ["phần MÃ", "soát T1–T8 · ảnh chỉ-thêm", "ngoài T1–T8: dựng vân tay khuôn · <b>áp</b> bản ánh xạ đã duyệt (tất định, Decimal) · A4 đối chiếu Σ Nợ · Σ Có · số dòng gốc ↔ chuẩn hoá"],
     ["phần MÔ HÌNH", "chỉ khi vân tay mơ hồ", "chỉ khi khuôn mới — một lời gọi trên <b>TÊN CỘT + hồ sơ cột do mã tính</b>; ⛔ giá trị ô, ⛔ tiền"],
     ["tiền qua mô hình?", "không", "<b>không</b> — AC26 (bài canh cả lời gọi lẫn đầu ra)"],
@@ -103,13 +105,13 @@ Tại sao không đưa agents 1 xử lý?”</i> — chủ, 2026-11-30 (qua orch
 ], ["cái gì", "số đo · nhãn nó đếm gì", "nguồn"])
 
 # ═══════════════════════════════════════ §4.5.1.5 ═══════════════════════════════════════
-S1_5 = H("h4", "v323-1-5", "4.5.1.5", "SYSTEM: v3.2.3 — ba phương án cho tệp gốc " + DE) + """
+OPT = """
 <p>Chủ 30/11 cho agent 1 xử lý tệp gốc. Ba cách làm; chúng khác nhau ở chỗ <b>ai chạm tiền</b> và <b>ai chịu trách nhiệm cho dấu</b>.</p>
 """ + bang([15, 27, 36, 22], [
     ["★A · khuôn mới ⇒ A1 (mô hình) ĐỀ XUẤT bản ánh xạ → người duyệt MỘT lần → lưu có phiên bản + vân tay khuôn → MÃ tất định áp mỗi lô → A4 đối chiếu Σ",
      "tiền ⛔ qua mô hình (mô hình chỉ thấy tên cột + hồ sơ do mã tính) · cùng khuôn, cùng ánh xạ ⇒ cùng đầu ra từng bit · chi phí mô hình theo KHUÔN (một lần), ⛔ theo dòng · "
      "người nhìn và xác nhận từng quy tắc dấu · khuôn đổi ⇒ ĐỎ có tên · tái dùng bộ đọc ngày/số đã đo ở R0",
-     "<b>Costs:</b> (1) thêm một cú duyệt cho mỗi khuôn mới — một màn, 3 bảng, 11 bước ISP mới; "
+     "<b>Costs:</b> (1) thêm một cú duyệt cho mỗi khuôn mới — một màn, 3 bảng, 16 bước ISP mới (gồm báo cáo đủ/thiếu); "
      "(2) <b>Σ chỉ chứng minh MÃ áp đúng quy tắc đã duyệt, ⛔ chứng minh QUY TẮC đúng</b>: hoán vế sai nhưng áp nhất quán thì Σ vẫn khớp — chốt cuối của dấu là <b>mắt người</b> ở bước duyệt, và vòng này "
      "⛔ tệp thứ 5 nên ⛔ có DIF CCR đứng sau (§4.5.4.5) — đây là rủi ro còn lại, chủ biết; "
      "(3) ánh xạ chỉ nói được các phép trong danh mục đóng — tệp cần phép mới (ví dụ duỗi bảng lương) phải mở danh mục bằng một quyết định; (4) tiêu đề đổi ⇒ ĐỎ làm chậm đúng ngày đó",
@@ -129,8 +131,73 @@ S1_5 = H("h4", "v323-1-5", "4.5.1.5", "SYSTEM: v3.2.3 — ba phương án cho t�
 """
 
 # ═══════════════════════════════════════ §4.5.2.5 ═══════════════════════════════════════
+S1_4 = S1_4 + "<p><b>Ba phương án cho tệp gốc</b> — khác nhau ở chỗ <b>ai chạm tiền</b> và <b>ai chịu trách nhiệm cho dấu</b> (§A.15):</p>" + OPT.replace(
+    "<p>Chủ 30/11 cho agent 1 xử lý tệp gốc. Ba cách làm; chúng khác nhau ở chỗ <b>ai chạm tiền</b> và <b>ai chịu trách nhiệm cho dấu</b>.</p>\n", "")
+
+# ═══════════════════════════════════════ §4.5.1.5 ═══════════════════════════════════════
+S1_5 = H("h4", "v323-1-5", "4.5.1.5", "SYSTEM: v3.2.3 — A1 báo cáo ĐỦ / THIẾU so với RI và vòng bổ sung tệp " + DE) + """
+<blockquote><i>“kế toán vẫn upload lên các file mà họ có, thiếu hay cần bổ sung file gì để đạt được RI thì agents trả kết quả và họ sẽ bổ sung”</i> — chủ, 2026-11-30
+(bổ sung vào <code>WO-403</code>, qua orchestrator).</blockquote>
+<p>Đây là <b>phần thứ nhất</b> của việc A1, ⛔ chú thích: kế toán tải <b>những tệp họ có</b> (bao nhiêu tệp, khuôn nào cũng được); A1 trả một <b>báo cáo đủ / thiếu so với RI</b>;
+kế toán bổ sung vào <b>cùng lô</b>; A1 báo lại; lô chỉ đi tiếp khi đủ — hoặc phần thiếu được luật mượn lấp, có cờ.</p>
+<p><b>① Trạng thái một dòng báo cáo</b> — dòng = (họ × cột RI) hoặc (họ × kỳ); mọi trạng thái do <b>MÃ</b> tính:</p>
+""" + bang([17, 38, 27, 18], [
+    ["ĐỦ", "cột / kỳ được phủ bởi một tệp đã tải + ánh xạ đã duyệt (hoặc tệp đã ở dạng RI)", "mã", "⛔ chặn"],
+    ["THIẾU", "cột <b>BẮT BUỘC</b> ⛔ tệp nào phủ, hoặc họ có <b>0 dòng</b> trong kỳ (Đ3: tập rỗng là kết quả)", "<code>R-DU-01</code> cột · <code>R-DU-02</code> kỳ", "<b>chặn</b> " + ctl("Chạy agent")],
+    ["CHỜ DUYỆT", "chỉ được phủ bởi ánh xạ DE_XUAT chưa duyệt (§4.5.2.5)", "<code>R-DU-04</code>", "<b>chặn</b>"],
+    ["ĐỦ-NHỜ-MƯỢN", "thiếu kỳ nhưng có bản gần nhất trước đó — luật mượn (§4.5.2.4), cờ MƯỢN", "<code>R-DU-05</code> (VÀNG)", "⛔ chặn"],
+    ["THIẾU NÊN CÓ", "cột NÊN CÓ chưa phủ", "<code>R-DU-03</code> (VÀNG)", "⛔ chặn"],
+    ["KHÔNG ĐO ĐƯỢC", "họ chưa có bản khai RI-cần (PLT chủ tải, chưa ký khai — C5)", "<code>R-DU-06</code> (ĐỎ, Đ5)", "<b>chặn</b> — ⛔ coi là đủ"],
+], ["trạng thái", "nghĩa", "luật", "chặn Chạy agent?"]) + """
+<p><b>② Bản khai RI-cần</b> — DỮ LIỆU (⛔ mã), sinh từ khai sẵn có, ⛔ chép tên cột lần hai (bài <code>test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he</code>):</p>
+""" + bang([11, 37, 26, 26], [
+    ["bank", "<b>6 khoá</b>: Ngày chứng từ · Số chứng từ · Đơn vị tiền tệ · PS Nợ · PS Có · Tài khoản (Tài khoản có thể phủ bằng phép TRA qua <code>Source</code>)", "23 cột còn lại của 29 cột bộ đọc", "khoá = T3 (§4.5.2.3) · 29 = <code>LUOC_DO[\"bank\"]</code> (<code>ri_thang.py</code>)"],
+    ["FPS", "<b>2 khoá</b>: ID PMLine · Reference number", "13 cột còn lại của 15", "T3 · 15 = <code>LUOC_DO[\"p100\"]</code>"],
+    ["H1000", "<b>KEY7</b> (7 cột: cột 0–6, trùng L1)", "2 cột còn lại của 9", "AP §4.5.2.1 · 9 = <code>LUOC_DO[\"h1000\"]</code>; ⚠ T3 chưa khai khoá H1000 ⇒ đề xuất"],
+    ["PLT", "<b>chưa khai</b> — lược đồ lấy theo tệp chủ (C5) ⇒ KHÔNG ĐO ĐƯỢC tới khi chủ ký bản khai", "8 cột bộ đọc", "8 = <code>LUOC_DO[\"plt\"]</code>"],
+], ["họ", "BẮT BUỘC (đề xuất)", "NÊN CÓ", "cơ sở"]) + """
+<p>Nhãn (Đ4): 29 · 15 · 9 · 8 là số <b>cột bộ đọc R0</b> đọc, ⛔ số cột của tệp. Danh sách BẮT BUỘC của FPS · H1000 · PLT là <b>đề xuất của BA</b> — chủ / kế toán xác nhận (Q4, §4.5.5.5).</p>
+<p><b>③ Danh mục nguồn đã đo</b> — đầu vào của lời nhắc và của gợi ý; cột ⛔ có trong danh mục ⇒ lời nhắc ghi <i>chưa rõ — hỏi kế toán</i>, ⛔ bịa tên tệp:</p>
+""" + bang([20, 38, 42], [
+    ["bank — khoá giao dịch", "<code>Transaction Mapping L1</code> (hàng 3, 38 cột) · <code>Transaction Original</code> (7 cột) · <code>P100 ▸ Bank Transactions</code> (hàng 2, 10 cột)",
+     "<code>Ngày chứng từ · Số chứng từ · Diễn giải · Đơn vị tiền tệ · PS Nợ · PS Có · Tài khoản</code> | <code>Transaction date · Description · Currency · Debit · Credit · Reference number · Source</code>"],
+    ["bank — Tài khoản", "tra <code>Source</code> qua Mapping Master (phép TRA)", "<code>Source</code> (mã sheet tài khoản)"],
+    ["FPS — ID PMLine · Reference number", "<code>[Importrange]PM_Unpivot</code> (hàng 2, 28 cột)", "<code>ID PMLine · Reference number · Status_Final …</code>"],
+    ["H1000 — khoá + kỳ", "<code>1.3 Ledger NIS/INT/COM &lt;năm&gt;</code> + <code>1.3 Ledger PIT &lt;năm&gt;</code> (hàng 3, 37 cột)", "cột 0–6 như L1"],
+    ["PLT", "<code>CFA2 | MID 3 | {GI,OMC} Platform Data Ledger</code> (hàng 7, 30 cột — <b>đã tính</b>, ⚠ vòng tròn) · nguồn thô Looker <b>chưa đo</b>", "<code>No Transactions Per Vendor · PE Amount · PM Amount · ITL ID</code>"],
+], ["cột / kỳ thiếu", "tệp / tab lấp được (đã đo)", "tiêu đề ví dụ (tên cột đã đo)"]) + """
+<p><b>④ Mã làm gì, mô hình làm gì</b> — lời nhắc luôn nêu <b>họ · cột (hoặc kỳ) · cần tệp / tab gì · ví dụ</b>; ví dụ lời nhắc:
+<i>“thiếu cột <code>ID PMLine</code> cho họ FPS — cần tệp/tab <code>[Importrange]PM_Unpivot</code> (xuất CSV, hàng tiêu đề 2); tiêu đề ví dụ: <code>ID PMLine · Reference number</code>”</i> ·
+<i>“thiếu kỳ 2026-09 của H1000 — tải bản tháng 9 (<code>1.3 Ledger NIS/INT/COM</code>) hoặc dùng luật mượn (đang có 2026-08)”</i>.</p>
+""" + bang([14, 52, 34], [
+    ["MÃ", "vân tay khuôn · phủ cột · phủ kỳ · trạng thái dòng · lời nhắc theo khuôn (họ · cột · tệp/tab · ví dụ) — tra từ danh mục nguồn khi cột có đúng MỘT nguồn", "chạy được khi mô hình tắt; tất định: hai lần ⇒ cùng băm"],
+    ["MÔ HÌNH A1", "chỉ khi cột có ≥ 2 nguồn trong danh mục, hoặc kế toán tải tệp lạ: CHỌN id nguồn trong danh mục + lý do một câu", "⛔ tiền · ⛔ nguồn ngoài danh mục (bị loại ⇒ <i>chưa rõ — hỏi kế toán</i>)"],
+    ["khi mô hình lỗi / hết giờ", "báo cáo vẫn đủ phần mã; dòng ghi <i>gợi ý nguồn: không có</i>", "⛔ chặn, ⛔ báo cáo trống"],
+], ["", "làm gì", "ràng buộc"]) + """
+<p><b>⑤ Vòng lặp của lô</b> — mọi bước chỉ-thêm:</p>
+""" + bang([17, 43, 40], [
+    ["DANG_NHAN", "kế toán thả tệp (bất kỳ số tệp, khuôn nào)", "→ BAO_CAO"],
+    ["BAO_CAO rN", "mã tính đủ / thiếu từ MỌI tệp đã vào lô; mỗi rN một dòng chỉ-thêm", "→ THIEU · CHO_DUYET · DU · DU_NHO_MUON"],
+    ["THIEU · CHO_DUYET", "còn dòng THIẾU / CHỜ DUYỆT / KHÔNG ĐO ĐƯỢC", ctl("Bổ sung tệp") + " hoặc duyệt ánh xạ ⇒ rN+1"],
+    ["DU · DU_NHO_MUON", "hết THIẾU và hết CHỜ (có thể còn THIẾU NÊN CÓ, MƯỢN)", ctl("Nạp lô") + " → " + ctl("Chạy agent") + " mở"],
+], ["trạng thái lô", "điều kiện vào", "ra"]) + ul(
+    "Bổ sung vào <b>CÙNG lô</b> (⛔ lô mới). Mỗi lần là một sự kiện chỉ-thêm (loại · vân tay tệp · vân tay khuôn · người · giờ); báo cáo r1…rN−1 còn xem được.",
+    "Tệp <b>cùng vân tay</b> ⇒ <i>không đổi</i> (0 sự kiện mới). Tệp khác vân tay ⇒ mặc định <b>CỘNG THÊM</b>; <b>thay</b> một tệp cũ là hành động riêng " + ctl("Thay tệp…") + " (ghi sự kiện, tệp cũ còn, báo cáo ghi tên tệp bị thay).",
+    "Bổ sung SAU khi đã chạy agent ⇒ lượt agent cũ ⛔ bị xoá; cần " + ctl("Chạy agent") + " lại (lượt mới, §4.5.3.1).",
+    "<b>T8</b> (§4.5.2.3: đủ họ cho chuỗi — bank + FPS) là <b>trường hợp riêng</b> (thiếu cả họ) của báo cáo này; luật mượn (§4.5.2.4) giữ nguyên: bank · FPS của chính kỳ vẫn BẮT BUỘC, H1000 · PLT mượn theo tháng ⇒ ĐỦ-NHỜ-MƯỢN.",
+) + bang([15, 28, 40, 17], [
+    ["★A · CỘNG THÊM mặc định", "nhiều tệp bank của nhiều tài khoản cùng kỳ là bình thường; ⛔ mất dòng", "<b>Costs:</b> tệp xuất lại (khác vân tay, trùng nội dung) có thể nhân đôi dòng ⇒ chặn bằng <code>content_key</code> ở nạp (T6) + báo <i>bo_qua_trung</i>", QUYET],
+    ["B · THAY mặc định theo (họ, kỳ, khuôn)", "gọn", "mất dữ liệu tài khoản khác IM LẶNG — sai tiền", BAC + " — đề xuất bác"],
+], ["phương án", "được", "mất", "phán"]) + """
+<p><b>Điều sẽ làm đổi ý</b> <i>(đề xuất)</i>: nếu quá nửa lần bổ sung trong 3 tháng là <i>thay</i> chứ ⛔ <i>thêm</i> ⇒ B thành mặc định, A thành hành động riêng.</p>
+<p><b>⑥ Dữ liệu</b> <i>(tên là ĐỀ XUẤT, ⛔ migration — bước AX12)</i>: <code>fls_lo_su_kien</code> (lo_id · seq · loai ∈ {TAI_TEP, BO_SUNG, THAY_TEP} · van_tay_tep · van_tay_khuon · tham_chieu_thay · actor · luc) ·
+<code>fls_lo_bao_cao</code> (lo_id · rev · trang_thai ∈ {THIEU, CHO_DUYET, DU, DU_NHO_MUON} · noi_dung jsonb: dòng = họ · cột/kỳ · mức · trạng thái · phủ bởi · lời nhắc · ma_bam · luc) ·
+bản khai RI-cần (họ · cột · mức · phiên bản). Chỉ-thêm (trigger cấm UPDATE/DELETE như <code>fls_itl</code>, INV-I08); ⛔ giá trị ô trong <code>noi_dung</code>.</p>
+"""
+
+# ═══════════════════════════════════════ §4.5.2.5 ═══════════════════════════════════════
 S2_5 = H("h4", "v323-2-5", "4.5.2.5", "RI: bản ánh xạ — vòng đời, hợp đồng mô hình, quy tắc dấu · ngày, dữ liệu, đối chiếu A4, chấm khuôn giữ riêng " + DE) + """
-<p>Bản ánh xạ là <b>dữ liệu</b>, ⛔ mã: nó mô tả CÁCH ĐỌC một khuôn tệp gốc để ra dạng RI. Mô hình A1 đề xuất · người duyệt · mã áp · A4 đối chiếu. Mọi bước ghi đều chỉ-thêm.</p>
+<p>Bản ánh xạ là <b>dữ liệu</b>, ⛔ mã: nó mô tả CÁCH ĐỌC một khuôn tệp gốc để ra dạng RI. Mô hình A1 đề xuất · người duyệt · mã áp · A4 đối chiếu. Mọi bước ghi đều chỉ-thêm. Đây là một nửa việc của A1 ở lô; nửa kia là <b>báo cáo đủ / thiếu so với RI</b> (§4.5.1.5): khuôn KHUON_MOI / DE_XUAT hiện thành dòng <i>CHỜ DUYỆT</i> của báo cáo.</p>
 <p><b>① Vòng đời</b> — tám trạng thái:</p>
 """ + bang([4, 14, 44, 38], [
     ["1", "TEP_GOC", "MÃ: tải tệp → tìm hàng tiêu đề → dựng vân tay khuôn", "hàng tiêu đề + vân tay; ⛔ nhận theo tên tệp"],
@@ -235,6 +302,9 @@ S5_5 = H("h4", "v323-5-5", "4.5.5.5", "SYSTEM: v3.2.3 — chưa đo được và
     ["token / USD của một lời gọi đề xuất", "chạy thật", "T1b"],
     ["tiêu đề + mã xuất của <code>so-chi-pm</code>", "chủ", "Q1"],
     ["cấu trúc tệp lương H1350/H1360 (rộng hay dài, có sẵn Nợ/Có hay không)", "chủ", "Q3"],
+    ["BẮT BUỘC của FPS · H1000 · PLT (bản khai RI-cần)", "đề xuất theo T3 + KEY7; chủ / kế toán xác nhận", "Q4 · AX11"],
+    ["danh mục nguồn đã đo có phủ hết các cột RI bộ đọc đọc không (29 + 15 + 9 + 8)", "⛔ kiểm từng cột; cột ngoài danh mục ⇒ lời nhắc <i>chưa rõ</i>", "AX11 · AX13"],
+    ["chi phí / độ trễ của gợi ý nguồn lấp lỗ", "chạy thật", "AX13"],
 ], ["chưa đo được", "cần gì", "bước / câu"]) + """
 <p><b>Q1 · tệp <code>so-chi-pm</code> do chính FLS xuất — dùng làm gì?</b></p>
 """ + bang([14, 26, 34, 26], [
@@ -257,6 +327,14 @@ S5_5 = H("h4", "v323-5-5", "4.5.5.5", "SYSTEM: v3.2.3 — chưa đo được và
     ["C · tệp lương ⛔ vào v3.2.3 (H1000 giữ đường H1 của ISP)", "gọn", "bỏ tệp chủ vừa gửi", DE],
 ], ["phương án", "được", "mất", "phán"]) + """
 <p><b>Điều sẽ làm đổi ý:</b> tiêu đề thật cho thấy tệp lương đã có Nợ/Có/TK từng dòng ⇒ A không cần chủ chốt gì thêm.</p>
+<p><b>Q4 · cột nào BẮT BUỘC để một họ được coi là ĐỦ RI?</b> (§4.5.1.5 ②)</p>
+""" + bang([14, 26, 34, 26], [
+    ["★A · chỉ KHOÁ giao dịch", "ít chặn; khớp T3 (bank 6 · FPS 2 · H1000 KEY7 7 · PLT khi chủ ký khai)", "<b>Mất:</b> thiếu cột NÊN CÓ ⇒ engine/agent ghép kém, chỉ VÀNG", QUYET + " — chờ chủ / kế toán"],
+    ["B · mọi cột bộ đọc (29 · 15 · 9 · 8)", "không thiếu gì", "chặn oan — nhiều cột (hd · cdt1 · …) do engine/agent điền, ⛔ cần tệp", BAC + " — đề xuất bác"],
+    ["C · kế toán khai theo từng họ", "đúng nghiệp vụ nhất", "chờ kế toán; ⛔ đường găng", DE],
+], ["phương án", "được", "mất", "phán"]) + """
+<p><b>Điều sẽ làm đổi ý:</b> nếu thiếu một cột NÊN CÓ làm bar của chuỗi (AC21) tụt rõ rệt ⇒ nâng cột ấy lên BẮT BUỘC (đổi một dòng dữ liệu, ⛔ đổi mã).</p>
+<p><b>Mặc định nếu chủ không nói</b> <i>(không phải câu)</i>: Bổ sung tệp = CỘNG THÊM, thay tệp là hành động riêng (§4.5.1.5 ⑤); danh sách BẮT BUỘC theo Q4 · A.</p>
 """
 
 
@@ -284,6 +362,13 @@ for r in P.UF:
             ["3.14 · Đối chiếu tổng", "kế toán", "F04 › bảng tệp → cột <i>đối chiếu gốc ↔ chuẩn hoá</i> (Fig 4.5.4.2-c)", "tệp đã có ánh xạ duyệt",
              ul("mỗi tệp đã áp ba ô: Σ Nợ · Σ Có · số dòng — gốc = chuẩn hoá, chênh 0", "lệch ⇒ chip ĐỎ <code>R-ANHXA-05/06/07</code> kèm số chênh"),
              ul("ô báo “khớp” khi chênh 0,01", "tính bằng float", "đối chiếu dùng chung hàm với bộ chuẩn hoá", "dòng có tiền rơi im lặng"), "AC27"],
+            ["3.15 · Đọc báo cáo đủ / thiếu", "kế toán", "F04 › Tải CSV → thả các tệp đang có → đọc bảng <i>họ × cột RI</i> và các dòng cần làm (Fig 4.5.4.2-e)", "đã thả ≥ 1 tệp",
+             ul("mỗi dòng THIẾU nêu họ · cột (hoặc kỳ) · cần tệp/tab gì · ví dụ", "bốn trạng thái dòng: thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn; dòng ĐỦ thu gọn",
+                ctl("Chạy agent") + " khoá có lý do nêu họ · cột khi còn THIẾU / CHỜ DUYỆT / KHÔNG ĐO ĐƯỢC"),
+             ul("dòng THIẾU chỉ ghi “thiếu dữ liệu”", "báo ĐỦ khi một họ có 0 dòng trong kỳ", "mô hình lỗi ⇒ báo cáo trống", ctl("Chạy agent") + " mở khi còn THIẾU"), "AC32 · AC33 · AC35"],
+            ["3.16 · Bổ sung tệp", "kế toán", ctl("Bổ sung tệp") + " (đầu bảng hoặc ở dòng THIẾU) → chọn tệp → vào CÙNG lô (Fig 4.5.4.2-e)", "báo cáo rN còn THIẾU",
+             ul("tệp vào CÙNG lô (⛔ lô mới); báo cáo r(N+1); r(N) còn xem được", "tệp cùng vân tay ⇒ <i>không đổi</i>", "đủ ⇒ " + ctl("Chạy agent") + " mở"),
+             ul(ctl("Bổ sung tệp") + " tạo lô mới", "báo cáo cũ bị ghi đè", "tệp khác vân tay thay tệp cũ IM LẶNG"), "AC34"],
         ]
 UF_BLOCK_OLD = P.S5_1.split("</h4>\n", 1)[1]
 UF_BLOCK = (
@@ -314,6 +399,25 @@ AC[i20 + 1:i20 + 1] = [
      "dòng gốc = dòng ra + dòng rỗng; lệch ⇒ ĐỎ <code>R-ANHXA-05/06/07</code> và " + ctl("Nạp lô") + " khoá. <i>mong</i>: chênh = 0 ở mọi tệp thử; cài lệch 0,01 ở một ô ⇒ ĐỎ (chứng minh cổng).",
      "UF-3.12 · 3.14", "chưa đo"],
 ]
+i28 = next(i for i, r in enumerate(AC) if r[0].startswith("<b>AC28</b>"))
+AC[i28 + 1:i28 + 1] = [
+    ["<b>AC34</b>", "L2", "<b>Bổ sung tệp chỉ-thêm</b> (lời chủ 30/11): tệp thêm vào CÙNG lô; mỗi lần một sự kiện (loại · vân tay tệp · vân tay khuôn · người · giờ) và một báo cáo r+1; r cũ còn xem; tệp cùng vân tay ⇒ không đổi; "
+     "thay tệp là hành động riêng và tệp cũ còn. <i>mong</i>: 0 UPDATE/DELETE trên sự kiện · báo cáo (bẫy trigger); bổ sung ⇒ báo cáo r+1 ≠ r.", "UF-3.16", "chưa đo"],
+    ["<b>AC35</b>", "L2", "<b>Đủ / thiếu do MÃ tính</b>: trạng thái mỗi dòng suy ra từ vân tay + phủ cột + phủ kỳ; mô hình A1 chỉ gợi ý TỆP/TAB lấp lỗ trong danh mục nguồn đã đo, kèm lý do; gợi ý ngoài danh mục bị loại "
+     "(⇒ <i>chưa rõ — hỏi kế toán</i>); lời gọi ⛔ giá trị tiền; mô hình lỗi ⇒ báo cáo vẫn đủ phần mã. <i>mong</i>: 100 % trạng thái do mã; gợi ý ngoài danh mục lọt = 0; dấu rò tiền = 0; "
+     "họ có 0 dòng trong kỳ ⇒ THIẾU, ⛔ ĐỦ (Đ3).", "UF-3.15", "chưa đo"],
+]
+i31 = next(i for i, r in enumerate(AC) if r[0].startswith("<b>AC31</b>"))
+AC[i31 + 1:i31 + 1] = [
+    ["<b>AC32</b>", "L3", "<b>Báo cáo đủ / thiếu đọc được</b> (lời chủ 30/11): mỗi dòng THIẾU nêu đủ bốn phần — họ · cột (hoặc kỳ) · cần tệp/tab gì · ví dụ; màn có đủ bốn trạng thái dòng "
+     "(thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn) + " + ctl("Bổ sung tệp") + " + ba trạng thái trống · lỗi · chờ. <i>mong</i>: dòng THIẾU thiếu một trong bốn phần = 0; mỗi trạng thái có ≥ 1 ca thử.",
+     "UF-3.15", "chưa đo · Fig 4.5.4.2-e"],
+]
+i27 = next(i for i, r in enumerate(AC) if r[0].startswith("<b>AC27</b>"))
+AC[i27 + 1:i27 + 1] = [
+    ["<b>AC33</b>", "L4", "<b>Lô chưa đủ ⛔ chạy chuỗi</b>: còn ≥ 1 dòng THIẾU (BẮT BUỘC) · CHỜ DUYỆT · KHÔNG ĐO ĐƯỢC ⇒ " + ctl("Chạy agent") + " khoá và nêu họ · cột; đủ hoặc đủ-nhờ-mượn (cờ MƯỢN) ⇒ mở; "
+     "THIẾU NÊN CÓ ⇒ VÀNG, ⛔ chặn. <i>mong</i>: số lô thiếu mà chuỗi vẫn chạy = 0 (thử cả ba loại thiếu); lô đủ-nhờ-mượn ⇒ đầu ra mang cờ MƯỢN (AC24).", "UF-3.15", "chưa đo"],
+]
 i25 = next(i for i, r in enumerate(AC) if r[0].startswith("<b>AC25</b>"))
 AC[i25 + 1:i25 + 1] = [
     ["<b>AC30</b>", "L5", "<b>Chống overfit</b>: đề xuất ánh xạ chấm trên khuôn GIỮ RIÊNG (A1 ⛔ từng thấy: ⛔ trong skill · ví dụ · fixture · lời gọi trước); máy kiểm băm tiêu đề giữ riêng ∩ (skill + ví dụ + fixture) = ∅; chấm riêng từng mô hình "
@@ -322,7 +426,7 @@ AC[i25 + 1:i25 + 1] = [
 ]
 AC_BLOCK_OLD = P.S5_2.split("</h4>\n", 1)[1]
 AC_BLOCK = """
-<p>Nối tiếp AC1–AC11 của §5.3.2 (giữ nguyên). Mỗi câu khai <i>mong</i>; phép ⛔ đo được là ĐỎ (Đ5). AC26–AC31 thêm ở v3.2.3 (A1 nhận tệp gốc).</p>
+<p>Nối tiếp AC1–AC11 của §5.3.2 (giữ nguyên). Mỗi câu khai <i>mong</i>; phép ⛔ đo được là ĐỎ (Đ5). AC26–AC35 thêm ở v3.2.3 (A1 nhận tệp gốc + báo cáo đủ/thiếu).</p>
 """ + bang([7, 6, 49, 13, 25], AC, ["mã", "cấp", "câu", "bước", "trạng thái · số · ngày"])
 
 GRID = {}
@@ -333,6 +437,8 @@ for k, d in P.GRID.items():
         GRID["3.12"] = {"L2": "AC28", "L3": "AC31", "L4": "AC27"}
         GRID["3.13"] = {"L3": "AC29"}
         GRID["3.14"] = {"L4": "AC27"}
+        GRID["3.15"] = {"L2": "AC35", "L3": "AC32", "L4": "AC33"}
+        GRID["3.16"] = {"L2": "AC34"}
 
 
 def s53_body(grid: dict, ac_max: int, moi: bool) -> str:
@@ -348,14 +454,14 @@ def s53_body(grid: dict, ac_max: int, moi: bool) -> str:
 <p class="fig-cap"><strong>Figure 4.5.5.3</strong> — <strong>SYSTEM:</strong> mỗi bước UF-3 × năm cấp; ô là mã câu nghiệm thu, ▢ = lỗ.</p>
 <ul class="fig-notes"><li>Mọi hàng có ≥ 1 câu; mọi câu AC12–AC""" + str(ac_max) + """ phủ ≥ 1 bước (máy kiểm lúc sinh); không cấp nào trống hẳn.</li>
 <li>Lỗ đáng chú ý: UF-3.4 · 3.5 ⛔ có câu L3 — kế toán có hiểu vì sao nạp/chạy lỗi hay không mới chỉ dựa vào tên luật / tên bước.</li>"""
-            + "<li>Kê ĐỦ mọi ▢ (máy sinh từ lưới): " + holes + f" — {n_hole} ô. Lý do theo cột: L1 chỉ đo ở cửa vào (3.1) và cửa F10 (3.6) — các bước mới 3.11–3.14 nằm SAU cửa F04 đã đo ở 3.1 nên ⛔ thêm câu L1; "
-            "L4 chỉ ở chỗ ký + đầu ra + đối chiếu tổng (3.8 · 3.9 · 3.12 · 3.14) vì đó là nơi chuỗi tới mục tiêu hiện ra; "
+            + "<li>Kê ĐỦ mọi ▢ (máy sinh từ lưới): " + holes + f" — {n_hole} ô. Lý do theo cột: L1 chỉ đo ở cửa vào (3.1) và cửa F10 (3.6) — các bước mới 3.11–3.16 nằm SAU cửa F04 đã đo ở 3.1 nên ⛔ thêm câu L1; "
+            "L4 chỉ ở chỗ ký + đầu ra + đối chiếu tổng + cổng đủ/thiếu (3.8 · 3.9 · 3.12 · 3.14 · 3.15) vì đó là nơi chuỗi tới mục tiêu hiện ra; "
             "L5 chỉ ở chỗ độ đúng / thời gian đo được (3.6 · 3.7 · 3.9 · 3.11); L3 thiếu ở " + " · ".join(b for b, d in grid.items() if "L3" not in d) + " là lỗ thật, chờ R1 đề xuất câu "
             "<i>(máy kê từ lưới; v3.2.2 kê thiếu 3.7 — đính chính ở đây)</i>.</li></ul>\n" + "\n".join(g))
 
 
 S53_OLD = P.S5_3.split("</h4>\n", 1)[1]
-S53_NEW = s53_body(GRID, 31, True)
+S53_NEW = s53_body(GRID, 35, True)
 
 NOTE_C_D = (
     P.hinh("4.5.4.2-c", "RI", "F04 › Tải lô, khuôn mới — bốn tệp gốc, bốn kết cục: áp tất định · chờ duyệt ánh xạ · tiêu đề đổi ĐỎ · Σ lệch ĐỎ.", [
@@ -373,6 +479,15 @@ NOTE_C_D = (
                 "đề xuất bị bỏ (⛔ hiện nội dung bị chặn), " + ctl("Đề xuất lại (A1)") + " mở."],
         ["chờ người", "Tải lô: hàng <i>KHUÔN MỚI — CHỜ DUYỆT ÁNH XẠ</i> (<code>R-ANHXA-02</code>) + " + ctl("Mở Duyệt ánh xạ →") + "; " + ctl("Nạp lô") + " khoá. Duyệt ánh xạ: đang đề xuất (vòng xoay) hoặc còn quy tắc dấu chưa tick — "
                       + ctl("Duyệt ánh xạ") + " khoá và đếm cái còn thiếu."],
+    ])
+    + P.hinh("4.5.4.2-e", "RI", "F04 › Tải lô — báo cáo ĐỦ / THIẾU so với RI và " + ctl("Bổ sung tệp") + ": bốn họ, bốn trạng thái dòng, lời nhắc nêu họ · cột · tệp/tab · ví dụ.", [
+        "Bảng trên = mỗi họ: kỳ phủ · BẮT BUỘC có / cần · NÊN CÓ có / cần · trạng thái · nguồn phủ; bảng dưới = chỉ các dòng cần làm (dòng ĐỦ thu gọn). Bốn trạng thái dòng: <b>thiếu</b> · <b>chờ duyệt ánh xạ</b> · <b>đủ</b> · <b>đủ-nhờ-mượn</b>.",
+        ctl("Chạy agent") + " khoá tới khi hết THIẾU và hết CHỜ DUYỆT; lịch sử r1 → r3 hiện ở dòng trên bảng. Mô hình A1 chỉ gợi ý NGUỒN; đủ / thiếu do mã. Số trong hình là GIẢ.",
+    ], V3.f04_du_thieu())
+    + P.trang_thai([
+        ["trống", "lô vừa mở, chưa có tệp: báo cáo hiện bốn họ đều THIẾU kỳ (<code>R-DU-02</code>) kèm lời nhắc <i>chưa có tệp nào cho họ …</i>; " + ctl("Bổ sung tệp") + " mở; " + ctl("Chạy agent") + " khoá."],
+        ["lỗi", "bản khai RI-cần ⛔ đọc được ⇒ ĐỎ <code>R-DU-06</code> (⛔ coi là đủ); PLT chưa có bản khai ⇒ KHÔNG ĐO ĐƯỢC; mô hình gợi ý lỗi ⇒ dòng ghi <i>gợi ý nguồn: không có</i> nhưng lời nhắc bằng mã vẫn hiện."],
+        ["chờ người", "còn dòng THIẾU / CHỜ DUYỆT: " + ctl("Chạy agent") + " khoá nêu họ · cột; gợi ý nguồn đang hỏi A1 (vòng xoay) — báo cáo bằng mã hiện ngay; " + ctl("Mở Duyệt ánh xạ →") + " ở dòng CHỜ DUYỆT."],
     ]))
 
 
@@ -391,10 +506,10 @@ def trang() -> str:
         raise SystemExit("⛔ không thấy dòng Changes in v3.2.2")
     moi = ("<tr><th>Changes in v3.2.3</th><td>Minor · <b>A1 nhận TỆP GỐC</b> (chủ chọn phương án A 30/11; <code>QĐ-ITL-154</code> thay MỘT PHẦN <code>QĐ-ITL-109</code>; <code>CR#15</code>). "
            "Mô hình đề xuất MỘT lần mỗi khuôn mới → người duyệt → lưu có phiên bản + vân tay khuôn → MÃ tất định áp mỗi lô → A4 đối chiếu Σ Nợ · Σ Có · số dòng; <b>tiền ⛔ qua mô hình</b>. "
-           "<b>Mới:</b> §4.5.1.4 (vai A1 trước/sau · phần nào của 109 còn · số đo Đ1) · §4.5.1.5 (ba phương án; B, C bị bác) · §4.5.2.5 (vòng đời 8 trạng thái · hợp đồng mô hình · danh mục phép · quy tắc dấu SD-1…SD-5 · "
-           "ngày/số · 3 bảng · vân tay khuôn · đối chiếu A4 · chấm khuôn giữ riêng) · §4.5.5.5 (chưa đo được · Q1–Q3). "
-           "<b>Sửa tại chỗ</b> (đều là đơn vị <code>review</code> của v3.2.x, nêu ở hash diff): §4.5.1 · §4.5.2 · §4.5.2.2 (con trỏ v3.2.3, câu cũ gạch) · §4.5.2.3 (T1: 0 họ khớp đổi nghĩa) · §4.5.4 · §4.5.4.1 (bản đồ 7 hộp màn) · "
-           "§4.5.4.2 (<b>Figure 4.5.4.2-c</b> F04 khuôn mới chờ duyệt · <b>-d</b> màn Duyệt ánh xạ) · UF-3.11–3.14 · <b>AC26–AC31</b> · lưới 14 bước × 5 cấp. "
+           "<b>Mới:</b> §4.5.1.4 (vai A1 trước/sau · phần nào của 109 còn · số đo Đ1 · ba phương án, B và C bị bác) · §4.5.1.5 (<b>A1 báo cáo ĐỦ / THIẾU so với RI + vòng bổ sung tệp</b> — lời chủ 30/11 bổ sung: trạng thái dòng · RI-cần · danh mục nguồn đã đo · mã/mô hình · vòng lặp lô) · §4.5.2.5 (vòng đời 8 trạng thái · hợp đồng mô hình · danh mục phép · quy tắc dấu SD-1…SD-5 · "
+           "ngày/số · 3 bảng · vân tay khuôn · đối chiếu A4 · chấm khuôn giữ riêng) · §4.5.5.5 (chưa đo được · Q1–Q4). "
+           "<b>Sửa tại chỗ</b> (đều là đơn vị <code>review</code> của v3.2.x, nêu ở hash diff): §4.5.1 · §4.5.2 · §4.5.2.2 (con trỏ v3.2.3, câu cũ gạch) · §4.5.2.3 (T1: 0 họ khớp đổi nghĩa · T8 = trường hợp riêng của báo cáo đủ/thiếu) · §4.5.4 · §4.5.4.1 (bản đồ 7 hộp màn) · "
+           "§4.5.4.2 (<b>Figure 4.5.4.2-c</b> F04 khuôn mới chờ duyệt · <b>-d</b> màn Duyệt ánh xạ · <b>-e</b> báo cáo đủ/thiếu + Bổ sung tệp) · UF-3.11–3.16 · <b>AC26–AC35</b> · lưới 16 bước × 5 cấp. "
            "Giữ nguyên mọi thứ chủ đã duyệt ở v3.2.2: layout 7 màn · luật mượn · một tài khoản chung · CCR tháng · hai mô hình. "
            "63 đơn vị <code>approved</code> giữ nguyên, băm khớp; mọi đơn vị v3.2.x vẫn <code>review</code>. ISP cùng số: <code>IncrementalStepPlan-FLS-Voi_v3.2.3.md</code>.</td></tr>")
     s = thay(s, cu.group(0), moi)
@@ -424,9 +539,10 @@ def trang() -> str:
              "<li><b>v3.2.3:</b> hàng cuối <i>bang_ke_cu.csv</i> (ĐỎ T1 · 0 họ khớp) là hình của v3.2.2; từ v3.2.3 tệp không khớp họ RI nào đi đường khuôn gốc — KHUÔN MỚI hoặc ĐỎ <code>R-ANHXA-03</code> (Figure 4.5.4.2-c); "
              "ĐỎ T1 còn khi ≥ 2 họ khớp hoặc ⛔ tìm ra hàng tiêu đề.</li>")
     s = thay(s, "tới khi chủ xem v3.2.2.", "tới khi chủ xem v3.2.3.")
+    s = thay(s, "đủ họ cho chuỗi agent: bank + FPS", "đủ họ cho chuỗi agent: bank + FPS <b>(v3.2.3: T8 là trường hợp riêng của báo cáo đủ / thiếu so với RI — §4.5.1.5)</b>")
     # ── §4.5.4 ──
     s = thay(s, "<li>Mỗi màn kèm bảng ba trạng thái bắt buộc",
-             "<li><b>v3.2.3 thêm hai hình ở §4.5.4.2</b> (<b>-c</b> F04 khuôn mới — chờ duyệt ánh xạ · <b>-d</b> màn Duyệt ánh xạ) và hộp thứ bảy ở bản đồ §4.5.4.1; "
+             "<li><b>v3.2.3 thêm ba hình ở §4.5.4.2</b> (<b>-c</b> F04 khuôn mới — chờ duyệt ánh xạ · <b>-d</b> màn Duyệt ánh xạ · <b>-e</b> báo cáo đủ / thiếu so với RI + Bổ sung tệp) và hộp thứ bảy ở bản đồ §4.5.4.1; "
              "<b>7 tab giữ nguyên</b> (màn mới là phân đoạn của tab ④ — Q2 ở §4.5.5.5).</li>\n<li>Mỗi màn kèm bảng ba trạng thái bắt buộc")
     old41 = P.S4_1.split("</h4>\n", 1)[1]
     new41 = (old41.replace("sáu màn của luồng trên hai tab", "bảy màn của luồng trên hai tab (thêm Duyệt ánh xạ)")
@@ -439,7 +555,7 @@ def trang() -> str:
     s = thay(s, '<h4 id="v321-4-3"', NOTE_C_D + '\n<h4 id="v321-4-3"')
     # ── §4.5.5 ──
     s = thay(s, UF_BLOCK_OLD, UF_BLOCK)
-    s = thay(s, "§4.5.5.2 SYSTEM: Acceptance v3.2 — AC12–AC25</h4>", "§4.5.5.2 SYSTEM: Acceptance v3.2 — AC12–AC31</h4>")
+    s = thay(s, "§4.5.5.2 SYSTEM: Acceptance v3.2 — AC12–AC25</h4>", "§4.5.5.2 SYSTEM: Acceptance v3.2 — AC12–AC35</h4>")
     s = thay(s, AC_BLOCK_OLD, AC_BLOCK)
     s = thay(s, S53_OLD, S53_NEW)
     s = thay(s, "ISP v3.2.2 §1.2", "ISP v3.2.3 §1.2")
@@ -482,13 +598,13 @@ def chung_minh(s: str) -> int:
     ok = (them == MONG_THEM and not mat and doi == MONG_DOI and not lech and ha == MONG_HA and not moi_khong_review
           and n_app == SO_APPROVED and set(app_doi) == MAY_SINH)
     phu = {x for d in GRID.values() for c in d.values() for x in c.split(" · ")}
-    can = {f"AC{i}" for i in range(12, 32)}
+    can = {f"AC{i}" for i in range(12, 36)}
     if phu != can or any(not d for d in GRID.values()):
         print(f"  ⛔ lưới lệch: thiếu {sorted(can - phu)} · thừa {sorted(phu - can)}")
         ok = False
     ac_ids = set(re.findall(r"<b>(AC\d+)</b>", "".join(r[0] for r in AC if len(r) > 1)))
-    if ac_ids != {f"AC{i}" for i in range(12, 32)}:
-        print(f"  ⛔ bảng AC lệch: {sorted(ac_ids ^ {f'AC{i}' for i in range(12, 32)})}")
+    if ac_ids != {f"AC{i}" for i in range(12, 36)}:
+        print(f"  ⛔ bảng AC lệch: {sorted(ac_ids ^ {f'AC{i}' for i in range(12, 36)})}")
         ok = False
     # UF: cột probe khớp lưới
     uf_ac = {r[0].split(" · ")[0]: set(re.findall(r"AC\d+", r[-1])) for r in UF}
@@ -500,7 +616,7 @@ def chung_minh(s: str) -> int:
     if not ok:
         print("  ⛔ ĐỎ — khác bản khai mong")
         return 1
-    print(f"  ✅ thêm đúng {len(MONG_THEM)} · đổi thân đúng {len(MONG_DOI)} đơn vị ({len(MONG_DOI) - len(MAY_SINH)} review sửa tay + {len(MAY_SINH)} approved do MÁY sinh lại) · {SO_APPROVED} approved nguyên băm · lưới {len(GRID)} bước × 20 câu (AC12–AC31) kín")
+    print(f"  ✅ thêm đúng {len(MONG_THEM)} · đổi thân đúng {len(MONG_DOI)} đơn vị ({len(MONG_DOI) - len(MAY_SINH)} review sửa tay + {len(MAY_SINH)} approved do MÁY sinh lại) · {SO_APPROVED} approved nguyên băm · lưới {len(GRID)} bước × 24 câu (AC12–AC35) kín")
     return 0
 
 

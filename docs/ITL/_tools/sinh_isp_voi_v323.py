@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Sinh ISP Voi FLS v3.2.3 — cùng số với AP v3.2.3 (A1 nhận TỆP GỐC qua bản ánh xạ — `QĐ-ITL-154`, `WO-403`); ISP v3.2.2 ĐÓNG BĂNG.
 
-Gốc: danh sách bước của `sinh_isp_voi_v322.py` (34 bước, đã chứng minh) → SỬA 5 bước (R0 đã gộp · T1 · T1b · P1 · I1) + THÊM 11 bước `AX0…AX10`
+Gốc: danh sách bước của `sinh_isp_voi_v322.py` (34 bước, đã chứng minh) → SỬA 5 bước (R0 đã gộp · T1 · T1b · P1 · I1) + THÊM 16 bước `AX0…AX15` (AX11–AX15 = báo cáo ĐỦ/THIẾU so với RI + Bổ sung tệp — lời chủ bổ sung 30/11)
 (mỗi bước ≤ 4 h, khuôn build-isp: 8 trường + 2 substep). Bộ sinh dùng lại `kiem()` của v3.2.2: ĐỎ *(Đ5 — ⛔ ghi tệp)* khi bước thiếu trường · phụ thuộc
 trỏ vào bước không có · DAG có chu trình · ước lượng trần > 4h · một tệp sở hữu bởi hai bước cùng wave · đường găng khai ≠ đường dài nhất máy tính;
-thêm ở bản này: AP ghim sai sha256 · bước mới thiếu AC · AC26–AC31 không bước nào phủ.
+thêm ở bản này: AP ghim sai sha256 · bước mới thiếu AC · AC26–AC35 không bước nào phủ.
 """
 from __future__ import annotations
 
@@ -56,10 +56,11 @@ by["P1"].update(
     dep=["T1b", "T5", "AX6"],
     goal="Tệp PLT chủ tải (⛔ MID 3) được A1 đề xuất ánh xạ lần đầu (T1b), chủ duyệt (AX6), MÃ áp (AX1–AX3) ⇒ nạp vào sổ theo loại · vendor · ngày + Combine Code; Σ tiền theo loại × tháng = Σ tệp; chủ chịu trách nhiệm tệp là số thô (ghi ở lô).")
 by["I1"].update(
-    dep=by["I1"]["dep"] + ["AX9"], ap="§4.5.5 · AC12–AC31", ac="AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31",
-    goal="Một bài Playwright + PG đi trọn UF-3.1→3.14 với fixture tổng hợp và Job/mô hình GIẢ, kèm các nhánh lỗi: tệp có cột cấm · job LỖI rồi chạy lại · sửa sau ký · tệp gốc khuôn mới (CHỜ → duyệt → áp → Σ XANH) · khuôn đổi tiêu đề ⇒ ĐỎ.",
+    dep=by["I1"]["dep"] + ["AX9", "AX15"], ap="§4.5.5 · AC12–AC35", ac="AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31–AC35",
+    goal="Một bài Playwright + PG đi trọn UF-3.1→3.16 với fixture tổng hợp và Job/mô hình GIẢ, kèm các nhánh lỗi: tệp có cột cấm · job LỖI rồi chạy lại · sửa sau ký · tệp gốc khuôn mới (CHỜ → duyệt → áp → Σ XANH) · khuôn đổi tiêu đề ⇒ ĐỎ · lô thiếu cột khoá ⇒ chuỗi ⛔ chạy, Bổ sung tệp ⇒ báo cáo đủ ⇒ chạy.",
     be=by["I1"]["be"] + ["I1-8 · tệp gốc: khuôn mới ⇒ CHỜ → duyệt → áp → Σ XANH → nạp → đầu ra (UF-3.11–3.14)", "I1-9 · khuôn đã duyệt đổi tiêu đề ⇒ ĐỎ R-ANHXA-03, 0 dòng vào sổ (AC29)",
-                                  "I1-10 · cài lệch 0,01 sau chuẩn hoá ⇒ ĐỎ R-ANHXA-05/06, Nạp lô khoá (AC27)"],
+                                  "I1-10 · cài lệch 0,01 sau chuẩn hoá ⇒ ĐỎ R-ANHXA-05/06, Nạp lô khoá (AC27)",
+                                  "I1-11 · lô thiếu cột khoá FPS ⇒ Chạy agent khoá nêu họ · cột; Bổ sung tệp ⇒ báo cáo r+1 đủ ⇒ chạy; lịch sử r1…rN còn (UF-3.15–3.16 · AC32–AC35)"],
     exit="I1-1…5 · 8…10 xanh · cổng CLAUDE.md đủ")
 
 # ── 11 bước mới ──
@@ -150,6 +151,51 @@ NEW = [
          be=["AX10-1 · mô hình GIẢ 'đúng hết' ⇒ đạt; 'sai một SD' ⇒ ĐỎ lỗi cứng (chứng minh cổng)", "AX10-2 · cài một khuôn giu_rieng vào ví dụ ⇒ ĐỎ 'giao ≠ ∅'", "AX10-3 · 0 khuôn giu_rieng ⇒ ĐỎ (Đ3), ⛔ đạt", "AX10-4 · report in số khuôn giữ riêng + từng mô hình riêng", "AX10-5 · dấu rò tiền = 0 ở mọi lời gọi"],
          fe=[], art="công cụ chấm + report", exit="AX10-1…5 xanh; số thật do chủ chạy", files=["tools/cham_de_xuat_anh_xa.py", "tests/tools/test_cham_de_xuat_anh_xa.py"]),
 ]
+NEW += [
+    dict(id="AX11", ten="Bản khai RI-cần + tính ĐỦ/THIẾU bằng MÃ (phủ cột · phủ kỳ) — báo cáo đủ/thiếu so với RI (AC35)", lan="BE", dep=["AX1", "AX4"], h=(3, 4), ap="§4.5.1.5 ①–④ · UF-3.15", ac="AC32 · AC35",
+         goal="`tinh_du_thieu(tep_da_tai[], ky) → BaoCaoDuThieu` thuần: mỗi (họ × cột RI) hoặc (họ × kỳ) ∈ {ĐỦ, THIẾU, THIẾU NÊN CÓ, CHỜ DUYỆT, ĐỦ-NHỜ-MƯỢN, KHÔNG ĐO ĐƯỢC}; họ có 0 dòng trong kỳ ⇒ THIẾU kỳ (Đ3, ⛔ ĐỦ); bản khai RI-cần (BẮT BUỘC = khoá T3 + KEY7; còn lại NÊN CÓ; PLT chưa khai ⇒ KHÔNG ĐO ĐƯỢC, ĐỎ R-DU-06) là DỮ LIỆU sinh từ khai sẵn có; dòng THIẾU có lời nhắc theo khuôn mã: họ · cột · cần tệp/tab · ví dụ.",
+         gom="`ri_can.py` (bản khai RI-cần, sinh từ khai sẵn có — ⛔ chép tên cột lần hai) · `du_thieu.py` (luật R-DU-01…06) · danh mục nguồn đã đo (dữ liệu, sinh từ AP §4.5.2.1 + BA-05 DD-I06, có bài đối chiếu) · lời nhắc tra danh mục khi cột có đúng MỘT nguồn",
+         ngoai="lưu báo cáo (AX12) · gợi ý nguồn bằng mô hình (AX13) · API + khoá chạy (AX14) · màn (AX15)", moi="báo cáo đủ/thiếu so với RI (tính bằng mã)",
+         comp="BE: `fls/nap_csv/ri_can.py` · `fls/nap_csv/du_thieu.py` (thuần, ⛔ import `fls.db`). DB/FE: N/A.", pre="AX1 · AX4 done · Q4 (BẮT BUỘC gồm cột nào) hoặc dùng khuyến nghị: chỉ khoá",
+         be=["AX11-1 · 4 tệp đủ khoá ⇒ mọi dòng BẮT BUỘC ĐỦ", "AX11-2 · bỏ cột khoá `PS Có` khỏi ánh xạ ⇒ THIẾU nêu họ bank + cột `PS Có` (R-DU-01)", "AX11-3 · H1000 không có dòng nào trong kỳ ⇒ THIẾU kỳ (R-DU-02), mẫu số in rõ, ⛔ ĐỦ (Đ3)",
+             "AX11-4 · ánh xạ DE_XUAT chưa duyệt ⇒ CHỜ DUYỆT (R-DU-04), ⛔ ĐỦ", "AX11-5 · H1000 kỳ trước có ⇒ ĐỦ-NHỜ-MƯỢN + cờ MƯỢN (R-DU-05); ⛔ có bản trước ⇒ THIẾU (R-MUON-01)",
+             "AX11-6 · PLT chưa có bản khai RI-cần ⇒ KHÔNG ĐO ĐƯỢC, ĐỎ R-DU-06 (Đ5), ⛔ ĐỦ", "AX11-7 · bài canh: tên cột RI lấy từ khai sẵn có — `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` xanh",
+             "AX11-8 · tất định: hai lần ⇒ cùng băm; mọi dòng THIẾU có đủ họ · cột/kỳ · tệp/tab · ví dụ (AC32)"],
+         fe=[], art="2 module thuần + dữ liệu RI-cần + danh mục nguồn + bài", exit="AX11-1…8 xanh; chứng minh ĐỎ: bỏ luật R-DU-02 ⇒ AX11-3 đỏ, trả nguyên",
+         files=["fls/nap_csv/ri_can.py", "fls/nap_csv/du_thieu.py", "tests/nap_csv/test_du_thieu.py"]),
+    dict(id="AX12", ten="Sự kiện lô chỉ-thêm + báo cáo đủ/thiếu có phiên bản (di trú 0036) — Bổ sung tệp giữ lịch sử (AC34)", lan="BE", dep=["AX11", "AX7"], h=(3, 4), ap="§4.5.1.5 ⑤ · ⑥ · UF-3.16", ac="AC34",
+         goal="Hai bảng chỉ-thêm `fls_lo_su_kien` · `fls_lo_bao_cao` (trigger cấm UPDATE/DELETE); `bo_sung(lo_id, tep, actor)` thêm tệp vào CÙNG lô, một sự kiện + báo cáo r+1; r cũ còn; tệp cùng vân tay ⇒ `khong_doi`; `thay_tep(...)` là hành động riêng, tệp cũ còn.",
+         gom="di trú `0036_lo_su_kien.sql` · `fls/db/schema.py` · `fls/repo/lo_bao_cao.py` · mặc định CỘNG THÊM (⛔ thay im lặng)", ngoai="API (AX14) · màn (AX15)", moi="persistence của sự kiện lô + báo cáo",
+         comp="DB: `fls/db/migrations/0036_lo_su_kien.sql` · `fls/db/schema.py`. BE: `fls/repo/lo_bao_cao.py`. FE: N/A.", pre="AX11 · AX7 done (T2 · AX4 đã sửa `fls/db/schema.py` ở wave trước) · PG test :5433 · quyết D9 (số di trú)",
+         be=["AX12-1 · thả tệp thứ hai vào CÙNG lo_id ⇒ 1 sự kiện BO_SUNG, báo cáo r2, r1 còn nguyên", "AX12-2 · cùng vân tay ⇒ `khong_doi`, 0 sự kiện mới, 0 báo cáo mới", "AX12-3 · 0 UPDATE/DELETE trên 2 bảng (bẫy trigger)",
+             "AX12-4 · khác vân tay cùng khuôn + kỳ ⇒ CỘNG THÊM; `thay_tep` ghi sự kiện THAY_TEP có tham chiếu tệp bị thay, tệp cũ còn", "AX12-5 · actor rỗng ⇒ lỗi có tên, 0 dòng", "AX12-6 · ⛔ giá trị ô trong `noi_dung` (quét); `pg_verify` xanh; ERD/golden sinh lại"],
+         fe=[], art="di trú 0036 + repo + ERD/golden sinh lại", exit="AX12-1…6 xanh · `python -m fls.db.pg_migrate` xanh · `lint-imports` 11 hợp đồng",
+         files=["fls/db/migrations/0036_lo_su_kien.sql", "fls/db/schema.py", "fls/repo/lo_bao_cao.py", "tests/repo/test_lo_bao_cao_pg.py"]),
+    dict(id="AX13", ten="A1 gợi ý NGUỒN lấp lỗ — chỉ trong danh mục nguồn đã đo, kèm lý do; ⛔ tiền; mô hình lỗi ⇒ vẫn có lời nhắc bằng mã (AC35)", lan="BE", dep=["AX11", "T1b"], h=(2, 3), ap="§4.5.1.5 ③ · ④", ac="AC35",
+         goal="`goi_y_nguon(dong_thieu[]) → {dòng: (id nguồn trong danh mục, lý do một câu) | 'chưa rõ — hỏi kế toán'}`: mô hình CHỌN trong danh mục khi cột có ≥ 2 nguồn hoặc tệp lạ; gợi ý ngoài danh mục bị loại; lời gọi chỉ mang họ · cột thiếu + danh mục (⛔ giá trị ô, ⛔ tiền); mô hình lỗi / hết giờ ⇒ báo cáo vẫn đủ phần mã.",
+         gom="skill `A1_RI/07_goi_y_nguon.md` · `goi_y_nguon.py` (dựng lời gọi · lọc danh mục · dự phòng bằng mã)", ngoai="API (AX14) · màn (AX15)", moi="mô hình gợi ý nguồn lấp lỗ (chỉ khi mơ hồ)",
+         comp="BE: `fls/agent/skill/A1_RI/07_goi_y_nguon.md` · `fls/nap_csv/goi_y_nguon.py`. DB/FE: N/A.", pre="AX11 · T1b done · mô hình GIẢ cho test · quyết D10 (trần USD)",
+         be=["AX13-1 · mô hình GIẢ chọn id trong danh mục + lý do ⇒ hiện trên dòng", "AX13-2 · mô hình GIẢ nêu nguồn ngoài danh mục ⇒ loại, lời nhắc chỉ còn phần mã (`chưa rõ — hỏi kế toán`)",
+             "AX13-3 · mô hình ném lỗi / hết giờ ⇒ báo cáo vẫn đủ phần mã, ⛔ chặn, ⛔ trống", "AX13-4 · quét lời gọi: tập giá trị tiền MỐC ∩ lời gọi = ∅ (AC35 — dấu rò = 0)",
+             "AX13-5 · cột THIẾU không có nguồn trong danh mục ⇒ `chưa rõ — hỏi kế toán`, ⛔ bịa tên tệp"],
+         fe=[], art="skill + module + bài (chứng minh ĐỎ: bỏ lọc danh mục ⇒ AX13-2 đỏ, trả nguyên)", exit="AX13-1…5 xanh",
+         files=["fls/agent/skill/A1_RI/07_goi_y_nguon.md", "fls/nap_csv/goi_y_nguon.py", "tests/nap_csv/test_goi_y_nguon.py"]),
+    dict(id="AX14", ten="API báo cáo đủ/thiếu · Bổ sung tệp · khoá Chạy agent theo đủ/thiếu (thay điều kiện T8 của J2) (AC33)", lan="BE", dep=["AX12", "J2", "AX13"], h=(3, 4), ap="§4.5.1.5 ⑤ · UF-3.15 · 3.16", ac="AC33 · AC34 · AC35",
+         goal="`GET /lo/{id}/du-thieu` trả báo cáo rN mới nhất; `POST /lo/{id}/bo-sung` (multipart) thêm tệp vào CÙNG lô ⇒ sự kiện + r+1; `POST /lo/{id}/chay` ⇒ 409 nêu họ · cột khi còn THIẾU / CHỜ DUYỆT / KHÔNG ĐO ĐƯỢC; đủ-nhờ-mượn ⇒ 202 kèm cờ MƯỢN.",
+         gom="2 tuyến mới + sửa điều kiện `409` của J2 (T8 → báo cáo đủ/thiếu) trong `goi_job.py` · gắn gợi ý nguồn (AX13) vào lời nhắc, lỗi mô hình ⇒ bỏ phần gợi ý", ngoai="màn (AX15)", moi="không có (dùng AX12 · AX13 · J2)",
+         comp="BE: `fls/api/bang_tuyen.py` · `fls/agent/goi_job.py`. DB: dùng AX12.", pre="AX12 · J2 · AX13 done",
+         be=["AX14-1 · `GET du-thieu` trả báo cáo r mới nhất; lô chưa có tệp ⇒ bốn họ THIẾU kỳ", "AX14-2 · `POST bo-sung` ⇒ 201 sự kiện + r+1; cùng vân tay ⇒ 200 `khong_doi`", "AX14-3 · `POST chay` khi còn THIẾU / CHỜ DUYỆT / KHÔNG ĐO ĐƯỢC ⇒ 409 nêu họ · cột (AC33, ba loại thiếu)",
+             "AX14-4 · đủ-nhờ-mượn ⇒ 202, đầu ra có cờ MƯỢN (AC24); THIẾU NÊN CÓ ⇒ 202 + VÀNG", "AX14-5 · chế độ `doc` ⇒ 403", "AX14-6 · `soi_bang_tuyen` = số tuyến + 2; bài J2 cũ vẫn xanh (T8 là trường hợp riêng)"],
+         fe=[], art="2 tuyến + sửa điều kiện J2 + bài API", exit="AX14-1…6 xanh · `tools/soi_bang_tuyen.py` xanh · bài J2 xanh", files=["fls/api/bang_tuyen.py", "fls/agent/goi_job.py", "tests/api/test_du_thieu.py"]),
+    dict(id="AX15", ten="F04 › báo cáo đủ/thiếu so với RI + Bổ sung tệp (Figure 4.5.4.2-e)", lan="FE", dep=["AX14", "AX8"], h=(3, 4), ap="§4.5.4.2 · Figure 4.5.4.2-e · UF-3.15 · 3.16", ac="AC32 · AC33 · AC34",
+         goal="F04 hiện bảng họ × (kỳ phủ · BẮT BUỘC · NÊN CÓ · trạng thái · nguồn phủ) và các dòng cần làm với lời nhắc nêu họ · cột · tệp/tab · ví dụ; nút `Bổ sung tệp`; `Chạy agent` khoá có lý do; bốn trạng thái dòng (thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn); dòng ĐỦ thu gọn; lịch sử r1…rN.",
+         gom="`man_f04_du_thieu.js` + bảng trạng thái (trống · lỗi · chờ)", ngoai="gợi ý nguồn bằng mô hình thật (AX13 đã có bộ giả)", moi="không có",
+         comp="FE: `fls/web/tep/man_f04_du_thieu.js`. BE: AX14.", pre="AX14 · AX8 done",
+         be=[], fe=["AX15-1 · Playwright: bốn trạng thái dòng hiện đúng chip (thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn)", "AX15-2 · mỗi dòng THIẾU có họ · cột · cần tệp/tab · ví dụ — 0 dòng thiếu một phần (AC32)",
+                    "AX15-3 · `Bổ sung tệp` ⇒ tệp vào cùng lô, báo cáo r+1, lịch sử còn (AC34)", "AX15-4 · `Chạy agent` disabled + lý do nêu họ · cột khi còn THIẾU (AC33)", "AX15-5 · dòng ĐỦ thu gọn, mở ra được",
+                    "AX15-6 · ba trạng thái màn trống · lỗi · chờ; mô hình lỗi ⇒ lời nhắc bằng mã vẫn hiện"],
+         art="phần màn + bài headless", exit="AX15-1…6 xanh · bài F04 cũ xanh", files=["fls/web/tep/man_f04_du_thieu.js", "tests/web/test_f04_du_thieu.py"]),
+]
 B += NEW
 by = {b["id"]: b for b in B}
 GANG_KHAI = list(I.GANG_KHAI)          # khai TRƯỚC khi chạy (Đ5): đường găng không đổi — chuỗi AX ngắn hơn găng cũ (đo ở `kiem()`)
@@ -168,7 +214,7 @@ def kiem() -> dict:
     phu = set()
     for b in B:
         phu |= set(re.findall(r"AC\d+", b["ac"]))
-    thieu = sorted({f"AC{i}" for i in range(26, 32)} - phu)
+    thieu = sorted({f"AC{i}" for i in range(26, 36)} - phu)
     if thieu:
         raise SystemExit(f"⛔ AC chưa bước nào phủ: {thieu}")
     for b in NEW:
@@ -195,6 +241,14 @@ def esc(x: str) -> str:
     return x.replace("|", chr(92) + "|")
 
 
+def duong_den(i: str, k: dict) -> list[str]:
+    """Đường dài nhất (theo trần giờ) kết thúc ở bước `i` — máy tính, ⛔ khai tay."""
+    d = [i]
+    while by[d[-1]]["dep"]:
+        d.append(max(by[d[-1]]["dep"], key=lambda x: k["dai"][x]))
+    return d[::-1]
+
+
 def md(k: dict) -> str:
     wave, gang = k["wave"], k["gang"]
     tong = (sum(b["h"][0] for b in B), sum(b["h"][1] for b in B))
@@ -205,16 +259,17 @@ def md(k: dict) -> str:
     a = o.append
     a("# IncrementalStepPlan-FLS-Voi v3.2.3\n")
     a("> **ISP v3.2.3** — cùng số với AP v3.2.3 nó thực thi (apr-build-ap §A.30). Sinh bởi `docs/ITL/_tools/sinh_isp_voi_v323.py` (" + NGAY + "), dựng trên danh sách bước của v3.2.2; bộ sinh ĐỎ khi bước thiếu trường, "
-      "phụ thuộc trỏ vào bước không có, DAG có chu trình, ước lượng trần > 4h, tệp sở hữu trùng trong một wave, đường găng khai ≠ máy tính, AC26–AC31 không bước nào phủ, hoặc AP ghim sai sha256.")
-    a("> ⛔ **Chưa triển khai.** Bản chia bước để duyệt. ISP v3.2.2 **đóng băng** (bản chủ xem cùng AP v3.2.2); v3.2.3 = v3.2.2 + A1 nhận tệp gốc: **5 bước sửa** (R0 đã gộp · T1 · T1b · P1 · I1) + **11 bước mới** `AX0…AX10`. ISP 3.1.2 (HD1/HD2) giữ nguyên hiệu lực.\n")
+      "phụ thuộc trỏ vào bước không có, DAG có chu trình, ước lượng trần > 4h, tệp sở hữu trùng trong một wave, đường găng khai ≠ máy tính, AC26–AC35 không bước nào phủ, hoặc AP ghim sai sha256.")
+    a("> ⛔ **Chưa triển khai.** Bản chia bước để duyệt. ISP v3.2.2 **đóng băng** (bản chủ xem cùng AP v3.2.2); v3.2.3 = v3.2.2 + A1 nhận tệp gốc: **5 bước sửa** (R0 đã gộp · T1 · T1b · P1 · I1) + **16 bước mới** `AX0…AX15` (AX11–AX15 = **báo cáo đủ/thiếu so với RI + Bổ sung tệp** — lời chủ bổ sung 30/11). ISP 3.1.2 (HD1/HD2) giữ nguyên hiệu lực.\n")
     a("## 1. Phần đầu kế hoạch\n")
     a("| Mục | Giá trị |\n|---|---|")
     rows = [
         ("Project", "FLS — sổ cái ITL code hoá · luồng vận hành đầu tiên của kế toán, nay nhận **TỆP GỐC**: A1 đề xuất bản ánh xạ → người duyệt → MÃ chuẩn hoá về RI → A4 đối chiếu Σ"),
         ("Ngày lập", NGAY),
-        ("AP baseline", f"`docs/ITL/02_BA/Artifacts/{AP.name}` · v3.2.3 · sha256 `{sha(AP)}` · thêm §4.5.1.4 · §4.5.1.5 · §4.5.2.5 · §4.5.5.5 · Figure 4.5.4.2-c / -d · UF-3.11–3.14 · AC26–AC31 · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check"),
+        ("AP baseline", f"`docs/ITL/02_BA/Artifacts/{AP.name}` · v3.2.3 · sha256 `{sha(AP)}` · thêm §4.5.1.4 · §4.5.1.5 · §4.5.2.5 · §4.5.5.5 · Figure 4.5.4.2-c / -d / -e · UF-3.11–3.16 · AC26–AC35 · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check"),
         ("Phiên bản ISP", "3.2.3 (= AP 3.2.3). ISP 3.2.2 đóng băng. Trước đó: 3.2.2 = quyết định chủ C1–C8 + vòng học; 3.2.1 = 3 bước FE theo màn; 3.2.0 = luồng tải CSV. ISP 3.1.2 vẫn là kế hoạch HD1/HD2"),
-        ("Lời chủ 30/11 (WO-403)", "*\"agent 1 xử lý việc này, tôi sẽ đưa lên các file như vậy và agents phải xử lý, duỗi và đưa về đúng định dạng. Đó là mục đích của agents 1.\"* ⇒ phương án A: *\"Đồng ý phương án A\"* (B · C bị bác — AP §4.5.1.5)"),
+        ("Lời chủ 30/11 (WO-403)", "*\"agent 1 xử lý việc này, tôi sẽ đưa lên các file như vậy và agents phải xử lý, duỗi và đưa về đúng định dạng. Đó là mục đích của agents 1.\"* ⇒ phương án A: *\"Đồng ý phương án A\"* (B · C bị bác — AP §4.5.1.4). "
+         "**Bổ sung cùng ngày (qua orchestrator):** *\"kế toán vẫn upload lên các file mà họ có, thiếu hay cần bổ sung file gì để đạt được RI thì agents trả kết quả và họ sẽ bổ sung\"* ⇒ báo cáo đủ/thiếu + vòng bổ sung tệp (AP §4.5.1.5 · AX11–AX15)"),
         ("`QĐ-ITL-154`", "thay MỘT PHẦN `QĐ-ITL-109`: đổi — FLS chở phép chuẩn hoá cho đường TẢI TỆP dưới dạng bản ánh xạ đã duyệt + mã tất định, ⛔ mô hình chạm tiền; còn — đường Đọc sheet `R |` (vùng CHUẨN) · F04 ⛔ màn dán · `GAP-SCR-11` đóng · `fls_khai_cot` (AP §4.5.1.4)"),
         ("Project instructions", "`CLAUDE.md` (Đ1–Đ5, cổng, bẫy, riêng tư) · `docs/ITL/01_Orchestrator/10_HOP_DONG_AGENT.md` (phiếu WO/HOI·TL/BG/KQ)"),
         ("Repo / nhánh", "`kc-apero/FLS-tobe` · nhánh làm việc `claude/bold-galileo-zukpaf` (nền đo `c34d067`) · nhánh bước `claude/bold-galileo-zukpaf-isp/<ID>` · main ⛔"),
@@ -228,24 +283,25 @@ def md(k: dict) -> str:
         ("review_rounds", "**2** — R1 (KQ) quét toàn diff · R2 cuối chỉ phần đổi sau R1; gộp khi R2 ĐẠT 0 CHẶN · 0 NÊN SỬA (skill isp-gop-buoc)"),
         ("Đơn vị ước lượng", "giờ-agent; nửa ngày = 4 giờ (giả định ISP 3.1.2); ước lượng dựa trên mã đã đọc, độ tin vừa; bước AX0 · AX5 · AX10 độ tin thấp (chờ tiêu đề thật)"),
         ("Tổng", f"{len(B)} bước · {tong[0]}–{tong[1]} giờ-agent · {max(wave.values())} wave (máy xếp theo phụ thuộc) · theo làn: " + " · ".join(f"{l} {n}" for l, n in sorted(lan.items()))),
-        ("Đường găng", " → ".join(gang) + f" (Σ trần {k['dai'][gang[-1]]} h — tới I1). **Chuỗi tệp gốc** R0 → N0 → AX1 → AX4 (sau T2) → AX5 → T1b → AX6 → AX7 → AX8 → AX9 → I1 dài {k['dai']['AX9']} h tới AX9 — "
-         f"**ngắn hơn găng {k['dai'][gang[-1]] - 4 - k['dai']['AX9']} h** (máy tính) ⇒ đi SONG SONG với găng, ⛔ làm găng dài thêm"),
+        ("Đường găng", " → ".join(gang) + f" (Σ trần {k['dai'][gang[-1]]} h — tới I1). **Chuỗi tệp gốc + đủ/thiếu** (đường dài nhất tới AX15, máy tính): " + " → ".join(duong_den("AX15", k))
+         + f" = {k['dai']['AX15']} h — **ngắn hơn găng {k['dai'][gang[-1]] - 4 - k['dai']['AX15']} h** ⇒ đi SONG SONG với găng, ⛔ làm găng dài thêm (mọi con số do `kiem()` tính, ⛔ khai tay)"),
     ]
     for r in rows:
         a(f"| {esc(r[0])} | {esc(r[1])} |")
     a("\n### 1.1 Phạm vi\n")
     a("| | Gồm | Ngoài (lý do) |\n|---|---|---|")
     a("| Vào | tải CSV bốn họ + soát T1–T8 + A1 nhận họ (T1 · T1b) + lô/ảnh chỉ-thêm (N0 · T2–T5) · luật mượn (B1) · H1000 qua bộ đọc L1 (H1) · PLT nạp tệp chủ (P1) | đồng bộ tự động FPS/H1000/PLT · sao kê thô ngoài đường tải tệp (đường Sheets `QĐ-ITL-109` giữ) |")
-    a("| **Tệp gốc (v3.2.3)** | nhận khuôn · A1 đề xuất ánh xạ (T1b) · lưu chỉ-thêm (AX4) · nhận khuôn/lệch tiêu đề (AX5) · lõi áp (AX1 · AX2) · đối chiếu Σ (AX3) · duyệt (AX6 · AX9) · nối vào lô (AX7 · AX8) · chấm khuôn giữ riêng (AX10) · tiêu đề thật (AX0) | phép `DUOI` (duỗi bảng rộng) · bút toán Nợ/Có từ khoản lương (Q3) · đồng bộ tự động |")
+    a("| **Tệp gốc (v3.2.3)** | nhận khuôn · A1 đề xuất ánh xạ (T1b) · lưu chỉ-thêm (AX4) · nhận khuôn/lệch tiêu đề (AX5) · lõi áp (AX1 · AX2) · đối chiếu Σ (AX3) · duyệt (AX6 · AX9) · nối vào lô (AX7 · AX8) · chấm khuôn giữ riêng (AX10) · tiêu đề thật (AX0) · **báo cáo đủ/thiếu so với RI + Bổ sung tệp** (AX11 tính · AX12 lưu · AX13 gợi ý nguồn · AX14 API + khoá chạy · AX15 màn) | phép `DUOI` (duỗi bảng rộng) · bút toán Nợ/Có từ khoản lương (Q3) · đồng bộ tự động |")
     a("| Agent | job theo lô (J1 · J2) · A3 đề xuất 3 khối hd · cdt1 · pay_type + đo (A1 · A2) · G1 (G1) | svc_start/end (đợt 2) · id_payee · invoice (⛔ agent) · G2+ |")
     a("| Người | F10 đọc · sửa (R1a · R1b · R2) · actor = tài khoản chung (Q1) · ký lô/kỳ (K1) · **duyệt ánh xạ (AX6 · AX9)** | SSO + vai · maker-checker |")
     a("| Ra | ITL adjust CSV khuôn A–R + S:AT + cờ MƯỢN (O1) · CCR tháng + IX.CCR (O2a · O2b · O3) | ghi ngược Sheets (QĐ-ITL-34) · PDF · tệp thứ 5 Treasury |")
     a("\n### 1.1b Màn dự kiến → bước (AP v3.2.3 §4.5.4)\n")
     a("| Màn (Figure) | UF-3 | Bước FE | Bước BE nuôi nó |\n|---|---|---|---|")
-    for r in [("Bản đồ màn (4.5.4.1)", "3.1–3.14", "T4 (đổi tab ④) · AX9 (hộp thứ bảy) · R1b (thêm tab ⑦)", "—"),
+    for r in [("Bản đồ màn (4.5.4.1)", "3.1–3.16", "T4 (đổi tab ④) · AX9 (hộp thứ bảy) · R1b (thêm tab ⑦)", "—"),
               ("F04 › Tải lô (4.5.4.2-a)", "3.1–3.3 · 3.10", "T4", "T1 · T1b · T3 · B1"),
               ("**F04 › Tải lô, khuôn mới (4.5.4.2-c)**", "3.11 · 3.13 · 3.14", "AX8", "AX5 · AX7 · AX3 · AX4"),
               ("**Duyệt ánh xạ (4.5.4.2-d)**", "3.12", "AX9", "AX6 · T1b · AX2 · AX3"),
+              ("**F04 › báo cáo đủ/thiếu + Bổ sung tệp (4.5.4.2-e)**", "3.15 · 3.16", "AX15", "AX11 · AX12 · AX13 · AX14"),
               ("F04 › Nạp (4.5.4.2-b)", "3.4 · 3.10", "T4b", "T2 · T5 · B1 · H1 · P1"),
               ("F04 › Agent chạy (4.5.4.3)", "3.5", "J2 (nút) · J3", "J1 · A1 · NF1"),
               ("F10 › Kết quả · sửa (4.5.4.4-a)", "3.6–3.7", "R1b · R2 (nút + hộp Sửa…)", "R1a · R2 · G1"),
@@ -267,10 +323,11 @@ def md(k: dict) -> str:
         ("D9", "Số di trú cho 3 bảng ánh xạ", "`0035_anh_xa.sql` (0029–0034 đã dành cho các bước v3.2.2); xác minh `ls fls/db/migrations` đầu AX4", "AX4"),
         ("D10", "Trần USD cho lời gọi A1 đề xuất ánh xạ (xảy ra TRƯỚC khi có lô)", "tính vào trần C3 của lô gây ra nó; xem trước khuôn chưa có lô: trần riêng nhỏ do cấu hình (đề xuất $0,10 / khuôn — chủ đổi được)", "T1b"),
         ("D11", "Ngưỡng giống S và heuristic hàng tiêu đề", "tham số BẮT BUỘC (không đặt ⇒ ĐỎ); đo trên tiêu đề thật khi AX0 xong — đề xuất khởi đầu 0,6 (Jaccard), ⛔ coi là đã đo", "AX5"),
+        ("D12", "Danh mục nguồn đã đo (lời nhắc + gợi ý) lấy ở đâu — chép tay hay sinh từ AP/BA-05", "dữ liệu (`nguon_da_do`) KÈM bài đối chiếu với bảng AP §4.5.2.1 (đếm cột); ⛔ chép tên cột lần hai ngoài khai sẵn có", "AX11"),
     ]:
         a(f"| {esc(r[0])} | {esc(r[1])} | {esc(r[2])} | {esc(r[3])} |")
     a("\nCâu cho **chủ**: C1–C8 **đã chốt 30/11** (AP v3.2.3 §4.5.1.1 · §4.5.5.4). **Mới ở v3.2.3** (AP §4.5.5.5, mỗi câu có khuyến nghị): **Q1** tệp `so-chi-pm` (khuyến nghị: tệp THỬ, ⛔ FPS thật) → AX10 · "
-      "**Q2** vị trí màn Duyệt ánh xạ (khuyến nghị: phân đoạn của tab ④, 7 tab giữ nguyên) → AX9 · **Q3** tệp lương H1350/H1360 chỉ đổi tên/duỗi hay sinh bút toán (khuyến nghị: chờ tiêu đề thật; A) → AX1 · AX0.\n")
+      "**Q2** vị trí màn Duyệt ánh xạ (khuyến nghị: phân đoạn của tab ④, 7 tab giữ nguyên) → AX9 · **Q3** tệp lương H1350/H1360 chỉ đổi tên/duỗi hay sinh bút toán (khuyến nghị: chờ tiêu đề thật; A) → AX1 · AX0 · **Q4** cột nào BẮT BUỘC để một họ ĐỦ RI (khuyến nghị: chỉ khoá giao dịch) → AX11.\n")
     a("## 2. Dependency và lịch thực hiện\n")
     a("### 2.1 Cạnh phụ thuộc và wave\n")
     a("```")
@@ -313,11 +370,11 @@ def md(k: dict) -> str:
         a(f"Gắn với Step {n} · {b['id']} và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → "
           "cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.\n")
     a("## 4. Phần cuối kế hoạch\n")
-    a("- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.14 + các nhánh lỗi (cột cấm · job LỖI · sửa sau ký · khuôn mới chờ duyệt · tiêu đề đổi ĐỎ · Σ lệch ĐỎ); phủ AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31 bằng bài. "
+    a("- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.16 + các nhánh lỗi (cột cấm · job LỖI · sửa sau ký · khuôn mới chờ duyệt · tiêu đề đổi ĐỎ · Σ lệch ĐỎ · lô thiếu ⇒ Bổ sung tệp); phủ AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31–AC35 bằng bài. "
       "AC21 · AC22 · **AC30** (độ đúng đề xuất ánh xạ trên khuôn giữ riêng) đo bằng **vòng thật do chủ chạy** (A2 `--that` · một ngày thật trên staging · AX10 `--that`) — biên còn mô phỏng: mô hình, Cloud Run Job, IAP.")
     a("- **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật). **Chưa đo được:** tiêu đề thật 4 tệp · phủ 7 dạng ngày / 4 dạng số trên 36 nguồn · tách 23/60 thành SD-2/3/4 · ngưỡng S (AP §4.5.5.5).")
     a("- **Rủi ro còn lại (nói thẳng):** Σ chứng minh MÃ áp đúng quy tắc đã duyệt, ⛔ chứng minh quy tắc ĐÚNG — một hoán vế sai nhưng áp nhất quán vẫn khớp Σ; vòng này ⛔ tệp thứ 5 nên ⛔ có DIF CCR đứng sau. Chốt cuối của dấu là NGƯỜI duyệt (tick riêng từng quy tắc + 3 dòng mẫu).")
-    a("- **Chặn bởi chủ:** tiêu đề thật 4 tệp (AX0 · AX10) · Q1 → AX10 · Q2 → AX9 · Q3 → AX1 · AX0; C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).")
+    a("- **Chặn bởi chủ:** tiêu đề thật 4 tệp (AX0 · AX10) · Q1 → AX10 · Q2 → AX9 · Q3 → AX1 · AX0 · Q4 → AX11; C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).")
     a("- **Vòng học (sau I1, QĐ-ITL-153):** VH1 lịch sử chỉ-thêm → VH2 truy hồi làm bằng chứng · VH3 chấm tách theo thời gian → LN2 vòng test; LN1 **blocked** chờ bộ luật nối. Rủi ro recall A2.04 (0–0,033) chủ CHẤP NHẬN ⇒ ⛔ bước sửa recall trên găng.")
     a("- **Chặn bởi gộp nhánh ngoài ISP:** WO-383 · WO-387 → J1 · WO-379 → A1 · WO-375 → A2.")
     a("- ⛔ Chưa chạy bước nào. Xin xác nhận breakdown trước khi orchestrator phát WO đầu (AX1 hoặc N0).")
@@ -329,7 +386,7 @@ def main() -> int:
     s = md(k)
     RA.write_text(s, encoding="utf-8")
     print(f"✅ {len(B)} bước ({len(B) - len(NEW)} cũ + {len(NEW)} mới) · wave {max(k['wave'].values())} · găng {' → '.join(k['gang'])} (Σ {k['dai'][k['gang'][-1]]} h) · "
-          f"AX9 dài {k['dai']['AX9']} h · ghi {RA.relative_to(GOC)} ({len(s):,} byte)")
+          f"AX15 dài {k['dai']['AX15']} h · ghi {RA.relative_to(GOC)} ({len(s):,} byte)")
     return 0
 
 

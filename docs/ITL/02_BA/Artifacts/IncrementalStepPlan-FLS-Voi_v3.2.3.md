@@ -1,7 +1,7 @@
 # IncrementalStepPlan-FLS-Voi v3.2.3
 
-> **ISP v3.2.3** — cùng số với AP v3.2.3 nó thực thi (apr-build-ap §A.30). Sinh bởi `docs/ITL/_tools/sinh_isp_voi_v323.py` (2026-11-30), dựng trên danh sách bước của v3.2.2; bộ sinh ĐỎ khi bước thiếu trường, phụ thuộc trỏ vào bước không có, DAG có chu trình, ước lượng trần > 4h, tệp sở hữu trùng trong một wave, đường găng khai ≠ máy tính, AC26–AC31 không bước nào phủ, hoặc AP ghim sai sha256.
-> ⛔ **Chưa triển khai.** Bản chia bước để duyệt. ISP v3.2.2 **đóng băng** (bản chủ xem cùng AP v3.2.2); v3.2.3 = v3.2.2 + A1 nhận tệp gốc: **5 bước sửa** (R0 đã gộp · T1 · T1b · P1 · I1) + **11 bước mới** `AX0…AX10`. ISP 3.1.2 (HD1/HD2) giữ nguyên hiệu lực.
+> **ISP v3.2.3** — cùng số với AP v3.2.3 nó thực thi (apr-build-ap §A.30). Sinh bởi `docs/ITL/_tools/sinh_isp_voi_v323.py` (2026-11-30), dựng trên danh sách bước của v3.2.2; bộ sinh ĐỎ khi bước thiếu trường, phụ thuộc trỏ vào bước không có, DAG có chu trình, ước lượng trần > 4h, tệp sở hữu trùng trong một wave, đường găng khai ≠ máy tính, AC26–AC35 không bước nào phủ, hoặc AP ghim sai sha256.
+> ⛔ **Chưa triển khai.** Bản chia bước để duyệt. ISP v3.2.2 **đóng băng** (bản chủ xem cùng AP v3.2.2); v3.2.3 = v3.2.2 + A1 nhận tệp gốc: **5 bước sửa** (R0 đã gộp · T1 · T1b · P1 · I1) + **16 bước mới** `AX0…AX15` (AX11–AX15 = **báo cáo đủ/thiếu so với RI + Bổ sung tệp** — lời chủ bổ sung 30/11). ISP 3.1.2 (HD1/HD2) giữ nguyên hiệu lực.
 
 ## 1. Phần đầu kế hoạch
 
@@ -9,9 +9,9 @@
 |---|---|
 | Project | FLS — sổ cái ITL code hoá · luồng vận hành đầu tiên của kế toán, nay nhận **TỆP GỐC**: A1 đề xuất bản ánh xạ → người duyệt → MÃ chuẩn hoá về RI → A4 đối chiếu Σ |
 | Ngày lập | 2026-11-30 |
-| AP baseline | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html` · v3.2.3 · sha256 `3352c09dd7920c69cc58db6fbcf9f8ff9c331e3252211217c3b95c862f9a0365` · thêm §4.5.1.4 · §4.5.1.5 · §4.5.2.5 · §4.5.5.5 · Figure 4.5.4.2-c / -d · UF-3.11–3.14 · AC26–AC31 · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check |
+| AP baseline | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html` · v3.2.3 · sha256 `5a0db1a6ea70ce43c6b265eacc586a21ccea8d1a970a6837d75ead8126b4e9a8` · thêm §4.5.1.4 · §4.5.1.5 · §4.5.2.5 · §4.5.5.5 · Figure 4.5.4.2-c / -d / -e · UF-3.11–3.16 · AC26–AC35 · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check |
 | Phiên bản ISP | 3.2.3 (= AP 3.2.3). ISP 3.2.2 đóng băng. Trước đó: 3.2.2 = quyết định chủ C1–C8 + vòng học; 3.2.1 = 3 bước FE theo màn; 3.2.0 = luồng tải CSV. ISP 3.1.2 vẫn là kế hoạch HD1/HD2 |
-| Lời chủ 30/11 (WO-403) | *"agent 1 xử lý việc này, tôi sẽ đưa lên các file như vậy và agents phải xử lý, duỗi và đưa về đúng định dạng. Đó là mục đích của agents 1."* ⇒ phương án A: *"Đồng ý phương án A"* (B · C bị bác — AP §4.5.1.5) |
+| Lời chủ 30/11 (WO-403) | *"agent 1 xử lý việc này, tôi sẽ đưa lên các file như vậy và agents phải xử lý, duỗi và đưa về đúng định dạng. Đó là mục đích của agents 1."* ⇒ phương án A: *"Đồng ý phương án A"* (B · C bị bác — AP §4.5.1.4). **Bổ sung cùng ngày (qua orchestrator):** *"kế toán vẫn upload lên các file mà họ có, thiếu hay cần bổ sung file gì để đạt được RI thì agents trả kết quả và họ sẽ bổ sung"* ⇒ báo cáo đủ/thiếu + vòng bổ sung tệp (AP §4.5.1.5 · AX11–AX15) |
 | `QĐ-ITL-154` | thay MỘT PHẦN `QĐ-ITL-109`: đổi — FLS chở phép chuẩn hoá cho đường TẢI TỆP dưới dạng bản ánh xạ đã duyệt + mã tất định, ⛔ mô hình chạm tiền; còn — đường Đọc sheet `R \|` (vùng CHUẨN) · F04 ⛔ màn dán · `GAP-SCR-11` đóng · `fls_khai_cot` (AP §4.5.1.4) |
 | Project instructions | `CLAUDE.md` (Đ1–Đ5, cổng, bẫy, riêng tư) · `docs/ITL/01_Orchestrator/10_HOP_DONG_AGENT.md` (phiếu WO/HOI·TL/BG/KQ) |
 | Repo / nhánh | `kc-apero/FLS-tobe` · nhánh làm việc `claude/bold-galileo-zukpaf` (nền đo `c34d067`) · nhánh bước `claude/bold-galileo-zukpaf-isp/<ID>` · main ⛔ |
@@ -21,15 +21,15 @@
 | agent_count | **4** — BE · FE · DATA · HẠ TẦNG; mỗi agent một bước đang chạy (luật ISP 3.1.2 §2.1) |
 | review_rounds | **2** — R1 (KQ) quét toàn diff · R2 cuối chỉ phần đổi sau R1; gộp khi R2 ĐẠT 0 CHẶN · 0 NÊN SỬA (skill isp-gop-buoc) |
 | Đơn vị ước lượng | giờ-agent; nửa ngày = 4 giờ (giả định ISP 3.1.2); ước lượng dựa trên mã đã đọc, độ tin vừa; bước AX0 · AX5 · AX10 độ tin thấp (chờ tiêu đề thật) |
-| Tổng | 45 bước · 122–167 giờ-agent · 17 wave (máy xếp theo phụ thuộc) · theo làn: BE 27 · DATA 10 · FE 7 · HẠ TẦNG 1 |
-| Đường găng | R0 → N0 → T1 → T2 → T5 → J1 → R1a → R1b → R2 → K1 → O2a → O2b → O3 → I1 (Σ trần 54 h — tới I1). **Chuỗi tệp gốc** R0 → N0 → AX1 → AX4 (sau T2) → AX5 → T1b → AX6 → AX7 → AX8 → AX9 → I1 dài 42 h tới AX9 — **ngắn hơn găng 8 h** (máy tính) ⇒ đi SONG SONG với găng, ⛔ làm găng dài thêm |
+| Tổng | 50 bước · 136–186 giờ-agent · 17 wave (máy xếp theo phụ thuộc) · theo làn: BE 31 · DATA 10 · FE 8 · HẠ TẦNG 1 |
+| Đường găng | R0 → N0 → T1 → T2 → T5 → J1 → R1a → R1b → R2 → K1 → O2a → O2b → O3 → I1 (Σ trần 54 h — tới I1). **Chuỗi tệp gốc + đủ/thiếu** (đường dài nhất tới AX15, máy tính): R0 → N0 → T1 → T2 → AX4 → AX5 → T1b → AX6 → AX7 → AX12 → AX14 → AX15 = 46 h — **ngắn hơn găng 4 h** ⇒ đi SONG SONG với găng, ⛔ làm găng dài thêm (mọi con số do `kiem()` tính, ⛔ khai tay) |
 
 ### 1.1 Phạm vi
 
 | | Gồm | Ngoài (lý do) |
 |---|---|---|
 | Vào | tải CSV bốn họ + soát T1–T8 + A1 nhận họ (T1 · T1b) + lô/ảnh chỉ-thêm (N0 · T2–T5) · luật mượn (B1) · H1000 qua bộ đọc L1 (H1) · PLT nạp tệp chủ (P1) | đồng bộ tự động FPS/H1000/PLT · sao kê thô ngoài đường tải tệp (đường Sheets `QĐ-ITL-109` giữ) |
-| **Tệp gốc (v3.2.3)** | nhận khuôn · A1 đề xuất ánh xạ (T1b) · lưu chỉ-thêm (AX4) · nhận khuôn/lệch tiêu đề (AX5) · lõi áp (AX1 · AX2) · đối chiếu Σ (AX3) · duyệt (AX6 · AX9) · nối vào lô (AX7 · AX8) · chấm khuôn giữ riêng (AX10) · tiêu đề thật (AX0) | phép `DUOI` (duỗi bảng rộng) · bút toán Nợ/Có từ khoản lương (Q3) · đồng bộ tự động |
+| **Tệp gốc (v3.2.3)** | nhận khuôn · A1 đề xuất ánh xạ (T1b) · lưu chỉ-thêm (AX4) · nhận khuôn/lệch tiêu đề (AX5) · lõi áp (AX1 · AX2) · đối chiếu Σ (AX3) · duyệt (AX6 · AX9) · nối vào lô (AX7 · AX8) · chấm khuôn giữ riêng (AX10) · tiêu đề thật (AX0) · **báo cáo đủ/thiếu so với RI + Bổ sung tệp** (AX11 tính · AX12 lưu · AX13 gợi ý nguồn · AX14 API + khoá chạy · AX15 màn) | phép `DUOI` (duỗi bảng rộng) · bút toán Nợ/Có từ khoản lương (Q3) · đồng bộ tự động |
 | Agent | job theo lô (J1 · J2) · A3 đề xuất 3 khối hd · cdt1 · pay_type + đo (A1 · A2) · G1 (G1) | svc_start/end (đợt 2) · id_payee · invoice (⛔ agent) · G2+ |
 | Người | F10 đọc · sửa (R1a · R1b · R2) · actor = tài khoản chung (Q1) · ký lô/kỳ (K1) · **duyệt ánh xạ (AX6 · AX9)** | SSO + vai · maker-checker |
 | Ra | ITL adjust CSV khuôn A–R + S:AT + cờ MƯỢN (O1) · CCR tháng + IX.CCR (O2a · O2b · O3) | ghi ngược Sheets (QĐ-ITL-34) · PDF · tệp thứ 5 Treasury |
@@ -38,10 +38,11 @@
 
 | Màn (Figure) | UF-3 | Bước FE | Bước BE nuôi nó |
 |---|---|---|---|
-| Bản đồ màn (4.5.4.1) | 3.1–3.14 | T4 (đổi tab ④) · AX9 (hộp thứ bảy) · R1b (thêm tab ⑦) | — |
+| Bản đồ màn (4.5.4.1) | 3.1–3.16 | T4 (đổi tab ④) · AX9 (hộp thứ bảy) · R1b (thêm tab ⑦) | — |
 | F04 › Tải lô (4.5.4.2-a) | 3.1–3.3 · 3.10 | T4 | T1 · T1b · T3 · B1 |
 | **F04 › Tải lô, khuôn mới (4.5.4.2-c)** | 3.11 · 3.13 · 3.14 | AX8 | AX5 · AX7 · AX3 · AX4 |
 | **Duyệt ánh xạ (4.5.4.2-d)** | 3.12 | AX9 | AX6 · T1b · AX2 · AX3 |
+| **F04 › báo cáo đủ/thiếu + Bổ sung tệp (4.5.4.2-e)** | 3.15 · 3.16 | AX15 | AX11 · AX12 · AX13 · AX14 |
 | F04 › Nạp (4.5.4.2-b) | 3.4 · 3.10 | T4b | T2 · T5 · B1 · H1 · P1 |
 | F04 › Agent chạy (4.5.4.3) | 3.5 | J2 (nút) · J3 | J1 · A1 · NF1 |
 | F10 › Kết quả · sửa (4.5.4.4-a) | 3.6–3.7 | R1b · R2 (nút + hộp Sửa…) | R1a · R2 · G1 |
@@ -63,8 +64,9 @@
 | D9 | Số di trú cho 3 bảng ánh xạ | `0035_anh_xa.sql` (0029–0034 đã dành cho các bước v3.2.2); xác minh `ls fls/db/migrations` đầu AX4 | AX4 |
 | D10 | Trần USD cho lời gọi A1 đề xuất ánh xạ (xảy ra TRƯỚC khi có lô) | tính vào trần C3 của lô gây ra nó; xem trước khuôn chưa có lô: trần riêng nhỏ do cấu hình (đề xuất $0,10 / khuôn — chủ đổi được) | T1b |
 | D11 | Ngưỡng giống S và heuristic hàng tiêu đề | tham số BẮT BUỘC (không đặt ⇒ ĐỎ); đo trên tiêu đề thật khi AX0 xong — đề xuất khởi đầu 0,6 (Jaccard), ⛔ coi là đã đo | AX5 |
+| D12 | Danh mục nguồn đã đo (lời nhắc + gợi ý) lấy ở đâu — chép tay hay sinh từ AP/BA-05 | dữ liệu (`nguon_da_do`) KÈM bài đối chiếu với bảng AP §4.5.2.1 (đếm cột); ⛔ chép tên cột lần hai ngoài khai sẵn có | AX11 |
 
-Câu cho **chủ**: C1–C8 **đã chốt 30/11** (AP v3.2.3 §4.5.1.1 · §4.5.5.4). **Mới ở v3.2.3** (AP §4.5.5.5, mỗi câu có khuyến nghị): **Q1** tệp `so-chi-pm` (khuyến nghị: tệp THỬ, ⛔ FPS thật) → AX10 · **Q2** vị trí màn Duyệt ánh xạ (khuyến nghị: phân đoạn của tab ④, 7 tab giữ nguyên) → AX9 · **Q3** tệp lương H1350/H1360 chỉ đổi tên/duỗi hay sinh bút toán (khuyến nghị: chờ tiêu đề thật; A) → AX1 · AX0.
+Câu cho **chủ**: C1–C8 **đã chốt 30/11** (AP v3.2.3 §4.5.1.1 · §4.5.5.4). **Mới ở v3.2.3** (AP §4.5.5.5, mỗi câu có khuyến nghị): **Q1** tệp `so-chi-pm` (khuyến nghị: tệp THỬ, ⛔ FPS thật) → AX10 · **Q2** vị trí màn Duyệt ánh xạ (khuyến nghị: phân đoạn của tab ④, 7 tab giữ nguyên) → AX9 · **Q3** tệp lương H1350/H1360 chỉ đổi tên/duỗi hay sinh bút toán (khuyến nghị: chờ tiêu đề thật; A) → AX1 · AX0 · **Q4** cột nào BẮT BUỘC để một họ ĐỦ RI (khuyến nghị: chỉ khoá giao dịch) → AX11.
 
 ## 2. Dependency và lịch thực hiện
 
@@ -99,7 +101,7 @@ Câu cho **chủ**: C1–C8 **đã chốt 30/11** (AP v3.2.3 §4.5.1.1 · §4.5.
                       A1  →  A2   wave 8
                  A2 + R2  →  G1   wave 10
                  J3 + B1  →  NF1  wave 9
-T4b + J3 + K1 + O3 + H1 + P1 + G1 + NF1 + AX9  →  I1   wave 14
+T4b + J3 + K1 + O3 + H1 + P1 + G1 + NF1 + AX9 + AX15  →  I1   wave 14
                       I1  →  VH1  wave 15
                      VH1  →  VH2  wave 16
                      VH1  →  VH3  wave 16
@@ -116,6 +118,11 @@ T4b + J3 + K1 + O3 + H1 + P1 + G1 + NF1 + AX9  →  I1   wave 14
                 AX7 + T4  →  AX8  wave 10
                      AX8  →  AX9  wave 11
                T1b + AX0  →  AX10 wave 8
+               AX1 + AX4  →  AX11 wave 6
+              AX11 + AX7  →  AX12 wave 10
+              AX11 + T1b  →  AX13 wave 8
+        AX12 + J2 + AX13  →  AX14 wave 11
+              AX14 + AX8  →  AX15 wave 12
 ```
 
 ### 2.2 Bảng phân công
@@ -150,7 +157,7 @@ T4b + J3 + K1 + O3 + H1 + P1 + G1 + NF1 + AX9  →  I1   wave 14
 | **A2** | Đo đề xuất trên bộ tháng (độ đúng · độ phủ theo khối) | DATA | A1 | 8 | `tools/chay_thang_voi.py`<br>`tests/tools/test_chay_thang_de_xuat.py` | 3–4 h | §4.5.3.2 · AC21 | AC21 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
 | **G1** | Bật G1 trên staging + nhãn Nhận/Sửa/Bỏ vào phép đo | BE | A2, R2 | 10 | `tests/repo/test_muc_g.py` | 2–3 h | §4.5.3.4 · C6 | AC21 | planned | R1 · R2 |
 | **NF1** | Cổng NFR: xử lý dữ liệu một ngày ≤ 5 phút (chủ 30/11) — đo, in theo bước + mô hình | DATA | J3, B1 | 9 | `tools/do_thoi_gian_lo.py`<br>`tests/tools/test_do_thoi_gian_lo.py` | 2–3 h | AC22 · §4.5.4.3 | AC22 | planned | R1 · R2 |
-| **I1** | Tích hợp cuối UF-3.1 → 3.9 trên kho test | BE | T4b, J3, K1, O3, H1, P1, G1, NF1, AX9 | 14 | `tests/tich_hop/test_uf3.py` | 3–4 h | §4.5.5 · AC12–AC31 | AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31 | planned | R1 · R2 |
+| **I1** | Tích hợp cuối UF-3.1 → 3.9 trên kho test | BE | T4b, J3, K1, O3, H1, P1, G1, NF1, AX9, AX15 | 14 | `tests/tich_hop/test_uf3.py` | 3–4 h | §4.5.5 · AC12–AC35 | AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31–AC35 | planned | R1 · R2 |
 | **VH1** | Lịch sử nối chỉ-thêm `fls_hoc_noi` — mỗi cú Nhận/Sửa/Bỏ thành một ca học có vân tay lô | BE | I1 | 15 | `fls/db/migrations/0034_hoc_noi.sql`<br>`fls/repo/hoc_noi.py`<br>`tests/repo/test_hoc_noi_pg.py` | 3–4 h | §4.5.3.5 (a) | AC25 | planned | R1 · R2 |
 | **VH2** | A2/A3 đọc K ca lịch sử cùng khoá làm bằng chứng (ZDR, trường tối thiểu, mốc cắt) | BE | VH1 | 16 | `fls/agent/truy_hoi_hoc.py`<br>`tests/agent/test_truy_hoi_hoc.py` | 3–4 h | §4.5.3.5 (★A · c) | AC17 · AC25 | planned | R1 · R2 |
 | **VH3** | Chấm tách theo thời gian/lô + tháng giữ riêng — agent ⛔ tự chấm trên ca đã học | DATA | VH1 | 16 | `tests/tools/test_cham_theo_phien.py` | 3–4 h | §4.5.3.5 (b) · AC25 | AC25 | planned | R1 · R2 |
@@ -167,6 +174,11 @@ T4b + J3 + K1 + O3 + H1 + P1 + G1 + NF1 + AX9  →  I1   wave 14
 | **AX8** | F04 › Tải lô — khuôn mới chờ duyệt · lệch tiêu đề ĐỎ · đối chiếu gốc ↔ chuẩn hoá (Figure 4.5.4.2-c) | FE | AX7, T4 | 10 | `fls/web/tep/man_f04_khuon.js`<br>`tests/web/test_f04_khuon.py` | 3–4 h | §4.5.4.2 · Figure 4.5.4.2-c · UF-3.11 · 3.13 · 3.14 | AC27 · AC29 · AC31 | planned | R1 · R2 |
 | **AX9** | Màn Duyệt ánh xạ — tick quy tắc dấu · đối chiếu thử · Duyệt (Figure 4.5.4.2-d) | FE | AX8 | 11 | `fls/web/tep/man_f04_anh_xa.js`<br>`tests/web/test_f04_anh_xa.py` | 3–4 h | §4.5.4.2 · Figure 4.5.4.2-d · UF-3.12 | AC27 · AC28 · AC31 | planned | R1 · R2 |
 | **AX10** | Chấm đề xuất ánh xạ trên khuôn GIỮ RIÊNG — Sonnet 5.5 · Opus 5.5 (AC30) | DATA | T1b, AX0 | 8 | `tools/cham_de_xuat_anh_xa.py`<br>`tests/tools/test_cham_de_xuat_anh_xa.py` | 3–4 h | §4.5.2.5 ⑨ · AC30 | AC30 | blocked — chờ tiêu đề thật 4 tệp gốc (chủ → orchestrator) | R1 · R2 |
+| **AX11** | Bản khai RI-cần + tính ĐỦ/THIẾU bằng MÃ (phủ cột · phủ kỳ) — báo cáo đủ/thiếu so với RI (AC35) | BE | AX1, AX4 | 6 | `fls/nap_csv/ri_can.py`<br>`fls/nap_csv/du_thieu.py`<br>`tests/nap_csv/test_du_thieu.py` | 3–4 h | §4.5.1.5 ①–④ · UF-3.15 | AC32 · AC35 | planned | R1 · R2 |
+| **AX12** | Sự kiện lô chỉ-thêm + báo cáo đủ/thiếu có phiên bản (di trú 0036) — Bổ sung tệp giữ lịch sử (AC34) | BE | AX11, AX7 | 10 | `fls/db/migrations/0036_lo_su_kien.sql`<br>`fls/db/schema.py`<br>`fls/repo/lo_bao_cao.py`<br>`tests/repo/test_lo_bao_cao_pg.py` | 3–4 h | §4.5.1.5 ⑤ · ⑥ · UF-3.16 | AC34 | planned | R1 · R2 |
+| **AX13** | A1 gợi ý NGUỒN lấp lỗ — chỉ trong danh mục nguồn đã đo, kèm lý do; ⛔ tiền; mô hình lỗi ⇒ vẫn có lời nhắc bằng mã (AC35) | BE | AX11, T1b | 8 | `fls/agent/skill/A1_RI/07_goi_y_nguon.md`<br>`fls/nap_csv/goi_y_nguon.py`<br>`tests/nap_csv/test_goi_y_nguon.py` | 2–3 h | §4.5.1.5 ③ · ④ | AC35 | planned | R1 · R2 |
+| **AX14** | API báo cáo đủ/thiếu · Bổ sung tệp · khoá Chạy agent theo đủ/thiếu (thay điều kiện T8 của J2) (AC33) | BE | AX12, J2, AX13 | 11 | `fls/api/bang_tuyen.py`<br>`fls/agent/goi_job.py`<br>`tests/api/test_du_thieu.py` | 3–4 h | §4.5.1.5 ⑤ · UF-3.15 · 3.16 | AC33 · AC34 · AC35 | planned | R1 · R2 |
+| **AX15** | F04 › báo cáo đủ/thiếu so với RI + Bổ sung tệp (Figure 4.5.4.2-e) | FE | AX14, AX8 | 12 | `fls/web/tep/man_f04_du_thieu.js`<br>`tests/web/test_f04_du_thieu.py` | 3–4 h | §4.5.4.2 · Figure 4.5.4.2-e · UF-3.15 · 3.16 | AC32 · AC33 · AC34 | planned | R1 · R2 |
 
 ## 3. Các bước
 
@@ -1957,8 +1969,8 @@ Gắn với Step 27 · NF1 và các test ID ở mục 6: thiết kế test → v
 
 ## Step 28 · I1 — Tích hợp cuối UF-3.1 → 3.9 trên kho test
 
-**Traceability:** AP v3.2.3 §4.5.5 · AC12–AC31 · AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31.  
-**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T4b, J3, K1, O3, H1, P1, G1, NF1, AX9.  
+**Traceability:** AP v3.2.3 §4.5.5 · AC12–AC35 · AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31–AC35.  
+**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T4b, J3, K1, O3, H1, P1, G1, NF1, AX9, AX15.  
 **Ownership:** I1 · làn BE · wave 14 · tệp: `tests/tich_hop/test_uf3.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
@@ -1967,7 +1979,7 @@ Tích hợp cuối UF-3.1 → 3.9 trên kho test
 
 ### 2. Goal
 
-Một bài Playwright + PG đi trọn UF-3.1→3.14 với fixture tổng hợp và Job/mô hình GIẢ, kèm các nhánh lỗi: tệp có cột cấm · job LỖI rồi chạy lại · sửa sau ký · tệp gốc khuôn mới (CHỜ → duyệt → áp → Σ XANH) · khuôn đổi tiêu đề ⇒ ĐỎ.
+Một bài Playwright + PG đi trọn UF-3.1→3.16 với fixture tổng hợp và Job/mô hình GIẢ, kèm các nhánh lỗi: tệp có cột cấm · job LỖI rồi chạy lại · sửa sau ký · tệp gốc khuôn mới (CHỜ → duyệt → áp → Σ XANH) · khuôn đổi tiêu đề ⇒ ĐỎ · lô thiếu cột khoá ⇒ chuỗi ⛔ chạy, Bổ sung tệp ⇒ báo cáo đủ ⇒ chạy.
 
 ### 3. Scope
 
@@ -1997,6 +2009,7 @@ mọi bước phụ thuộc done. Readiness kiểm được: phụ thuộc ở t
 - I1-8 · tệp gốc: khuôn mới ⇒ CHỜ → duyệt → áp → Σ XANH → nạp → đầu ra (UF-3.11–3.14)
 - I1-9 · khuôn đã duyệt đổi tiêu đề ⇒ ĐỎ R-ANHXA-03, 0 dòng vào sổ (AC29)
 - I1-10 · cài lệch 0,01 sau chuẩn hoá ⇒ ĐỎ R-ANHXA-05/06, Nạp lô khoá (AC27)
+- I1-11 · lô thiếu cột khoá FPS ⇒ Chạy agent khoá nêu họ · cột; Bổ sung tệp ⇒ báo cáo r+1 đủ ⇒ chạy; lịch sử r1…rN còn (UF-3.15–3.16 · AC32–AC35)
 
 **Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
 
@@ -2014,7 +2027,7 @@ bài tích hợp + bảng AC → bài.
 
 ### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
 
-1. **Test cases:** I1-1, I1-2, I1-3, I1-4, I1-7, I1-6, I1-8, I1-9, I1-10, I1-5 — phủ đủ exit criteria trên.
+1. **Test cases:** I1-1, I1-2, I1-3, I1-4, I1-7, I1-6, I1-8, I1-9, I1-10, I1-11, I1-5 — phủ đủ exit criteria trên.
 2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`tests/tich_hop/test_uf3.py`); ⛔ chạm tệp của bước khác cùng wave.
 3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
 4. **Known limitations:** mô hình thật · Cloud Run thật (chủ chạy staging); mô hình/Job/phiên giả trong test.
@@ -3063,12 +3076,343 @@ công cụ chấm + report.
 
 Gắn với Step 44 · AX10 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
+## Step 45 · AX11 — Bản khai RI-cần + tính ĐỦ/THIẾU bằng MÃ (phủ cột · phủ kỳ) — báo cáo đủ/thiếu so với RI (AC35)
+
+**Traceability:** AP v3.2.3 §4.5.1.5 ①–④ · UF-3.15 · AC32 · AC35.  
+**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** AX1, AX4.  
+**Ownership:** AX11 · làn BE · wave 6 · tệp: `fls/nap_csv/ri_can.py`, `fls/nap_csv/du_thieu.py`, `tests/nap_csv/test_du_thieu.py` · review R1 + R2 (fls-test).
+
+### 1. Step name
+
+Bản khai RI-cần + tính ĐỦ/THIẾU bằng MÃ (phủ cột · phủ kỳ) — báo cáo đủ/thiếu so với RI (AC35)
+
+### 2. Goal
+
+`tinh_du_thieu(tep_da_tai[], ky) → BaoCaoDuThieu` thuần: mỗi (họ × cột RI) hoặc (họ × kỳ) ∈ {ĐỦ, THIẾU, THIẾU NÊN CÓ, CHỜ DUYỆT, ĐỦ-NHỜ-MƯỢN, KHÔNG ĐO ĐƯỢC}; họ có 0 dòng trong kỳ ⇒ THIẾU kỳ (Đ3, ⛔ ĐỦ); bản khai RI-cần (BẮT BUỘC = khoá T3 + KEY7; còn lại NÊN CÓ; PLT chưa khai ⇒ KHÔNG ĐO ĐƯỢC, ĐỎ R-DU-06) là DỮ LIỆU sinh từ khai sẵn có; dòng THIẾU có lời nhắc theo khuôn mã: họ · cột · cần tệp/tab · ví dụ.
+
+### 3. Scope
+
+- **Gồm:** `ri_can.py` (bản khai RI-cần, sinh từ khai sẵn có — ⛔ chép tên cột lần hai) · `du_thieu.py` (luật R-DU-01…06) · danh mục nguồn đã đo (dữ liệu, sinh từ AP §4.5.2.1 + BA-05 DD-I06, có bài đối chiếu) · lời nhắc tra danh mục khi cột có đúng MỘT nguồn
+- **Ngoài:** lưu báo cáo (AX12) · gợi ý nguồn bằng mô hình (AX13) · API + khoá chạy (AX14) · màn (AX15)
+- **Khái niệm mới:** báo cáo đủ/thiếu so với RI (tính bằng mã)
+- **Mock/static:** mô hình GIẢ + Job giả + phiên đăng nhập giả trong test; dữ liệu = fixture tổng hợp (N0 · AX1)
+
+### 4. Components touched
+
+BE: `fls/nap_csv/ri_can.py` · `fls/nap_csv/du_thieu.py` (thuần, ⛔ import `fls.db`). DB/FE: N/A.
+
+### 5. Preconditions
+
+AX1 · AX4 done · Q4 (BẮT BUỘC gồm cột nào) hoặc dùng khuyến nghị: chỉ khoá. Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+
+### 6. Test cases
+
+**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:
+
+- AX11-1 · 4 tệp đủ khoá ⇒ mọi dòng BẮT BUỘC ĐỦ
+- AX11-2 · bỏ cột khoá `PS Có` khỏi ánh xạ ⇒ THIẾU nêu họ bank + cột `PS Có` (R-DU-01)
+- AX11-3 · H1000 không có dòng nào trong kỳ ⇒ THIẾU kỳ (R-DU-02), mẫu số in rõ, ⛔ ĐỦ (Đ3)
+- AX11-4 · ánh xạ DE_XUAT chưa duyệt ⇒ CHỜ DUYỆT (R-DU-04), ⛔ ĐỦ
+- AX11-5 · H1000 kỳ trước có ⇒ ĐỦ-NHỜ-MƯỢN + cờ MƯỢN (R-DU-05); ⛔ có bản trước ⇒ THIẾU (R-MUON-01)
+- AX11-6 · PLT chưa có bản khai RI-cần ⇒ KHÔNG ĐO ĐƯỢC, ĐỎ R-DU-06 (Đ5), ⛔ ĐỦ
+- AX11-7 · bài canh: tên cột RI lấy từ khai sẵn có — `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` xanh
+- AX11-8 · tất định: hai lần ⇒ cùng băm; mọi dòng THIẾU có đủ họ · cột/kỳ · tệp/tab · ví dụ (AC32)
+
+**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
+
+- N/A — bước không có màn (đầu ra quan sát bằng bài BE / lệnh)
+
+### 7. Expected artifacts
+
+2 module thuần + dữ liệu RI-cần + danh mục nguồn + bài.
+
+### 8. Exit criteria
+
+- AX11-1…8 xanh; chứng minh ĐỎ: bỏ luật R-DU-02 ⇒ AX11-3 đỏ, trả nguyên
+- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0
+- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã
+
+### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
+
+1. **Test cases:** AX11-1, AX11-2, AX11-3, AX11-4, AX11-5, AX11-6, AX11-7, AX11-8 — phủ đủ exit criteria trên.
+2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`fls/nap_csv/ri_can.py`, `fls/nap_csv/du_thieu.py`, `tests/nap_csv/test_du_thieu.py`); ⛔ chạm tệp của bước khác cùng wave.
+3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
+4. **Known limitations:** lưu báo cáo (AX12) · gợi ý nguồn bằng mô hình (AX13) · API + khoá chạy (AX14) · màn (AX15); mô hình/Job/phiên giả trong test.
+5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.3; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.
+
+### Substep 2 — Hợp đồng strict TDD của bước này
+
+Gắn với Step 45 · AX11 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+
+## Step 46 · AX12 — Sự kiện lô chỉ-thêm + báo cáo đủ/thiếu có phiên bản (di trú 0036) — Bổ sung tệp giữ lịch sử (AC34)
+
+**Traceability:** AP v3.2.3 §4.5.1.5 ⑤ · ⑥ · UF-3.16 · AC34.  
+**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** AX11, AX7.  
+**Ownership:** AX12 · làn BE · wave 10 · tệp: `fls/db/migrations/0036_lo_su_kien.sql`, `fls/db/schema.py`, `fls/repo/lo_bao_cao.py`, `tests/repo/test_lo_bao_cao_pg.py` · review R1 + R2 (fls-test).
+
+### 1. Step name
+
+Sự kiện lô chỉ-thêm + báo cáo đủ/thiếu có phiên bản (di trú 0036) — Bổ sung tệp giữ lịch sử (AC34)
+
+### 2. Goal
+
+Hai bảng chỉ-thêm `fls_lo_su_kien` · `fls_lo_bao_cao` (trigger cấm UPDATE/DELETE); `bo_sung(lo_id, tep, actor)` thêm tệp vào CÙNG lô, một sự kiện + báo cáo r+1; r cũ còn; tệp cùng vân tay ⇒ `khong_doi`; `thay_tep(...)` là hành động riêng, tệp cũ còn.
+
+### 3. Scope
+
+- **Gồm:** di trú `0036_lo_su_kien.sql` · `fls/db/schema.py` · `fls/repo/lo_bao_cao.py` · mặc định CỘNG THÊM (⛔ thay im lặng)
+- **Ngoài:** API (AX14) · màn (AX15)
+- **Khái niệm mới:** persistence của sự kiện lô + báo cáo
+- **Mock/static:** mô hình GIẢ + Job giả + phiên đăng nhập giả trong test; dữ liệu = fixture tổng hợp (N0 · AX1)
+
+### 4. Components touched
+
+DB: `fls/db/migrations/0036_lo_su_kien.sql` · `fls/db/schema.py`. BE: `fls/repo/lo_bao_cao.py`. FE: N/A.
+
+### 5. Preconditions
+
+AX11 · AX7 done (T2 · AX4 đã sửa `fls/db/schema.py` ở wave trước) · PG test :5433 · quyết D9 (số di trú). Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+
+### 6. Test cases
+
+**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:
+
+- AX12-1 · thả tệp thứ hai vào CÙNG lo_id ⇒ 1 sự kiện BO_SUNG, báo cáo r2, r1 còn nguyên
+- AX12-2 · cùng vân tay ⇒ `khong_doi`, 0 sự kiện mới, 0 báo cáo mới
+- AX12-3 · 0 UPDATE/DELETE trên 2 bảng (bẫy trigger)
+- AX12-4 · khác vân tay cùng khuôn + kỳ ⇒ CỘNG THÊM; `thay_tep` ghi sự kiện THAY_TEP có tham chiếu tệp bị thay, tệp cũ còn
+- AX12-5 · actor rỗng ⇒ lỗi có tên, 0 dòng
+- AX12-6 · ⛔ giá trị ô trong `noi_dung` (quét); `pg_verify` xanh; ERD/golden sinh lại
+
+**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
+
+- N/A — bước không có màn (đầu ra quan sát bằng bài BE / lệnh)
+
+### 7. Expected artifacts
+
+di trú 0036 + repo + ERD/golden sinh lại.
+
+### 8. Exit criteria
+
+- AX12-1…6 xanh · `python -m fls.db.pg_migrate` xanh · `lint-imports` 11 hợp đồng
+- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0
+- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã
+
+### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
+
+1. **Test cases:** AX12-1, AX12-2, AX12-3, AX12-4, AX12-5, AX12-6 — phủ đủ exit criteria trên.
+2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`fls/db/migrations/0036_lo_su_kien.sql`, `fls/db/schema.py`, `fls/repo/lo_bao_cao.py`, `tests/repo/test_lo_bao_cao_pg.py`); ⛔ chạm tệp của bước khác cùng wave.
+3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
+4. **Known limitations:** API (AX14) · màn (AX15); mô hình/Job/phiên giả trong test.
+5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.3; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.
+
+### Substep 2 — Hợp đồng strict TDD của bước này
+
+Gắn với Step 46 · AX12 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+
+## Step 47 · AX13 — A1 gợi ý NGUỒN lấp lỗ — chỉ trong danh mục nguồn đã đo, kèm lý do; ⛔ tiền; mô hình lỗi ⇒ vẫn có lời nhắc bằng mã (AC35)
+
+**Traceability:** AP v3.2.3 §4.5.1.5 ③ · ④ · AC35.  
+**Estimate:** 2–3 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** AX11, T1b.  
+**Ownership:** AX13 · làn BE · wave 8 · tệp: `fls/agent/skill/A1_RI/07_goi_y_nguon.md`, `fls/nap_csv/goi_y_nguon.py`, `tests/nap_csv/test_goi_y_nguon.py` · review R1 + R2 (fls-test).
+
+### 1. Step name
+
+A1 gợi ý NGUỒN lấp lỗ — chỉ trong danh mục nguồn đã đo, kèm lý do; ⛔ tiền; mô hình lỗi ⇒ vẫn có lời nhắc bằng mã (AC35)
+
+### 2. Goal
+
+`goi_y_nguon(dong_thieu[]) → {dòng: (id nguồn trong danh mục, lý do một câu) | 'chưa rõ — hỏi kế toán'}`: mô hình CHỌN trong danh mục khi cột có ≥ 2 nguồn hoặc tệp lạ; gợi ý ngoài danh mục bị loại; lời gọi chỉ mang họ · cột thiếu + danh mục (⛔ giá trị ô, ⛔ tiền); mô hình lỗi / hết giờ ⇒ báo cáo vẫn đủ phần mã.
+
+### 3. Scope
+
+- **Gồm:** skill `A1_RI/07_goi_y_nguon.md` · `goi_y_nguon.py` (dựng lời gọi · lọc danh mục · dự phòng bằng mã)
+- **Ngoài:** API (AX14) · màn (AX15)
+- **Khái niệm mới:** mô hình gợi ý nguồn lấp lỗ (chỉ khi mơ hồ)
+- **Mock/static:** mô hình GIẢ + Job giả + phiên đăng nhập giả trong test; dữ liệu = fixture tổng hợp (N0 · AX1)
+
+### 4. Components touched
+
+BE: `fls/agent/skill/A1_RI/07_goi_y_nguon.md` · `fls/nap_csv/goi_y_nguon.py`. DB/FE: N/A.
+
+### 5. Preconditions
+
+AX11 · T1b done · mô hình GIẢ cho test · quyết D10 (trần USD). Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+
+### 6. Test cases
+
+**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:
+
+- AX13-1 · mô hình GIẢ chọn id trong danh mục + lý do ⇒ hiện trên dòng
+- AX13-2 · mô hình GIẢ nêu nguồn ngoài danh mục ⇒ loại, lời nhắc chỉ còn phần mã (`chưa rõ — hỏi kế toán`)
+- AX13-3 · mô hình ném lỗi / hết giờ ⇒ báo cáo vẫn đủ phần mã, ⛔ chặn, ⛔ trống
+- AX13-4 · quét lời gọi: tập giá trị tiền MỐC ∩ lời gọi = ∅ (AC35 — dấu rò = 0)
+- AX13-5 · cột THIẾU không có nguồn trong danh mục ⇒ `chưa rõ — hỏi kế toán`, ⛔ bịa tên tệp
+
+**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
+
+- N/A — bước không có màn (đầu ra quan sát bằng bài BE / lệnh)
+
+### 7. Expected artifacts
+
+skill + module + bài (chứng minh ĐỎ: bỏ lọc danh mục ⇒ AX13-2 đỏ, trả nguyên).
+
+### 8. Exit criteria
+
+- AX13-1…5 xanh
+- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0
+- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã
+
+### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
+
+1. **Test cases:** AX13-1, AX13-2, AX13-3, AX13-4, AX13-5 — phủ đủ exit criteria trên.
+2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`fls/agent/skill/A1_RI/07_goi_y_nguon.md`, `fls/nap_csv/goi_y_nguon.py`, `tests/nap_csv/test_goi_y_nguon.py`); ⛔ chạm tệp của bước khác cùng wave.
+3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
+4. **Known limitations:** API (AX14) · màn (AX15); mô hình/Job/phiên giả trong test.
+5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.3; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.
+
+### Substep 2 — Hợp đồng strict TDD của bước này
+
+Gắn với Step 47 · AX13 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+
+## Step 48 · AX14 — API báo cáo đủ/thiếu · Bổ sung tệp · khoá Chạy agent theo đủ/thiếu (thay điều kiện T8 của J2) (AC33)
+
+**Traceability:** AP v3.2.3 §4.5.1.5 ⑤ · UF-3.15 · 3.16 · AC33 · AC34 · AC35.  
+**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** AX12, J2, AX13.  
+**Ownership:** AX14 · làn BE · wave 11 · tệp: `fls/api/bang_tuyen.py`, `fls/agent/goi_job.py`, `tests/api/test_du_thieu.py` · review R1 + R2 (fls-test).
+
+### 1. Step name
+
+API báo cáo đủ/thiếu · Bổ sung tệp · khoá Chạy agent theo đủ/thiếu (thay điều kiện T8 của J2) (AC33)
+
+### 2. Goal
+
+`GET /lo/{id}/du-thieu` trả báo cáo rN mới nhất; `POST /lo/{id}/bo-sung` (multipart) thêm tệp vào CÙNG lô ⇒ sự kiện + r+1; `POST /lo/{id}/chay` ⇒ 409 nêu họ · cột khi còn THIẾU / CHỜ DUYỆT / KHÔNG ĐO ĐƯỢC; đủ-nhờ-mượn ⇒ 202 kèm cờ MƯỢN.
+
+### 3. Scope
+
+- **Gồm:** 2 tuyến mới + sửa điều kiện `409` của J2 (T8 → báo cáo đủ/thiếu) trong `goi_job.py` · gắn gợi ý nguồn (AX13) vào lời nhắc, lỗi mô hình ⇒ bỏ phần gợi ý
+- **Ngoài:** màn (AX15)
+- **Khái niệm mới:** không có (dùng AX12 · AX13 · J2)
+- **Mock/static:** mô hình GIẢ + Job giả + phiên đăng nhập giả trong test; dữ liệu = fixture tổng hợp (N0 · AX1)
+
+### 4. Components touched
+
+BE: `fls/api/bang_tuyen.py` · `fls/agent/goi_job.py`. DB: dùng AX12.
+
+### 5. Preconditions
+
+AX12 · J2 · AX13 done. Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+
+### 6. Test cases
+
+**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:
+
+- AX14-1 · `GET du-thieu` trả báo cáo r mới nhất; lô chưa có tệp ⇒ bốn họ THIẾU kỳ
+- AX14-2 · `POST bo-sung` ⇒ 201 sự kiện + r+1; cùng vân tay ⇒ 200 `khong_doi`
+- AX14-3 · `POST chay` khi còn THIẾU / CHỜ DUYỆT / KHÔNG ĐO ĐƯỢC ⇒ 409 nêu họ · cột (AC33, ba loại thiếu)
+- AX14-4 · đủ-nhờ-mượn ⇒ 202, đầu ra có cờ MƯỢN (AC24); THIẾU NÊN CÓ ⇒ 202 + VÀNG
+- AX14-5 · chế độ `doc` ⇒ 403
+- AX14-6 · `soi_bang_tuyen` = số tuyến + 2; bài J2 cũ vẫn xanh (T8 là trường hợp riêng)
+
+**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
+
+- N/A — bước không có màn (đầu ra quan sát bằng bài BE / lệnh)
+
+### 7. Expected artifacts
+
+2 tuyến + sửa điều kiện J2 + bài API.
+
+### 8. Exit criteria
+
+- AX14-1…6 xanh · `tools/soi_bang_tuyen.py` xanh · bài J2 xanh
+- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0
+- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã
+
+### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
+
+1. **Test cases:** AX14-1, AX14-2, AX14-3, AX14-4, AX14-5, AX14-6 — phủ đủ exit criteria trên.
+2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`fls/api/bang_tuyen.py`, `fls/agent/goi_job.py`, `tests/api/test_du_thieu.py`); ⛔ chạm tệp của bước khác cùng wave.
+3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
+4. **Known limitations:** màn (AX15); mô hình/Job/phiên giả trong test.
+5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.3; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.
+
+### Substep 2 — Hợp đồng strict TDD của bước này
+
+Gắn với Step 48 · AX14 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+
+## Step 49 · AX15 — F04 › báo cáo đủ/thiếu so với RI + Bổ sung tệp (Figure 4.5.4.2-e)
+
+**Traceability:** AP v3.2.3 §4.5.4.2 · Figure 4.5.4.2-e · UF-3.15 · 3.16 · AC32 · AC33 · AC34.  
+**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** AX14, AX8.  
+**Ownership:** AX15 · làn FE · wave 12 · tệp: `fls/web/tep/man_f04_du_thieu.js`, `tests/web/test_f04_du_thieu.py` · review R1 + R2 (fls-test).
+
+### 1. Step name
+
+F04 › báo cáo đủ/thiếu so với RI + Bổ sung tệp (Figure 4.5.4.2-e)
+
+### 2. Goal
+
+F04 hiện bảng họ × (kỳ phủ · BẮT BUỘC · NÊN CÓ · trạng thái · nguồn phủ) và các dòng cần làm với lời nhắc nêu họ · cột · tệp/tab · ví dụ; nút `Bổ sung tệp`; `Chạy agent` khoá có lý do; bốn trạng thái dòng (thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn); dòng ĐỦ thu gọn; lịch sử r1…rN.
+
+### 3. Scope
+
+- **Gồm:** `man_f04_du_thieu.js` + bảng trạng thái (trống · lỗi · chờ)
+- **Ngoài:** gợi ý nguồn bằng mô hình thật (AX13 đã có bộ giả)
+- **Khái niệm mới:** không có
+- **Mock/static:** mô hình GIẢ + Job giả + phiên đăng nhập giả trong test; dữ liệu = fixture tổng hợp (N0 · AX1)
+
+### 4. Components touched
+
+FE: `fls/web/tep/man_f04_du_thieu.js`. BE: AX14.
+
+### 5. Preconditions
+
+AX14 · AX8 done. Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+
+### 6. Test cases
+
+**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:
+
+- N/A — bước thuần màn hình; tuyến đã có bài ở bước phụ thuộc
+
+**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
+
+- AX15-1 · Playwright: bốn trạng thái dòng hiện đúng chip (thiếu · chờ duyệt ánh xạ · đủ · đủ-nhờ-mượn)
+- AX15-2 · mỗi dòng THIẾU có họ · cột · cần tệp/tab · ví dụ — 0 dòng thiếu một phần (AC32)
+- AX15-3 · `Bổ sung tệp` ⇒ tệp vào cùng lô, báo cáo r+1, lịch sử còn (AC34)
+- AX15-4 · `Chạy agent` disabled + lý do nêu họ · cột khi còn THIẾU (AC33)
+- AX15-5 · dòng ĐỦ thu gọn, mở ra được
+- AX15-6 · ba trạng thái màn trống · lỗi · chờ; mô hình lỗi ⇒ lời nhắc bằng mã vẫn hiện
+
+### 7. Expected artifacts
+
+phần màn + bài headless.
+
+### 8. Exit criteria
+
+- AX15-1…6 xanh · bài F04 cũ xanh
+- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0
+- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã
+
+### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
+
+1. **Test cases:** AX15-1, AX15-2, AX15-3, AX15-4, AX15-5, AX15-6 — phủ đủ exit criteria trên.
+2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`fls/web/tep/man_f04_du_thieu.js`, `tests/web/test_f04_du_thieu.py`); ⛔ chạm tệp của bước khác cùng wave.
+3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
+4. **Known limitations:** gợi ý nguồn bằng mô hình thật (AX13 đã có bộ giả); mô hình/Job/phiên giả trong test.
+5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.3; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.
+
+### Substep 2 — Hợp đồng strict TDD của bước này
+
+Gắn với Step 49 · AX15 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+
 ## 4. Phần cuối kế hoạch
 
-- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.14 + các nhánh lỗi (cột cấm · job LỖI · sửa sau ký · khuôn mới chờ duyệt · tiêu đề đổi ĐỎ · Σ lệch ĐỎ); phủ AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31 bằng bài. AC21 · AC22 · **AC30** (độ đúng đề xuất ánh xạ trên khuôn giữ riêng) đo bằng **vòng thật do chủ chạy** (A2 `--that` · một ngày thật trên staging · AX10 `--that`) — biên còn mô phỏng: mô hình, Cloud Run Job, IAP.
+- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.16 + các nhánh lỗi (cột cấm · job LỖI · sửa sau ký · khuôn mới chờ duyệt · tiêu đề đổi ĐỎ · Σ lệch ĐỎ · lô thiếu ⇒ Bổ sung tệp); phủ AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31–AC35 bằng bài. AC21 · AC22 · **AC30** (độ đúng đề xuất ánh xạ trên khuôn giữ riêng) đo bằng **vòng thật do chủ chạy** (A2 `--that` · một ngày thật trên staging · AX10 `--that`) — biên còn mô phỏng: mô hình, Cloud Run Job, IAP.
 - **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật). **Chưa đo được:** tiêu đề thật 4 tệp · phủ 7 dạng ngày / 4 dạng số trên 36 nguồn · tách 23/60 thành SD-2/3/4 · ngưỡng S (AP §4.5.5.5).
 - **Rủi ro còn lại (nói thẳng):** Σ chứng minh MÃ áp đúng quy tắc đã duyệt, ⛔ chứng minh quy tắc ĐÚNG — một hoán vế sai nhưng áp nhất quán vẫn khớp Σ; vòng này ⛔ tệp thứ 5 nên ⛔ có DIF CCR đứng sau. Chốt cuối của dấu là NGƯỜI duyệt (tick riêng từng quy tắc + 3 dòng mẫu).
-- **Chặn bởi chủ:** tiêu đề thật 4 tệp (AX0 · AX10) · Q1 → AX10 · Q2 → AX9 · Q3 → AX1 · AX0; C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).
+- **Chặn bởi chủ:** tiêu đề thật 4 tệp (AX0 · AX10) · Q1 → AX10 · Q2 → AX9 · Q3 → AX1 · AX0 · Q4 → AX11; C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).
 - **Vòng học (sau I1, QĐ-ITL-153):** VH1 lịch sử chỉ-thêm → VH2 truy hồi làm bằng chứng · VH3 chấm tách theo thời gian → LN2 vòng test; LN1 **blocked** chờ bộ luật nối. Rủi ro recall A2.04 (0–0,033) chủ CHẤP NHẬN ⇒ ⛔ bước sửa recall trên găng.
 - **Chặn bởi gộp nhánh ngoài ISP:** WO-383 · WO-387 → J1 · WO-379 → A1 · WO-375 → A2.
 - ⛔ Chưa chạy bước nào. Xin xác nhận breakdown trước khi orchestrator phát WO đầu (AX1 hoặc N0).
