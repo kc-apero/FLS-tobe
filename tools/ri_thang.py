@@ -97,6 +97,8 @@ COT_KY = {"bank": ("Ngày chứng từ",), "p100": ("Timestamp",), "h1000": ("Ng
 KIEU_KY = {"bank": "ngay", "p100": "den_het", "h1000": "thang", "plt": "thang"}
 HO_NGAY = ("bank", "p100")
 COT_SO = {"bank": ("PS Nợ", "PS Có"), "h1000": ("PS Nợ", "PS Có")}
+#: Cột TIỀN chuẩn hoá khi đọc (⛔ để `parse_so` tự đoán: `500,000` MỘT dấu phẩy ⇒ nó đọc là 500,000 THẬP PHÂN = 500 ⇒ sai 1000 lần).
+COT_TIEN = {"bank": ("PS Nợ", "PS Có"), "h1000": ("PS Nợ", "PS Có"), "p100": ("Tổng số tiền thanh toán (Transaction Amount)",)}
 #: Họ mà dòng ⛔ đọc được kỳ ⇒ ĐỎ (⛔ đặt được vào ngày); họ khác ⇒ bỏ + đếm (cảnh báo).
 HO_DO_KHI_KY_HONG = ("bank", "p100")
 COT_KHOI_BANK = {"pay_type": "Loại giao dịch (Payment Type)", "hd": "Budget Code (HDCode)",
@@ -277,6 +279,29 @@ def phan_tich_ngay(s: str) -> tuple[str | None, bool]:
         return None, False
 
 
+_SO_NGHIN_PHAY = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")            # 1,234,567 · 500,000 · 1,234,567.89
+_SO_NGHIN_CHAM = re.compile(r"^-?\d{1,3}(\.\d{3})+(,\d+)?$")            # 1.234.567 · 1.234.567,89 · 1.234 (MƠ HỒ)
+_SO_THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d{1,2}$")                      # 12,5 · 12,50
+
+
+def chuan_so(s: str) -> tuple[str, bool]:
+    """Chữ tiền (dạng hiển thị của bảng tính) → (chuỗi số CHUẨN `-?\\d+(\\.\\d+)?`, mơ hồ). ⛔ đoán lặng:
+    · `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm = NGHÌN, phẩy = thập phân · `12,5` ⇒ thập phân.
+    · `1.234` (một chấm + đúng 3 số) ⇒ coi là NGHÌN (VN) và ĐÁNH DẤU mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán)."""
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    if not t:
+        return "", False
+    if t.startswith("(") and t.endswith(")"):
+        t = "-" + t[1:-1]
+    if _SO_NGHIN_PHAY.match(t):
+        return t.replace(",", ""), False
+    if _SO_NGHIN_CHAM.match(t):
+        return t.replace(".", "").replace(",", "."), t.count(".") == 1 and "," not in t
+    if _SO_THAP_PHAN_PHAY.match(t):
+        return t.replace(",", "."), False
+    return t, False
+
+
 # ───────────────────────────── ĐỌC MỘT TỆP — nhận họ bằng VÂN TAY ─────────────────────────────
 @dataclass
 class TepDoc:
@@ -292,6 +317,7 @@ class TepDoc:
     hang: list[tuple[int, list[str], str | None]] = field(default_factory=list)   # (dòng CSV, giá trị theo LUOC_DO, ngày ISO)
     so_dong_tho: int = 0
     mo_ho_dm: int = 0                      # số ngày mơ hồ D/M
+    mo_ho_so: int = 0                      # số ô tiền dạng `1.234` mơ hồ (coi là NGHÌN)
     mtime: float = 0.0
     loi: list[str] = field(default_factory=list)
 
@@ -358,6 +384,7 @@ def doc_tep(p: Path | str) -> TepDoc:
             ten = ten_cot(ho)
             chieu = [vt.get(chuan_ten(t).casefold()) for t in ten]
             td_.cot_vang = [t for t, j in zip(ten, chieu) if j is None]
+            cot_tien = [ten.index(c) for c in COT_TIEN.get(ho, ())]
             cot_ky = [ten.index(c) for c in COT_KY[ho] if c in ten]
             cot_ngay = {ten.index(COT_KY[ho][0])} if ho in ("bank", "p100", "h1000") else set(cot_ky)
             for n, row in enumerate(itertools.chain(dau[h + 1:], r), start=h + 2):
@@ -365,6 +392,9 @@ def doc_tep(p: Path | str) -> TepDoc:
                     continue
                 td_.so_dong_tho += 1
                 v = [(row[j].strip() if j is not None and j < len(row) else "") for j in chieu]
+                for k in cot_tien:
+                    v[k], md = chuan_so(v[k])
+                    td_.mo_ho_so += int(md)
                 ngay = None
                 for k in cot_ky:                                 # thử lần lượt các cột kỳ (PLT có 3)
                     iso, md = phan_tich_ngay(v[k])
@@ -459,7 +489,7 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
         theo_ho[t.ho].append(t)
         r.tep.append({"ten": t.ten, "ho": t.ho, "luat": t.luat, "van_tay_td": t.van_tay_td, "dong_td": t.dong_td,
                       "so_cot_td": t.so_cot_td, "so_dong_tho": t.so_dong_tho, "bo_cam": t.bo_cam,
-                      "cot_vang": t.cot_vang, "mo_ho_dm": t.mo_ho_dm})
+                      "cot_vang": t.cot_vang, "mo_ho_dm": t.mo_ho_dm, "mo_ho_so": t.mo_ho_so})
         if t.bo_cam:
             r.bo_cam.setdefault(t.ho, []).extend(t.bo_cam)
         if t.cot_vang:
@@ -467,6 +497,8 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
                               f"{t.cot_vang[:4]}{'…' if len(t.cot_vang) > 4 else ''}")
         if t.mo_ho_dm:
             r.canh_bao.append(f"{t.ten}: {t.mo_ho_dm} ngày dạng `a/b/YYYY` mơ hồ ⇒ coi là NGÀY/THÁNG (VN)")
+        if t.mo_ho_so:
+            r.canh_bao.append(f"{t.ten}: {t.mo_ho_so} ô tiền dạng `1.234` (một chấm + 3 số) mơ hồ ⇒ coi dấu chấm là NGHÌN (VN)")
     for ho, ts in theo_ho.items():
         if len(ts) > 1:
             r.canh_bao.append(f"họ {ho}: {len(ts)} tệp ({', '.join(t.ten for t in ts)}) ⇒ GỘP dòng (trùng dòng ⛔ khử)")

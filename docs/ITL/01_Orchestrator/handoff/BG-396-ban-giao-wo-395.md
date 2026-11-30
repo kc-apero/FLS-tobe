@@ -19,7 +19,7 @@
 | `tools/sinh_lo_gia.py` | sinh lô 4 CSV GIẢ (giá trị tổng hợp, tiêu đề = chữ thật đo 30/11, tên tệp trung tính + XÁO thứ tự) |
 | `fls/agent/skill_ri_thang/**` | bộ skill THÁNG (A1 4 họ · A3 bỏ `tu_sinh`/HD2 + `03_ccr_ngay` · A4 bỏ `cong_hd2`) — từ WIP, chữ CCR sửa theo quyết #9 |
 | `fls/agent/chuoi.py` · `cong_skill.py` | từ WIP `2051ba8`: `goc_skill` (bộ skill theo agent) + cổng `khop_khai_thang` |
-| `tests/agent/test_ri_thang.py` | **35** bài (§C) |
+| `tests/agent/test_ri_thang.py` | **49** bài (§C) |
 | `tools/dung_moi_truong_isp.sh` · `tests/test_dung_moi_truong_isp.py` | sàn `MONG_PYTEST_TOAN_BO` = thu thập THẬT (§E) |
 | `docs/ITL/03_Dev/08_CHANGELOG_RELEASE.md` | một dòng |
 
@@ -107,14 +107,14 @@ for M in sonnet opus; do for F in ITL_ADJUST CCR BAO_CAO; do cloudshell download
 | `R-DOC-01` / `R-DOC-02` | tệp ⛔ UTF-8 / ⛔ phải CSV — xuất lại "CSV UTF-8" |
 | `R-MUON-01 … họ H …` | thiếu họ/kỳ và ⛔ có bản trước ⇒ đưa tệp tháng trước vào `~/lo_truoc/` (hoặc nêu kỳ ⇒ tệp) rồi chạy lại |
 | `R-KY-01` | dòng bank/FPS có ô ngày ⛔ đọc được — dòng CSV in kèm |
-| `R-SO-01` | PS Nợ/Có ⛔ phải số — dòng CSV in kèm. ⚠ `3,080` (MỘT dấu phẩy) đọc là **3,08** (quy ước VN của `fls.canon.validate.parse_so`); xuất số **không định dạng** |
+| `R-SO-01` | PS Nợ/Có ⛔ phải số — dòng CSV in kèm. Dạng hiển thị được CHUẨN HOÁ khi đọc: `500,000` · `1,234,567.89` (phẩy = nghìn) · `1.234.567,89` (chấm = nghìn) · `12,5` (thập phân); `1.234` (một chấm + 3 số) ⇒ coi NGHÌN + CẢNH BÁO mơ hồ. (⛔ để `parse_so` tự đoán: nó đọc `500,000` là **500** — sai 1000 lần, M19) |
 | `CamGoiThat …` | thiếu chốt (`FLS_CHO_GOI_API` · `FLS_NHA_CUNG_CAP` · `FLS_OPENROUTER_DU_LIEU_XAC_NHAN` · khoá) — 0 byte đã gửi |
 | `VuotTran …` | hết trần 1,50 USD giữa chừng |
 | `CÁCH LY: …` | lượt đọc tệp/mạng ngoài danh sách cho phép (AC23) — dán dòng `VI PHẠM` ở REPORT §6 |
 
 ## C · Bằng chứng từng AC (`ISP v3.2.2 Step 0` mục 6: R0-1…R0-4 + quyết định chủ 30/11)
 
-Đo trên **lô GIẢ** (`sinh_lo_gia.py --hat 7`: bank 60 · FPS 36 · H1000 12 · PLT 10 dòng; 4 tệp tên `tep_1…4.csv` xáo thứ tự; 3 bài thêm ở §C cuối: mượn FPS sổ mở · gộp nhiều tệp cùng họ · tiêu đề khác hoa/thường). Lượt GIẢ end-to-end (mô hình GIẢ): `chuỗi ĐẠT` · cổng A4 xanh cả 4 agent (A1 khớp 20/20 · A2 17/17 · A3 58/58 · A4 4/4) · `ITL 60×47` · `CCR 18×37` · cách ly **0 vi phạm** · 0 byte email ở đầu ra.
+Đo trên **lô GIẢ** (`sinh_lo_gia.py --hat 7`: bank 60 · FPS 36 · H1000 12 · PLT 10 dòng; 4 tệp tên `tep_1…4.csv` xáo thứ tự; bài thêm: mượn FPS sổ mở · gộp nhiều tệp cùng họ · tiêu đề khác hoa/thường · 13 dạng số tiền hiển thị · Σ Nợ CCR = Σ Nợ tệp). Lượt GIẢ end-to-end (mô hình GIẢ): `chuỗi ĐẠT` · cổng A4 xanh cả 4 agent (A1 khớp 20/20 · A2 17/17 · A3 58/58 · A4 4/4) · `ITL 60×47` · `CCR 18×37` · cách ly **0 vi phạm** · 0 byte email ở đầu ra.
 
 | AC / quyết định | Mong | Kết | Bài |
 |---|---|---|---|
@@ -134,7 +134,7 @@ for M in sonnet opus; do for F in ITL_ADJUST CCR BAO_CAO; do cloudshell download
 
 ## D · Bảng đột biến (Đ5 — phá → chạy bài canh → cắn → trả nguyên)
 
-Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 chỗ (mẫu khớp ≠ 1 lần ⇒ ĐỎ `⛔ đo được`), chạy bài canh, **trả byte gốc + xoá `__pycache__`** (⚠ bia: M12 thay `1.5 `→`5.0 ` cùng kích cỡ + cùng giây ⇒ Python dùng `.pyc` cũ ⇒ bài đỏ GIẢ sau khi đã trả nguyên — script nay xoá cache). Sau trả: **35 passed**. **17/17 CẮN**.
+Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 chỗ (mẫu khớp ≠ 1 lần ⇒ ĐỎ `⛔ đo được`), chạy bài canh, **trả byte gốc + xoá `__pycache__`** (⚠ bia: M12 thay `1.5 `→`5.0 ` cùng kích cỡ + cùng giây ⇒ Python dùng `.pyc` cũ ⇒ bài đỏ GIẢ sau khi đã trả nguyên — script nay xoá cache). Sau trả: **49 passed**. **19/19 CẮN**.
 
 | # | Tệp | Phá | Bài canh cắn | Kết |
 |---|---|---|---|---|
@@ -155,6 +155,8 @@ Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 ch�
 | M15 | `ri_thang.py` | bỏ cảnh báo GỘP nhiều tệp cùng họ | `test_nhieu_tep_cung_ho_duoc_gop_va_canh_bao` | CẮN |
 | M16 | `chay_ri_thang.py` | CLI ⛔ in dòng `NHẬN <họ> ← <tệp>` | `test_cli_in_dong_nhan_ho_cho_chu_thay_ngay` | CẮN |
 | M17 | `ri_thang.py` | phép CHIẾU cột phân biệt hoa/thường (vân tay thì không ⇒ nhận họ nhưng đọc ô rỗng) | `test_tieu_de_khac_hoa_thuong_va_khoang_trang_van_nhan_va_doc_dung_cot` | CẮN |
+| M18 | `ri_thang.py` | bỏ chuẩn hoá tiền khi đọc | `test_so_tien_dang_hien_thi_vao_dung_ca_itl_va_ccr` | CẮN |
+| M19 | `ri_thang.py` | `500,000` đọc thành thập phân (bia `parse_so`) | `test_chuan_so_phay_nghin_khong_bi_doc_thanh_thap_phan[…]` | CẮN |
 
 ⚠ **Bia đã bắt khi tự soi (ghi để R1 đừng tìm lại):** bản WIP canh mạng theo `socket.connect` (địa chỉ **IP**) ⇒ khi chủ chạy THẬT, `openrouter.ai` ⇒ IP lạ ⇒ lượt ĐỎ GIẢ. Nay canh theo **tên máy tra DNS** (`socket.getaddrinfo`); IP chỉ đếm. M13 chứng minh canh cắn.
 
@@ -167,7 +169,7 @@ Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 ch�
 | # | Mã | Mức | Tệp:dòng | Hiện tượng | Đo | Nguyên nhân | Sửa | Bài canh | Trạng thái |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | `RI9-01` | NÊN | `ri_thang.py` `LUAT_NHAN` | Vân tay PLT `NH-04` = {`No Transactions Per Vendor` · `PE Amount` · `PM Amount` · `ITL ID`} dựng từ MID 3 (hàng 7) + CFA1 (`gi_cfa1.py`); PLT thật của chủ **chưa thấy** ⇒ có thể ĐỎ `R-NHAN-HO-01` | 0 tệp PLT thật đã mở (Đ3) | quyết #10: lược đồ PLT theo tệp chủ | `--kho-truoc`/gửi tên cột thiếu (REPORT nêu) ⇒ sửa 1 dòng | `test_nhan_ho_*` (tệp giả) | MỞ — chờ B2 của chủ |
-| 2 | `RI9-02` | NÊN | `ri_thang.py` `phan_tich_ngay` · `parse_so` | Ngày/số CSV chủ xuất có thể ở dạng ⛔ lường: ngày `a/b/YYYY` mơ hồ (coi D/M, ĐÁNH DẤU + đếm); số một dấu phẩy `3,080` ⇒ 3,08 (quy ước VN repo) | `test_phan_tich_ngay_*` (6 dạng + mơ hồ D/M) | CSV hiển thị theo locale | cảnh báo in ở `CẢNH BÁO` + B5 | `test_phan_tich_ngay_*` | GHI NHẬN |
+| 2 | `RI9-02` | NÊN | `ri_thang.py` `phan_tich_ngay` · `chuan_so` | Ngày/số CSV chủ xuất ở dạng HIỂN THỊ theo locale: ngày `a/b/YYYY` mơ hồ (coi D/M, ĐÁNH DẤU + đếm); tiền `1.234` mơ hồ (coi NGHÌN, đếm). Bia đã vá: `parse_so` đọc `500,000` là 500 (⇒ tiền sai 1000 lần, im lặng; `engine_thang` còn bỏ PM line vì `Decimal("500,000")` lỗi) ⇒ chuẩn hoá khi ĐỌC | `test_phan_tich_ngay_*` · `test_chuan_so_*` (13 dạng) · `test_so_tien_dang_hien_thi_…` (Σ Nợ CCR = Σ Nợ tệp) | CSV hiển thị theo locale | cảnh báo `CẢNH BÁO` in kèm tệp | M18 · M19 | ĐÃ VÁ phần nghìn · GHI NHẬN phần mơ hồ |
 | 3 | `RI9-03` | GHI | `ri_thang.py` `lap_lo` | Ngày bank KHÔNG có dòng ở lô lẫn lô trước ⇒ **cảnh báo + để trống** (⛔ ĐỎ): cuối tuần hợp lệ. Chỉ ĐỎ khi cả họ 0 dòng. Spec nói "dữ liệu ngày theo ngày; ⛔ có bản ⇒ ĐỎ" — Dev chọn phương án hẹp (giả định, chờ BA) | mẫu: 12/30 ngày ở lô giả | ngày không giao dịch ≠ thiếu tệp | đổi thành ĐỎ nếu BA muốn | `test_muon_khong_co_ban_truoc_…` (họ 0 dòng) | GIẢ ĐỊNH |
 | 4 | `RI9-04` | GHI | `chay_ri_thang.py` `dung_itl` | H1000 · PLT được nhận · đếm · MƯỢN nhưng **chưa vào ô ITL nào** (ITL = một dòng mỗi giao dịch bank; engine `WO-375` chỉ dùng bank + FPS) ⇒ cờ `MƯỢN` ở ô chỉ có `bank`·`p100`; mượn H1000/PLT chỉ ghi ở REPORT §2 | REPORT ghi rõ | engine tháng ⛔ có dòng H1000/PLT | bước sau (T1·O1) | — | GIẢ ĐỊNH |
 | 5 | `RI9-05` | GHI | `ri_thang.py` `ITL_A_R` | Cột `File đính kèm: Khác` · `No` · `ITL ID` (R) luôn TRỐNG: ⛔ có trong 27 cột bank; `ITL ID` là công thức AS-IS | 3/46 cột | lược đồ đọc | — | `test_khuon_*` | GHI NHẬN |

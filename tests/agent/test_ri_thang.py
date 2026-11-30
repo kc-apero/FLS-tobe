@@ -404,3 +404,40 @@ def test_tieu_de_khac_hoa_thuong_va_khoang_trang_van_nhan_va_doc_dung_cot(tmp_pa
     assert (t.ho, t.luat) == ("bank", "NH-01") and len(t.hang) == 1
     v = dict(zip(rt.LUOC_DO["bank"], t.hang[0][1]))
     assert v["Số chứng từ"] == "FAKE-9" and v["PS Nợ"] == "1000" and v["Tài khoản"] == "1121.01" and v["Đơn vị tiền tệ"] == "VND"
+
+
+@pytest.mark.parametrize("chu,mong,mo_ho", [("500,000", "500000", False), ("1,234,567", "1234567", False),
+                                           ("1,234,567.89", "1234567.89", False), ("1.234.567,89", "1234567.89", False),
+                                           ("12,5", "12.5", False), ("12,50", "12.50", False), ("3,080", "3080", False),
+                                           ("(1,500)", "-1500", False), ("-2,000", "-2000", False), ("1.234", "1234", True),
+                                           ("", "", False), ("1234567", "1234567", False), ("3080.5", "3080.5", False)])
+def test_chuan_so_phay_nghin_khong_bi_doc_thanh_thap_phan(chu, mong, mo_ho):
+    """Bia: `parse_so("500,000")` = 500 (VN thập phân) ⇒ tiền sai 1000 lần. Chuẩn hoá khi ĐỌC: phẩy + đúng 3 số = NGHÌN."""
+    assert rt.chuan_so(chu) == (mong, mo_ho)
+
+
+def test_so_tien_dang_hien_thi_vao_dung_ca_itl_va_ccr(tmp_path):
+    """Ô tiền `500,000` / `1,250,000` (hiển thị) ⇒ ITL `PS Nợ` = 500000 và CCR cộng 500000 (⛔ 500) — đo trên chính tệp CSV."""
+    lo = tmp_path / "lo"
+    sinh.ghi_lo(lo, KY, hat=7, so_bank=12)
+    bank = [t for t in rt.doc_thu_muc(lo)[0] if t.ho == "bank"][0].duong
+    ro = doc_csv(bank)
+    td = ro[2]
+    i_no, i_co = td.index("PS Nợ"), td.index("PS Có")
+    ro[3][i_no], ro[3][i_co] = "500,000", ""
+    ro[4][i_no], ro[4][i_co] = "", "1,250,000"
+    with open(bank, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows(ro)
+    ra = tmp_path / "ra"
+    assert chay_cli(lo, ra).returncode == 0
+    itl = doc_csv(ra / f"ITL_ADJUST_{KY}.csv")
+    ten = itl[0]
+    nho, co_ = ten.index("PS Nợ"), ten.index("PS Có")
+    # dòng ITL sắp theo thứ tự nạp (ngày tăng dần) — tìm qua số chứng từ của hai dòng đã sửa
+    dong = {h[1]: h for h in itl[1:]}
+    assert dong[ro[3][1]][nho] == "500000" and dong[ro[4][1]][co_] == "1250000"
+    ccr = doc_csv(ra / f"CCR_{KY}.csv")
+    nl = len(rt.KHUON_CCR_NHAN)
+    tong_no = sum(float(c) for h in ccr[1:] if h[nl - 1] == rt.CCR_DONG_ACCOUNTING[0] for c in h[nl:nl + 30])
+    mong = sum(float(rt.chuan_so(r[i_no])[0] or 0) for r in ro[3:])
+    assert len(ro[3:]) == 12 and mong > 500000 and abs(tong_no - mong) < 1e-6, (tong_no, mong)    # Σ Nợ CCR = Σ Nợ tệp
