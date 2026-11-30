@@ -64,6 +64,11 @@ def tach(cells: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     return gui, chan
 
 
+def loc_ca(cells: dict[str, Any], ca: set[str]) -> dict[str, Any]:
+    """Phần của gói gửi thuộc các ca `ca` (một LÔ — `chuoi.LO_CA`) + mọi khoá ⛔ thuộc ca nào."""
+    return {k: v for k, v in cells.items() if (c := _ca_cua_khoa(k)) is None or c in ca}
+
+
 def hop(ra: dict[str, Any], chan: dict[str, str]) -> tuple[dict[str, Any], list[str]]:
     """Đầu ra mô hình + ca bị chặn ⇒ (đầu ra cuối, ca mà mô hình đã trả và bị BỎ). Ca bị chặn = `DE_NGUOI` + tên luật."""
     bo = sorted({c for c in map(_ca_cua_khoa, ra) if c in chan})

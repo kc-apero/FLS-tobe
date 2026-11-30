@@ -36,6 +36,10 @@ from fls.agent.skill import Skill, checksum_prompt, he_thong, nap_bo
 
 SO_LUOT_TOI_DA = 4
 MAX_TOKENS = 16000
+#: ⭐ `A204-06` (orchestrator 30/11): Haiku 5.5 bể A — 65 ca MỘT lời ⇒ 16.054 token ra ⇒ `stop_reason: max_tokens`
+#: (`LoiChuoi`). Skill có cổng chặn (`ung_vien_ghep`) gửi ca còn lại theo LÔ ≤ `LO_CA` ca, mỗi lô một hội thoại; gộp
+#: đầu ra. Bể dựng (7 ca tới mô hình) = 1 lô ⇒ yêu cầu y hệt trước (bản phát lại giữ nguyên). Lô nào lỗi ⇒ CẢ bước lỗi.
+LO_CA = 20
 
 
 @dataclass(frozen=True)
@@ -134,13 +138,52 @@ def _cong_cu_def(s: Skill) -> dict:
             "input_schema": {"type": "object", "properties": {}, "additionalProperties": False}}
 
 
+def _hoi_thoai(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap, lay: Callable[[], dict], kq: KqSkill,
+               che_do: str | None, ghi_may: bool = False) -> dict[str, Any]:
+    """MỘT hội thoại skill: prompt → (tool_use → tool_result = `lay()`)* → JSON. `ghi_may` ⇒ `kq.may_cong_cu` = kết quả công
+    cụ (đường KHÔNG cổng chặn; đường chặn đã ghi kết quả máy ĐẦY ĐỦ trước). Đếm `kq.so_luot`; lỗi ⇒ ngoại lệ."""
+    messages: list[dict] = [{"role": "user", "content": s.prompt}]
+    for _ in range(SO_LUOT_TOI_DA):
+        yc = {"model": dn.mo_hinh.ma, "max_tokens": MAX_TOKENS, "system": he,
+              "tools": [_cong_cu_def(s)], "messages": messages}
+        yc_che, bc = che_mod.che_yeu_cau(yc, che_do or che_mod.CHE_DO_MAC_DINH)
+        kq.so_bo_che, kq.the_noi_dung = bc.so_bo, bc.the_noi_dung
+        tl = ncc.goi(yc_che)
+        kq.so_luot += 1
+        dung = tl.get("stop_reason")
+        if dung == "tool_use":
+            ket = []
+            for k in tl.get("content", []):
+                if k.get("type") != "tool_use":
+                    continue
+                if k.get("name") != s.cong_cu:
+                    raise LoiChuoi(f"mô hình gọi công cụ `{k.get('name')}` ⛔ của skill (chỉ `{s.cong_cu}`)")
+                tra = lay()
+                if ghi_may:
+                    kq.may_cong_cu = tra
+                ket.append({"type": "tool_result", "tool_use_id": k["id"],
+                            "content": json.dumps(tra, ensure_ascii=False, sort_keys=True)})
+            if not ket:
+                raise LoiChuoi("stop_reason tool_use mà 0 khối tool_use")
+            messages = messages + [{"role": "assistant", "content": tl["content"]},
+                                   {"role": "user", "content": ket}]
+            continue
+        if dung == "end_turn":
+            van = "".join(k.get("text", "") for k in tl.get("content", []) if k.get("type") == "text")
+            ra = doc_json_tra_loi(van)
+            if not isinstance(ra, dict):
+                raise LoiChuoi("câu trả lời ⛔ phải một đối tượng JSON")
+            return ra
+        raise LoiChuoi(f"mô hình dừng `{dung}` (refusal · max_tokens · …) ⇒ ⛔ đầu ra")
+    raise LoiChuoi(f"quá {SO_LUOT_TOI_DA} lượt mà chưa có câu trả lời")
+
+
 def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
                cong_cu: dict[str, Callable[[], dict]], che_do: str | None = None) -> KqSkill:
     kq = KqSkill(skill=s)
     if s.cong_cu not in cong_cu:
         kq.loi = f"công cụ `{s.cong_cu}` ⛔ được tiêm"
         return kq
-    messages: list[dict] = [{"role": "user", "content": s.prompt}]
     lay = cong_cu[s.cong_cu]
     chan = s.cong_cu == cpn.CONG_CU
     if chan:
@@ -154,44 +197,21 @@ def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
             kq.dat_cong, kq.ly_do = chay_cong(s.cong, kq.ra, {"cong_cu": kq.may_cong_cu})
             return kq
     try:
-        for _ in range(SO_LUOT_TOI_DA):
-            yc = {"model": dn.mo_hinh.ma, "max_tokens": MAX_TOKENS, "system": he,
-                  "tools": [_cong_cu_def(s)], "messages": messages}
-            yc_che, bc = che_mod.che_yeu_cau(yc, che_do or che_mod.CHE_DO_MAC_DINH)
-            kq.so_bo_che, kq.the_noi_dung = bc.so_bo, bc.the_noi_dung
-            tl = ncc.goi(yc_che)
-            kq.so_luot += 1
-            dung = tl.get("stop_reason")
-            if dung == "tool_use":
-                ket = []
-                for k in tl.get("content", []):
-                    if k.get("type") != "tool_use":
-                        continue
-                    if k.get("name") != s.cong_cu:
-                        raise LoiChuoi(f"mô hình gọi công cụ `{k.get('name')}` ⛔ của skill (chỉ `{s.cong_cu}`)")
-                    tra = lay()
-                    if not chan:
-                        kq.may_cong_cu = tra
-                    ket.append({"type": "tool_result", "tool_use_id": k["id"],
-                                "content": json.dumps(tra, ensure_ascii=False, sort_keys=True)})
-                if not ket:
-                    raise LoiChuoi("stop_reason tool_use mà 0 khối tool_use")
-                messages = messages + [{"role": "assistant", "content": tl["content"]},
-                                       {"role": "user", "content": ket}]
-                continue
-            if dung == "end_turn":
-                van = "".join(k.get("text", "") for k in tl.get("content", []) if k.get("type") == "text")
-                ra = doc_json_tra_loi(van)
-                if not isinstance(ra, dict):
-                    raise LoiChuoi("câu trả lời ⛔ phải một đối tượng JSON")
-                if chan:
-                    ra, kq.bo_dau_ra_mo_hinh = cpn.hop(ra, kq.bi_chan)
-                kq.ra = ra
-                break
-            raise LoiChuoi(f"mô hình dừng `{dung}` (refusal · max_tokens · …) ⇒ ⛔ đầu ra")
+        if chan:
+            ca_gui = cpn.ca_cua(gui)
+            lo = [ca_gui[i:i + LO_CA] for i in range(0, len(ca_gui), LO_CA)]
+            gop: dict[str, Any] = {}
+            for j, cs in enumerate(lo, 1):
+                bo = cpn.loc_ca(gui, set(cs))
+                try:
+                    gop.update(_hoi_thoai(dn, he, s, ncc, lambda bo=bo: bo, kq, che_do))
+                except LoiChuoi as e:
+                    raise LoiChuoi(f"lô {j}/{len(lo)} ({len(cs)} ca): {e}") from None
+            kq.ra, kq.bo_dau_ra_mo_hinh = cpn.hop(gop, kq.bi_chan)
         else:
-            raise LoiChuoi(f"quá {SO_LUOT_TOI_DA} lượt mà chưa có câu trả lời")
+            kq.ra = _hoi_thoai(dn, he, s, ncc, lay, kq, che_do, ghi_may=True)
     except (LoiChuoi, che_mod.CamGui, json.JSONDecodeError, RuntimeError) as e:
+        kq.ra = None
         kq.loi = f"{type(e).__name__}: {e}"
         return kq
     kq.dat_cong, kq.ly_do = chay_cong(s.cong, kq.ra, {"cong_cu": kq.may_cong_cu or {}})

@@ -294,3 +294,52 @@ def test_AC4_truoc_vang_thi_DO_co_ten(pool, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv(fe.BIEN_BE, str(pool))
     assert fe.main(["--ma-tran", "--ung-vien", OPUS, "--truoc", str(tmp_path / "khong_co.json")]) == 2
     assert "`--truoc`" in capsys.readouterr().out
+
+
+# ───────────────────────────── `A204-06` · Haiku chạm `max_tokens` (bể A, 30/11) ⇒ chia LÔ ca mỗi lời ─────────────────────────────
+class DaiDong:
+    """GIẢ "dài dòng": như GiaLap(`luat_noi_thay`) nhưng ⇒ `stop_reason: max_tokens` khi MỘT lời mang > `tran_ca` ca
+    (khuôn lỗi THẬT 30/11: Haiku 5.5 bể A — 30.864 vào / 16.054 ra ⇒ `LoiChuoi: mô hình dừng max_tokens`)."""
+
+    def __init__(self, tran_ca: int = 25):
+        self.gia, self.tran_ca, self.ca_moi_loi, self.ten = mh.GiaLap({"ung_vien_ghep": luat_noi_thay}), tran_ca, [], "dai-dong"
+
+    def goi(self, yc):
+        cuoi = yc["messages"][-1].get("content")
+        if isinstance(cuoi, list):
+            for k in cuoi:
+                if isinstance(k, dict) and k.get("type") == "tool_result":
+                    n = len(cpn.ca_cua(json.loads(k["content"])))
+                    self.ca_moi_loi.append(n)
+                    if n > self.tran_ca:
+                        return {"stop_reason": "max_tokens", "content": [{"type": "text", "text": "{\"noi:"}]}
+        return self.gia.goi(yc)
+
+
+def _ca_toan_A(n: int = 65) -> dict:
+    return {"ca": {f"c{i:03d}": {"tien": 1000 + i, "cur": "VND", "ngay": "2025-01-02", "tk": "x", "noi_dung": f"nd {i}",
+                                 "hinh": "A", "ung_vien": [{"pm": f"PM-{i:03d}", "tien": 1000 + i, "cur": "VND",
+                                                            "ngay": "2025-01-02"}]} for i in range(n)}}
+
+
+def test_A204_06_65_ca_mo_hinh_dai_dong_KHONG_LoiChuoi():
+    """mong: 65 ca (⛔ ca nào bị chặn) + mô hình "dài dòng" ⇒ ⛔ `LoiChuoi`: mỗi lời ≤ `LO_CA` ca, đủ 65 ca có `chon`."""
+    m = DaiDong()
+    ks = ch.chay_skill(DN, he_thong(DN.ma), SK, m, {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A())}, che_do="mo")
+    assert ks.loi == "", ks.loi
+    assert sum(m.ca_moi_loi) == 65 and max(m.ca_moi_loi) <= ch.LO_CA <= 20 and len(m.ca_moi_loi) == -(-65 // ch.LO_CA)
+    assert sum(1 for k in ks.ra if k.endswith(".chon")) == 65 and ks.dat_cong, ks.ly_do
+
+
+def test_A204_06_doi_chung_mot_lo_65_ca_thi_LoiChuoi(monkeypatch):
+    """Đối chứng (Đ3/Đ5): gộp 65 ca vào MỘT lời ⇒ cùng mô hình ⇒ `LoiChuoi … max_tokens` — bài trên ⛔ xanh vì mô hình hiền."""
+    monkeypatch.setattr(ch, "LO_CA", 1000)
+    ks = ch.chay_skill(DN, he_thong(DN.ma), SK, DaiDong(), {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A())}, che_do="mo")
+    assert ks.loi.startswith("LoiChuoi") and "max_tokens" in ks.loi
+
+
+def test_A204_06_mot_lo_loi_thi_ca_buoc_loi_co_ten():
+    """Lô thứ 2 lỗi ⇒ CẢ bước lỗi có tên lô (⛔ nộp nửa kết quả như trọn)."""
+    m = DaiDong(tran_ca=10)                      # lô 1 (20 ca) đã > 10 ⇒ lỗi ngay lô đầu
+    ks = ch.chay_skill(DN, he_thong(DN.ma), SK, m, {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A())}, che_do="mo")
+    assert ks.loi.startswith("LoiChuoi") and "lô 1/" in ks.loi and ks.ra is None
