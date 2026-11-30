@@ -245,7 +245,7 @@ def lam_nguoi_phuc_vu(
     p = dict(phien or {})
     tra: dict[str, Tep] = {t.duong: t for t in BANG_TEP}
 
-    def phuc_vu(duong: str) -> tuple[str, bytes] | None:
+    def phuc_vu(duong: str, tai_khoan: str | None = None) -> tuple[str, bytes] | None:
         # ⭐⭐ Duong den la mot KHOA TRA BANG. ⛔ Khong mot phep ghep duong nao
         #    voi chuoi cua nguoi goi ⇒ `../` ⛔ khong co cho de ton tai.
         t = tra.get(duong)
@@ -256,7 +256,9 @@ def lam_nguoi_phuc_vu(
             # sinh khac lay than tu `than_sinh`.
             if t.ten in ngoai:
                 return t.kieu, ngoai[t.ten]
-            return t.kieu, _than_phien(p)
+            # ⭐ Q1 (`WO-399`): co ten tai khoan phien (cua chay sau cong `/login`) ⇒ goc phai hien TEN ay
+            #   (`ung_dung.js` doc `FLS_PHIEN.actor`), ⛔ ten `--actor` bake luc dung. The (`p["the"]`) giu nguyen.
+            return t.kieu, _than_phien({**p, "actor": tai_khoan} if tai_khoan else p)
         # `t.ten` den TU BANG, ⛔ khong tu nguoi goi.
         with open(os.path.join(THU_MUC, t.ten), "rb") as f:
             return t.kieu, f.read()

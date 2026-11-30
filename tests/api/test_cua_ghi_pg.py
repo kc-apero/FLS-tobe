@@ -177,11 +177,14 @@ def test_duong_DOC_khong_bao_gio_dung_ket_noi_GHI(may, dem_ghi, du_lieu):
     assert ma == 200 and dem_ghi.lan == 1
 
 
-def test_che_do_CHI_DOC_thi_moi_duong_ghi_tra_405(may_chi_doc, du_lieu):
-    """`mo_ghi=None` ⇒ khai tuong minh la cua chi doc, ⛔ khong am tham cho ghi."""
+def test_che_do_CHI_DOC_thi_moi_duong_ghi_tra_403(may_chi_doc, du_lieu):
+    """`mo_ghi=None` ⇒ khai tuong minh la cua chi doc, ⛔ khong am tham cho ghi.
+
+    ⭐ Q1-2 (`WO-399`): `405 FLS-METHOD` → `403 FLS-CHE-DO-DOC`; lo goc giu nguyen."""
     ma, ra = _goi(may_chi_doc, f"{V}/ledger/{du_lieu['trong']}/adjust",
                   pt="POST", than={"field": "hd", "value": "X", "reason": "r"})
-    assert ma == 405 and "CHI DOC" in ra["error"]["detail"]
+    assert (ma == 403 and ra["error"]["code"] == "FLS-CHE-DO-DOC"
+            and "CHI DOC" in ra["error"]["detail"])
 
 
 # ── the ─────────────────────────────────────────────────────────────────

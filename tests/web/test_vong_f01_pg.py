@@ -261,10 +261,14 @@ def test_dong_da_xong_bien_khoi_ca_do_phu_va_chan_man(may, du_lieu):
     assert _phu() == truoc_phu - 1
 
 
-# ══ ⓓ cua CHI DOC: moi nut ghi phai tra 405 ═════════════════════════════
-def test_che_do_chi_doc_thi_moi_duong_ghi_tra_405(du_lieu):
+# ══ ⓓ cua CHI DOC: moi nut ghi phai tra 403 (Q1) ═════════════════════════════
+def test_che_do_chi_doc_thi_moi_duong_ghi_tra_403(du_lieu):
     """⭐ Man hinh doc co nay tu `phien.js` va **lam mo nut TRUOC**, ⛔ khong de
-    ke toan bam roi moi bao."""
+    ke toan bam roi moi bao.
+
+    ⭐ ISP v3.2.2 · Q1-2 (`WO-399`, AP §4.5.4.4 *"403 che do doc"*): ma tu choi doi `405 FLS-METHOD` → `403
+    FLS-CHE-DO-DOC`. **Lo goc giu nguyen** — cua chi doc ⛔ cho nut ghi nao toi duoc kho; chi doi *cai ma* noi
+    dieu ay (bai `tests/api/test_actor_phien.py::test_Q1_2_*` canh ca 16 tuyen)."""
     @contextlib.contextmanager
     def mo_doc():
         conn = noi_chi_doc(dsn_test())
@@ -286,8 +290,8 @@ def test_che_do_chi_doc_thi_moi_duong_ghi_tra_405(du_lieu):
                              {"pm_line_ids": ["PMV1-1"]}),
                             (f"{V}/queue/{itl}/unmatch", {"reason": "x"})):
             ma, r = _goi(m, duong, pt="POST", than=than)
-            assert ma == 405, f"⛔ {duong} tra {ma}, phai 405"
-            assert r["error"]["code"] == "FLS-METHOD"
+            assert ma == 403, f"⛔ {duong} tra {ma}, phai 403"
+            assert r["error"]["code"] == "FLS-CHE-DO-DOC"
     finally:
         if m is not None:
             m.shutdown()

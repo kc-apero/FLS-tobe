@@ -18,9 +18,12 @@
       có `email` — đúng hướng dẫn "Securing your app with signed headers" của Google. Thiếu/sai ⇒ 403, ⛔ chuyển
       tiếp. Lấy khoá hỏng ⇒ 503 (ĐÓNG, ⛔ mở). `FLS_IAP_AUD` (tuỳ) ⇒ ghim thêm `aud`.
    ⓒ đích chuyển tiếp CỐ ĐỊNH `127.0.0.1:<cong-cua>`; `--cong` = `--cong-cua` ⇒ từ chối (vòng lặp).
-   ⓓ `Authorization` của app (thẻ FLS) đi qua NGUYÊN VẸN — tệp này ⛔ phát thẻ, ⛔ đổi luật ký. `actor` của mọi
-      chữ ký vẫn là `--nguoi-ky` lúc dựng (cửa phát MỘT thẻ chung). Email IAP CHỈ để GHI NHẬT KÝ ai vào
-      (dòng `IAP_VAO email=… GET /đường 200`) — SSO theo người là phase sau (`GAP-WEB-01`, câu chủ ở BG-364).
+   ⓓ `Authorization` của app (thẻ FLS) đi qua NGUYÊN VẸN — tệp này ⛔ phát thẻ, ⛔ đổi luật ký. Email IAP CHỈ để GHI
+      NHẬT KÝ ai vào (dòng `IAP_VAO email=… GET /đường 200`) — SSO theo người là phase sau (`GAP-WEB-01`, câu chủ ở BG-364).
+      ⭐ **`actor` (Q1, `WO-399`, C4 chủ 30/11):** trước Q1, `actor` của mọi chữ ký = `--nguoi-ky` lúc dựng (`sub` của thẻ
+      chung). Nay cổng gắn `X-FLS-Tai-Khoan: <tên tài khoản của phiên>` (tên trong bí mật `fls-staging-login`) vào mọi yêu
+      cầu đã qua phiên, sau khi GỠ mọi `X-FLS-*` khách gửi; cửa (`vao_cloud_run.sh` bật `FLS_CUA_TAI_KHOAN_PHIEN=1`) lấy
+      `actor` từ đó — ⛔ từ email IAP, ⛔ từ `sub` của thẻ. Tên hỏng ⇒ ⛔ gắn ⇒ cửa 401. Chi tiết: `fls/api/tai_khoan_phien.py`.
    ⓔ gỡ mọi header `X-Goog-*` / `X-Serverless-Authorization` / `Cookie` trước khi chuyển tiếp — cửa ⛔ thấy gì của IAP
       hay của phiên đăng nhập.
    ⓕ (bổ sung chủ 24/11 ~03:45) ĐĂNG NHẬP FLS — lớp thứ hai SAU IAP: chưa có phiên `__Host-fls_phien` hợp lệ ⇒ API
@@ -58,6 +61,9 @@ URL_JWKS_MAC_DINH = "https://www.gstatic.com/iap/verify/public_key-jwk"
 ISS_IAP = "https://cloud.google.com/iap"
 HEADER_IAP = "X-Goog-IAP-JWT-Assertion"
 HEADER_EMAIL = "X-Goog-Authenticated-User-Email"
+# ⭐ Q1 (`WO-399`): tên TÀI KHOẢN phiên `/login` → cửa lấy làm `actor` (cửa chạy với `tai_khoan_phien`). Cùng tên header với
+#   `fls/api/tai_khoan_phien.py::HEADER` (stdlib thuần ⛔ import `fls`) — bài `test_actor_phien.py` ghim hai nguồn.
+HEADER_TAI_KHOAN = "X-FLS-Tai-Khoan"
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "trailers",
        "transfer-encoding", "upgrade", "host", "content-length"}
 LECH_GIO = 30            # giây — lệch đồng hồ cho phép với `iat`/`exp`
@@ -345,9 +351,17 @@ def _tay(cong_cua: int, khoa: KhoaIap, aud: str | None, tk: DN.TaiKhoan, tt: DN.
                     return self._tu_choi(401, "FLS-CHUA-DANG-NHAP", "chua dang nhap FLS (hoac phien het han) — mo /login")
                 self._tra(303, them={"Location": "/login"})
                 return self._ghi(email, 303, "chua dang nhap")
+            # ⭐ Q1: GỠ mọi `X-FLS-*` khách gửi (⛔ tự khai tên), rồi gắn TÊN TÀI KHOẢN của phiên này. Tên hỏng (bí mật sửa
+            #   tay thành email…) ⇒ ⛔ gắn gì ⇒ cửa 401 (ĐÓNG) — ⛔ chuyển tiếp để cửa rơi về `sub` của thẻ chung.
             dau = {k2: v for k2, v in self.headers.items()
                    if k2.lower() not in HOP and not k2.lower().startswith("x-goog-")
+                   and not k2.lower().startswith("x-fls-")
                    and k2.lower() not in ("x-serverless-authorization", "cookie")}
+            ten_tk = (tk.lay() or {}).get("ten")
+            if DN.ten_hop_le(ten_tk):
+                dau[HEADER_TAI_KHOAN] = ten_tk
+            else:
+                print("⛔ DANG_NHAP_TEN_HONG tên tài khoản trong bí mật không hợp lệ — ⛔ chuyển tên, cửa sẽ 401", file=sys.stderr, flush=True)
             try:
                 c = http.client.HTTPConnection("127.0.0.1", cong_cua, timeout=120)
                 c.request(self.command, self.path, body=than if than or self.command in ("POST", "PUT", "PATCH") else None,

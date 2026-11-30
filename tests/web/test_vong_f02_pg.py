@@ -304,8 +304,9 @@ def test_man_hinh_DOC_DUOC_ky_da_chot_TRUOC_khi_cho_go(may, du_lieu):
     assert d["period_state"] == "locked"
 
 
-# ══ ⓔ ⛔ CUA CHI DOC thi moi duong ghi cua `F02` deu 405 ══════════════════
-def test_che_do_chi_doc_thi_moi_duong_ghi_cua_F02_tra_405(du_lieu):
+# ══ ⓔ ⛔ CUA CHI DOC thi moi duong ghi cua `F02` deu 403 (Q1) ══════════════════
+def test_che_do_chi_doc_thi_moi_duong_ghi_cua_F02_tra_403(du_lieu):
+    # ⭐ Q1-2 (`WO-399`): `405 FLS-METHOD` → `403 FLS-CHE-DO-DOC`; lo goc (cua chi doc ⛔ cho duong ghi nao toi kho) giu nguyen.
     @contextlib.contextmanager
     def mo_doc():
         conn = noi_chi_doc(dsn_test())
@@ -326,7 +327,7 @@ def test_che_do_chi_doc_thi_moi_duong_ghi_cua_F02_tra_405(du_lieu):
                                             "reason": "x"}),
                 (f"{V}/adjustments/1/reverse", {"reason": "x"})):
             ma, r = _goi(m, duong, pt="POST", than=than)
-            assert ma == 405, (duong, ma, r)
+            assert ma == 403 and r["error"]["code"] == "FLS-CHE-DO-DOC", (duong, ma, r)
         # ⭐ Va duong DOC van chay — che do chi doc ⛔ khong phai la tat may.
         assert _goi(m, f"{V}/ledger?limit=1")[0] == 200
     finally:

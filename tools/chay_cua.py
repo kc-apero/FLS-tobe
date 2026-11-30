@@ -155,6 +155,12 @@ def main() -> int:
                     help="⭐ P6: phuc vu MAN HINH (`fls/web/tep/`) tren CUNG "
                          "cong voi cua. Mac dinh TAT. ⛔ Cua se TU CHOI chay "
                          "neu `--dia-chi` ⛔ khong phai loopback.")
+    ap.add_argument("--tai-khoan-phien", action="store_true",
+                    default=os.environ.get("FLS_CUA_TAI_KHOAN_PHIEN") == "1",
+                    help="⭐ ISP v3.2.2 · Q1 (`WO-399`): `actor` = ten tai khoan phien ma CONG `/login` gan vao "
+                         "`X-FLS-Tai-Khoan` (⛔ `sub` cua the; thieu/sai ⇒ 401). Mac dinh TAT; `vao_cloud_run.sh` bat qua "
+                         "`FLS_CUA_TAI_KHOAN_PHIEN=1`. ⛔ Bat khi cua KHONG nam sau cong `/login` (ai cham loopback "
+                         "cung tu khai duoc ten).")
     ap.add_argument("--the-song", type=int, default=8 * 3600, metavar="GIAY",
                     help="han cua the cap cho man hinh (mac dinh mot ngay lam "
                          "viec). ⛔ Khong co che do 'khong han'.")
@@ -219,7 +225,8 @@ def main() -> int:
     may = cua.dung_may(_mo_ket_noi(dsn), cong=a.cong, dia_chi=a.dia_chi,
                        mo_ghi=_mo_ghi(dsn) if a.cho_ghi else None,
                        phuc_vu_tep=phuc_vu, tep_do=a.tep_do or None,
-                       tep_hd2=a.tep_hd2 or None)
+                       tep_hd2=a.tep_hd2 or None,
+                       tai_khoan_phien=a.tai_khoan_phien)
     print(f"cua FLS: http://{a.dia_chi}:{a.cong}/api/fls/v1/  "
           f"({'DOC + GHI' if a.cho_ghi else 'CHI DOC'} · the bat buoc · "
           f"pham vi = lan nap that)")
