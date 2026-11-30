@@ -215,22 +215,36 @@ def test_STDIO_tien_trinh_that_dung_lenh_cua_mcp_json(kho_mcp):
 
 
 _DO_RSS = r"""
-import json, resource, sys
+import json, sys
 sys.path.insert(0, sys.argv[1])
 from fls.mcp.cong_cu import CauHinh, CongCu
 from tests.mcp.conftest import mo_doc_vai
+
+
+def kb(khoa):
+    for d in open("/proc/self/status"):
+        if d.startswith(khoa + ":"):
+            return int(d.split()[1])
+
+
 dsn, che_do, sql, g = sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
 mo = mo_doc_vai(dsn)
 with mo() as c:                                  # làm nóng: import + kết nối, rồi mới lấy mốc
     c.execute("select 1")
-nen = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+# ⭐ ĐẶT LẠI đỉnh RSS (`echo 5 > /proc/self/clear_refs` — Linux ≥ 4.0) rồi mốc = RSS HIỆN TẠI. Bản đầu dùng
+#   `ru_maxrss` ⇒ ở `--duong-nen` 30/11 đối chứng ra 0,0 MB (Đ3: phép đo ra 0 ⛔ đáng tin) — `ru_maxrss` của Linux
+#   giữ đỉnh qua fork+exec, nên tiến trình pytest CHA (đã phình sau ~5.000 bài) đẩy mốc lên trên mọi đỉnh của con.
+#   `VmHWM` thuộc vùng nhớ MỚI sau exec và đặt lại được; `moc_dat_lai` chứng minh việc đặt lại có tác dụng.
+open("/proc/self/clear_refs", "w").write("5")
+nen, dinh0 = kb("VmRSS"), kb("VmHWM")
 if che_do == "moi":
     d = CongCu(mo, CauHinh(han_ms=60_000, toc_do_phut=99), ghi_nhat_ky=lambda b: None).truy_van_doc("x", sql, g)
     ra = {"so_dong": d["so_dong"], "bi_cat": d["bi_cat"], "ly_do": d["ly_do_cat"]}
 else:                                            # ĐỐI CHỨNG = cách của bản 27/11 (con trỏ phía khách)
     with mo() as c:
         cur = c.cursor(); cur.execute(sql, prepare=True); ra = {"so_dong": len(cur.fetchmany(g + 1))}
-ra["rss_tang_mb"] = round((resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - nen) / 1024, 1)
+ra["rss_tang_mb"] = round((kb("VmHWM") - nen) / 1024, 1)
+ra["moc_dat_lai"] = dinh0 - nen < 2048          # đặt lại đỉnh có tác dụng (đỉnh ≈ RSS lúc mốc)
 print(json.dumps(ra))
 """
 
@@ -252,13 +266,13 @@ def test_MCP_R1_01_cau_LON_RAM_bi_CHAN_tren_va_tra_DUNG_tran(kho_mcp):
     sql = "select g, 'dong thu ' || g as nhan from generate_series(1, 3000000) g"
     moi = _rss(kho_mcp, "moi", sql, 10)
     assert (moi["so_dong"], moi["bi_cat"], moi["ly_do"]) == (10, True, "tran_dong")
-    assert moi["rss_tang_mb"] < 30, moi
+    assert moi["moc_dat_lai"] and moi["rss_tang_mb"] < 30, moi
     cu = _rss(kho_mcp, "cu", sql, 10)
-    assert cu["so_dong"] == 11 and cu["rss_tang_mb"] > 90, cu      # đo 30/11: 148–197 MB (dao động theo tải)
+    assert cu["moc_dat_lai"] and cu["so_dong"] == 11 and cu["rss_tang_mb"] > 90, cu
 
 
 def test_MCP_R1_01_dong_BEO_dung_o_TRAN_BYTE_khi_dang_doc(kho_mcp):
     """500 dòng × 1 MB = 500 MB nếu nạp trọn; trần byte 1 MB cắt khi ĐANG đọc ⇒ RAM đỉnh tăng < 120 MB."""
     moi = _rss(kho_mcp, "moi", "select repeat('a', 1000000) from generate_series(1, 500)", 1000)
     assert moi["bi_cat"] and moi["ly_do"] == "tran_byte" and moi["so_dong"] <= 1, moi
-    assert moi["rss_tang_mb"] < 120, moi
+    assert moi["moc_dat_lai"] and moi["rss_tang_mb"] < 120, moi
