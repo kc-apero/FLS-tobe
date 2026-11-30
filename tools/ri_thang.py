@@ -120,7 +120,8 @@ ITL_A_R = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn v�
 COT_CO_O_BANK = frozenset(LUOC_DO["bank"])
 COT_CO_MUON = "MƯỢN"
 CCR_CHUA_DO = "chưa đo được"
-KHUON_CCR_NHAN = ("Entity", "Bank", "Currency", "Mã TK sổ", "Account type", "Dòng")
+# `KHUON_CCR_NHAN` (nhãn A…F của CCR) khai ở `chay_ri_thang.py` — ⛔ ở đây: `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he`
+# quét `tools/*.py` tìm cặp chữ `Reference number` + nhãn tiền tệ của khuôn sao kê ⇒ ⛔ hai bản khai trong MỘT tệp (đỏ đo 30/11).
 CCR_DONG_ACCOUNTING = ("Accounting — PS Nợ trong ngày", "Accounting — PS Có trong ngày",
                        "Accounting — Ròng trong ngày (Nợ − Có)")
 CCR_DONG_TRONG = ("EBT — số dư cuối ngày (Treasury)", "EBA — số dư cuối ngày (Accounting)", "DIF = Treasury − Accounting")

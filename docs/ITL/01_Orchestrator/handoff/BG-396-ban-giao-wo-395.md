@@ -61,7 +61,7 @@ sed -n 1,25p ~/ra_2026-09_gia/BAO_CAO_2026-09.md        # §1 bảng 4 họ · �
 ```
 `mong` (mỗi dòng PHẢI đúng, trừ chỗ ghi khác):
 - stdout có **4 dòng `NHẬN <họ> ← <tệp> · luật NH-0x · hàng tiêu đề n · N dòng`** (mỗi họ đúng một) và REPORT §1 có **4 hàng, mỗi hàng 1 tệp**, luật `NH-01`(bank) `NH-02`(FPS) `NH-03`(H1000) `NH-04`(PLT); cột `thuộc kỳ` + `MƯỢN` = `dùng`; cột `cột email đã bỏ` của FPS = `Email Address, Email cấp quản lý/ liên quan PI` (nếu tệp có).
-- H1000 / PLT kỳ 2026-09 đo 30/11 = **0 dòng** ở nguồn ⇒ **mong thấy** dòng `MƯỢN h1000 2026-08 ← …` / `MƯỢN plt 2026-08 ← …` (nếu có tháng 8 ở tệp lô hoặc `~/lo_truoc`) — kèm vân tay tiêu đề. ⛔ có ⇒ `R-MUON-01` ĐỎ và NÊU HỌ: đưa tệp tháng 8 vào `~/lo_truoc/` rồi chạy lại.
+- NẾU tệp H1000 / PLT của chủ ⛔ có dòng kỳ 2026-09 (đo 30/11 trên nguồn đọc được SA: **0 dòng** cả hai) ⇒ **mong thấy** dòng `MƯỢN h1000 <tháng sớm nhất-gần-nhất trước 2026-09> ← <tệp> · vân tay tiêu đề …` (và `MƯỢN plt …`); tháng mượn lấy từ chính tệp lô hoặc `~/lo_truoc`. ⛔ có tháng nào sớm hơn ⇒ `R-MUON-01` ĐỎ và NÊU HỌ: đưa tệp tháng trước vào `~/lo_truoc/` rồi chạy lại. Nếu tệp có dòng 2026-09 ⇒ ⛔ có dòng `MƯỢN` cho họ ấy (cũng đúng).
 - `ITL N×47`: **N = số ở cột `dùng` của hàng bank** · `CCR …×37` (6 nhãn + 30 ngày + cờ).
 - `cách ly: … vi phạm 0 · mạng vi phạm []` · `KẾT: ĐẠT` (chuỗi GIẢ ⇒ 0 lời gọi, 0 đồng).
 - ĐỎ ⇒ bảng luật ở §B5. Gửi lại `BAO_CAO_2026-09.md` (CHỈ số đếm + tên tệp + vân tay — ⛔ giá trị ô).
@@ -73,7 +73,8 @@ unset ANTHROPIC_API_KEY FLS_GCP_PROJECT FLS_CLAUDE_WORKSPACE_ID
 export OPENROUTER_API_KEY="$(gcloud secrets versions access latest --secret=fls-staging-openrouter-key --project=fp-a-project)"
 for M in sonnet opus; do
   $PY tools/chay_ri_thang.py --lo ~/lo_2026-09 --ky 2026-09 --ra ~/ra_2026-09_$M --kho-truoc ~/lo_truoc \
-      --that --mo-hinh $M --tran-usd 1.5 | tail -8
+      --that --mo-hinh $M --tran-usd 1.5
+  echo "exit=$? ($M)"
 done
 unset OPENROUTER_API_KEY
 ```
@@ -177,6 +178,7 @@ Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 ch�
 | 7 | `RI9-07` | GHI | `sinh_lo_gia.py` | Lô GIẢ: A2.04 chỉ nhận 0 ca gửi mô hình (8 ca bị MÃ chặn `CHAN-L3`; 22 `khong_ung_vien`) ⇒ đường ô `AGENT` chạy trên GIẢ **chưa có ô AGENT**; ô `AGENT` thật chỉ thấy ở lượt THẬT của chủ | `a204: so_ca 8 · de_nguoi 8` | bể ca ghép tổng hợp nhỏ | chủ B3 | — | GHI NHẬN |
 | 8 | `RI9-08` | GHI | — | `tools/xuat_ri_csv.py` **chưa viết** (ISP ghi sở hữu; chủ 30/11: "chủ tự chuẩn bị 4 tệp ⇒ tuỳ chọn, làm cuối hoặc bỏ") — bỏ | — | phạm vi | WO riêng nếu cần | — | BỎ (theo lệnh) |
 | 9 | `RI9-09` | GHI | `chay_ri_thang.py` `dung_ca` | Dữ liệu RỜI MÁY khi `--that`: CHỈ ca A2.04 (≤ 400, hình A·B·C): số tiền · tiền tệ · ngày · mã TK sổ · **Diễn giải** · mã PM của ứng viên; A1/A3 chỉ nhận ĐẾM + vân tay. Đi qua OpenRouter **ZDR** (chủ duyệt 29/11). Email ⛔ tới đây (bài `…hai_mo_hinh…` soi từng thân yêu cầu) | bài soi `yeu_cau` | thiết kế `WO-379` | — | `test_that_gia_hai_mo_hinh_…` | GHI NHẬN |
+| 11 | `RI9-11` | GHI | `tools/ri_thang.py:123` | Bài `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` (quét `tools/*.py` tìm cặp chữ `Reference number` + nhãn tiền tệ) ĐỎ vì nhãn CCR `…Currency…` đứng cạnh cột FPS `Reference number` trong cùng tệp — đường nền lượt 1 (`5738` bài) báo `thêm 1` ⇒ chuyển `KHUON_CCR_NHAN` sang `chay_ri_thang.py` (bài ⛔ sửa, ⛔ miễn trừ) | đường nền: `29 (XFAIL 2) · thêm 1` | heuristic quét chữ, ⛔ phân biệt khai ánh xạ với nhãn CCR | chuyển hằng; chạy lại đường nền | bài gốc | ĐÃ VÁ |
 | 10 | `RI9-10` | GHI | `test_ri_thang.py` | **Chưa chạy trên tệp THẬT** (⛔ trong phiên cloud): vân tay + định dạng ngày/số của chủ là phần RỦI RO DUY NHẤT còn lại của đường chắc chắn; B2 (lượt GIẢ 0 đồng) tồn tại để lộ nó TRƯỚC khi tốn tiền | — | luật WO | B2 | — | MỞ |
 
 ## G · Báo lại orchestrator

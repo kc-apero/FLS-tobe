@@ -204,8 +204,8 @@ def test_khuon_itl_va_ccr_ghi_ra_dung_so_cot(lo_day_du, tmp_path):
     assert len(itl[0]) == 46 + 1 and itl[0][:-1] == [t for _, t in rt.KHUON_ITL_DO]
     assert len(itl) - 1 == 60 and all(len(h) == 47 for h in itl)
     ccr = doc_csv(ra / f"CCR_{KY}.csv")
-    assert len(ccr[0]) == len(rt.KHUON_CCR_NHAN) + 30 + 1                             # một cột mỗi ngày của tháng 9 = 30
-    assert ccr[0][len(rt.KHUON_CCR_NHAN)] == "1-Sep-26" and ccr[0][-2] == "30-Sep-26"
+    assert len(ccr[0]) == len(crt.KHUON_CCR_NHAN) + 30 + 1                             # một cột mỗi ngày của tháng 9 = 30
+    assert ccr[0][len(crt.KHUON_CCR_NHAN)] == "1-Sep-26" and ccr[0][-2] == "30-Sep-26"
     assert all(len(h) == len(ccr[0]) for h in ccr)
 
 
@@ -214,7 +214,7 @@ def test_ccr_ebt_eba_dif_la_chua_do_duoc_khong_phai_0_hay_trong(lo_day_du, tmp_p
     ra = tmp_path / "ra"
     assert chay_cli(lo_day_du, ra).returncode == 0
     ccr = doc_csv(ra / f"CCR_{KY}.csv")
-    n = len(rt.KHUON_CCR_NHAN)
+    n = len(crt.KHUON_CCR_NHAN)
     dong_chua_do = [h for h in ccr[1:] if h[n - 1] in rt.CCR_DONG_TRONG]
     assert len(dong_chua_do) == 3 * 3                                    # Đ3: 3 tài khoản × (EBT · EBA · DIF) — mẫu số ≠ 0
     for h in dong_chua_do:
@@ -437,7 +437,7 @@ def test_so_tien_dang_hien_thi_vao_dung_ca_itl_va_ccr(tmp_path):
     dong = {h[1]: h for h in itl[1:]}
     assert dong[ro[3][1]][nho] == "500000" and dong[ro[4][1]][co_] == "1250000"
     ccr = doc_csv(ra / f"CCR_{KY}.csv")
-    nl = len(rt.KHUON_CCR_NHAN)
+    nl = len(crt.KHUON_CCR_NHAN)
     tong_no = sum(float(c) for h in ccr[1:] if h[nl - 1] == rt.CCR_DONG_ACCOUNTING[0] for c in h[nl:nl + 30])
     mong = sum(float(rt.chuan_so(r[i_no])[0] or 0) for r in ro[3:])
     assert len(ro[3:]) == 12 and mong > 500000 and abs(tong_no - mong) < 1e-6, (tong_no, mong)    # Σ Nợ CCR = Σ Nợ tệp

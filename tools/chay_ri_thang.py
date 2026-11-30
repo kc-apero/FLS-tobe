@@ -59,6 +59,8 @@ SO_UNG_VIEN = 6
 TOI_DA_CA = 400
 #: Vòng TEST chủ 30/11 #6: ĐÚNG hai mô hình (slug OpenRouter, ghim ở `fls/agent/openrouter_mo_hinh.json`).
 SLUG_MO_HINH = {"sonnet": "anthropic/claude-sonnet-5.5", "opus": "anthropic/claude-opus-5.5"}
+#: Nhãn A…F của `CCR_<kỳ>.csv` (khuôn `A-CCR ▸ 2. CCR` hàng 3; ⛔ E = số TK ngân hàng). Khai Ở ĐÂY, ⛔ `ri_thang.py` (xem ghi chú ở đó).
+KHUON_CCR_NHAN = ("Entity", "Bank", "Currency", "Mã TK sổ", "Account type", "Dòng")
 TRAN_USD_LO = 1.5                 # chủ 30/11 #3: trần MỖI LÔ
 MONG_GIAY_MOT_NGAY = 300          # chủ 30/11 #7: xử lý một ngày dữ liệu ≤ 5 phút
 
@@ -372,7 +374,7 @@ def dung_itl(dv: dict, du_doan: dict[int, dict], chon: dict[str, str], ca: dict)
 def dung_ccr(c: dict) -> tuple[list[str], list[list[Any]], Counter]:
     """CCR tháng: nhãn + MỘT cột mỗi ngày + cột cờ. EBT · EBA · DIF = `chưa đo được` MỌI ô ngày (⛔ 0, ⛔ trống)."""
     ngay = [dt.date.fromisoformat(n) for n in c["ngay"]]
-    td = list(rt.KHUON_CCR_NHAN) + [rt.nhan_ngay_ccr(d) for d in ngay] + [rt.COT_CO_MUON]
+    td = list(KHUON_CCR_NHAN) + [rt.nhan_ngay_ccr(d) for d in ngay] + [rt.COT_CO_MUON]
     hang, dem = [], Counter()
     for tk, cur in c["tk"]:
         m = c["o"][(tk, cur)]
@@ -432,7 +434,7 @@ def sinh_bao_cao(b: dict) -> str:
               "## 4 · Đầu ra", "",
               f"- `ITL_ADJUST_{ky}.csv`: {b['itl_dong']} dòng × {b['itl_cot']} cột (46 khuôn + cờ). Nguồn ô Final theo khối "
               f"(ENGINE/AGENT/TRONG): {json.dumps(b['itl_khoi'], ensure_ascii=False, sort_keys=True)}. MID · Manual input = NGƯỜI ⇒ TRONG.",
-              f"- `CCR_{ky}.csv`: {b['ccr_dong']} dòng × {b['ccr_cot']} cột ({len(rt.KHUON_CCR_NHAN)} nhãn + {b['ccr_ngay']} ngày + cờ). "
+              f"- `CCR_{ky}.csv`: {b['ccr_dong']} dòng × {b['ccr_cot']} cột ({len(KHUON_CCR_NHAN)} nhãn + {b['ccr_ngay']} ngày + cờ). "
               f"EBT · EBA · DIF = `{rt.CCR_CHUA_DO}` — {rt.CCR_LY_DO_TRONG}.", "",
               "## 5 · Thời gian · chi phí", "",
               f"- Thời gian: **{b['giay']:.1f} s** cho **{b['so_ngay_du_lieu']}** ngày CÓ dòng bank ⇒ **{b['giay_mot_ngay']:.1f} s/ngày** "
