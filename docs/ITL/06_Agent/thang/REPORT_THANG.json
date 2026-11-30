@@ -1,0 +1,2882 @@
+{
+ "_vi_sao": "Sinh bởi tools/chay_thang_voi.py (WO-375) — CHỈ số đếm + vân tay. ⛔ sửa tay.",
+ "che_do": "gia",
+ "ngay": "2026-11-29",
+ "thang": [
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 60,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 748,
+     "gd_mau_so": 748,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 748,
+     "khop": 0,
+     "mau_so": 748,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 466,
+     "LECH": 1,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 4769,
+     "O_LOI": 0,
+     "so": 5236
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 117,
+      "LECH": 1,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 630,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 120,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 628,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 23,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 725,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 18,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 730,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 158,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 590,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 15,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 733,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 15,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 733,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-01",
+   "van_tay": {
+    "dap_an": "a265d0817e84d0fb",
+    "dau_vao": "4559705f12728ae3"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 50,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 283,
+     "gd_mau_so": 283,
+     "ngay": 28,
+     "ngay_dif_so": 28,
+     "ngay_trong_dung_sai": 28,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 283,
+     "khop": 0,
+     "mau_so": 283,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 503,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 1478,
+     "O_LOI": 0,
+     "so": 1981
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 81,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 202,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 80,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 203,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 14,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 269,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 63,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 220,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 111,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 172,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 77,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 206,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 77,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 206,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-02",
+   "van_tay": {
+    "dap_an": "093a839cd52fcb63",
+    "dau_vao": "bbb0ff9e814f2e5f"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 50,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 297,
+     "gd_mau_so": 297,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 297,
+     "khop": 0,
+     "mau_so": 297,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 752,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 1327,
+     "O_LOI": 0,
+     "so": 2079
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 116,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 181,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 115,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 182,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 8,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 289,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 85,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 212,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 163,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 134,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 133,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 164,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 132,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 165,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-03",
+   "van_tay": {
+    "dap_an": "bd27c2b44a951741",
+    "dau_vao": "433e3145909ade4e"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 36,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 332,
+     "gd_mau_so": 332,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 332,
+     "khop": 0,
+     "mau_so": 332,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 825,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 1499,
+     "O_LOI": 0,
+     "so": 2324
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 131,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 201,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 148,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 184,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 5,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 327,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 109,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 223,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 163,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 169,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 134,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 198,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 135,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 197,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-04",
+   "van_tay": {
+    "dap_an": "7605fcaf3a185981",
+    "dau_vao": "eaafcf5243e2d5c4"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 53,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 408,
+     "gd_mau_so": 408,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 408,
+     "khop": 0,
+     "mau_so": 408,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 1,
+     "KHOP": 1110,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 1745,
+     "O_LOI": 0,
+     "so": 2856
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 142,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 266,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 154,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 254,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 9,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 399,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 135,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 273,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 251,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 157,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 210,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 198,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 1,
+      "KHOP": 209,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 198,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-05",
+   "van_tay": {
+    "dap_an": "3d6e348869c1f6a9",
+    "dau_vao": "808a87152d51640d"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 34,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 348,
+     "gd_mau_so": 348,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 348,
+     "khop": 0,
+     "mau_so": 348,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 785,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 1651,
+     "O_LOI": 0,
+     "so": 2436
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 97,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 251,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 131,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 217,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 21,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 327,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 92,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 256,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 178,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 170,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 133,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 215,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 133,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 215,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-06",
+   "van_tay": {
+    "dap_an": "e6f41a5f00e7eb5f",
+    "dau_vao": "7161b3ca97080cb3"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 75,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 546,
+     "gd_mau_so": 546,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 546,
+     "khop": 0,
+     "mau_so": 546,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 1,
+     "KHOP": 1209,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2612,
+     "O_LOI": 0,
+     "so": 3822
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 176,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 370,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 194,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 352,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 33,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 513,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 1,
+      "KHOP": 111,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 434,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 260,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 286,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 217,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 329,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 218,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 328,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-07",
+   "van_tay": {
+    "dap_an": "0acc8490ec5c78f2",
+    "dau_vao": "8b46a7d4be576c4a"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 81,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 537,
+     "gd_mau_so": 537,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 537,
+     "khop": 0,
+     "mau_so": 537,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 1141,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2618,
+     "O_LOI": 0,
+     "so": 3759
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 146,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 391,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 179,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 358,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 26,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 511,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 114,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 423,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 247,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 290,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 214,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 323,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 215,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 322,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-08",
+   "van_tay": {
+    "dap_an": "3dc9518a10ea8822",
+    "dau_vao": "8c232321c8d6c2c3"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 82,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 501,
+     "gd_mau_so": 501,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 501,
+     "khop": 0,
+     "mau_so": 501,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 877,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2630,
+     "O_LOI": 0,
+     "so": 3507
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 130,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 371,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 148,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 353,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 21,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 480,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 87,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 414,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 187,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 314,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 153,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 348,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 151,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 350,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-09",
+   "van_tay": {
+    "dap_an": "7e6e8f84b604ca98",
+    "dau_vao": "b6d9272361c13973"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 65,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 487,
+     "gd_mau_so": 487,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 487,
+     "khop": 0,
+     "mau_so": 487,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 3,
+     "KHOP": 788,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2618,
+     "O_LOI": 0,
+     "so": 3409
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 119,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 368,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 135,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 352,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 35,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 452,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 84,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 403,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 172,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 315,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 2,
+      "KHOP": 121,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 364,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 1,
+      "KHOP": 122,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 364,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-10",
+   "van_tay": {
+    "dap_an": "ee97aa23b54b51b5",
+    "dau_vao": "7f0eb6f98641dd9f"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 61,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 477,
+     "gd_mau_so": 477,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 477,
+     "khop": 0,
+     "mau_so": 477,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 659,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2680,
+     "O_LOI": 0,
+     "so": 3339
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 97,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 380,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 112,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 365,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 14,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 463,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 62,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 415,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 139,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 338,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 117,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 360,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 118,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 359,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-11",
+   "van_tay": {
+    "dap_an": "e98de08a944b24c1",
+    "dau_vao": "e5532515eb2ccb7f"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 45,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 566,
+     "gd_mau_so": 566,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 566,
+     "khop": 0,
+     "mau_so": 566,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 2,
+     "KHOP": 971,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2989,
+     "O_LOI": 0,
+     "so": 3962
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 157,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 409,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 166,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 400,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 24,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 542,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 59,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 507,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 2,
+      "KHOP": 213,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 351,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 176,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 390,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 176,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 390,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2025-12",
+   "van_tay": {
+    "dap_an": "6429cf0bb266d38e",
+    "dau_vao": "0f4cc58150c1f96a"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 101,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 471,
+     "gd_mau_so": 471,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 471,
+     "khop": 0,
+     "mau_so": 471,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 625,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2672,
+     "O_LOI": 0,
+     "so": 3297
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 102,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 369,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 116,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 355,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 17,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 454,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 62,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 409,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 133,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 338,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 97,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 374,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 98,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 373,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-01",
+   "van_tay": {
+    "dap_an": "1ecc8ca1838a8c4b",
+    "dau_vao": "522d3091512e6066"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 124,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 439,
+     "gd_mau_so": 439,
+     "ngay": 28,
+     "ngay_dif_so": 28,
+     "ngay_trong_dung_sai": 28,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 439,
+     "khop": 0,
+     "mau_so": 439,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 492,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 2581,
+     "O_LOI": 0,
+     "so": 3073
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 72,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 367,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 86,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 353,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 10,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 429,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 53,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 386,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 109,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 330,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 81,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 358,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 81,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 358,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-02",
+   "van_tay": {
+    "dap_an": "2626fceae2e55ab9",
+    "dau_vao": "ae4c544cc00689af"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 138,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 584,
+     "gd_mau_so": 584,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 584,
+     "khop": 0,
+     "mau_so": 584,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 594,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 3494,
+     "O_LOI": 0,
+     "so": 4088
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 79,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 505,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 112,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 472,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 23,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 561,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 62,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 522,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 124,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 460,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 97,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 487,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 97,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 487,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 54,
+    "mau_so": 54
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-03",
+   "van_tay": {
+    "dap_an": "fee0f0b87562d1fb",
+    "dau_vao": "2bcec6174dd5e426"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 107,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 600,
+     "gd_mau_so": 600,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 600,
+     "khop": 0,
+     "mau_so": 600,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 15,
+     "KHOP": 644,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 3541,
+     "O_LOI": 0,
+     "so": 4200
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 94,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 506,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 1,
+      "KHOP": 131,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 468,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 32,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 568,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 14,
+      "KHOP": 66,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 520,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 151,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 449,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 85,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 515,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 85,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 515,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-04",
+   "van_tay": {
+    "dap_an": "1c2cb5fcf58c9413",
+    "dau_vao": "fb3897bdfd7cb56a"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 88,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 537,
+     "gd_mau_so": 537,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 537,
+     "khop": 1,
+     "mau_so": 537,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 18,
+     "KHOP": 733,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 3008,
+     "O_LOI": 0,
+     "so": 3759
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 132,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 405,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 147,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 390,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 2,
+      "KHOP": 49,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 486,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 15,
+      "KHOP": 72,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 450,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 176,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 361,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 1,
+      "KHOP": 78,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 458,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 79,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 458,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 56,
+    "mau_so": 56
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-05",
+   "van_tay": {
+    "dap_an": "ea2622b0b0408878",
+    "dau_vao": "eab2591b22733eea"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 64,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 613,
+     "gd_mau_so": 613,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 613,
+     "khop": 0,
+     "mau_so": 613,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 726,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 3565,
+     "O_LOI": 0,
+     "so": 4291
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 147,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 466,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 152,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 461,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 33,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 580,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 40,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 573,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 182,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 431,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 83,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 530,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 89,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 524,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-06",
+   "van_tay": {
+    "dap_an": "4974e98950d1fda0",
+    "dau_vao": "6427b40fd363036b"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 118,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 686,
+     "gd_mau_so": 686,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 686,
+     "khop": 0,
+     "mau_so": 686,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 34,
+     "KHOP": 711,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 4057,
+     "O_LOI": 0,
+     "so": 4802
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 7,
+      "KHOP": 125,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 554,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 131,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 555,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 6,
+      "KHOP": 20,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 660,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 11,
+      "KHOP": 40,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 635,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 164,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 522,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 5,
+      "KHOP": 117,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 564,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 5,
+      "KHOP": 114,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 567,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-07",
+   "van_tay": {
+    "dap_an": "b66744843dfa831f",
+    "dau_vao": "75a55198aaee86f8"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 97,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 724,
+     "gd_mau_so": 724,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 724,
+     "khop": 0,
+     "mau_so": 724,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 595,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 4473,
+     "O_LOI": 0,
+     "so": 5068
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 112,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 612,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 122,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 602,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 27,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 697,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 25,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 699,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 146,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 578,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 81,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 643,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 82,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 642,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 55,
+    "mau_so": 55
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-08",
+   "van_tay": {
+    "dap_an": "a30235a5c8714113",
+    "dau_vao": "039038836bc55a4f"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 98,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 737,
+     "gd_mau_so": 737,
+     "ngay": 30,
+     "ngay_dif_so": 30,
+     "ngay_trong_dung_sai": 30,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 737,
+     "khop": 0,
+     "mau_so": 737,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 460,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 4699,
+     "O_LOI": 0,
+     "so": 5159
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 77,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 660,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 82,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 655,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 13,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 724,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 40,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 697,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 94,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 643,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 77,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 660,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 77,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 660,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 53,
+    "mau_so": 53
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-09",
+   "van_tay": {
+    "dap_an": "4d86d3f14378ca70",
+    "dau_vao": "23e3eb9b5a2635d9"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 119,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": false,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 1038,
+     "gd_mau_so": 1038,
+     "ngay": 31,
+     "ngay_dif_so": 31,
+     "ngay_trong_dung_sai": 31,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 1038,
+     "khop": 0,
+     "mau_so": 1038,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 117,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 7149,
+     "O_LOI": 0,
+     "so": 7266
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 17,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1021,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 17,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1021,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 6,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1032,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 17,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1021,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 24,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1014,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 18,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1020,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 18,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 1020,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 54,
+    "mau_so": 54
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-10",
+   "van_tay": {
+    "dap_an": "6b5cf89f445638e5",
+    "dau_vao": "ac70fd3e7696cf2b"
+   }
+  },
+  {
+   "ac4": {
+    "lot": 0,
+    "so_dau": 113,
+    "so_yeu_cau": 24
+   },
+   "chi_phi": {
+    "chi_phi_usd": 0,
+    "so_goi": 0,
+    "token_ra": 0,
+    "token_vao": 0
+   },
+   "chua_chot": true,
+   "chuoi": "ĐẠT",
+   "dap_an": {
+    "ccr": {
+     "ccr_thua": 0,
+     "gd_khop": 935,
+     "gd_mau_so": 935,
+     "ngay": 26,
+     "ngay_dif_so": 26,
+     "ngay_trong_dung_sai": 26,
+     "ri_thieu_ccr": 0
+    },
+    "dong": {
+     "ghep": 935,
+     "khop": 0,
+     "mau_so": 935,
+     "ri_thua": 0,
+     "so_thieu_ri": 0
+    },
+    "o": {
+     "CA_HAI_RONG": 0,
+     "KHOP": 15,
+     "LECH": 0,
+     "MAY_DIEN_NGUOI_BO_TRONG": 0,
+     "MAY_KHONG_TRA_LOI": 6530,
+     "O_LOI": 0,
+     "so": 6545
+    },
+    "o_theo_khoi": {
+     "cdt1": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 0,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 935,
+      "O_LOI": 0
+     },
+     "hd": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 0,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 935,
+      "O_LOI": 0
+     },
+     "id_payee": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 0,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 935,
+      "O_LOI": 0
+     },
+     "invoice": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 3,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 932,
+      "O_LOI": 0
+     },
+     "pay_type": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 4,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 931,
+      "O_LOI": 0
+     },
+     "svc_end": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 4,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 931,
+      "O_LOI": 0
+     },
+     "svc_start": {
+      "CA_HAI_RONG": 0,
+      "KHOP": 4,
+      "LECH": 0,
+      "MAY_DIEN_NGUOI_BO_TRONG": 0,
+      "MAY_KHONG_TRA_LOI": 931,
+      "O_LOI": 0
+     }
+    },
+    "phai_nguoi_bi_noi": 0
+   },
+   "g0_a2_04": {
+    "diem_tb": 1.9167,
+    "noi_sai": 0,
+    "phai_nguoi_bi_noi": 0,
+    "recall_phai_noi": 0.8571,
+    "so_ca": 12,
+    "so_noi": 6,
+    "ti_le_noi_sai": 0.0
+   },
+   "o_chep_thang": {
+    "do": {},
+    "khop": 53,
+    "mau_so": 53
+   },
+   "o_chep_toan_cuc": {
+    "do": {},
+    "khop": 121,
+    "mau_so": 121
+   },
+   "thang": "2026-11",
+   "van_tay": {
+    "dap_an": "2c0371e3cce6e36a",
+    "dau_vao": "bd50521d800f9745"
+   }
+  }
+ ]
+}
