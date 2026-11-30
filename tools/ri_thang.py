@@ -1,34 +1,36 @@
 # -*- coding: utf-8 -*-
-"""Lõi CHẠY MỘT THÁNG TỪ 4 TỆP CSV RI — `WO-395` (AC-1 · AC-2 · AC-3).
+"""Lõi CHẠY MỘT LÔ 4 HỌ CSV ⇒ ITL adjust + CCR tháng — `WO-395` (ISP v3.2.2 Step 0 · R0).
 
-Hai công cụ dùng chung module này:
-    tools/xuat_ri_csv.py   — RI (Gsheet, SA CHỈ-ĐỌC) ⇒ ĐÚNG 4 tệp CSV của tháng (khi chủ chưa có tệp kế toán)
-    tools/chay_ri_thang.py — 4 tệp CSV ⇒ kho TẠM ⇒ A1→A4 ⇒ ITL_ADJUST_<tháng>.csv · CCR_<tháng>.csv · BAO_CAO_<tháng>.md
+Dùng bởi `tools/chay_ri_thang.py` (lệnh duy nhất chủ chạy ở Cloud Shell).
 
-⭐ LƯỢC ĐỒ 4 HỌ — ĐO 30/11 bằng SA chỉ-đọc (CHỈ tên cột + số đếm; ⛔ giá trị). Đ1: đã tìm lược đồ của BA `WO-391`
-   (nhánh `…-isp/AP32`) ⇒ nhánh **⛔ có trên origin** 30/11 (`git fetch` ⇒ `couldn't find remote ref`) ⇒ lược đồ dưới
-   đây là bản ĐO của Dev, BA đối chiếu khi `WO-391` có.
-   · `bank`  = RI `… 1/2 (RAW)` ▸ `Transaction Mapping L1`, hàng 3 = tên cột (38 cột A…AL đo được, 36 ô tên khác rỗng).
-     Lấy **27** cột: A…V · Y · AB · AC · AD · AG. ⛔ W·X (trùng TÊN với AB·AC — `Thời điểm …` hai lần; đường PE đo 0 %,
-     `fls/oracle/nguon.py` R-ORA-07d) · ⛔ Z·AA (⛔ tên) · ⛔ AE·AF (`File đính kèm: Khác` · `Ghi chú`) · ⛔ AH…AL
-     (`MID I DoubleCheck` — phần NGƯỜI). Tháng `2026-09`: **737** hàng có ngày (đo 30/11 = `BG-376` §B).
-   · `p100`  = RI ▸ `[Importrange]PM_Unpivot`, hàng 2 = tên cột (28 tên A…AB). Lấy **15**: `Timestamp` + **14** vị trí
-     `pm_join.PM_TIEU_DE_MONG_DOI` (CHÍNH hợp đồng chiếu của `doc_bo_ba_hd1.chieu_pm`). ⛔ `Email Address`
-     (`PM_COT_RIENG_TU`) · ⛔ `Số tài khoản` · ⛔ `Nội dung giao dịch nhập khi lập lệnh ở bank`. P100 là SỔ lệnh chi mở
-     ⇒ tệp tháng = mọi PM line `Timestamp` ≤ cuối tháng (lệnh lập tháng trước được chi tháng này); đo 30/11: 3.909 hàng
-     có Timestamp, **106** trong `2026-09`.
-   · `h1000` = `H1000 Ledger (APERO-HR Allocate HD_FS1)` ▸ `1.3 Ledger NIS/INT/COM <năm>` + `1.3 Ledger PIT <năm>`,
-     hàng 3 = tên (CÙNG khuôn L1). Lấy **10**: `Tab` (NIS/PIT) + 9 cột A·D·E·F·G·H·S·T·AG của khuôn
-     `tools/khuon_dong_bang/hr_ledger_2024.py` (⛔ B Số CT · C Diễn giải — sổ lương). ⚠ Đo 30/11: tab 2026 có ngày
-     `2026-10` **452** · `2026-11` **136** · PIT 2026 **0** ⇒ tháng `2026-09` = **0 dòng** ở nguồn (kết quả, Đ3).
-   · `plt`   = `GI Platform Data Ledger` ▸ `CFA1 | GI Platform Data Ledger`, hàng 7 = tên. Lấy **7**: `Nền tảng` + 6 cột
-     M·K·Q·T·S·R của khuôn `tools/khuon_dong_bang/gi_cfa1.py`. ⚠ Đo 30/11: cột K chỉ có `202502`…`202512`
-     (**408** hàng) ⇒ `202609` = **0 dòng**; OMC · SC · PS chỉ có ở MID1/MID3 = ĐÁP ÁN ⇒ ⛔ đọc (chống overfit).
+⭐ QUYẾT ĐỊNH CHỦ 30/11 (`AP32_luong_co_ban.md` §0) mà module này THI HÀNH:
+   #1 bốn họ = bank txns · FPS (= P100 = RI `PM_Unpivot`) · PLT · H1000 — chủ TỰ chuẩn bị 4 tệp CSV.
+   #4 NHẬN HỌ bằng VÂN TAY TIÊU ĐỀ (⛔ tên tệp). Tệp ⛔ nhận ra ⇒ ĐỎ, nêu TÊN LUẬT (`R-NHAN-HO-0n`).
+   #5 THIẾU họ/kỳ ⇒ BÁO + MƯỢN bản gần nhất TRƯỚC ĐÓ (H1000/PLT theo THÁNG · bank/FPS theo NGÀY) từ thư mục các lô
+      trước (`--kho-truoc`); in đúng kỳ/tệp/vân tay đã mượn; mỗi dòng/ô dựng trên dữ liệu mượn mang cột cờ `MƯỢN`.
+      ⛔ không có bản trước ⇒ ĐỎ CÓ TÊN (`R-MUON-01`), ⛔ im lặng rỗng, ⛔ 0.
+   #7 bỏ cột `Email Address` VÀ `Email cấp quản lý/ liên quan PI` (mọi cột tên bắt đầu `email`) TRƯỚC khi đọc giá trị:
+      bộ đọc CHỈ giữ các cột trong `LUOC_DO` ⇒ 0 byte email vào bộ nhớ lô/kho/đầu ra.
+   #9 ⛔ tệp thứ 5 ⇒ EBT · EBA · DIF = `chưa đo được` (⛔ 0, ⛔ để trống).
 
-⭐ SOÁT (AC-1) — mỗi lỗi một câu CÓ TÊN (họ · cột · số dòng CSV · số đếm), ⛔ giá trị ô:
-   thiếu họ · cột thiếu · cột thừa · tên cột trùng · cột CẤM (`Email Address`) · kỳ ngoài tháng · ngày ⛔ đọc được ·
-   dòng TRÙNG TRỌN (mọi cột bằng nhau) · PS Nợ/Có ⛔ số · họ 0 dòng mà ⛔ khai `cho_rong` (Đ3).
-⭐ KHO TẠM (AC-2): SQLite trong thư mục tạm 700 của lượt (mặc định — Cloud Shell ⛔ có PostgreSQL) hoặc PostgreSQL
+⭐ LƯỢC ĐỒ — ĐO 30/11 bằng SA chỉ-đọc (CHỈ tên cột + số đếm; ⛔ giá trị). Đ1: lược đồ chính thức nằm ở
+   `docs/ITL/02_BA/Artifacts/AP32_luong_co_ban.md` §1 (BA `WO-391`); số đếm dưới đây là bản ĐO của Dev, đã đối chiếu.
+   · `bank`  = `Transaction Mapping L1`, hàng 3 = tên cột (38 cột A…AL, 36 ô tên khác rỗng). Đọc **27** cột
+     (A…V · Y · AB · AC · AD · AG). ⛔ W·X (trùng TÊN với AB·AC — `Thời điểm …` hai lần; đường PE đo 0 %,
+     `fls/oracle/nguon.py` R-ORA-07d) ⇒ tên TRÙNG ⇒ lấy lần xuất hiện CUỐI (AB·AC) · ⛔ AH…AL (`MID I DoubleCheck` =
+     phần NGƯỜI). Tháng `2026-09`: **737** dòng có ngày (đo 30/11 = `BG-376` §B).
+   · `p100`  = `[Importrange]PM_Unpivot`, hàng 2 = tên cột (28 tên A…AB). Đọc **15**: `Timestamp` + **14** vị trí
+     `pm_join.PM_TIEU_DE_MONG_DOI` (CHÍNH hợp đồng chiếu của `doc_bo_ba_hd1.chieu_pm`). P100 là SỔ lệnh chi MỞ ⇒ dòng
+     `Timestamp` ≤ cuối kỳ (lệnh lập tháng trước được chi tháng này). Đo 30/11: 3.909 hàng có Timestamp, **106** ở `2026-09`.
+   · `h1000` = `1.3 Ledger NIS/INT/COM <năm>` (+ `PIT`), hàng 3 = tên (CÙNG khuôn L1, bỏ `ID Payee`). Đọc **9** cột.
+     ⚠ Đo 30/11: tab 2026 có ngày `2026-10` **452** · `2026-11` **136** · PIT **0** ⇒ kỳ `2026-09` = **0 dòng** ở nguồn
+     ⇒ đây là CA MƯỢN (`2026-08` nếu tệp/`--kho-truoc` có).
+   · `plt`   = tệp PLT chủ tải (MID 3 hàng 7 = 30 cột; lược đồ lấy theo tệp chủ). Đọc **8** cột. ⚠ Đo 30/11: `202609` =
+     **0 dòng** ở nguồn GI ⇒ CA MƯỢN.
+   Khuôn ITL ADJUST = `ITL Ledge` hàng 7+8 (64 cột có tên A…BL; A–R + S…AT = **46** cột — vòng này xuất 46 + 1 cột cờ).
+   Khuôn CCR = `A-CCR ▸ 2. CCR` (hàng 3 nhãn · ngày từ cột K hàng 5 · mục `EBT` (hàng 2) · `EBA` (hàng 131) · `DIF` (hàng 236)).
+
+⭐ KHO TẠM: SQLite trong thư mục tạm 700 của lượt (mặc định — Cloud Shell ⛔ có PostgreSQL) hoặc PostgreSQL
    (`--kho pg --dsn …`) với SCHEMA RIÊNG `ri_tam_<yyyymm>_<8 hex>`, DROP cuối lượt. ⛔ kho có `public.fls_itl` ≥ 1
    dòng (kho staging / sổ thật) ⇒ ĐỎ trước khi tạo gì.
 """
@@ -38,73 +40,146 @@ import calendar
 import csv
 import datetime as dt
 import hashlib
+import io
+import itertools
 import json
 import os
 import re
 import secrets
 import sqlite3
+import unicodedata
 from collections import Counter
-from decimal import Decimal, InvalidOperation
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 GOC = Path(__file__).resolve().parents[1]
 
 HO = ("bank", "p100", "h1000", "plt")
-TEN_HO = {"bank": "Bank txns", "p100": "P100 (FPS)", "h1000": "H1000", "plt": "PLT"}
-COT_CAM = frozenset({"Email Address"})        # = `PM_COT_RIENG_TU` (CLAUDE.md) — ⛔ bao giờ vào kho
+TEN_HO = {"bank": "Bank txns", "p100": "FPS (= P100 = PM_Unpivot)", "h1000": "H1000", "plt": "PLT"}
+#: Cột CẤM (`PM_COT_RIENG_TU` + quyết chủ 30/11 #7). Khớp theo tên đã chuẩn hoá; thêm: MỌI tên bắt đầu `email`.
+COT_CAM_CHINH = ("Email Address", "Email cấp quản lý/ liên quan PI")
 THANG_RE = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
+SO_HANG_TIM_TIEU_DE = 10
 
-#: Lược đồ MỖI họ — (tên cột CSV, nguồn ở RI). Thứ tự = thứ tự cột tệp xuất; tệp vào ĐỌC THEO TÊN (thứ tự tự do).
-LUOC_DO: dict[str, tuple[tuple[str, str], ...]] = {
+#: Cột ĐỌC của mỗi họ (⛔ cột khác bị bỏ NGAY khi đọc — gồm mọi cột email). Tên theo tiêu đề THẬT đã đo.
+LUOC_DO: dict[str, tuple[str, ...]] = {
     "bank": (
-        ("Ngày chứng từ", "A"), ("Số chứng từ", "B"), ("Diễn giải", "C"), ("Đơn vị tiền tệ", "D"), ("PS Nợ", "E"),
-        ("PS Có", "F"), ("Tài khoản", "G"), ("Loại giao dịch (Payment Type)", "H"),
-        ("ID PELine - Nội dung PE (Advance)", "I"), ("ID PELine - Nội dung PE (Urgent)", "J"),
-        ("ID PILine - Nội dung PI", "K"), ("Pháp nhân thanh toán", "L"), ("ID PMSlip", "M"), ("ID PMLine", "N"),
-        ("ID PESlip", "O"), ("ID PELine", "P"), ("ID PISlip", "Q"), ("ID PILine", "R"),
-        ("Budget Code (HDCode)", "S"), ("Chủ dự toán (CDT1)", "T"), ("Chủ dự toán *", "U"), ("Status_Final", "V"),
-        ("Mã đối tác (ID Payee)", "Y"), ("Thời điểm bắt đầu sử dụng dịch vụ", "AB"),
-        ("Thời điểm kết thúc sử dụng dịch vụ", "AC"), ("File đính kèm: Hóa đơn", "AD"), ("LE", "AG")),
+        "Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản",
+        "Loại giao dịch (Payment Type)", "ID PELine - Nội dung PE (Advance)", "ID PELine - Nội dung PE (Urgent)",
+        "ID PILine - Nội dung PI", "Pháp nhân thanh toán", "ID PMSlip", "ID PMLine", "ID PESlip", "ID PELine",
+        "ID PISlip", "ID PILine", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Chủ dự toán *", "Status_Final",
+        "Mã đối tác (ID Payee)", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
+        "File đính kèm: Hóa đơn", "LE"),
     "p100": (
-        ("Timestamp", "A"), ("ID PELine - Nội dung PE (Advance)", "D"), ("ID PELine - Nội dung PE (Urgent)", "E"),
-        ("Đơn vị tiền tệ (Currency)", "I"), ("Tổng số tiền thanh toán (Transaction Amount)", "J"), ("ID PMSlip", "P"),
-        ("ID PMLine", "Q"), ("ID PESlip", "R"), ("ID PELine", "S"), ("ID PISlip", "T"), ("ID PILine", "U"),
-        ("Budget Code (HDCode)", "V"), ("Chủ dự toán (CDT1)", "W"), ("Status_Final", "Y"), ("Reference number", "Z")),
-    "h1000": (
-        ("Tab", "-"), ("Ngày chứng từ", "A"), ("Đơn vị tiền tệ", "D"), ("PS Nợ", "E"), ("PS Có", "F"),
-        ("Tài khoản", "G"), ("Loại giao dịch (Payment Type)", "H"), ("Budget Code (HDCode)", "S"),
-        ("Chủ dự toán (CDT1)", "T"), ("LE", "AG")),
-    "plt": (
-        ("Nền tảng", "-"), ("Mã đối tác (ID Payee)", "M"), ("Thời điểm bắt đầu sử dụng dịch vụ", "K"),
-        ("No Transactions Per Vendor", "Q"), ("PE Amount", "T"), ("PM Amount", "S"), ("ITL ID", "R")),
+        "Timestamp", "ID PELine - Nội dung PE (Advance)", "ID PELine - Nội dung PE (Urgent)", "Đơn vị tiền tệ (Currency)",
+        "Tổng số tiền thanh toán (Transaction Amount)", "ID PMSlip", "ID PMLine", "ID PESlip", "ID PELine", "ID PISlip",
+        "ID PILine", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Status_Final", "Reference number"),
+    "h1000": ("Ngày chứng từ", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản", "Loại giao dịch (Payment Type)",
+              "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE"),
+    "plt": ("Mã đối tác (ID Payee)", "Thời điểm bắt đầu sử dụng dịch vụ", "No Transactions Per Vendor", "PE Amount",
+            "PM Amount", "ITL ID", "PE Cash Date", "PM Cash Date"),
 }
-#: Cột KỲ của mỗi họ + cách đọc: `ngay` = ISO `YYYY-MM-DD` phải thuộc tháng · `den_het` = ISO ngày/giờ ≤ cuối tháng
-#: (sổ mở) · `yyyymm` = chữ `YYYYMM` = tháng.
-COT_KY = {"bank": ("Ngày chứng từ", "ngay"), "p100": ("Timestamp", "den_het"), "h1000": ("Ngày chứng từ", "ngay"),
-          "plt": ("Thời điểm bắt đầu sử dụng dịch vụ", "yyyymm")}
+KEY7 = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản")
+#: VÂN TAY TIÊU ĐỀ — (mã luật, họ, tên PHẢI CÓ, tên PHẢI KHÔNG). Nhận họ = tập tên cột của MỘT hàng trong 10 hàng đầu.
+#: Nhiều luật khớp ⇒ luật có NHIỀU tên phải-có nhất thắng; bằng nhau mà khác họ ⇒ `R-NHAN-HO-02` (⛔ đoán).
+LUAT_NHAN: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("NH-01", "bank", KEY7 + ("ID PMLine", "Mã đối tác (ID Payee)"), ()),
+    ("NH-02", "p100", ("Timestamp", "ID PMSlip", "ID PMLine", "Reference number", "Status_Final",
+                       "Tổng số tiền thanh toán (Transaction Amount)", "Đơn vị tiền tệ (Currency)"), ()),
+    ("NH-03", "h1000", KEY7 + ("ID PMLine", "Budget Code (HDCode)", "LE"), ("Mã đối tác (ID Payee)",)),
+    ("NH-04", "plt", ("No Transactions Per Vendor", "PE Amount", "PM Amount", "ITL ID"), ()),
+    ("NH-05", "bank", KEY7, ("ID PMLine", "Budget Code (HDCode)", "Timestamp", "No Transactions Per Vendor")),
+)
+#: Cột KỲ của mỗi họ (thử lần lượt) + kiểu: `ngay` ∈ kỳ · `den_het` ≤ cuối kỳ (sổ mở) · `thang` cùng tháng kỳ.
+COT_KY = {"bank": ("Ngày chứng từ",), "p100": ("Timestamp",), "h1000": ("Ngày chứng từ",),
+          "plt": ("Thời điểm bắt đầu sử dụng dịch vụ", "PM Cash Date", "PE Cash Date")}
+KIEU_KY = {"bank": "ngay", "p100": "den_het", "h1000": "thang", "plt": "thang"}
+HO_NGAY = ("bank", "p100")
 COT_SO = {"bank": ("PS Nợ", "PS Có"), "h1000": ("PS Nợ", "PS Có")}
-TAP_DONG = {("h1000", "Tab"): {"NIS", "PIT"}, ("plt", "Nền tảng"): {"GI", "OMC", "SC", "PS"}}
-
-#: Classifying AS-IS 7 khối ở tệp bank (= `dung_bo_thang.L1_VT_KHOI`, theo TÊN thay vị trí).
+#: Họ mà dòng ⛔ đọc được kỳ ⇒ ĐỎ (⛔ đặt được vào ngày); họ khác ⇒ bỏ + đếm (cảnh báo).
+HO_DO_KHI_KY_HONG = ("bank", "p100")
 COT_KHOI_BANK = {"pay_type": "Loại giao dịch (Payment Type)", "hd": "Budget Code (HDCode)",
                  "cdt1": "Chủ dự toán (CDT1)", "id_payee": "Mã đối tác (ID Payee)",
                  "svc_start": "Thời điểm bắt đầu sử dụng dịch vụ", "svc_end": "Thời điểm kết thúc sử dụng dịch vụ",
                  "invoice": "File đính kèm: Hóa đơn"}
 
+# ───────────────────────────── KHUÔN ĐẦU RA (ĐO) ─────────────────────────────
+KHOI = ("hd", "pay_type", "cdt1", "svc_start", "svc_end", "id_payee", "invoice")        # = dung_bo_thang.KHOI (bài ghim)
+TEN_KHOI = {"hd": "Budget Code (HDCode)", "pay_type": "Loại giao dịch (Payment Type)", "cdt1": "Chủ dự toán (CDT1)",
+            "svc_start": "Thời điểm bắt đầu sử dụng dịch vụ", "svc_end": "Thời điểm kết thúc sử dụng dịch vụ",
+            "id_payee": "Mã đối tác (ID Payee)", "invoice": "File đính kèm: Hóa đơn"}  # = dung_bo_thang.TEN_KHOI (bài ghim)
+LOAI_COT_KHOI = ("Classifying", "Manual input", "MID", "Final")
+#: A–R của `ITL Ledge` (hàng 7+8). Cột `File đính kèm: Khác` · `No` · `ITL ID` ⛔ có ở 27 cột bank ⇒ luôn TRỐNG.
+ITL_A_R = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản",
+           "Loại giao dịch (Payment Type)", "Budget Code (HDCode)", "Chủ dự toán (CDT1)",
+           "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Mã đối tác (ID Payee)",
+           "File đính kèm: Hóa đơn", "File đính kèm: Khác", "LE", "No", "ITL ID")
+COT_CO_O_BANK = frozenset(LUOC_DO["bank"])
+COT_CO_MUON = "MƯỢN"
+CCR_CHUA_DO = "chưa đo được"
+KHUON_CCR_NHAN = ("Entity", "Bank", "Currency", "Mã TK sổ", "Account type", "Dòng")
+CCR_DONG_ACCOUNTING = ("Accounting — PS Nợ trong ngày", "Accounting — PS Có trong ngày",
+                       "Accounting — Ròng trong ngày (Nợ − Có)")
+CCR_DONG_TRONG = ("EBT — số dư cuối ngày (Treasury)", "EBA — số dư cuối ngày (Accounting)", "DIF = Treasury − Accounting")
+CCR_LY_DO_TRONG = ("số dư sao kê (Treasury) và số dư đầu kỳ ⛔ có trong 4 tệp CSV ⇒ cần tệp thứ 5 (chủ 30/11 #9); "
+                   "ghi chữ `chưa đo được`, ⛔ 0")
+THANG_ANH = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def chu_cot(i: int) -> str:
+    """0 → A · 25 → Z · 26 → AA (chữ cột bảng tính)."""
+    s = ""
+    i += 1
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def cot_khoi(khoi: str, loai: str) -> str:
+    if khoi not in TEN_KHOI or loai not in LOAI_COT_KHOI:
+        raise LoiRi(f"cột khối ({khoi!r}, {loai!r}) ⛔ thuộc {KHOI} × {LOAI_COT_KHOI}")
+    return f"{TEN_KHOI[khoi]} | {loai}"
+
+
+#: [(chữ cột, tên)] — A…R rồi S…AT (7 khối × 4). 46 cột = số ĐO (A–R 18 + 28).
+KHUON_ITL_DO: tuple[tuple[str, str], ...] = tuple(
+    (chu_cot(i), t) for i, t in enumerate(list(ITL_A_R) + [cot_khoi(k, l) for k in KHOI for l in LOAI_COT_KHOI]))
+
+
+def BANK_SANG_ITL(x: dict) -> dict[str, str]:
+    """Dòng bank (`dung_dau_vao`) ⇒ {tên cột ITL: giá trị CHÉP từ tệp} cho A–R. Cột bank ⛔ có ⇒ ⛔ có trong kết quả."""
+    return {t: v for t, v in (x.get("tho") or {}).items() if t in set(ITL_A_R) and v not in (None, "")}
+
+
+def nhan_ccr(tk: str, cur: str, ten_dong: str, le: str = "") -> list[str]:
+    return [le, "", cur, tk, "Accounting" if ten_dong in CCR_DONG_ACCOUNTING else "Treasury/DIF", ten_dong]
+
+
+def chu_tien(v: Any) -> str:
+    """Số tiền → chuỗi KHÔNG số mũ (`Decimal`): `0` khi bằng 0."""
+    from decimal import Decimal
+    d = Decimal(v)
+    return "0" if d == 0 else format(d.normalize(), "f")
+
+
+def nhan_ngay_ccr(d: dt.date) -> str:
+    return f"{d.day}-{THANG_ANH[d.month - 1]}-{d:%y}"
+
 
 class LoiRi(RuntimeError):
-    """Lỗi CÓ TÊN của lượt tháng (⛔ giá trị ô trong lời)."""
+    """Lỗi CÓ TÊN của lượt (⛔ giá trị ô trong lời)."""
 
 
 def ten_cot(ho: str) -> list[str]:
-    return [t for t, _ in LUOC_DO[ho]]
+    return list(LUOC_DO[ho])
 
 
-def kiem_thang(thang: str) -> tuple[dt.date, dt.date]:
-    m = THANG_RE.fullmatch(thang or "")
+def kiem_thang(ky: str) -> tuple[dt.date, dt.date]:
+    m = THANG_RE.fullmatch(ky or "")
     if not m:
-        raise LoiRi(f"tháng `{thang}` ⛔ theo khuôn YYYY-MM")
+        raise LoiRi(f"kỳ `{ky}` ⛔ theo khuôn YYYY-MM")
     y, mo = int(m.group(1)), int(m.group(2))
     return dt.date(y, mo, 1), dt.date(y, mo, calendar.monthrange(y, mo)[1])
 
@@ -113,7 +188,7 @@ def van_tay(x: Any) -> str:
     return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
-# ───────────────────────────── thư mục NGOÀI repo (AC-4) ─────────────────────────────
+# ───────────────────────────── thư mục NGOÀI repo ─────────────────────────────
 def thu_muc_ngoai_repo(p: Path | str, tao: bool = True) -> Path:
     """Tuyệt đối · ⛔ nằm dưới gốc repo · tạo 700. Vi phạm ⇒ `LoiRi` có tên (⛔ tự sửa đường)."""
     p = Path(p).expanduser()
@@ -121,7 +196,7 @@ def thu_muc_ngoai_repo(p: Path | str, tao: bool = True) -> Path:
         raise LoiRi(f"thư mục `{p}` phải TUYỆT ĐỐI (⛔ tương đối — dễ rơi vào repo)")
     r = p.resolve()
     if r == GOC or GOC in r.parents:
-        raise LoiRi("thư mục nằm TRONG repo ⇒ ⛔ (dữ liệu thật — AC-4)")
+        raise LoiRi("thư mục nằm TRONG repo ⇒ ⛔ (dữ liệu thật)")
     if tao:
         r.mkdir(parents=True, exist_ok=True)
         os.chmod(r, 0o700)
@@ -136,7 +211,6 @@ def ghi_600(p: Path, van: str) -> None:
 
 
 def ghi_csv(p: Path, tieu_de: list[str], hang: list[list[Any]]) -> None:
-    import io
     b = io.StringIO()
     w = csv.writer(b, lineterminator="\n")
     w.writerow(tieu_de)
@@ -145,127 +219,354 @@ def ghi_csv(p: Path, tieu_de: list[str], hang: list[list[Any]]) -> None:
     ghi_600(p, b.getvalue())
 
 
-# ───────────────────────────── đọc + SOÁT tệp CSV (AC-1) ─────────────────────────────
-def doc_csv(p: Path) -> tuple[list[str], list[list[str]]]:
-    """→ (tiêu đề, hàng dữ liệu). UTF-8 (có/không BOM). Hàng rỗng TRỌN bị bỏ (⛔ đếm là dòng)."""
-    with open(p, encoding="utf-8-sig", newline="") as f:
-        r = list(csv.reader(f))
-    if not r:
-        return [], []
-    td = [c.strip() for c in r[0]]
-    hang = [list(h) + [""] * (len(td) - len(h)) for h in r[1:] if any(c.strip() for c in h)]
-    return td, hang
+# ───────────────────────────── chuẩn hoá · ngày ─────────────────────────────
+def chuan_ten(s: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", s or "").split())
 
 
-def _iso_ngay(s: str) -> dt.date | None:
+def la_cot_cam(ten: str) -> bool:
+    n = chuan_ten(ten).casefold()
+    return n in {chuan_ten(c).casefold() for c in COT_CAM_CHINH} or n.startswith("email")
+
+
+_ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})")
+_YMD_GACH = re.compile(r"^(\d{4})/(\d{1,2})/(\d{1,2})")
+_DMY = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})")
+_DMON = re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})")
+_YMD8 = re.compile(r"^(\d{4})(\d{2})(\d{2})$")
+_YM6 = re.compile(r"^(\d{4})(\d{2})$")
+_SERI = re.compile(r"^(\d{5})(\.\d+)?$")           # số seri ngày của Sheets (20000–63800 ≈ 1954–2074)
+
+
+def phan_tich_ngay(s: str) -> tuple[str | None, bool]:
+    """Chữ ngày → (ISO `YYYY-MM-DD` | None, mơ hồ D/M). Nhận: ISO · `YYYY/M/D` · `D/M/YYYY` (VN; `a/b` cả hai ≤ 12 ⇒ coi D/M và
+    ĐÁNH DẤU mơ hồ) · `D-Mon-YY` · `YYYYMMDD` · `YYYYMM` (⇒ ngày 1) · số seri Sheets. ⛔ giờ phút (cắt)."""
     s = (s or "").strip()
+    if not s:
+        return None, False
+    mo_ho = False
     try:
-        return dt.date.fromisoformat(s[:10]) if len(s) >= 10 else None
+        if m := _ISO.match(s):
+            y, mo, d = map(int, m.groups())
+        elif m := _YMD_GACH.match(s):
+            y, mo, d = map(int, m.groups())
+        elif m := _DMY.match(s):
+            a, b, y = map(int, m.groups())
+            if a > 12:
+                d, mo = a, b
+            elif b > 12:
+                mo, d = a, b
+            else:
+                d, mo, mo_ho = a, b, a != b
+        elif m := _DMON.match(s):
+            d, t, y = int(m.group(1)), m.group(2).title(), int(m.group(3))
+            if t not in THANG_ANH:
+                return None, False
+            mo = THANG_ANH.index(t) + 1
+            y = y + 2000 if y < 100 else y
+        elif m := _YMD8.match(s):
+            y, mo, d = map(int, m.groups())
+        elif m := _YM6.match(s):
+            y, mo, d = int(m.group(1)), int(m.group(2)), 1
+        elif (m := _SERI.match(s)) and 20000 <= int(m.group(1)) <= 63800:
+            return (dt.date(1899, 12, 30) + dt.timedelta(days=int(m.group(1)))).isoformat(), False
+        else:
+            return None, False
+        return dt.date(y, mo, d).isoformat(), mo_ho
     except ValueError:
-        return None
+        return None, False
 
 
-def _so(s: str) -> Decimal | None:
-    s = (s or "").strip().replace(",", "")
-    if s == "":
-        return Decimal(0)
+# ───────────────────────────── ĐỌC MỘT TỆP — nhận họ bằng VÂN TAY ─────────────────────────────
+@dataclass
+class TepDoc:
+    duong: Path
+    ten: str
+    ho: str | None = None
+    luat: str | None = None
+    van_tay_td: str = ""
+    dong_td: int = 0                       # số dòng CSV của hàng tiêu đề (1 = dòng đầu)
+    bo_cam: list[str] = field(default_factory=list)       # TÊN cột cấm đã bỏ (⛔ giá trị)
+    cot_vang: list[str] = field(default_factory=list)     # cột LUOC_DO ⛔ có ở tiêu đề ⇒ ô "" (đếm)
+    so_cot_td: int = 0
+    hang: list[tuple[int, list[str], str | None]] = field(default_factory=list)   # (dòng CSV, giá trị theo LUOC_DO, ngày ISO)
+    so_dong_tho: int = 0
+    mo_ho_dm: int = 0                      # số ngày mơ hồ D/M
+    mtime: float = 0.0
+    loi: list[str] = field(default_factory=list)
+
+
+def _phan_cach(mau: str) -> str:
+    dong = [d for d in mau.splitlines() if d.strip()][:SO_HANG_TIM_TIEU_DE]
+    dem = {c: sum(d.count(c) for d in dong) for c in (",", ";", "\t")}
+    return max(dem, key=lambda c: dem[c]) if any(dem.values()) else ","
+
+
+def nhan_ho(dau: list[list[str]]) -> tuple[int, str, str, list[str]]:
+    """10 hàng đầu ⇒ (chỉ số hàng tiêu đề, mã luật, họ, lỗi). Lỗi KHÔNG rỗng ⇒ ⛔ nhận được (nêu TÊN LUẬT)."""
+    gan: tuple[float, str, str, list[str]] = (-1.0, "", "", [])
+    for i, hang in enumerate(dau[:SO_HANG_TIM_TIEU_DE]):
+        s = {chuan_ten(c).casefold() for c in hang if c.strip()}
+        khop = []
+        for ma, ho, co, khong in LUAT_NHAN:
+            cs = {chuan_ten(c).casefold() for c in co}
+            ks = {chuan_ten(c).casefold() for c in khong}
+            if cs <= s and not (ks & s):
+                khop.append((len(co), ma, ho))
+            else:
+                diem = len(cs & s) / len(cs)
+                if diem > gan[0] and len(s) >= 3:
+                    gan = (diem, ma, ho, [c for c in co if chuan_ten(c).casefold() not in s][:6] +
+                           [f"(⛔ có: {c})" for c in khong if chuan_ten(c).casefold() in s][:3])
+        if khop:
+            khop.sort(reverse=True)
+            tot = [k for k in khop if k[0] == khop[0][0]]
+            if len({k[2] for k in tot}) > 1:
+                return i, "", "", [f"R-NHAN-HO-02: hàng {i + 1} khớp vân tay của {sorted({k[2] for k in tot})} ngang nhau "
+                                   f"(luật {sorted(k[1] for k in tot)}) — ⛔ đoán họ"]
+            return i, khop[0][1], khop[0][2], []
+    if gan[0] >= 0:
+        return -1, "", "", [f"R-NHAN-HO-01: ⛔ hàng nào trong {SO_HANG_TIM_TIEU_DE} hàng đầu khớp vân tay một họ; gần nhất "
+                            f"họ `{gan[2]}` (luật {gan[1]}, khớp {gan[0]:.0%}) — thiếu/thừa cột: {gan[3]}"]
+    return -1, "", "", [f"R-NHAN-HO-01: ⛔ tìm được hàng tiêu đề trong {SO_HANG_TIM_TIEU_DE} hàng đầu (tệp rỗng hoặc ⛔ phải bảng)"]
+
+
+def doc_tep(p: Path | str) -> TepDoc:
+    """Một tệp CSV ⇒ `TepDoc`. Nhận họ bằng VÂN TAY (⛔ tên tệp); CHỈ giữ cột `LUOC_DO` (⇒ cột email bị bỏ NGAY, 0 byte);
+    ngày chuẩn hoá ISO. Tên cột TRÙNG ⇒ lấy lần xuất hiện CUỐI (AB·AC của L1). Lỗi ⇒ `TepDoc.loi` (⛔ ngoại lệ)."""
+    p = Path(p)
+    td_ = TepDoc(duong=p, ten=p.name, mtime=p.stat().st_mtime)
     try:
-        return Decimal(s)
-    except InvalidOperation:
-        return None
+        with open(p, encoding="utf-8-sig", newline="") as f:
+            ph = _phan_cach(f.read(16384))
+            f.seek(0)
+            r = csv.reader(f, delimiter=ph)
+            dau = list(itertools.islice(r, SO_HANG_TIM_TIEU_DE))
+            h, luat, ho, loi = nhan_ho(dau)
+            if loi:
+                td_.loi = [f"`{p.name}`: {x}" for x in loi]
+                return td_
+            td_.ho, td_.luat, td_.dong_td = ho, luat, h + 1
+            tieu = [chuan_ten(c) for c in dau[h]]
+            td_.so_cot_td = len([c for c in tieu if c])
+            td_.van_tay_td = van_tay(tieu)
+            vt: dict[str, int] = {}
+            for i, c in enumerate(tieu):
+                if c:
+                    vt[c] = i                                   # TRÙNG ⇒ lần CUỐI
+            td_.bo_cam = sorted({c for c in tieu if c and la_cot_cam(c)})
+            ten = ten_cot(ho)
+            chieu = [vt.get(chuan_ten(t)) for t in ten]
+            td_.cot_vang = [t for t, j in zip(ten, chieu) if j is None]
+            cot_ky = [ten.index(c) for c in COT_KY[ho] if c in ten]
+            cot_ngay = {ten.index(COT_KY[ho][0])} if ho in ("bank", "p100", "h1000") else set(cot_ky)
+            for n, row in enumerate(itertools.chain(dau[h + 1:], r), start=h + 2):
+                if not any(c.strip() for c in row):
+                    continue
+                td_.so_dong_tho += 1
+                v = [(row[j].strip() if j is not None and j < len(row) else "") for j in chieu]
+                ngay = None
+                for k in cot_ky:                                 # thử lần lượt các cột kỳ (PLT có 3)
+                    iso, md = phan_tich_ngay(v[k])
+                    if iso:
+                        ngay, td_.mo_ho_dm = iso, td_.mo_ho_dm + int(md)
+                        if k in cot_ngay or ho == "plt":
+                            v[k] = iso
+                        break
+                td_.hang.append((n, v, ngay))
+    except UnicodeDecodeError:
+        td_.loi = [f"`{p.name}`: R-DOC-01: mã hoá ⛔ UTF-8 — xuất lại CSV UTF-8"]
+        td_.ho = None
+    except csv.Error as e:
+        td_.loi = [f"`{p.name}`: R-DOC-02: CSV ⛔ đọc được ({type(e).__name__})"]
+        td_.ho = None
+    return td_
 
 
-def soat(ho: str, td: list[str], hang: list[list[str]], thang: str, cho_rong: bool = False) -> list[str]:
-    """Đ5 — lỗi CÓ TÊN của MỘT họ; `[]` ⇔ ĐẠT. Dòng CSV đánh số như mở bằng bảng tính (tiêu đề = dòng 1)."""
-    dau, cuoi = kiem_thang(thang)
-    mong = ten_cot(ho)
-    loi: list[str] = []
-    cam = sorted(set(td) & COT_CAM)
-    if cam:
-        loi.append(f"{ho}: cột CẤM {cam} (PM_COT_RIENG_TU — ⛔ vào kho)")
-    trung_td = sorted(t for t, n in Counter(td).items() if n > 1)
-    if trung_td:
-        loi.append(f"{ho}: tên cột TRÙNG {trung_td}")
-    thieu = [t for t in mong if t not in td]
-    thua = [t for t in td if t not in mong and t not in COT_CAM]
-    if thieu:
-        loi.append(f"{ho}: thiếu cột {thieu}")
-    if thua:
-        loi.append(f"{ho}: thừa cột {thua}")
-    if thieu or trung_td:
-        return loi                                       # ⛔ đọc hàng theo tên khi khuôn hỏng
-    vt = {t: td.index(t) for t in mong}
-    if not hang and not cho_rong:
-        loi.append(f"{ho}: 0 dòng dữ liệu (Đ3) — ⛔ khai `--cho-ho-rong {ho}`")
-    cot_ky, kieu = COT_KY[ho]
-    ngoai, hong, so_hong = [], [], []
-    tap_la: Counter = Counter()
-    for i, h in enumerate(hang):
-        so_dong = i + 2
-        v = h[vt[cot_ky]].strip()
-        if kieu == "yyyymm":
-            if not re.fullmatch(r"20[0-9]{2}(0[1-9]|1[0-2])", v):
-                hong.append(so_dong)
-            elif v != thang.replace("-", ""):
-                ngoai.append(so_dong)
-        else:
-            d = _iso_ngay(v)
-            if d is None:
-                hong.append(so_dong)
-            elif (kieu == "ngay" and not (dau <= d <= cuoi)) or (kieu == "den_het" and d > cuoi):
-                ngoai.append(so_dong)
-        for c in COT_SO.get(ho, ()):
-            if _so(h[vt[c]]) is None:
-                so_hong.append((so_dong, c))
-        for (hh, c), tap in TAP_DONG.items():
-            if hh == ho and h[vt[c]].strip() not in tap:
-                tap_la[c] += 1
-    if hong:
-        loi.append(f"{ho}: {len(hong)} dòng cột `{cot_ky}` ⛔ đọc được ({'YYYYMM' if kieu == 'yyyymm' else 'ISO YYYY-MM-DD'})"
-                   f" — dòng {hong[:5]}")
-    if ngoai:
-        loi.append(f"{ho}: {len(ngoai)} dòng KỲ NGOÀI tháng {thang} (cột `{cot_ky}`"
-                   f"{' > cuối tháng' if kieu == 'den_het' else ''}) — dòng {ngoai[:5]}")
-    if so_hong:
-        loi.append(f"{ho}: {len(so_hong)} ô PS Nợ/Có ⛔ phải số — dòng {[d for d, _ in so_hong[:5]]}")
-    for c, n in tap_la.items():
-        loi.append(f"{ho}: {n} ô `{c}` ngoài tập {sorted(TAP_DONG[(ho, c)])}")
-    goc: dict[tuple, int] = {}
-    trung = []
-    for i, h in enumerate(hang):
-        k = tuple(h[vt[t]].strip() for t in mong)
-        if k in goc:
-            trung.append((goc[k], i + 2))
-        else:
-            goc[k] = i + 2
-    if trung:
-        loi.append(f"{ho}: {len(trung)} dòng TRÙNG TRỌN (mọi cột bằng nhau) — cặp dòng {trung[:3]}")
-    return loi
+def doc_thu_muc(thu_muc: Path | str, goi_de_quy: bool = False) -> tuple[list[TepDoc], list[str]]:
+    """Mọi `*.csv` của thư mục (có thể đệ quy) ⇒ ([TepDoc], cảnh báo). Tệp ⛔ phải `.csv` ⇒ đếm bỏ qua."""
+    d = Path(thu_muc)
+    if not d.is_dir():
+        raise LoiRi(f"thư mục `{d}` ⛔ tồn tại")
+    ds = sorted(d.rglob("*") if goi_de_quy else d.glob("*"))
+    tep = [x for x in ds if x.is_file() and x.suffix.lower() == ".csv"]
+    bo = len([x for x in ds if x.is_file()]) - len(tep)
+    return [doc_tep(x) for x in tep], ([f"{bo} tệp ⛔ phải `.csv` bị bỏ qua trong `{d.name}`"] if bo else [])
 
 
-def doc_bon_tep(tep: dict[str, Path | None], thang: str, cho_rong: set[str]) -> tuple[dict[str, Any], list[str]]:
-    """4 họ → ({họ: {td, hang}}, lỗi có tên). Thiếu tệp ⇒ ĐỎ có tên; ⛔ đọc tệp ngoài 4 tệp được trao."""
-    ra, loi = {}, []
+# ───────────────────────────── chọn dòng thuộc kỳ + MƯỢN ─────────────────────────────
+@dataclass
+class DongLo:
+    v: list[str]
+    ngay: str | None
+    muon: str                       # "" | "MUON"
+    nguon: str                      # tên tệp
+    csv_dong: int
+
+
+@dataclass
+class LoDaChon:
+    ky: str
+    dong: dict[str, list[DongLo]] = field(default_factory=dict)
+    tep: list[dict] = field(default_factory=list)          # mỗi tệp: tên · họ · luật · vân tay · số dòng …
+    muon: list[dict] = field(default_factory=list)         # mỗi lần mượn: họ · kiểu · kỳ/ngày · tệp · vân tay · số dòng
+    canh_bao: list[str] = field(default_factory=list)
+    loi: list[str] = field(default_factory=list)
+    ngay_trong: dict[str, list[str]] = field(default_factory=dict)
+    bo_cam: dict[str, list[str]] = field(default_factory=dict)
+    ngoai_ky: dict[str, dict[str, int]] = field(default_factory=dict)
+
+
+def _ngay_cua_ky(ky: str) -> list[str]:
+    dau, cuoi = kiem_thang(ky)
+    return [(dau + dt.timedelta(days=i)).isoformat() for i in range((cuoi - dau).days + 1)]
+
+
+def _so_hop_le(ho: str, v: list[str]) -> bool:
+    from tools.khuon_dong_bang import _bo_ba_hd1 as BB
+    ten = ten_cot(ho)
+    for c in COT_SO.get(ho, ()):
+        try:
+            BB._tien(v[ten.index(c)])
+        except ValueError:
+            return False
+    return True
+
+
+def _thuoc_ky(ho: str, ky: str, ngay: str) -> bool:
+    dau, cuoi = kiem_thang(ky)
+    d = dt.date.fromisoformat(ngay)
+    k = KIEU_KY[ho]
+    return (dau <= d <= cuoi) if k == "ngay" else (d <= cuoi) if k == "den_het" else (d.strftime("%Y-%m") == ky)
+
+
+def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -> LoDaChon:
+    """Các tệp của lô (+ các tệp lô trước) ⇒ `LoDaChon`: dòng THUỘC KỲ + dòng MƯỢN + lỗi/cảnh báo CÓ TÊN.
+
+    · Tệp ⛔ nhận họ ⇒ `loi` (`R-NHAN-HO-0n`). Nhiều tệp cùng họ ⇒ GỘP dòng (H1000 có hai tab NIS/PIT).
+    · bank · FPS (ngày): ngày của kỳ ⛔ có dòng ở lô ⇒ MƯỢN dòng CÙNG ngày ở tệp lô trước MỚI NHẤT (mtime) có ngày ấy;
+      ⛔ bản nào ⇒ liệt kê ngày trống (CẢNH BÁO — cuối tuần có thể không giao dịch). FPS là SỔ MỞ: lô ⛔ có tệp FPS nào
+      ⇒ mượn TRỌN tệp FPS lô trước mới nhất (dòng ≤ cuối kỳ).
+    · H1000 · PLT (tháng): ⛔ có dòng kỳ `ky` ⇒ MƯỢN THÁNG sớm nhất-gần-nhất `< ky` có dòng, từ [tệp lô, tệp lô trước].
+    · Họ vẫn 0 dòng sau mượn ⇒ `R-MUON-01` (ĐỎ, nêu họ + vì sao). ⛔ bao giờ coi thiếu là 0."""
+    r = LoDaChon(ky=ky)
+    dau, cuoi = kiem_thang(ky)
+    theo_ho: dict[str, list[TepDoc]] = {h: [] for h in HO}
+    for t in lo:
+        if t.loi or t.ho is None:
+            r.loi += t.loi or [f"`{t.ten}`: R-NHAN-HO-01: ⛔ nhận họ"]
+            continue
+        theo_ho[t.ho].append(t)
+        r.tep.append({"ten": t.ten, "ho": t.ho, "luat": t.luat, "van_tay_td": t.van_tay_td, "dong_td": t.dong_td,
+                      "so_cot_td": t.so_cot_td, "so_dong_tho": t.so_dong_tho, "bo_cam": t.bo_cam,
+                      "cot_vang": t.cot_vang, "mo_ho_dm": t.mo_ho_dm})
+        if t.bo_cam:
+            r.bo_cam.setdefault(t.ho, []).extend(t.bo_cam)
+        if t.cot_vang:
+            r.canh_bao.append(f"{t.ten}: họ {t.ho} vắng {len(t.cot_vang)}/{len(LUOC_DO[t.ho])} cột đọc (ô để trống): "
+                              f"{t.cot_vang[:4]}{'…' if len(t.cot_vang) > 4 else ''}")
+        if t.mo_ho_dm:
+            r.canh_bao.append(f"{t.ten}: {t.mo_ho_dm} ngày dạng `a/b/YYYY` mơ hồ ⇒ coi là NGÀY/THÁNG (VN)")
+    truoc_ho: dict[str, list[TepDoc]] = {h: [] for h in HO}
+    for t in truoc:
+        if t.ho:
+            truoc_ho[t.ho].append(t)
+    ngay_ky = _ngay_cua_ky(ky)
     for ho in HO:
-        p = tep.get(ho)
-        if p is None:
-            loi.append(f"thiếu họ {ho} ({TEN_HO[ho]}) — ⛔ có `--{ho}`")
-            continue
-        if not Path(p).is_file():
-            loi.append(f"thiếu họ {ho}: tệp ⛔ tồn tại")
-            continue
-        td, hang = doc_csv(Path(p))
-        loi += soat(ho, td, hang, thang, ho in cho_rong)
-        ra[ho] = {"td": td, "hang": hang}
-    return ra, loi
+        chon: list[DongLo] = []
+        ngoai: Counter = Counter()
+        hong: list[int] = []
+        so_hong: list[int] = []
+        for t in theo_ho[ho]:
+            for n, v, ngay in t.hang:
+                if ngay is None:
+                    hong.append(n)
+                    continue
+                if _thuoc_ky(ho, ky, ngay):
+                    if ho in COT_SO and not _so_hop_le(ho, v):
+                        so_hong.append(n)
+                        continue
+                    chon.append(DongLo(v, ngay, "", t.ten, n))
+                else:
+                    ngoai[ngay[:7]] += 1
+        if hong:
+            msg = (f"họ {ho}: {len(hong)} dòng ⛔ đọc được kỳ (cột {COT_KY[ho][0]}) — dòng CSV {hong[:5]}")
+            if ho in HO_DO_KHI_KY_HONG:
+                r.loi.append(f"R-KY-01: {msg} — ⛔ đặt được vào ngày")
+            else:
+                r.canh_bao.append(f"{msg} — BỎ")
+        if so_hong:
+            r.loi.append(f"R-SO-01: họ {ho}: {len(so_hong)} dòng PS Nợ/Có ⛔ phải số — dòng CSV {so_hong[:5]}")
+        if ngoai:
+            r.ngoai_ky[ho] = dict(sorted(ngoai.items()))
+            r.canh_bao.append(f"họ {ho}: {sum(ngoai.values())} dòng NGOÀI kỳ {ky} bị bỏ (theo tháng/ngoài: "
+                              f"{dict(sorted(ngoai.items()))})")
+        # ——— MƯỢN ———
+        if ho in HO_NGAY and ho == "bank":
+            co = {d.ngay for d in chon}
+            for ngay in [d for d in ngay_ky if d not in co]:
+                cand = []
+                for t in truoc_ho[ho]:
+                    rows = [(n, v) for n, v, g in t.hang if g == ngay and (ho not in COT_SO or _so_hop_le(ho, v))]
+                    if rows:
+                        cand.append((t.mtime, t, rows))
+                if not cand:
+                    r.ngay_trong.setdefault(ho, []).append(ngay)
+                    continue
+                cand.sort(key=lambda c: c[0], reverse=True)
+                _, t, rows = cand[0]
+                chon += [DongLo(v, ngay, "MUON", t.ten, n) for n, v in rows]
+                r.muon.append({"ho": ho, "kieu": "ngay", "ngay": ngay, "tep": t.ten, "van_tay_td": t.van_tay_td,
+                               "so_dong": len(rows)})
+            if r.ngay_trong.get(ho):
+                r.canh_bao.append(f"họ {ho}: {len(r.ngay_trong[ho])}/{len(ngay_ky)} ngày của kỳ ⛔ có dòng ở lô lẫn lô trước "
+                                  f"(để trống — ngày không giao dịch hoặc thiếu tệp): {r.ngay_trong[ho][:8]}")
+        elif ho == "p100":
+            if not theo_ho[ho]:                              # SỔ MỞ: ⛔ tệp FPS nào ⇒ mượn TRỌN bản mới nhất
+                cand = sorted(truoc_ho[ho], key=lambda t: t.mtime, reverse=True)
+                if cand:
+                    t = cand[0]
+                    rows = [(n, v, g) for n, v, g in t.hang if g and _thuoc_ky(ho, ky, g)]
+                    chon += [DongLo(v, g, "MUON", t.ten, n) for n, v, g in rows]
+                    if rows:
+                        r.muon.append({"ho": ho, "kieu": "so_mo", "ngay": f"≤ {cuoi.isoformat()}", "tep": t.ten,
+                                       "van_tay_td": t.van_tay_td, "so_dong": len(rows)})
+        else:                                                # h1000 · plt: THÁNG
+            if not chon:
+                nguon: dict[str, list[tuple[int, TepDoc, list]]] = {}
+                for loai, ds in (("lo", theo_ho[ho]), ("truoc", truoc_ho[ho])):
+                    for t in ds:
+                        theo_thang: dict[str, list] = {}
+                        for n, v, g in t.hang:
+                            if g and g[:7] < ky:
+                                theo_thang.setdefault(g[:7], []).append((n, v, g))
+                        for m, rows in theo_thang.items():
+                            nguon.setdefault(m, []).append((0 if loai == "lo" else 1, t, rows))
+                if nguon:
+                    m = max(nguon)
+                    _, t, rows = sorted(nguon[m], key=lambda c: (c[0], -c[1].mtime))[0]
+                    chon += [DongLo(v, g, "MUON", t.ten, n) for n, v, g in rows]
+                    r.muon.append({"ho": ho, "kieu": "thang", "ky_can": ky, "ky_muon": m, "tep": t.ten,
+                                   "van_tay_td": t.van_tay_td, "so_dong": len(rows)})
+        if not chon:
+            if theo_ho[ho]:
+                vi = f"tệp lô có {sum(t.so_dong_tho for t in theo_ho[ho])} dòng nhưng 0 dòng thuộc kỳ {ky}"
+            else:
+                vi = "lô ⛔ có tệp họ này"
+            ban = ("`--kho-truoc` ⛔ có bản sớm hơn" if co_kho_truoc else "⛔ khai `--kho-truoc` (không thư mục lô trước)")
+            r.loi.append(f"R-MUON-01: họ {ho} ({TEN_HO[ho]}): {vi}; ⛔ mượn được — {ban}")
+        chon.sort(key=lambda d: (d.ngay or "", d.nguon, d.csv_dong))
+        r.dong[ho] = chon
+    return r
 
 
-# ───────────────────────────── KHO TẠM (AC-2) ─────────────────────────────
+# ───────────────────────────── KHO TẠM ─────────────────────────────
 class KhoTam:
     """Kho RIÊNG của MỘT lượt: SQLite (tệp trong thư mục tạm 700) hoặc PostgreSQL (schema riêng, DROP cuối lượt).
-    Bảng `ri_<họ>(dong INTEGER, c0 … cN TEXT)` + `ri_khai(ho, vt, ten)`. ⛔ chạm bảng nào khác."""
+    Bảng `ri_<họ>(dong INTEGER, muon TEXT, c0 … cN TEXT)` + `ri_khai(ho, vt, ten)`. ⛔ chạm bảng nào khác.
+    `dong` = số thứ tự 1…N của lô (⛔ số dòng CSV — nhiều tệp/nguồn mượn sẽ trùng)."""
 
-    def __init__(self, loai: str = "sqlite", thu_muc: Path | None = None, dsn: str | None = None, thang: str = ""):
+    def __init__(self, loai: str = "sqlite", thu_muc: Path | None = None, dsn: str | None = None, ky: str = ""):
         self.loai, self.giu = loai, False
         if loai == "sqlite":
             if thu_muc is None:
@@ -282,7 +583,7 @@ class KhoTam:
                 raise LoiRi("kho pg cần `--dsn` (⛔ đoán)")
             self.cn = psycopg.connect(dsn, autocommit=True)
             self._chan_kho_that()
-            self.sc = f"ri_tam_{thang.replace('-', '')}_{secrets.token_hex(4)}"
+            self.sc = f"ri_tam_{ky.replace('-', '')}_{secrets.token_hex(4)}"
             self.cn.execute(f'CREATE SCHEMA "{self.sc}"')
             self.ph = "%s"
         else:
@@ -301,23 +602,20 @@ class KhoTam:
         return f'"{self.sc}"."{ten}"' if self.sc else f'"{ten}"'
 
     def _x(self, sql: str, tham: tuple | list = ()) -> Any:
-        if self.loai == "sqlite":
-            return self.cn.execute(sql, tham)
         return self.cn.execute(sql, tham)
 
-    def nap(self, ho: str, td: list[str], hang: list[list[str]]) -> None:
+    def nap(self, ho: str, dong: list[DongLo]) -> None:
         if ho not in HO:
             raise LoiRi(f"họ `{ho}` ⛔ thuộc {HO}")
         mong = ten_cot(ho)
-        vt = [td.index(t) for t in mong]
         if "ri_khai" not in self._bang():
             self._x(f"CREATE TABLE {self._b('ri_khai')} (ho TEXT, vt INTEGER, ten TEXT)")
         cot = ", ".join(f"c{i} TEXT" for i in range(len(mong)))
-        self._x(f"CREATE TABLE {self._b('ri_' + ho)} (dong INTEGER, {cot})")
+        self._x(f"CREATE TABLE {self._b('ri_' + ho)} (dong INTEGER, muon TEXT, {cot})")
         for i, t in enumerate(mong):
             self._x(f"INSERT INTO {self._b('ri_khai')} VALUES ({self.ph}, {self.ph}, {self.ph})", (ho, i, t))
-        sql = (f"INSERT INTO {self._b('ri_' + ho)} VALUES ({', '.join([self.ph] * (len(mong) + 1))})")
-        rows = [[i + 2] + [h[j].strip() for j in vt] for i, h in enumerate(hang)]
+        sql = f"INSERT INTO {self._b('ri_' + ho)} VALUES ({', '.join([self.ph] * (len(mong) + 2))})"
+        rows = [[i + 1, d.muon] + list(d.v) for i, d in enumerate(dong)]
         if self.loai == "sqlite":
             self.cn.executemany(sql, rows)
             self.cn.commit()
@@ -332,13 +630,13 @@ class KhoTam:
             "SELECT table_name FROM information_schema.tables WHERE table_schema = %s", (self.sc,))}
 
     def doc(self, ho: str) -> list[dict[str, str]]:
-        """Họ ⇒ [{`dong`, tên cột: giá trị}] theo thứ tự dòng — ĐỌC LẠI từ kho (⛔ từ tệp)."""
+        """Họ ⇒ [{`dong`, `muon`, tên cột: giá trị}] theo thứ tự dòng — ĐỌC LẠI từ kho (⛔ từ tệp)."""
         ten = [r[0] for r in self._x(f"SELECT ten FROM {self._b('ri_khai')} WHERE ho = {self.ph} ORDER BY vt", (ho,))]
         if not ten:
             return []
         ra = []
         for r in self._x(f"SELECT * FROM {self._b('ri_' + ho)} ORDER BY dong").fetchall():
-            ra.append({"dong": int(r[0]), **{t: (r[i + 1] or "") for i, t in enumerate(ten)}})
+            ra.append({"dong": int(r[0]), "muon": r[1] or "", **{t: (r[i + 2] or "") for i, t in enumerate(ten)}})
         return ra
 
     def dem(self, ho: str) -> int:
@@ -356,15 +654,15 @@ class KhoTam:
                 self.tep.unlink()
 
 
-# ───────────────────────────── ĐẦU VÀO tháng từ KHO ─────────────────────────────
+# ───────────────────────────── ĐẦU VÀO của kỳ từ KHO ─────────────────────────────
 def _o(v: str) -> str | None:
     v = (v or "").strip()
     return v or None
 
 
-def dung_dau_vao(kho: KhoTam, thang: str, so_dong_tep: dict[str, int], cho_rong: set[str]) -> dict[str, Any]:
+def dung_dau_vao(kho: KhoTam, ky: str, so_dong_chon: dict[str, int]) -> dict[str, Any]:
     """Kho TẠM ⇒ `dau_vao` CÙNG hình `tools/dung_bo_thang.py` (để `chay_thang_voi.engine_thang` chạy nguyên) + 4 họ.
-    ⛔ tham số đáp án · ⛔ đọc gì ngoài kho."""
+    `so_dong_chon[họ]` = số dòng bộ chọn ĐÃ nạp (KHAI) ↔ `kho.dem` (ĐẾM lại). ⛔ tham số đáp án · ⛔ đọc gì ngoài kho."""
     from tools.khuon_dong_bang import _bo_ba_hd1 as BB
     bank = kho.doc("bank")
     ri = []
@@ -374,18 +672,21 @@ def dung_dau_vao(kho: KhoTam, thang: str, so_dong_tep: dict[str, int], cho_rong:
             no, co = BB._tien(x["PS Nợ"]), BB._tien(x["PS Có"])
         except ValueError:
             no = co = "LOI"
-        ri.append({"dong": x["dong"], "thang": thang, "ngay": x["Ngày chứng từ"][:10], "so_ct": _o(x["Số chứng từ"]),
+        ri.append({"dong": x["dong"], "thang": ky, "ngay": x["Ngày chứng từ"][:10], "so_ct": _o(x["Số chứng từ"]),
                    "cur": BB._tk(x["Đơn vị tiền tệ"]) or None, "no": no, "co": co, "tk": BB._tk(x["Tài khoản"]) or None,
                    "khoa": BB.khoa_ghep(h7), "id_pmline": _o(x["ID PMLine"]), "noi_dung": _o(x["Diễn giải"]),
-                   "cls": {k: _o(x[c]) for k, c in COT_KHOI_BANK.items()}})
+                   "cls": {k: _o(x[c]) for k, c in COT_KHOI_BANK.items()}, "le": _o(x["LE"]), "muon": x["muon"],
+                   "tho": {c: x[c] for c in LUOC_DO["bank"]}})
+    p100 = kho.doc("p100")
     pm = [{"dong": x["dong"], "slip": _o(x["ID PMSlip"]), "line": _o(x["ID PMLine"]),
            "tien": _o(x["Tổng số tiền thanh toán (Transaction Amount)"]), "cur": _o(x["Đơn vị tiền tệ (Currency)"]),
            "status": _o(x["Status_Final"]), "ref_tho": _o(x["Reference number"]), "hd": _o(x["Budget Code (HDCode)"]),
-           "cdt1": _o(x["Chủ dự toán (CDT1)"]), "ngay": x["Timestamp"][:10]} for x in kho.doc("p100")]
+           "cdt1": _o(x["Chủ dự toán (CDT1)"]), "ngay": x["Timestamp"][:10], "muon": x["muon"]} for x in p100]
     ho_khac = {h: kho.doc(h) for h in ("h1000", "plt")}
     nguon = {}
-    for h, ds in (("bank", bank), ("p100", kho.doc("p100")), ("h1000", ho_khac["h1000"]), ("plt", ho_khac["plt"])):
-        nguon[h] = {"so_dong": int(so_dong_tep.get(h, 0)), "dem_dong": kho.dem(h),
-                    "van_tay": van_tay([{k: v for k, v in x.items()} for x in ds]), "cho_rong": h in cho_rong}
-    return {"thang": thang, "khai": {"so_dong_ri": len(ri), "so_dong_pm": len(pm)}, "ri": ri, "pm": pm,
+    for h, ds in (("bank", bank), ("p100", p100), ("h1000", ho_khac["h1000"]), ("plt", ho_khac["plt"])):
+        nguon[h] = {"so_dong": int(so_dong_chon.get(h, 0)), "dem_dong": kho.dem(h),
+                    "van_tay": van_tay([{k: v for k, v in x.items() if k not in ("dong",)} for x in ds]),
+                    "cho_rong": False, "muon": sum(1 for x in ds if x["muon"])}
+    return {"thang": ky, "khai": {"so_dong_ri": len(ri), "so_dong_pm": len(pm)}, "ri": ri, "pm": pm,
             "h1000": ho_khac["h1000"], "plt": ho_khac["plt"], "nguon": nguon}

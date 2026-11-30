@@ -7,7 +7,7 @@ loai: lam
 ---
 Công cụ dựng CCR theo NGÀY từ giao dịch bank của THÁNG: `ccr:tong.so_ngay` = số ngày của tháng · `so_ngay_co_gd` ·
 `so_gd` = giao dịch · `so_tai_khoan` = (tài khoản × tiền tệ) · `o_accounting` = ô vế Accounting máy điền ·
-`o_trong` = ô vế Treasury + DIF ⛔ điền được từ 4 tệp (để TRỐNG) · `theo_ngay.<ngày>.so_gd`.
+`o_trong` = ô vế Treasury (EBT · EBA) + DIF ⛔ đo được từ 4 tệp (ghi chữ `chưa đo được`, ⛔ 0) · `theo_ngay.<ngày>.so_gd`.
 
 Cách làm (bắt buộc):
 1. Gọi công cụ `ccr_ngay` ĐÚNG MỘT LẦN, input `{}`.
