@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | `MO` — 30/11 |
+| **Trạng thái** | `CHO_TEST` — 30/11 *(bàn giao [`BG-400`](BG-400-ban-giao-wo-399.md); trước: `MO` → `DANG_LAM`)* |
 | **Phát bởi** | orchestrator · 2026-11-30 *(chủ duyệt AP v3.2.2 + ISP v3.2.2 · chọn phương án **B** = theo đúng thứ tự ISP)* |
 | **Nhận** | `fls-dev` làn BE — phiên cloud Sonnet 5.5 · effort xhigh · nhánh `claude/bold-galileo-zukpaf-isp/Q1` (nền = nhánh làm việc `98aeeff` trở đi) |
 | **Dải phiếu** | `BG-400` · `KQ-401` (R1) · `KQ-402` (R2 cuối). Số trống kế tiếp: **403** |
@@ -22,3 +22,9 @@
 
 ## Luật
 ⛔ bảng vai / SSO (PROPOSED giai đoạn sau) · ⛔ GCP thật · ⛔ khoá/mật khẩu/email thật vào repo · ⛔ `docker compose down` · ⛔ sửa `tests/nghiem_thu/` · sổ phát hiện 10 cột · Đ1–Đ5.
+
+## Nhật ký
+| Ngày | Ai | Việc |
+|---|---|---|
+| 30/11 | `fls-dev` | `MO` → `DANG_LAM`: cụm PG 5436; đọc WO + ISP Step 16 + AP §4.5.4.4 + lớp `/login` (`cong_iap.py`, `dang_nhap.py`) + `ghi_tay` ⇒ phát hiện: handler đã `actor=yc.actor`, cầu nối cổng→cửa còn thiếu (BG-400 §G1) |
+| 30/11 | `fls-dev` | `DANG_LAM` → `CHO_TEST`: `BG-400` — mã + bài `71d5a99`; +19 bài; đột biến 21/21; `--duong-nen --cong 5436` `KẾT: ĐẠT` (28 = 28 · 5613/690); sàn 5594 → 5613 |
