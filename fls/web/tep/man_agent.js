@@ -28,6 +28,20 @@ const KQA = (function () {
                      thang: 'Bộ thử theo tháng' };
   const LOP_KET = { 'ĐẠT': 'ok', 'ĐỎ': 'crit', 'CHỈ NHẬT KÝ': 'warn' };
 
+  /* `KQWEB-R1-03` — chip ĐẠT cạnh số đo MỨC PHỦ phải nói ĐẠT = gì / ⛔ NGHĨA là gì (Đ4; bài học `THANG-R1-01/02`).
+     Chép từ CHÍNH hàm chấm của công cụ: `vong_that_voi.ket` · `fleet_eval_voi.ket_ma_tran` · `chay_thang_voi.dat_thang`. */
+  const DAT_LA_GI = {
+    vong_that: 'ĐẠT = phần THẬT chạy được · ⛔ vượt trần USD · ⛔ LoiApi giữa chừng · A4 ĐẠT đủ agent · 0 ca '
+      + 'phải-để-người bị nối (bar 0) ở tập nhỏ và bể giữ riêng. ⛔ NGHĨA là mô hình đúng mọi ô — xem Ô khớp/mẫu số '
+      + 'và Ô LỆCH bên dưới. ĐỎ = có ≥ 1 điều trên không đạt (lý do nguyên văn ở khối "Vì sao ĐỎ").',
+    ma_tran: 'ĐẠT = MỌI ô mô hình × bể CHẠY (⛔ lỗi · ⛔ vượt trần · ⛔ bỏ qua) + 0 ca phải-để-người bị nối ở mọi ô. '
+      + '⛔ NGHĨA là mô hình nối ĐÚNG nhiều — xem Nối ĐÚNG · Nối SAI · Recall phải-nối bên dưới. '
+      + 'ĐỎ = có ≥ 1 điều trên không đạt (lý do nguyên văn ở khối "Vì sao ĐỎ").',
+    thang: 'ĐẠT = MỌI tháng: agent chép đúng ô công cụ (cột Chuỗi — cửa A4) + AC-4 lọt 0 dấu đáp án trên tập dấu > 0 '
+      + '+ 0 phải-để-người bị nối + mẫu số đáp án > 0. ⛔ NGHĨA là engine phủ ô người làm — xem Dòng KHỚP và Ô KHỚP '
+      + 'bên dưới (0/4 dòng · 2/28 ô vẫn có thể ĐẠT). ĐỎ = có ≥ 1 điều trên không đạt (lý do nguyên văn ở khối "Vì sao ĐỎ").'
+  };
+
   function _c(the_gi, lop, chu) {
     const e = document.createElement(the_gi);
     if (lop) e.className = lop;
@@ -116,13 +130,18 @@ const KQA = (function () {
   }
 
   /* ═══ CHI TIẾT ════════════════════════════════════════════════════════ */
-  function _dau(o, d) {
+  function _dau(o, d, co_dat) {
     const k = _khoi(o, 'dau', (TEN_LOAI[d.loai] || d.loai) + ' · ' + _x(d.tep_nguon));
     const p = _c('div');
     p.appendChild(_chip(LOP_KET[d.ket] || 'crit', 'KẾT: ' + d.ket));
     p.appendChild(document.createTextNode(' '));
     p.appendChild(_chip(d.che_do === 'that' ? 'ok' : 'lock', d.che_do === 'that' ? 'mô hình THẬT' : 'mô hình GIẢ'));
     k.appendChild(p);
+    if (co_dat && DAT_LA_GI[d.loai]) {            /* `KQWEB-R1-03`: ngay DƯỚI chip KẾT */
+      const g = _c('div', 'muted', DAT_LA_GI[d.loai]);
+      g.dataset.khoi = 'dat-la-gi';
+      k.appendChild(g);
+    }
     k.appendChild(_bang(['Thời điểm chạy (UTC)', 'Ngọn mã lúc ĐẨY', 'Checksum skill', 'Người đẩy', 'USD THẬT', 'USD ƯỚC'],
       [[String(d.thoi_diem || '').replace('T', ' ').slice(0, 19), d.ngon_ma, d.checksum_skill, d.actor,
         _usd(d.usd_that, d.che_do), _usd(d.usd_uoc, d.che_do)]]));
@@ -220,7 +239,7 @@ const KQA = (function () {
                _usd(cp.chi_phi_usd, s.che_do)]);
     });
     if (!hang.length) { _ghi(k, '⛔ 0 tháng (Đ3).', 'note crit'); return; }
-    k.appendChild(_bang(['Tháng', 'Chuỗi', 'Ô CHÉP khớp/mẫu', 'Dòng GHÉP/dòng sổ', 'Dòng KHỚP/dòng sổ',
+    k.appendChild(_bang(['Tháng', 'Chuỗi (A4)', 'Ô CHÉP khớp/mẫu', 'Dòng GHÉP/dòng sổ', 'Dòng KHỚP/dòng sổ',
                          'Ô KHỚP/ô so', 'Ô máy ⛔ trả lời', 'Ô LỆCH', 'Phải-người bị nối', 'Lọt đáp án/dấu',
                          'Lời gọi', 'USD'], hang));
     const n = _c('div', 'note');
@@ -271,9 +290,10 @@ const KQA = (function () {
   }
 
   function _ve_ct(d, meta, o) {
-    _dau(o, d);
     const s = d.chi_so || {};
-    if (s.tong && s.nhan !== undefined) _chi_nhat_ky(o, s);
+    const chi_nk = !!(s.tong && s.nhan !== undefined);
+    _dau(o, d, !chi_nk);
+    if (chi_nk) _chi_nhat_ky(o, s);
     else if (d.loai === 'vong_that') _vong_that(o, s);
     else if (d.loai === 'ma_tran') _ma_tran(o, s);
     else if (d.loai === 'thang') _thang(o, s);
