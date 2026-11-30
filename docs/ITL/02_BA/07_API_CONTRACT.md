@@ -1,6 +1,6 @@
 # 07 — API CONTRACT: FLS
 
-**Version:** v3.27 · **Ngày:** 2026-11-22 · **Chủ sở hữu:** BA/PO + Tech Lead
+**Version:** v3.28 · **Ngày:** 2026-11-30 · **Chủ sở hữu:** BA/PO + Tech Lead
 **Thay thế:** v0.1 *(bản copy chương trình, prefix `/api/voi/`)* — đã khai tử.
 
 **Căn cứ:** `04_DB_IMPLEMENTATION` v1.0 *(schema `fls_itl`)* · `QĐ-ITL-38` *(app là nơi thao tác)* · `QĐ-ITL-45` *(FLS độc lập)* · `FLS-vs-FPS` §7 *(append-only event-log)*.
@@ -856,6 +856,8 @@ LY_DO_MAC_DINH_BO_GHEP = "(may dien) bo ghep tren man - nguoi bam khong ghi ly d
 | `GET /api/fls/v1/config/alr` | C11 | luật phân bổ theo HD + hiệu lực theo kỳ + cờ (mặc định TẮT, D2) | ✅ đã xây (C11 · 17 HD có luật = 4 H1000 + 8 By GI + 5 By NOEM; hiệu lực theo kỳ TÍCH LUỸ qua lần nạp) |
 | `GET /api/fls/v1/report/snapshot/{ky}` | C13 | danh sách phiên bản bản Daily Report 3 (checksum · trạng thái · người ký); `{ky}` = `yyyymm`, sai khuôn ⇒ `400`; kỳ chưa có bản ⇒ `200` `ban: []` | ✅ |
 | `POST /api/fls/v1/report/snapshot/{ky}/sign` | C13 | ký phiên bản mới nhất; phiên bản cũ đã ký giữ nguyên; người ký = THẺ *(thân có `actor` ⇒ `400`)*; đã ký ⇒ `409 FLS-CAUHINH-DA-KY`; kỳ chưa có bản ⇒ `404`; checksum sha256 trên JSON chuẩn hoá *(khứ hồi qua jsonb)* | ✅ |
+| `GET /api/fls/v1/agent/vong` ⭐ cửa của màn **Kết quả agent** *(WO-383 — BA đăng ký mã màn)* | WO-383 | danh sách vòng chạy agent (kho `fls_agent_vong`, di trú `0028`) MỚI → cũ, tối đa 500: `{vong:[{vong_id, loai ∈ vong_that·ma_tran·thang, thoi_diem, ket ∈ ĐẠT·ĐỎ·CHỈ NHẬT KÝ, che_do ∈ that·gia, so_goi (khai), so_loi_goi_kho (đếm dòng THẬT), usd_that, usd_uoc (chuỗi số; GIẢ ⇒ 0), tep_nguon, ngon_ma (lúc ĐẨY), actor, luc}], gioi_han}`; sổ rỗng ⇒ `vong:[]` (`200`); `?run_id=` ⇒ `400`. CHỈ số đếm + vân tay | ✅ đã xây (WO-383 · dev KHAI, BA/PO duyệt khi gộp) |
+| `GET /api/fls/v1/agent/vong/{vong_id}` | WO-383 | một vòng: các trường danh sách + `checksum_skill` · `ly_do[]` (ĐỎ có tên) · `chi_so` (báo cáo đã lọc khoá CHO PHÉP) · `goi[]` (mô hình · agent · skill · token · giây · USD + `nguon_usd` · `stop_reason` · nhà cung cấp — ⛔ nội dung) · `tong_goi{mo_hinh, agent, skill, nguon_usd}` (cộng ở KHO); `vong_id` ⛔ số ⇒ `400`; ⛔ có ⇒ `404 FLS-NOT-FOUND` | ✅ đã xây (WO-383 · dev KHAI, BA/PO duyệt khi gộp) |
 
 ⭐ Cổng HD1/HD2 (CG1 · CG2) **⛔ mở tuyến mới**: chúng thêm cổng vào `GET /gates` sẵn có (§2) — `FINAL` thành số đo, thêm `HD1_THANG` và `HD2_WP_C2…C5`; ba trạng thái `dat` ∈ `true` / `false` / `null` như cũ. ⭐ I1-R1-01: `HD1_THANG` phán MỌI kỳ có ảnh — `da_do` = `x kỳ đạt / y kỳ đo được / N kỳ có ảnh` (N = `tu_sinh.so_ky_co_anh`); kỳ ⛔ đo được vế *dòng ghép 1-1* ⇒ nêu tên trong `ly_do`, ⛔ tính đạt (`dat=null` nếu không kỳ nào đỏ). ⛔ thêm/đổi khoá của `GET /gates`: chỉ đổi chuỗi `da_do`/`ly_do`.
 
@@ -916,6 +918,7 @@ LY_DO_MAC_DINH_BO_GHEP = "(may dien) bo ghep tren man - nguoi bam khong ghi ly d
 ---
 
 ## Changelog
+- **v3.28** *(2026-11-30, `fls-dev` — `WO-383`; KHAI tuyến, BA/PO duyệt khi gộp)*: `§4i` THÊM hai tuyến CHỈ ĐỌC `GET /agent/vong` · `GET /agent/vong/{vong_id}` (kết quả chạy agent trên staging; hai sổ chỉ-THÊM `0028`).
 - **v3.27** *(2026-11-22, orchestrator ISP 3.1 — gộp C10 · `WO-295`, R2 cuối `KQ-298` ĐẠT 0 · 0)*: `§4i` dòng `GET /config/drv` ⬜ → ✅ (driver theo (loại, CDT1, tháng) từ kho config; tháng/loại ⛔ có driver ⇒ `o_thieu` có tên — `C10-R1-02`). C10 là bước bị rơi khỏi sổ tiến độ từ 19/11 (đính chính ở `TIEN_DO` 22/11).
 - **v3.26** *(2026-11-20, orchestrator ISP 3.1 — gộp C13 · `WO-257`, R2 cuối `KQ-260` ĐẠT 0 · 0)*: `§4i` hai dòng `GET /report/snapshot/{ky}` · `POST /report/snapshot/{ky}/sign` ⬜ → ✅ (ghi hợp đồng `200`/`201`/`400`/`404`/`409` theo `BG-258`; đưa bản vào là hàm mức repo, ⛔ tuyến ghi thứ ba). Câu `message` 409 dùng chung mã với C7 còn nói "tháng IX.FX" — `C13-R1-04`, đóng ở F7.
 - **v3.25** *(2026-11-19, orchestrator ISP 3.1 — vòng sửa sau R1 alias ITE, `KQ-231` `ITE-R1-01`)*: `GET /gates` THÊM trường `lech_co_chu_dich` *(số nguyên ≥ 0, mọi cổng; chỉ cổng HD2 có thể > 0)* — số Ô lệch có chủ đích đã khai mong (`mong_lech_co_chu_dich`) trong khối gói; cổng cha = Σ con; khoá vắng ⇒ `0`; khoá có mà ⛔ số nguyên ≥ 0 ⇒ cổng `null` có tên. Cổng lá `true` khi `khop + lech_co_chu_dich = tong_o` **và** `lech_co_chu_dich = mong_lech_co_chu_dich`; `khop` ⛔ còn cộng ô lệch. Trên tệp thật: `HD2_WP_C3A` 35 · `HD2_WP_C3B` 42 · `HD2_WP_C3` 77 *(`da_do`: `205140/205175 ô đáp án khớp + 35 lệch có chủ đích`)*. Hợp đồng cũ chỉ THÊM trường.

@@ -125,7 +125,8 @@ def test_MOI_khoa_ngoai_khai_deu_len_ban_do__KHONG_cai_nao_bi_loc():
     #   `fls_pm_link.run_pm -> fls_run.run_id`.
     #   24 -> 25 ngay 2026-11-18 (`C5`, `WO-142`, migration `0027`):
     #   `fls_cau_hinh_dong.ban_id -> fls_cau_hinh_ban.ban_id`.
-    assert len(B.canh(bang)) == len(khai) == 25, \
+    #   25 -> 26 ngay 2026-11-30 (`WO-383`, migration `0028`): `fls_agent_goi.vong_id`.
+    assert len(B.canh(bang)) == len(khai) == 26, \
         f"⛔ {len(khai)} khoá khai mà chỉ vẽ {len(B.canh(bang))}"
 
 
@@ -137,8 +138,9 @@ def test_SVG_hop_le_va_moi_FK_co_MOT_mui_ten():
     ET.fromstring(ve)                      # NO neu SVG ⛔ khong hop le
     # ⚠ Ghim co y — xem chu thich o `test_MOI_khoa_ngoai...`. 23 -> 24 ngay
     #   2026-09-18 (migration `0024`): `fls_pm_link.run_pm`. 24 -> 25 ngay
-    #   2026-11-18 (`C5`, `0027`): `fls_cau_hinh_dong.ban_id`.
-    assert ve.count("marker-end") == len(B.canh(B.doc_bang())) == 25
+    #   2026-11-18 (`C5`, `0027`): `fls_cau_hinh_dong.ban_id`. 25 -> 26 ngay 2026-11-30
+    #   (`WO-383`, `0028`): `fls_agent_goi.vong_id`.
+    assert ve.count("marker-end") == len(B.canh(B.doc_bang())) == 26
 
 
 def test_HINH_HOC_khong_TRAN_khung_va_khong_CHONG_nhau():
@@ -231,7 +233,8 @@ def test_schema_van_khai_du_27_bang():
     #   `QĐ-ITL-145`) — **toi biet minh vua them mot thuc the**
     # ⭐ `25` → `27`: them `fls_cau_hinh_ban` + `fls_cau_hinh_dong` (kho config
     #   chi-them, `C5`, `WO-142`, migration `0027`) — HAI bang, ⛔ view
-    assert len(bang) == 27
+    # ⭐ `27` → `29`: `fls_agent_vong` + `fls_agent_goi` (ket qua agent chi-them, `WO-383`, `0028`)
+    assert len(bang) == 29
     assert sum(1 for b in bang if getattr(b, "kind", "table") == "view") == 7
     assert schema.SEQUENCES  # bo khai van song
 

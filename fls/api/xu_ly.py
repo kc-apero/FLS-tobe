@@ -25,6 +25,7 @@ from fls.cau_hinh import ban_ky, fx, hd, ky, luat_pb, vendor
 from fls.cau_hinh import driver as drv_mod
 from fls.repo import cau_hinh_repo as chc
 from fls.repo import do_mau_so as dms
+from fls.repo import ket_qua_agent as kqa
 from fls.repo import doc_bao_cao as bc
 from fls.repo import lenh_cho as lc
 from fls.repo import man_ghep as mg
@@ -1347,3 +1348,30 @@ def cau_hinh_drv(yc: YeuCau):
 
 
 HAM.update({"cau_hinh_drv": cau_hinh_drv})
+
+
+# ⭐⭐ `WO-383` (AC-3): KẾT QUẢ CHẠY AGENT — hai tuyến CHỈ ĐỌC trên hai sổ chỉ-THÊM `0028`. ⛔ phạm vi lần nạp (sổ này ⛔ gắn
+#    lần nạp nào) ⇒ `run_id` ⇒ 400 như các tuyến config. Màn staging chạy bằng `fls_doc`; ghi CHỈ qua bộ đẩy (`fls_ghi`).
+def agent_vong_ds(yc: YeuCau):
+    """`GET /agent/vong` ⇒ `{vong:[{vong_id, loai, thoi_diem, ket, che_do, so_goi, so_loi_goi_kho, usd_that, usd_uoc,
+    tep_nguon, ngon_ma, actor, luc}], gioi_han}` mới → cũ. Sổ rỗng ⇒ `vong: []`."""
+    if yc.pv.kieu != "nap_that":
+        raise LoiCua("FLS-BAD-REQUEST", f"so ket qua agent ⛔ theo lan nap — bo `run_id` ({yc.pv.mo_ta()})")
+    return {"vong": kqa.ds_vong(yc.conn), "gioi_han": kqa.GIOI_HAN_DS}, "flash"
+
+
+def agent_vong_ct(yc: YeuCau):
+    """`GET /agent/vong/{vong_id}` ⇒ một vòng (+ `ly_do` · `chi_so` · `checksum_skill`) + `goi[]` + `tong_goi{mo_hinh,
+    agent, skill, nguon_usd}`. `vong_id` ⛔ số ⇒ 400 · ⛔ có ⇒ 404."""
+    if yc.pv.kieu != "nap_that":
+        raise LoiCua("FLS-BAD-REQUEST", f"so ket qua agent ⛔ theo lan nap — bo `run_id` ({yc.pv.mo_ta()})")
+    t = yc.tham["vong_id"]
+    if not t.isdigit() or len(t) > 18:
+        raise LoiCua("FLS-BAD-REQUEST", f"vong_id={t[:20]!r} ⛔ phai so nguyen duong")
+    try:
+        return kqa.mot_vong(yc.conn, int(t)), "flash"
+    except kqa.KhongCo as e:
+        raise LoiCua("FLS-NOT-FOUND", str(e)) from e
+
+
+HAM.update({"agent_vong_ds": agent_vong_ds, "agent_vong_ct": agent_vong_ct})

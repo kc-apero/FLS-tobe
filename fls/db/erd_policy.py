@@ -49,6 +49,9 @@ ERD_ISLANDS: frozenset[str] = frozenset({
     #    `fls_migration` (ha tang theo phien ban).
     "fls_cau_hinh_ban",
     "fls_cau_hinh_dong",
+    # ⭐ `WO-383`: so ket qua chay agent — CHI so dem + van tay, ⛔ gan dong so nao.
+    "fls_agent_vong",
+    "fls_agent_goi",
 })
 
 

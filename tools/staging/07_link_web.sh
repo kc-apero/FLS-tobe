@@ -23,7 +23,7 @@
 #
 #  LÀM GÌ (mỗi việc: có rồi ⇒ bỏ qua, ⛔ phá gì đã có):
 #   ① bật API: run · iap (+ cloudbuild · artifactregistry nếu phải dựng ảnh)
-#   ② tạo tác tử dịch vụ IAP `service-<SỐ>@gcp-sa-iap.iam.gserviceaccount.com` (`gcloud services identity create`)
+#   ② tạo tác tử dịch vụ IAP `service-<SỐ>@gcp-sa-iap.iam.gserviceaccount.com` (`gcloud beta services identity create`)
 #   ③ ảnh: tag đã có trong Artifact Registry ⇒ DÙNG LẠI; chưa ⇒ dựng y bước 03 (ngữ cảnh `git archive`, ⛔ .gcloudignore)
 #   ④ `gcloud run deploy --iap --no-allow-unauthenticated` · SA `fls-staging-app` (đã có cloudsql.client +
 #      secretAccessor 3 bí mật app + artifactregistry.reader — ⛔ cấp thêm) · điểm vào `vao_cloud_run.sh` ·
@@ -105,7 +105,11 @@ if [ "$KIEM" -eq 0 ]; then
 
   buoc "② tác tử dịch vụ IAP"
   # ⭐ Tác tử chỉ sinh khi có lệnh này (hoặc bật IAP lần đầu ở console) — thiếu nó thì ⑤ đỏ "does not exist".
-  "${G[@]}" services identity create --service=iap.googleapis.com >/dev/null
+  # ⛔⛔ `beta` BẮT BUỘC — lỗi THẬT 30/11 (chủ chạy 07 trên Cloud Shell): `gcloud services identity create` ⇒ "Invalid choice:
+  #   'identity'. This command is available in one or more alternate release tracks". Đo `--help` gcloud SDK 570.0.0:
+  #   `services identity create` GA=⛔ · beta=có — lệnh DUY NHẤT của tools/staging/*.sh chỉ có ở beta/alpha (BG-364 §14).
+  #   Tài liệu "Enable IAP for Cloud Run" in lệnh KHÔNG `beta` — tài liệu sai so với CLI đo được.
+  "${G[@]}" beta services identity create --service=iap.googleapis.com >/dev/null
   echo "   $TAC_TU_IAP"
 
   buoc "③ ảnh $IMAGE"

@@ -93,6 +93,335 @@
       "unique_keys": []
     },
     {
+      "table": "fls_agent_goi",
+      "kind": "table",
+      "erd_entity": "AGENT_GOI",
+      "island_reason": "loi goi mo hinh cua mot vong agent — noi FK ve `fls_agent_vong`, ⛔ gan dong so nao",
+      "columns": [
+        {
+          "name": "goi_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "vong_id",
+          "type": "bigint",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": "fls_agent_vong.vong_id"
+        },
+        {
+          "name": "tep_nhat_ky",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "van_tay_tep",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "thu_tu",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "mo_hinh",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "agent",
+          "type": "text",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "skill",
+          "type": "text",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "token_vao",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "token_ra",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "cache_doc",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "cache_ghi",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "giay",
+          "type": "numeric",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "usd",
+          "type": "numeric",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "nguon_usd",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "stop_reason",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "nha_cung_cap",
+          "type": "text",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "duong",
+          "type": "text",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "vung",
+          "type": "text",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "van_tay_yeu_cau",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "van_tay_dap",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": [
+        [
+          "van_tay_tep",
+          "thu_tu"
+        ]
+      ]
+    },
+    {
+      "table": "fls_agent_vong",
+      "kind": "table",
+      "erd_entity": "AGENT_VONG",
+      "island_reason": "so ket qua chay agent (vong that · ma tran · thang) — ⛔ gan dong so nao",
+      "columns": [
+        {
+          "name": "vong_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "loai",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "van_tay",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": true,
+          "fk": null
+        },
+        {
+          "name": "thoi_diem",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ngon_ma",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "checksum_skill",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "che_do",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ket",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ly_do",
+          "type": "jsonb",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "chi_so",
+          "type": "jsonb",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "so_goi",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "usd_that",
+          "type": "numeric",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "usd_uoc",
+          "type": "numeric",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "tep_nguon",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "actor",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": []
+    },
+    {
       "table": "fls_cau_hinh_ban",
       "kind": "table",
       "erd_entity": "CAU_HINH_BAN",
@@ -1997,6 +2326,11 @@
       "from": "fls_adjustment",
       "to": "fls_queue_event",
       "via": "evt_id"
+    },
+    {
+      "from": "fls_agent_goi",
+      "to": "fls_agent_vong",
+      "via": "vong_id"
     },
     {
       "from": "fls_cau_hinh_dong",

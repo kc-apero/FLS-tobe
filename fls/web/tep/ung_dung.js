@@ -86,7 +86,9 @@
     // ⭐ `F04` neo vao `#f04-chon` *(o cua trang thai ①)*, ⛔ khong mot the
     //   `#than-f04` — man nay co **nam khoi**, ⛔ khong phai mot than duy nhat.
     'man-f04': { than: '#nap-chon', ve: () => F04.ve() },
-    'man-f08': { than: '#than-f08', ve: () => F08.ve(TP.$('#than-f08')) }
+    'man-f08': { than: '#than-f08', ve: () => F08.ve(TP.$('#than-f08')) },
+    // ⭐ `WO-383` — kết quả chạy agent (CHỈ ĐỌC).
+    'man-agent': { than: '#than-agent', ve: () => KQA.ve(TP.$('#than-agent')) }
   };
 
   /* ⭐ Mo mot man **tu ma khac** — `F04` bam *"Mo hang cho"* thi phai sang
