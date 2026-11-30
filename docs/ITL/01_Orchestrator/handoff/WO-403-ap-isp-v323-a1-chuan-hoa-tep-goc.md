@@ -36,3 +36,8 @@ PLT: chủ **⛔ có tệp gốc** nào cho 09/2026. Tên cột thật của 4 t
 
 ## Luật
 ⛔ viết mã hệ thống · ⛔ dữ liệu thật/tên người/số TK vào repo (tiêu đề cột thì được) · ⛔ tự đánh `approved` · Đ1–Đ5.
+
+## Bổ sung 30/11 — lời chủ (nguyên văn, sau khi giao)
+> *"kế toán vẫn upload lên các file mà họ có, thiếu hay cần bổ sung file gì để đạt được RI thì agents trả kết quả và họ sẽ bổ sung"*
+
+⇒ thêm vào việc của A1 (phần chính, ⛔ chú thích): **báo cáo đủ/thiếu so với RI** theo họ × cột — cột nào do tệp nào + bản ánh xạ nào phủ, cột/kỳ nào **THIẾU** kèm lời yêu cầu cụ thể (họ · cột · cần tệp/tab gì); phủ cột tính bằng MÃ, mô hình chỉ đề xuất tệp nguồn có thể lấp chỗ thiếu (có lý do). Vòng: tải → A1 báo → kế toán **bổ sung tệp vào CÙNG lô** (chỉ-thêm, vân tay lại) → A1 báo lại → chỉ khi đủ (hoặc thiếu được luật mượn phủ, có cờ) lô mới vào chuỗi. Màn F04 Tải lô: danh sách đủ/thiếu theo họ/cột + nút `Bổ sung tệp`; trạng thái `thiếu` · `chờ duyệt ánh xạ` · `đủ` · `đủ-nhờ-mượn`. AC: mỗi dòng THIẾU nêu họ + cột + cần tải gì; lô còn thiếu cột bắt buộc ⇒ ⛔ chạy chuỗi; tải bổ sung giữ lịch sử.
