@@ -50,6 +50,34 @@ def cong_khop_khai(ra, tham, nc):
     return (not ly), " · ".join(ly) or f"{len(nguon)} nguồn: Σ dòng ảnh = khai"
 
 
+def cong_khop_khai_thang(ra, tham, nc):
+    """A1 · chế độ THÁNG-TỪ-CSV (`WO-395`): như `khop_khai` — `nguon:<x>.dem_dong` (máy đếm dòng ở kho TẠM) =
+    `nguon:<x>.so_dong` (số dòng dữ liệu của tệp CSV) — NHƯNG họ **0 dòng** ĐẠT khi và chỉ khi `nguon:<x>.cho_rong`
+    là `True` *(người vận hành khai `--cho-ho-rong <x>` — vd. `2026-09` nguồn H1000 2026 ⛔ có kỳ 09, đo 30/11)*.
+    ⛔ khai mà họ rỗng ⇒ ĐỎ "0 dòng (Đ3)"; khai mà họ CÓ dòng ⇒ vẫn so bình thường. 0 là KẾT QUẢ có tên, ⛔ nền."""
+    r = _rong(ra)
+    if r:
+        return r
+    nguon = sorted({m.split(":")[1].split(".")[0] for m in ra if m.startswith("nguon:")})
+    ly, rong = [], []
+    for n in nguon:
+        a, b = ra.get(f"nguon:{n}.dem_dong"), ra.get(f"nguon:{n}.so_dong")
+        if not (_so(a) and _so(b)):
+            ly.append(f"{n}: thiếu dem_dong/so_dong")
+        elif a != b:
+            ly.append(f"{n}: Σ dòng kho {a} ≠ tệp {b}")
+        elif a <= 0:
+            if ra.get(f"nguon:{n}.cho_rong") is True:
+                rong.append(n)
+            else:
+                ly.append(f"{n}: 0 dòng (Đ3) — ⛔ khai cho_rong")
+    mong = [x for x in tham.split("+") if x]
+    if mong and sorted(mong) != nguon:
+        ly.append(f"nguồn {nguon} ≠ mong {sorted(mong)}")
+    return (not ly), " · ".join(ly) or (f"{len(nguon)} họ: Σ dòng kho = tệp"
+                                       + (f" · RỖNG có khai: {rong}" if rong else ""))
+
+
 def cong_tong_ky(ra, tham, nc):
     """Σ `voi:theo_ky.*.<f>` = `voi:tong.<f>` cho từng trường `f` trong `tham` (phân cách `+`)."""
     r = _rong(ra)
@@ -172,7 +200,7 @@ def cong_luat_ghep(ra, tham, nc):
 
 
 CONG: dict[str, Cong] = {
-    "khop_khai": cong_khop_khai, "tong_ky": cong_tong_ky, "khop_le_mau": cong_khop_le_mau,
+    "khop_khai": cong_khop_khai, "khop_khai_thang": cong_khop_khai_thang, "tong_ky": cong_tong_ky, "khop_le_mau": cong_khop_le_mau,
     "so_khong_am": cong_so_khong_am, "van_tay": cong_van_tay, "cong_doc": cong_cong_doc,
     "hd2_dem": cong_hd2_dem, "luat_ghep": cong_luat_ghep,
 }

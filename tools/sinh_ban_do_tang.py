@@ -193,6 +193,10 @@ TU_DIEN_THUC_THE: tuple[tuple[str, str, str, str], ...] = (
     ("fls_cau_hinh_dong", "một dòng config", FLS_DUNG_MOI,
      "⭐ `C5` — `khoa` *(yyyymm / mã HD)* + `gia_tri jsonb`; MM chỉ lưu `hd_code` "
      "*(⛔ bảng phụ `tho`)*"),
+    ("fls_agent_vong", "một vòng chạy agent", FLS_DUNG_MOI,
+     "⭐ `WO-383` — báo cáo vòng thật · ma trận · tháng, CHỈ-THÊM; CHỈ số đếm + vân tay"),
+    ("fls_agent_goi", "một lời gọi mô hình", FLS_DUNG_MOI,
+     "⭐ `WO-383` — mô hình · token · giây · USD + nguồn; ⛔ nội dung"),
     ("fls_chuoi_lan", "một lần chạy chuỗi báo cáo", FLS_DUNG_MOI,
      "⭐ `WO-387` — HD2 11 gói + HD1, CHỈ-THÊM; F03 đọc lần mới nhất"),
     ("fls_chuoi_cong", "kết quả một gói trong một lần chạy", FLS_DUNG_MOI,

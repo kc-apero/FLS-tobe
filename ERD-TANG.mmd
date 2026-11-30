@@ -43,6 +43,8 @@ flowchart TB
   end
   subgraph 7_ha_tang["⑦ HẠ TẦNG — sổ di trú"]
     direction LR
+    fls_agent_goi["fls_agent_goi"]
+    fls_agent_vong["fls_agent_vong"]
     fls_cau_hinh_ban["fls_cau_hinh_ban"]
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
     fls_chuoi_cong["fls_chuoi_cong"]
@@ -53,6 +55,7 @@ flowchart TB
   fls_adjustment -->|itl_id| fls_itl
   fls_adjustment -->|reversal_of| fls_adjustment
   fls_adjustment -->|evt_id| fls_queue_event
+  fls_agent_goi -->|vong_id| fls_agent_vong
   fls_cau_hinh_dong -->|ban_id| fls_cau_hinh_ban
   fls_chuoi_cong -->|lan_id| fls_chuoi_lan
   fls_chup_dong -->|chup_id| fls_chup

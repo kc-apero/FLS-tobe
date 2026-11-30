@@ -48,8 +48,8 @@ def test_KHAU_khep_ve_tong_so_bang():
     # ⭐ `24` → `25`: them khung xem `fls_dien_giai` (migration `0026`,
     #   `QĐ-ITL-145`) — **toi biet minh vua them mot thuc the**
     # ⭐ `25` → `27`: them `fls_cau_hinh_ban` + `fls_cau_hinh_dong` (`C5`, `0027`)
-    # ⭐ `27` → `29`: `fls_chuoi_lan` + `fls_chuoi_cong` (ket qua chuoi chi-them, `WO-387`, `0028`)
-    assert tong == len(bang) == 29, f"⛔ {tong} ≠ {len(bang)}"
+    # ⭐ `27` → `31`: `fls_agent_vong` + `fls_agent_goi` (`WO-383`, `0028`) + `fls_chuoi_lan` + `fls_chuoi_cong` (`WO-387`, `0029`)
+    assert tong == len(bang) == 31, f"⛔ {tong} ≠ {len(bang)}"
 
 
 def test_NO_khi_mot_bang_MOI_chua_khai_khau(monkeypatch):
@@ -219,13 +219,13 @@ def test_khoi_TANG_phai_dung_TRUOC_vung_KHAU():
 def test_MA_TRAN_tang_x_khau_cong_ve_dung_27():
     md = B.ma_tran_md(B.doc_bang())
     tong = re.findall(r"\*\*(\d+)\*\*", md.splitlines()[-1])
-    assert tong[-1] == "29", f"⛔ ma tran ⛔ khong khep ve 29: {tong}"  # `WO-387` +2
+    assert tong[-1] == "31", f"⛔ ma tran ⛔ khong khep ve 31: {tong}"  # `WO-383` +2 · `WO-387` +2
     # ⭐ `23` → `24` → `25` (`0025`/`0026`); `25` → `27`: `fls_cau_hinh_ban` +
     #   `fls_cau_hinh_dong` (`C5`, `WO-142`, migration `0027`)
-    assert sum(int(x) for x in tong[:-1]) == 29
+    assert sum(int(x) for x in tong[:-1]) == 31
 
 
 def test_BANG_khau_liet_ke_DU_27_thuc_the():
     md = B.bang_khau_md(B.doc_bang())
     # ⭐ `23` → `24` → `25` (`0025`/`0026`); `25` → `27`: kho config `C5` (`0027`)
-    assert md.count("| `fls_") == 29, "⛔ bang thieu thuc the"  # `WO-387` +2 (`0028`)
+    assert md.count("| `fls_") == 31, "⛔ bang thieu thuc the"  # `WO-383` +2 (`0028`) · `WO-387` +2 (`0029`)

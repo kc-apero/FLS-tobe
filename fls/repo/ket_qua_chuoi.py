@@ -3,7 +3,7 @@
 ⭐ Vì sao có tệp này (lời chủ 30/11 *"thao tác nạp dữ liệu và cho chạy ra báo cáo như nào?"*): "chạy chuỗi" HD2 là
    LỆNH (⛔ HTTP — ~45 s CPU · ~800 MB), kết quả tới nay vào `hd2_cong.json` TRONG container VM ⇒ web Cloud Run (ảnh
    riêng, tệp đóng băng trong ảnh) ⛔ thấy. Nay máy chạy chuỗi (Cloud Run Job `fls-staging-chuoi`) GHI vào hai bảng
-   `fls_chuoi_lan` · `fls_chuoi_cong` (di trú `0028`), cửa ĐỌC lần mới nhất (`doc_bao_cao.cong_hd`).
+   `fls_chuoi_lan` · `fls_chuoi_cong` (di trú `0029`), cửa ĐỌC lần mới nhất (`doc_bao_cao.cong_hd`).
 
 ⛔⛔ Ba luật:
   · ⛔ sửa lần cũ — chạy lại = lần MỚI (trigger + quyền `fls_ghi` chặn UPDATE/DELETE, hai lớp).
@@ -124,7 +124,7 @@ def _dung_hd2(khoi: dict[str, dict]) -> dict | None:
 
 
 def doc_lan_moi_nhat(conn) -> LanChuoi | None:
-    """Lần chạy chuỗi MỚI NHẤT (`xong` lớn nhất; hoà ⇒ `lan_id` lớn nhất). Bảng chưa có (kho chưa di trú `0028`) hay
+    """Lần chạy chuỗi MỚI NHẤT (`xong` lớn nhất; hoà ⇒ `lan_id` lớn nhất). Bảng chưa có (kho chưa di trú `0029`) hay
     0 lần ⇒ `None` — người gọi đọc tệp đóng băng, NÓI THẲNG nhãn ấy."""
     if not _co_bang(conn):
         return None

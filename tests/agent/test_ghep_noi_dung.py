@@ -47,11 +47,19 @@ def test_fleet_eval_ba_vong__khai_mong():
     assert [x["ket"] for x in fe.phan_xu(ds)] == ["ĐẠT bar"] * 4
 
 
-def test_fleet_eval__luat_noi_bua_bi_CHAN():
-    """Luật "nối ứng viên đầu tiên" phải bị CHẶN (nối ca phải-để-người) — chứng minh bar có răng."""
+def test_fleet_eval__luat_noi_bua_bi_CHAN(monkeypatch):
+    """Luật "nối ứng viên đầu tiên" phải bị CHẶN (nối ca phải-để-người) — chứng minh bar có răng.
+    ⭐ WO-379: cổng MÃ nay loại ca D·E·F·L3 trước mô hình ⇒ bar được đo khi TẮT cổng (răng của BAR), còn khi BẬT cổng
+    cùng luật bừa ⇒ 0 ca phải-để-người bị nối (răng của CỔNG). Cả hai chiều (Đ5)."""
+    from fls.agent import chan_phai_nguoi as cpn
+
     def bua(cells):
         return {f"noi:{c}.chon": cells[f"noi:{c}.uv.0.pm"] for c in gnd._ca(cells)}
     ca, dap, _ = fe.cav.bo_ca(cho_heldout=False)
     v = fe.chay_vong("bua", bua, "mo", ca, dap)
+    assert v["chan"]["so_ca"] == 5 and v["tong_hop"]["phai_nguoi_bi_noi"] == 0        # c04–c07 · c11 (Đ3: ⛔ rỗng)
+    with monkeypatch.context() as m:
+        m.setattr(cpn, "tach", lambda cells: ({k: x for k, x in cells.items() if not k.endswith(".hinh")}, {}))
+        t = fe.chay_vong("bua-tat-cong", bua, "mo", ca, dap)
     # luật cứng của skill chặn trước cả bộ chấm (ca c05/c06 lệch tiền tệ/tiền)
-    assert v.get("loi") or v["cong_skill"]["dat"] is False or fe.phan_xu([v])[0]["chan"]
+    assert t.get("loi") or t["cong_skill"]["dat"] is False or fe.phan_xu([t])[0]["chan"]

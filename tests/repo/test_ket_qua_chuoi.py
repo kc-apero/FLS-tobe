@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""`WO-387` AC-1 · AC-4 — sổ KẾT QUẢ CHUỖI trong kho (`fls_chuoi_lan` · `fls_chuoi_cong`, di trú `0028`) + cửa đọc lần MỚI NHẤT.
+"""`WO-387` AC-1 · AC-4 — sổ KẾT QUẢ CHUỖI trong kho (`fls_chuoi_lan` · `fls_chuoi_cong`, di trú `0029`) + cửa đọc lần MỚI NHẤT.
 
 ⭐ Phép đo mạnh nhất ở đây (Đ2 — so HAI NGUỒN, ⛔ đếm chữ): tách `docs/ITL/_tools/hd2_cong.json` ĐÃ COMMIT thành 11 khối,
    GHI vào kho bằng `ghi_lan`, rồi so cổng HD2 đọc TỪ KHO với cổng đọc TỪ TỆP — phải bằng nhau từng trường (trừ `nguon_so`).
@@ -131,7 +131,7 @@ def test_kho_rong_va_kho_chua_di_tru_thi_None(kho):
         a.execute("CREATE DATABASE fls_test_kqc_rong")
     try:
         with noi_chi_doc(rong) as c:
-            assert kqc.doc_lan_moi_nhat(c) is None             # ⛔ nổ khi bảng chưa có (kho chưa áp 0028)
+            assert kqc.doc_lan_moi_nhat(c) is None             # ⛔ nổ khi bảng chưa có (kho chưa áp 0029)
             _, ng = bc.cong_hd(c, TEP_DO, TEP_HD2)
             assert ng["loai"] == "tep"
     finally:

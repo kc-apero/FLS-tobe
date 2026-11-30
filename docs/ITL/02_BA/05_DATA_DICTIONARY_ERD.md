@@ -1053,6 +1053,8 @@ flowchart TB
   end
   subgraph 7_ha_tang["⑦ HẠ TẦNG — sổ di trú"]
     direction LR
+    fls_agent_goi["fls_agent_goi"]
+    fls_agent_vong["fls_agent_vong"]
     fls_cau_hinh_ban["fls_cau_hinh_ban"]
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
     fls_chuoi_cong["fls_chuoi_cong"]
@@ -1063,6 +1065,7 @@ flowchart TB
   fls_adjustment -->|itl_id| fls_itl
   fls_adjustment -->|reversal_of| fls_adjustment
   fls_adjustment -->|evt_id| fls_queue_event
+  fls_agent_goi -->|vong_id| fls_agent_vong
   fls_cau_hinh_dong -->|ban_id| fls_cau_hinh_ban
   fls_chuoi_cong -->|lan_id| fls_chuoi_lan
   fls_chup_dong -->|chup_id| fls_chup
@@ -1155,6 +1158,8 @@ flowchart LR
   end
   subgraph H_ha_tang["HẠ TẦNG — sổ di trú"]
     direction TB
+    fls_agent_goi["fls_agent_goi"]
+    fls_agent_vong["fls_agent_vong"]
     fls_cau_hinh_ban["fls_cau_hinh_ban"]
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
     fls_chuoi_cong["fls_chuoi_cong"]
@@ -1221,6 +1226,8 @@ flowchart LR
 | `fls_migration` | sổ di trú | ⛔ FLS dựng mới | hạ tầng |
 | `fls_cau_hinh_ban` | một lần nạp config | ⛔ FLS dựng mới | ⭐ `C5` *(`WO-142`)* — kho config CHỈ-THÊM có phiên bản *(`IX.FX`/`IX.HD`/`IX.HD · IX.ORG`)*; chép khuôn `fls_khai_cot` |
 | `fls_cau_hinh_dong` | một dòng config | ⛔ FLS dựng mới | ⭐ `C5` — `khoa` *(yyyymm / mã HD)* + `gia_tri jsonb`; MM chỉ lưu `hd_code` *(⛔ bảng phụ `tho`)* |
+| `fls_agent_vong` | một vòng chạy agent | ⛔ FLS dựng mới | ⭐ `WO-383` — báo cáo vòng thật · ma trận · tháng, CHỈ-THÊM; CHỈ số đếm + vân tay |
+| `fls_agent_goi` | một lời gọi mô hình | ⛔ FLS dựng mới | ⭐ `WO-383` — mô hình · token · giây · USD + nguồn; ⛔ nội dung |
 | `fls_chuoi_lan` | một lần chạy chuỗi báo cáo | ⛔ FLS dựng mới | ⭐ `WO-387` — HD2 11 gói + HD1, CHỈ-THÊM; F03 đọc lần mới nhất |
 | `fls_chuoi_cong` | kết quả một gói trong một lần chạy | ⛔ FLS dựng mới | ⭐ `WO-387` — khối `hd2_cong`/`voi_so_luong` + `dat`·`fx_chan` |
 | `fls_moi_noi` | mối nối đang hiệu lực | ⛔ FLS dựng mới | khung xem — `fls_pm_link` **trừ** `fls_pm_unlink` |
@@ -1268,7 +1275,9 @@ flowchart LR
 |  | `fls_queue_event` | bảng | ⑤ VIỆC CỦA NGƯỜI | 7 | `evt_id` |
 |  | `fls_queue_reason_weekly` | khung xem | ⑤ VIỆC CỦA NGƯỜI | 2 | — |
 |  | `fls_queue_state` | khung xem | ⑤ VIỆC CỦA NGƯỜI | 4 | — |
-| **HẠ TẦNG** | `fls_cau_hinh_ban` | bảng | ⑦ HẠ TẦNG | 7 | `ban_id` |
+| **HẠ TẦNG** | `fls_agent_goi` | bảng | ⑦ HẠ TẦNG | 22 | `goi_id` |
+|  | `fls_agent_vong` | bảng | ⑦ HẠ TẦNG | 16 | `vong_id` |
+|  | `fls_cau_hinh_ban` | bảng | ⑦ HẠ TẦNG | 7 | `ban_id` |
 |  | `fls_cau_hinh_dong` | bảng | ⑦ HẠ TẦNG | 4 | `dong_id` |
 |  | `fls_chuoi_cong` | bảng | ⑦ HẠ TẦNG | 10 | `cong_id` |
 |  | `fls_chuoi_lan` | bảng | ⑦ HẠ TẦNG | 10 | `lan_id` |
@@ -1284,8 +1293,8 @@ flowchart LR
 | **④ GHÉP LỆNH CHI** | · | 4 | · | · | · | · | **4** |
 | **⑤ VIỆC CỦA NGƯỜI** | · | · | · | · | 4 | · | **4** |
 | **⑥ SỬA & VẾT** | · | · | 4 | · | · | · | **4** |
-| **⑦ HẠ TẦNG** | · | · | · | · | · | 5 | **5** |
-| **Σ** | **9** | **4** | **4** | **3** | **4** | **5** | **29** |
+| **⑦ HẠ TẦNG** | · | · | · | · | · | 7 | **7** |
+| **Σ** | **9** | **4** | **4** | **3** | **4** | **7** | **31** |
 
 ⭐⭐ **Ba ô đáng nhìn nhất, và cả ba là chỗ hai trục ⛔ không trùng:**
 
@@ -1314,6 +1323,48 @@ erDiagram
         timestamptz at
         bigint evt_id FK
         text nguon
+    }
+    fls_agent_goi {
+        bigint goi_id PK
+        bigint vong_id FK
+        text tep_nhat_ky
+        text van_tay_tep
+        int thu_tu
+        text mo_hinh
+        text agent
+        text skill
+        int token_vao
+        int token_ra
+        int cache_doc
+        int cache_ghi
+        numeric giay
+        numeric usd
+        text nguon_usd
+        text stop_reason
+        text nha_cung_cap
+        text duong
+        text vung
+        text van_tay_yeu_cau
+        text van_tay_dap
+        timestamptz luc
+    }
+    fls_agent_vong {
+        bigint vong_id PK
+        text loai
+        text van_tay
+        timestamptz thoi_diem
+        text ngon_ma
+        text checksum_skill
+        text che_do
+        text ket
+        jsonb ly_do
+        jsonb chi_so
+        int so_goi
+        numeric usd_that
+        numeric usd_uoc
+        text tep_nguon
+        text actor
+        timestamptz luc
     }
     fls_cau_hinh_ban {
         bigint ban_id PK
@@ -1592,6 +1643,7 @@ erDiagram
     fls_itl ||--o{ fls_adjustment : "itl_id"
     fls_adjustment ||--o{ fls_adjustment : "reversal_of"
     fls_queue_event ||--o{ fls_adjustment : "evt_id"
+    fls_agent_vong ||--o{ fls_agent_goi : "vong_id"
     fls_cau_hinh_ban ||--o{ fls_cau_hinh_dong : "ban_id"
     fls_chuoi_lan ||--o{ fls_chuoi_cong : "lan_id"
     fls_chup ||--o{ fls_chup_dong : "chup_id"

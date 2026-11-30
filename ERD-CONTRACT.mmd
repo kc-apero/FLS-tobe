@@ -11,6 +11,48 @@ erDiagram
         bigint evt_id FK
         text nguon
     }
+    fls_agent_goi {
+        bigint goi_id PK
+        bigint vong_id FK
+        text tep_nhat_ky
+        text van_tay_tep
+        int thu_tu
+        text mo_hinh
+        text agent
+        text skill
+        int token_vao
+        int token_ra
+        int cache_doc
+        int cache_ghi
+        numeric giay
+        numeric usd
+        text nguon_usd
+        text stop_reason
+        text nha_cung_cap
+        text duong
+        text vung
+        text van_tay_yeu_cau
+        text van_tay_dap
+        timestamptz luc
+    }
+    fls_agent_vong {
+        bigint vong_id PK
+        text loai
+        text van_tay
+        timestamptz thoi_diem
+        text ngon_ma
+        text checksum_skill
+        text che_do
+        text ket
+        jsonb ly_do
+        jsonb chi_so
+        int so_goi
+        numeric usd_that
+        numeric usd_uoc
+        text tep_nguon
+        text actor
+        timestamptz luc
+    }
     fls_cau_hinh_ban {
         bigint ban_id PK
         text bang
@@ -288,6 +330,7 @@ erDiagram
     fls_itl ||--o{ fls_adjustment : "itl_id"
     fls_adjustment ||--o{ fls_adjustment : "reversal_of"
     fls_queue_event ||--o{ fls_adjustment : "evt_id"
+    fls_agent_vong ||--o{ fls_agent_goi : "vong_id"
     fls_cau_hinh_ban ||--o{ fls_cau_hinh_dong : "ban_id"
     fls_chuoi_lan ||--o{ fls_chuoi_cong : "lan_id"
     fls_chup ||--o{ fls_chup_dong : "chup_id"

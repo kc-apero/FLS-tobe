@@ -3,7 +3,7 @@
 #  FLS STAGING · bước 12 — CHẠY CHUỖI BÁO CÁO (HD2 11 gói + cổng HD1) bằng Cloud Run Job, kết quả HIỆN trên link web · WO-387
 # ══════════════════════════════════════════════════════════════════════════════════════════
 #
-#  AI CHẠY: CHỦ dự án, trong Google Cloud Shell (repo đã có), SAU 01 · 02 (đã áp di trú `0028_ket_qua_chuoi`) · 05 · 07.
+#  AI CHẠY: CHỦ dự án, trong Google Cloud Shell (repo đã có), SAU 01 · 02 (đã áp di trú `0029_ket_qua_chuoi`) · 05 · 07.
 #  ⛔ Claude KHÔNG vào GCP — chủ chạy, rồi gửi lại PHẦN "BÁO CÁO" ở cuối (⛔ mật khẩu/khoá, ⛔ email).
 #
 #    bash tools/staging/12_chay_chuoi.sh --project <P> --kiem                       # chỉ ĐỌC — lần chạy mới nhất

@@ -31,7 +31,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"ghi";
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE :"so" FROM :"ghi";
 --   2c · … và sổ di trú `fls_migration`: ứng dụng ⛔ có lý do sửa lịch sử di trú ⇒ chỉ ĐỌC.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE :"so_di_tru" FROM :"ghi";
---   2c'' · … và hai sổ KẾT QUẢ CHUỖI (`WO-387`, di trú `0028_ket_qua_chuoi`): CHỈ-THÊM như `fls_itl` — job
+--   2c' · … và hai sổ KẾT QUẢ AGENT (`WO-383`, di trú `0028`): CHỈ-THÊM như `fls_itl` — bộ đẩy
+--        `tools/staging/day_ket_qua_agent.py` chỉ INSERT; trigger `fls_chan_sua_agent` chặn thêm một lớp.
+--        Tên GÕ thẳng (⛔ biến psql): hai bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_agent_vong, fls_agent_goi FROM :"ghi";
+--   2c'' · … và hai sổ KẾT QUẢ CHUỖI (`WO-387`, di trú `0029_ket_qua_chuoi`): CHỈ-THÊM như `fls_itl` — job
 --        `fls-staging-chuoi` chỉ INSERT (`fls.repo.ket_qua_chuoi.ghi_lan`); trigger `fls_chan_sua_chuoi` chặn thêm
 --        một lớp. Tên GÕ thẳng (⛔ biến psql): hai bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_chuoi_lan, fls_chuoi_cong FROM :"ghi";

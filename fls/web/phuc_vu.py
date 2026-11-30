@@ -103,6 +103,8 @@ BANG_TEP: tuple[Tep, ...] = (
               "`CHAN` thi nut Nhan TAT (task `6`)"),
     Tep("/man_f08.js", "man_f08.js",
         mo_ta="man F08 Cau hinh — bang IX.FX CHI DOC (GET /config/fx), ⛔ ky"),
+    Tep("/man_agent.js", "man_agent.js",
+        mo_ta="man KET QUA AGENT (WO-383) — GET /agent/vong* CHI DOC: danh sach vong ⇒ 4 khoi chi tiet"),
     Tep("/ung_dung.js", "ung_dung.js", mo_ta="khoi dong vo + chon man"),
     Tep("/danh_muc.js", "danh_muc.js", sinh=True,
         mo_ta="⛔ SINH LUC KHOI DONG tu `fls_mapping_master`: danh muc "

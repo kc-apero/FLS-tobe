@@ -1,4 +1,4 @@
--- 0028 · KẾT QUẢ CHẠY CHUỖI BÁO CÁO (HD2 11 gói + cổng HD1) — CHỈ-THÊM (WO-387 · AC-1).
+-- 0029 · KẾT QUẢ CHẠY CHUỖI BÁO CÁO (HD2 11 gói + cổng HD1) — CHỈ-THÊM (WO-387 · AC-1).
 --
 -- ⭐ Vì sao có hai bảng này (lời chủ 30/11): *"thao tác nạp dữ liệu và cho chạy ra báo cáo như nào?"*.
 --    Tới nay "chạy chuỗi" = LỆNH `docker exec` trên VM, kết quả vào `hd2_cong.json` TRONG container VM
@@ -6,11 +6,10 @@
 --    ĐỨT ở khâu chạy→xem. Nay: Cloud Run Job `fls-staging-chuoi` chạy chuỗi rồi GHI kết quả vào kho;
 --    cửa đọc LẦN MỚI NHẤT từ kho (⛔ có ⇒ như cũ, đọc tệp, nhãn "số đóng băng repo").
 --
--- ⚠ TRÙNG SỐ với `WO-383` (`0028_ket_qua_agent.sql`, nhánh `isp/KQWEB` chạy song song): repo CẤM khe
---    số (`tests/db/test_migration_runner.py::test_so_thu_tu_tang_don_khong_trung_khong_ho`) ⇒ bản này giữ
---    `0028` trên nhánh của nó; nhánh GỘP SAU đổi tên tệp của mình thành `0029` TRƯỚC khi staging áp (checksum
---    tính trên NỘI DUNG, ⛔ tên ⇒ đổi số ⛔ đổi checksum). Kho đã áp `0028` của nhánh kia ⇒ ĐỎ có tên
---    ("da ap … KHONG con trong code") — đúng: phải đánh số lại, ⛔ áp mù.
+-- ⚠ ĐÃ ĐÁNH LẠI SỐ (30/11, sửa tích hợp sau R2 `KQ-390`): bản này sinh ra là `0028_ket_qua_chuoi.sql`, TRÙNG SỐ với
+--    `WO-383` (`0028_ket_qua_agent.sql`, nhánh `isp/KQWEB` chạy song song — đã vào nhánh làm việc). Repo CẤM khe số / trùng số
+--    (`tests/db/test_migration_runner.py::test_so_thu_tu_tang_don_khong_trung_khong_ho`) ⇒ gộp SAU đổi tên thành `0029`
+--    TRƯỚC khi staging áp (`0028` của KQWEB giữ nguyên). Nội dung SQL ⛔ đổi (chỉ lời chú thích này) — chưa kho nào áp.
 --
 -- ── Ba luật (chép khuôn `0027`) ─────────────────────────────────────────────────────────────
 --   ⓐ CHỈ-THÊM: trigger chặn UPDATE/DELETE/TRUNCATE; vai `fls_ghi` cũng bị THU UPDATE/DELETE ở

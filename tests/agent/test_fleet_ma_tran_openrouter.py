@@ -36,6 +36,7 @@ def be(tmp_path):
         (tmp_path / "be" / c).mkdir(parents=True)
         shutil.copy(cav.CA_DUNG, tmp_path / "be" / c / "ca.json")
         shutil.copy(cav.DAP_AN_DUNG, tmp_path / "be" / c / "dap_an.json")
+        shutil.copy(cav.META_DUNG, tmp_path / "be" / c / "meta.json")          # WO-379: hình `pm_join` cho cổng chặn
     return tmp_path / "be"
 
 
@@ -93,14 +94,18 @@ def test_AC4_so_nguoc_ban_truoc(be, ra_tmp, monkeypatch):
 
 def test_AC4_chi_doi_MO_HINH__cham_bang_MA_doc_lap(be):
     """Ô khác nhau CHỈ ở mô hình: luật của SONNET bị phá (nối mọi ca) ⇒ chỉ hàng SONNET đổi; chấm = MÃ ↔ đáp án."""
-    be_ds = {c: (json.loads((be / c / "ca.json").read_text()), json.loads((be / c / "dap_an.json").read_text()))
+    be_ds = {c: cav.nap_be(be / c)
              for c in ("a", "b")}
     tt = og.TrangThai(luat_theo_slug={SONNET: {"ung_vien_ghep": _noi_het}})
     with og.may_chu_gia(tt) as (goc, _):
         nk: list = []
         o = fe.chay_ma_tran([OPUS, SONNET], be_ds, _dung_ncc(goc), nk)
-    assert o[OPUS]["a"]["phai_nguoi_bi_noi"] == 0 and o[SONNET]["a"]["phai_nguoi_bi_noi"] > 0
-    assert fe.ket_ma_tran(o)[0] is False and any("phải-để-người" in x and SONNET in x for x in fe.ket_ma_tran(o)[1])
+    # ⭐ WO-379: cổng MÃ loại ca D·E·F·L3 trước mô hình ⇒ luật phá của SONNET ⛔ còn nối được ca phải-để-người (5 ca bị
+    # chặn ở cả hai hàng, Đ3), nhưng VẪN đổi vùng còn lại (nối thêm ca luat_gia_v1 để người) ⇒ CHỈ hàng SONNET đổi.
+    assert o[OPUS]["a"]["phai_nguoi_bi_noi"] == o[SONNET]["a"]["phai_nguoi_bi_noi"] == 0
+    assert o[OPUS]["a"]["chan"] == o[SONNET]["a"]["chan"] == 5
+    assert (o[OPUS]["a"]["so_noi"], o[SONNET]["a"]["so_noi"]) == (6, 7)
+    assert fe.ket_ma_tran(o) == (True, [])
     # yêu cầu gửi đi giống nhau trừ `model` (cùng ca · cùng skill · cùng che)
     goi = [y["than"] for y in tt.yeu_cau if not any(m.get("role") == "tool" for m in y["than"]["messages"])]
     assert len({json.dumps({k: v for k, v in g.items() if k != "model"}, sort_keys=True) for g in goi}) == 1
@@ -118,7 +123,7 @@ def _noi_het(o: dict) -> dict:
 
 
 def test_AC4_tran_TONG__dung_loi_KE_va_bo_qua_co_ten(be):
-    be_ds = {c: (json.loads((be / c / "ca.json").read_text()), json.loads((be / c / "dap_an.json").read_text()))
+    be_ds = {c: cav.nap_be(be / c)
              for c in ("a", "b")}
     with og.may_chu_gia() as (goc, tt):
         o = fe.chay_ma_tran([OPUS, SONNET], be_ds, _dung_ncc(goc, tran=1e-9), [])
@@ -128,7 +133,7 @@ def test_AC4_tran_TONG__dung_loi_KE_va_bo_qua_co_ten(be):
 
 
 def test_AC4_tran_MO_HINH__chi_dung_mo_hinh_ay(be):
-    be_ds = {c: (json.loads((be / c / "ca.json").read_text()), json.loads((be / c / "dap_an.json").read_text()))
+    be_ds = {c: cav.nap_be(be / c)
              for c in ("a", "b")}
     with og.may_chu_gia() as (goc, tt):
         o = fe.chay_ma_tran([OPUS, SONNET], be_ds, _dung_ncc(goc, tran=5.0, tran_mh=1e-9), [])
@@ -138,7 +143,7 @@ def test_AC4_tran_MO_HINH__chi_dung_mo_hinh_ay(be):
 
 
 def test_AC4_LoiApi_mot_o__o_khac_van_chay(be):
-    be_ds = {c: (json.loads((be / c / "ca.json").read_text()), json.loads((be / c / "dap_an.json").read_text()))
+    be_ds = {c: cav.nap_be(be / c)
              for c in ("a", "b")}
     tt = og.TrangThai(loi_lan_toi=[(402, {"error": {"code": 402}})])
     with og.may_chu_gia(tt) as (goc, _):

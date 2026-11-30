@@ -1,4 +1,4 @@
-"""Khai bao 22 bang + 7 view cua FLS. Chi khai bao, khong ham.
+"""Khai bao 24 bang + 7 view cua FLS. Chi khai bao, khong ham.
 
 ⛔⛔ Hai con so tren co CONG canh (`tests/test_ban_do_tang.py`): dong dau tep
    nay tung ghi **"10 bang + 2 view"** va no sai suot nhieu thang — mot CAU
@@ -957,12 +957,65 @@ _FLS_CAU_HINH_DONG = Table(
     ),
     unique_keys=(("ban_id", "khoa"),))
 
-# ⭐⭐⭐ `WO-387` (di tru `0028` — trung so voi `WO-383`, xem dau tep di tru) — KET QUA CHAY CHUOI BAO CAO (HD2 11 goi + cong HD1), CHI-THEM.
+# ⭐⭐⭐ `WO-383` (di tru `0028`) — KET QUA CHAY AGENT, CHI-THEM.
+#
+# ⛔⛔ CHI so dem + van tay (luat cung WO-355 cua chinh cac tep nguon): ⛔ noi dung giao dich,
+#    ⛔ phan hoi mo hinh. Chan khoa la o TANG GHI (`tools/staging/day_ket_qua_agent.py`).
+#    Trigger chan UPDATE/DELETE/TRUNCATE o di tru; `fls_ghi` bi thu UPDATE/DELETE o buoc 02.
+_FLS_AGENT_VONG = Table(
+    name="fls_agent_vong", erd_entity="AGENT_VONG", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="so ket qua chay agent (vong that · ma tran · thang) — ⛔ gan dong so nao",
+    columns=(
+        C("vong_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("loai", "text", null=False, comment="vong_that | ma_tran | thang"),
+        C("van_tay", "text", null=False, unique=True,
+          comment="sha256 noi dung chuan hoa cua tep nguon — day lai ⇒ trung ⇒ bo qua"),
+        C("thoi_diem", "timestamptz", null=False, comment="luc CHAY (doc tu bao cao / ten tep nhat ky)"),
+        C("ngon_ma", "text", null=False, comment="git HEAD ngan luc day"),
+        C("checksum_skill", "text", null=False, comment="checksum prompt skill (A1–A4 / A2.04)"),
+        C("che_do", "text", null=False, comment="that | gia"),
+        C("ket", "text", null=False, comment="ĐẠT | ĐỎ | CHỈ NHẬT KÝ"),
+        C("ly_do", "jsonb", null=False, comment="danh sach ly do ĐỎ (co ten)"),
+        C("chi_so", "jsonb", null=False, comment="bang chi so — CHI khoa trong danh sach cho phep"),
+        C("so_goi", "int", null=False, comment="so loi goi mo hinh cua vong"),
+        C("usd_that", "numeric", null=False, comment="USD THAT (usage.cost); GIA ⇒ 0"),
+        C("usd_uoc", "numeric", null=False, comment="USD UOC (bang gia × token); GIA ⇒ 0"),
+        C("tep_nguon", "text", null=False, comment="ten tep nguon (⛔ duong dan)"),
+        C("actor", "text", null=False, comment="ai day — HANH VI co ten"),
+        C("luc", "timestamptz", null=False, default="now()", comment="moc do MAY dat"),
+    ))
+
+_FLS_AGENT_GOI = Table(
+    name="fls_agent_goi", erd_entity="AGENT_GOI", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="loi goi mo hinh cua mot vong agent — noi FK ve `fls_agent_vong`, ⛔ gan dong so nao",
+    columns=(
+        C("goi_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("vong_id", "bigint", null=False, fk="fls_agent_vong.vong_id", comment="thuoc vong nao"),
+        C("tep_nhat_ky", "text", null=False, comment="ten tep nhat ky nguon"),
+        C("van_tay_tep", "text", null=False, comment="sha256 tep nhat ky — ⛔ nhan doi"),
+        C("thu_tu", "int", null=False, comment="thu tu loi goi trong tep"),
+        C("mo_hinh", "text", null=False),
+        C("agent", "text", comment="agent goi (neu tep co)"),
+        C("skill", "text", comment="skill goi (neu tep co)"),
+        C("token_vao", "int", null=False), C("token_ra", "int", null=False),
+        C("cache_doc", "int", null=False), C("cache_ghi", "int", null=False),
+        C("giay", "numeric", null=False),
+        C("usd", "numeric", null=False),
+        C("nguon_usd", "text", null=False, comment="THẬT | ƯỚC"),
+        C("stop_reason", "text", null=False),
+        C("nha_cung_cap", "text", comment="nha cung cap goc OpenRouter dinh tuyen toi"),
+        C("duong", "text", comment="openrouter | google-cloud | vertex | anthropic"),
+        C("vung", "text"),
+        C("van_tay_yeu_cau", "text", null=False), C("van_tay_dap", "text", null=False),
+        C("luc", "timestamptz", null=False, default="now()"),
+    ),
+    unique_keys=(("van_tay_tep", "thu_tu"),))
+# ⭐⭐⭐ `WO-387` (di tru `0029` — doi tu `0028` luc gop vi trung so voi `WO-383`, xem dau tep di tru) — KET QUA CHAY CHUOI BAO CAO (HD2 11 goi + cong HD1), CHI-THEM.
 #
 # ⭐ Lam CAU giua "chay chuoi" (Cloud Run Job `fls-staging-chuoi`, ⛔ HTTP) va web (Cloud Run service, anh
 #    rieng): job GHI vao kho, cua DOC lan moi nhat (`fls.repo.ket_qua_chuoi`). Trigger chan UPDATE/DELETE/
 #    TRUNCATE o di tru; `fls_ghi` bi thu UPDATE/DELETE o buoc 02 (2c'').
-# ⚠ `0028` ⛔ `0028`: `0028` thuoc `WO-383` (`isp/KQWEB`, song song).
+# ⚠ `0028` thuoc `WO-383` (`isp/KQWEB`: `0028_ket_qua_agent.sql`, da o nhanh lam viec) ⇒ chuoi la `0029`.
 _FLS_CHUOI_LAN = Table(
     name="fls_chuoi_lan", erd_entity="CHUOI_LAN", tang="7-ha-tang", khau="H-ha-tang",
     island_reason="so ket qua chay chuoi bao cao — ⛔ gan dong so nao (doc config/anh, ghi so dem)",
@@ -1020,6 +1073,7 @@ TABLES: dict[str, Table] = {t.name: t for t in (
     _V_MOI_NOI,
     _V_DA_XONG,
     _FLS_CAU_HINH_BAN, _FLS_CAU_HINH_DONG,
+    _FLS_AGENT_VONG, _FLS_AGENT_GOI,
     _FLS_CHUOI_LAN, _FLS_CHUOI_CONG,
     _FLS_MIGRATION,
 )}
@@ -1046,6 +1100,8 @@ CREATE_ORDER: tuple[str, ...] = (
     #    `fls_cau_hinh_dong`. Dat TRUOC moi view *(view tao SAU moi bang —
     #    `test_view_tao_sau_moi_bang`)*.
     "fls_cau_hinh_ban", "fls_cau_hinh_dong",
+    # ⭐ `WO-383` — ket qua agent (BANG): `fls_agent_vong` la cha FK cua `fls_agent_goi`.
+    "fls_agent_vong", "fls_agent_goi",
     # ⭐ `WO-387` — ket qua chuoi (BANG): `fls_chuoi_lan` la cha FK cua `fls_chuoi_cong`.
     "fls_chuoi_lan", "fls_chuoi_cong",
     "fls_queue_state", "fls_queue_reason_weekly", "fls_sua_tay",

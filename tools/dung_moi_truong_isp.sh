@@ -431,8 +431,9 @@ MONG_HD1_CHAY=9845
 # Gộp origin/claude/bold-galileo-zukpaf (… + `isp/OR` 5594 + `isp/THANG` 5647; web 690) ⊕ `isp/CHUOI` (xung đột sàn script + bài ghim ⇒ giữ CẢ HAI changelog, sàn = thu thập THẬT cây gộp, ⛔ cộng tay) ⇒ `pytest --collect-only` đo 30/11 = 5.708 (5.647 nhánh làm việc + 5 bài test_07 + 56 bài WO-387); tests/web 694 (690 + 4).
 # WO-387 vòng sửa sau R1 `KQ-389` (CHUOI-R1-01/02/03): + 10 bài (test_12 +7: 2 cách ly vai ghi · 5 CRM; test_ket_qua_chuoi +1; test_f03_nguon_so +2): `pytest --collect-only` đo 30/11 = 5.718 (sàn = thu thập THẬT, ⛔ cộng tay); tests/web 696.
 # WO-387 vòng sửa R1 · lượt `--duong-nen` 1 bắt THÊM `tests/canon/test_o_loi.py::test_CHI_MOT_BAN_KHAI_trong_ca_he` (chuỗi `startswith("#")` ở `chay_chuoi_kho.py`) ⇒ sửa + 1 bài ghim bộ tách `pgpass`: đo 30/11 = 5.719; tests/web 696.
-MONG_PYTEST_TOAN_BO=5719
-MONG_PYTEST_WEB=696
+# Gộp origin/claude/bold-galileo-zukpaf @ ad55a29 (… + `isp/A204` 5710 + `isp/RI9` 5790 + `isp/KQWEB` 5873; web 693) ⊕ `isp/CHUOI` @ 8c53b83 (sửa tích hợp sau R2 `KQ-390`: xung đột sàn script + bài ghim ⇒ giữ CẢ HAI changelog, sàn = thu thập THẬT cây gộp, ⛔ cộng tay) ⇒ `pytest --collect-only` đo 30/11 = 5.944 (thu thập THẬT cây gộp; so tập node id: ⛔ bài nào của CHUOI bị mất — chỉ 3 bài `test_mo_hinh_that` cũ mà WO-379 của nhánh làm việc đã thay); tests/web 699.
+MONG_PYTEST_TOAN_BO=5944
+MONG_PYTEST_WEB=699
 
 echo
 echo "══ KIỂM"
