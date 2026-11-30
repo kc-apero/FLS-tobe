@@ -35,3 +35,7 @@
 | 25/11 | `fls-dev` | `--duong-nen --cong 5434` @ `ffc2d3a`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5182) — `BG-364` §12.3 |
 | 27/11 | `fls-dev` | Sửa tích hợp sau gộp thử (orchestrator): gộp nhánh làm việc @ `6f996cf` (AG3 · SONG · WO-367) vào STG-WEB; bài `test_iam_dieu_kien` khai danh sách script có binding mức dự án ở MỘT chỗ (+ `06_vertex_agent.sh`) + bài chứng minh ĐỎ thường trực; sàn 5485; `BG-364` §13 |
 | 27/11 | `fls-dev` | `--duong-nen --cong 5434` @ `4018560` (bản gộp): **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5485) — `BG-364` §13.1 |
+| 30/11 | `fls-dev` | Lỗi THẬT GCP (chủ chạy 07): `services identity create` chỉ có ở beta ⇒ 07 dùng `beta`; đồ giả cắn GA; quét 48 lệnh + 28 cờ trên gcloud SDK 570 (chỉ lệnh này thiếu ở GA); sàn 5486; `BG-364` §14 |
+| 30/11 | `fls-dev` | Lỗi THẬT lần 2: `iap web` ⇒ SERVICE_DISABLED (cloudresourcemanager) + project ⛔ tổ chức ⇒ OAuth client riêng: 07 bật thêm API + thử lại lan truyền, mục BÁO CÁO OAuth (⛔ tổ chức), chế độ `--dat-oauth` (secret `read -s` → tệp tạm), bước tay Console ở `BG-364` §15.2; +4 bài; sàn 5490 |
+| 30/11 | `fls-dev` | `--duong-nen --cong 5434` @ `ab2ea3c`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5490) — `BG-364` §15.4 |
+| 30/11 | `fls-dev` | Đính chính theo số đo THẬT (link chạy, ⛔ cần OAuth client riêng): mục OAuth ⇒ THÔNG TIN; gộp lại nhánh làm việc @ `785b2ed` (0 xung đột); sàn giữ 5490; `BG-364` §16 |

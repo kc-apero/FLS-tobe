@@ -232,3 +232,135 @@ bash tools/staging/07_link_web.sh --project fp-a-project --kiem   # mong: KẾT:
 | `--duong-nen --cong 5434` *(MỘT lần, một mình; ⛔ 5433)* | **`KẾT: ĐẠT`** @ `4018560` *(bản gộp: cha `bcb01d0` + `6f996cf`)* — toàn bộ `12 failed, 5457 passed, 2 xfailed, 14 errors in 2033.35s` ⇒ tập đỏ + XFAIL **28 = 28** *(XFAIL 2 = 2 · thêm 0 · bớt 0)* · chạy **5485** *(mong ≥ 5485)* · skipped 0 · deselected 0; web `3 failed, 687 passed` ⇒ **3 = 3** · chạy **690**; 7 phép kiểm môi trường ĐẠT |
 | `pytest tests/staging` · `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | **262 passed** · ĐẠT *(547 file)* · 11 kept 0 broken · 0 chỗ |
 
+## 14 · Sửa lỗi THẬT GCP 30/11 — `services identity` chỉ có ở `beta`
+
+*(Dev · 2026-11-30 · cụm PG **5434** · nhánh `claude/bold-galileo-zukpaf-isp/STG-WEB` từ ngọn `2d005da` (`KQ-366b` R2b nhẹ ĐẠT). STG-WEB **chưa** gộp vào nhánh làm việc (`git merge-base --is-ancestor` ⇒ chưa; nhánh làm việc ⛔ có `07_link_web.sh`) ⇒ sửa trên `isp/STG-WEB`. ⛔ GCP.)*
+
+**Lỗi** *(chủ chạy 07 trên Cloud Shell 30/11, sau 08 ĐẠT 8/8)*: bước ② `tools/staging/07_link_web.sh:108` `gcloud services identity create --service=iap.googleapis.com` ⇒ `ERROR: (gcloud.services) Invalid choice: 'identity'. This command is available in one or more alternate release tracks. Try: gcloud alpha services identity / gcloud beta services identity`. Chủ vá tạm cục bộ sang `beta` để chạy tiếp. Gốc: tài liệu ["Enable IAP for Cloud Run"](https://docs.cloud.google.com/iap/docs/enabling-cloud-run) in lệnh **không** `beta` (BG-364 §3 đã dẫn nguyên văn) — tài liệu lệch CLI; đồ giả bản trước chấp nhận lệnh GA nên xanh giả.
+
+| Việc | Làm | Bằng chứng |
+|---|---|---|
+| ① 07 | `"${G[@]}" beta services identity create --service=iap.googleapis.com` + chú thích lỗi thật | — |
+| ② đồ giả | `gcloud_gia.py`: `services identity …` (⛔ `beta`/`alpha`) ⇒ **exit 2** với đúng lời gcloud (`Invalid choice: 'identity'` · `gcloud alpha services identity` · `gcloud beta services identity`); `beta`/`alpha services identity create` ⇒ tạo tác tử. `test_07_link_web.py`: `GHI_CHO_PHEP` + bài thứ tự dùng `beta services identity create`. Bài MỚI `test_services_identity_CHI_o_beta__loi_THAT_30_11`: TĨNH mọi `services identity` trong `tools/staging/*.sh` có `beta`/`alpha` *(tập ≠ rỗng)* + giả cắn GA / cho qua beta | **Chứng minh ĐỎ**: hồi quy ① (bỏ `beta`) ⇒ `test_07_link_web.py` **32 failed · 10 passed** *(mọi bài dựng dừng ở ②)*; trả lại ⇒ **42 passed** |
+| ③ quét alpha/beta | Liệt kê MỌI lệnh gcloud trong `tools/staging/*.sh` (gồm `run deploy` gọi qua mảng `TRIEN`), đo `gcloud <lệnh> --help` (GA) và `gcloud beta <lệnh> --help` trên **gcloud SDK 570.0.0** của container — trợ giúp chạy CỤC BỘ, ⛔ chạm GCP | bảng §14.1 |
+
+### 14.1 · Kết quả quét *(gcloud SDK 570.0.0 · core 2026.05.22 — nguồn: chính tham chiếu `--help` của CLI; chủ chạy bản Cloud Shell có thể mới hơn)*
+- **GA ⛔ có · beta có — 1 lệnh:** `services identity create` *(07 ②)* — **đã sửa**.
+- **GA có — 25 + 22 = 47 lệnh:** `artifacts docker images list` · `artifacts repositories add-iam-policy-binding` · `builds submit` · `compute firewall-rules create` · `compute instances add-iam-policy-binding` · `compute ssh` · `config get-value` · `iam service-accounts create` · `iap web add-iam-policy-binding` · `iap web get-iam-policy` · `logging read` · `projects add-iam-policy-binding` · `run deploy` · `run services describe` · `run services add-iam-policy-binding` · `run services remove-iam-policy-binding` · `run services get-iam-policy` · `secrets create` · `secrets versions add` · `secrets versions access` · `secrets add-iam-policy-binding` · `services enable` · `services list` · `sql instances create` · `sql users delete`; **+22 lệnh đo thêm** *(artifacts repositories create/describe/get-iam-policy · compute firewall-rules list · compute instances add-metadata/create/describe/reset · iam service-accounts describe · projects describe/get-iam-policy · secrets describe/get-iam-policy/remove-iam-policy-binding/versions list · sql databases create/describe/list · sql instances describe · sql users create/list/set-password)* ⇒ thiếu ở GA **0**. Tổng **48** lệnh, thiếu ở GA **1**.
+- **Cờ — GA có, 28/28:** `run deploy` `--iap` · `--no-allow-unauthenticated` · `--ingress` · `--port` · `--cpu-boost` · `--max-instances` · `--min-instances` · `--command` · `--args` · `--set-env-vars` · `--service-account` · `--timeout`; `iap web add-iam-policy-binding` `--resource-type` (giá trị `cloud-run`) · `--service` · `--region`; `iap web get-iam-policy` `--resource-type cloud-run`; `logging read` `--freshness` · `--limit`; `builds submit` `--tag` · `--timeout`; `compute ssh` `--tunnel-through-iap` · `--command`; `secrets create` `--replication-policy` · `--data-file` · `--labels`; `projects add-iam-policy-binding` `--condition`.
+- ⇒ **G-2** (`run deploy --iap` ở GA) **ĐÚNG** với SDK ≥ 570; đường lùi `gcloud beta run deploy` của 07 giữ cho bản cũ. README giả định **#18 (G-10)** ghi lỗi này.
+- ⚠ Giới hạn phép quét: chỉ thấy lệnh/cờ, ⛔ thấy hành vi máy chủ *(vd `iap web --resource-type=cloud-run` thật có chạy với service IAP tích hợp không — đo ở lần chạy 07 của chủ)*.
+
+### 14.2 · Khối lệnh CHỦ
+```bash
+cd ~/fls && git stash -u   # (nếu còn vá tạm `beta` cục bộ) — hoặc: git checkout -- tools/staging/07_link_web.sh
+git fetch origin claude/bold-galileo-zukpaf-isp/STG-WEB
+git switch -C stg-web origin/claude/bold-galileo-zukpaf-isp/STG-WEB && git log --oneline -1   # mong: commit "BG-364 §14"
+grep -c "beta services identity create" tools/staging/07_link_web.sh                             # mong: 1
+bash tools/staging/07_link_web.sh --project fp-a-project      # tiếp từ §12.1: mong ĐỎ đúng 1 mục "aud IAP ĐO…" ⇒ mở link ⇒ --kiem ĐẠT
+```
+
+### 14.3 · Cổng
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging/test_07_link_web.py` | **42 passed** *(41 + 1 bài mới)* |
+| `pytest --collect-only` | **5486** · web **690** — sàn 5485 → **5486** *(bài ghim cùng commit)* |
+| `--duong-nen --cong 5434` | ⛔ **DỪNG giữa chừng** *(lỗi thật lần 2 tới khi đang chạy — mã đổi tiếp)* ⇒ thay bằng lượt ở §15.4 |
+
+## 15 · Sửa lỗi THẬT GCP 30/11 lần 2 — Cloud Resource Manager API · project ⛔ tổ chức ⇒ OAuth client riêng
+
+*(Dev · 2026-11-30 · cụm PG **5434** · cùng nhánh, nối tiếp §14. ⛔ GCP.)*
+
+**Lần chạy thật #2 của chủ** *(30/11 01:29, sau khi vá `beta` cục bộ)*: dựng ảnh ĐẠT 47 s (`fls-app:14f8359`) · Cloud Run `fls-staging-web` deploy có IAP *(revision 00001, 100 % lưu lượng)* · tác tử IAP `run.invoker` ĐẠT · **ĐỎ ở bước ⑥** `gcloud iap web add-iam-policy-binding` ⇒ `Cloud Resource Manager API has not been used in project fp-a-project before or it is disabled … reason: SERVICE_DISABLED (cloudresourcemanager.googleapis.com)`. Kèm cảnh báo gcloud lúc deploy: *"Deploying services with IAP enabled in a project outside of an Organization may require initial setup via the Cloud Console… custom-oauth-client"* — `fp-a-project` = **"No organization"** (đo 24/11) ⇒ giả định **G-7 SAI**.
+
+| Việc | Làm | Bằng chứng *(ĐỎ khi phá)* |
+|---|---|---|
+| ① API | ① bật `run` · `iap` · **`cloudresourcemanager`** *(mảng `APIS_07`)*; tài liệu IAP-for-Cloud-Run chỉ nêu IAP API — lỗi đo thật thắng tài liệu. Lệnh `iap …` đi qua `iap_thu_lai`: `SERVICE_DISABLED`/`has not been used` ⇒ chờ `FLS_STG_CHO_GIAY` (15 s) thử lại ≤ 4 lần; lỗi khác hay hết lần ⇒ in lời gcloud + `IAP_CAP_QUYEN_LOI`, vẫn sang BÁO CÁO. BÁO CÁO: `API bật: run · iap · cloudresourcemanager (đếm / 3)` | bỏ `cloudresourcemanager` khỏi `APIS_07` ⇒ **34** ĐỎ · tắt nhánh thử lại ⇒ 1 ĐỎ |
+| ② ⛔ tổ chức | BÁO CÁO đọc `projects describe --format=value(parent.type)` *(dòng thông tin "project thuộc tổ chức")* + `iap settings get` (mức project **và** mức service). ⛔ tổ chức ⇒ mục `mong` **"IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức · §15 BG-364)"** = True; ⛔ đọc được ⇒ None ⇒ ĐỎ. Có tổ chức ⇒ dòng thông tin, ⛔ chấm. Thêm chế độ **`07 --dat-oauth`**: client ID gõ thường, **secret gõ ẨN (`read -rs`)** ⇒ tệp tạm `umask 077` ⇒ `gcloud iap settings set <tệp> --project=P` *(JSON `access_settings.oauth_settings.client_id/client_secret` — đúng khuôn JSON trong `gcloud iap settings set --help`, SDK 570)* ⇒ xoá tệp *(`rm` + `trap EXIT`)*; ⛔ dựng/deploy lại | chưa đặt client ⇒ ĐỎ **đúng 1** mục có tên; có tổ chức ⇒ ⛔ chấm · `--dat-oauth`: secret ⛔ trong đầu ra · ⛔ trong argv gcloud, gcloud nhận đúng độ dài secret, tệp tạm đã xoá, 3 đầu vào xấu ⇒ exit 2 · mục OAuth luôn True ⇒ 2 ĐỎ · `read -rs` → `read -r` ⇒ 1 ĐỎ · bỏ cả `rm` lẫn `trap` ⇒ 1 ĐỎ *(bỏ một trong hai ⇒ xanh — đúng, cái kia vẫn xoá)* |
+| ③ đồ giả | `gcloud_gia.py`: mọi lệnh `iap …` khi `iap`/`cloudresourcemanager` CHƯA bật ⇒ exit 1 với lời gcloud `… API has not been used in project … reason: SERVICE_DISABLED`; `api_tre=N` ⇒ N lần đầu vẫn `SERVICE_DISABLED` dù đã bật *(lan truyền trễ)*; `projects describe --format=value(parent.type)` ⇒ `""` mặc định (**giống `fp-a-project`**); `iap settings get/set`. Trạng thái mặc định của bài = ⛔ tổ chức + đã đặt client (như sau bước tay §15.2) | 4 bài mới: `test_API_cloudresourcemanager_TAT…` · `test_project_KHONG_to_chuc_chua_dat_OAuth…` · `test_dat_oauth_SECRET_go_an…` · `test_API_vua_bat_CHUA_lan_truyen…` |
+| ④ quét alpha/beta | §14.1 *(48 lệnh + 28 cờ)* + lệnh mới: `iap settings get` · `iap settings set` (GA có — `--help` SDK 570, `--resource-type` nhận `cloud-run`) · `iap oauth-brands` GA có *(⛔ dùng)* | — |
+
+### 15.1 · Tra tài liệu *(30/11)*
+- ["Configure IAP for Cloud Run"](https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run) — project ⛔ tổ chức: *"must first follow the one-time setup to Configure a custom OAuth client"*; *"you cannot create OAuth clients programmatically"*; redirect URI `https://iap.googleapis.com/v1/oauth/clientIds/CLIENT_ID:handleRedirect`; đường nhanh ở Console: Cloud Run → service → **Security** → IAP → *Configure in IAP* → *Configure consent screen* (Audience **External**) → **Auto generate credentials** *(đặt client mức project, ⛔ ai cầm secret)*.
+- ["Custom OAuth configuration"](https://docs.cloud.google.com/iap/docs/custom-oauth-configuration) — `gcloud iap settings set <tệp> --project=…` (mức project) hoặc `--resource-type=cloud-run --region=… --service=…`; YAML trang này viết camelCase, trang Cloud Run viết snake_case — `gcloud iap settings set --help` (SDK 570) cho cả hai ví dụ (JSON snake_case · YAML camelCase) ⇒ 07 dùng JSON snake_case. ⚠ **Giả định G-12**: máy chủ nhận `client_secret` ở khuôn này *(tài liệu Cloud Run in đúng khuôn ấy)* — đo ở lần chạy `--dat-oauth` (nếu chủ đi đường tay).
+
+### 15.2 · ⭐ BƯỚC TAY MỘT LẦN cho CHỦ *(Console · `fp-a-project` ⛔ tổ chức · ~5 phút · ⛔ secret qua chat)*
+**Đường KHUYÊN (⛔ ai gõ secret):**
+1. Mở <https://console.cloud.google.com/run/detail/asia-southeast1/fls-staging-web/security?project=fp-a-project> *(Cloud Run → `fls-staging-web` → tab **Security**)*.
+2. Ở mục **Identity-Aware Proxy (IAP)** bấm **Edit policy** / **Configure in IAP** *(tên nút theo console hiện hành)*.
+3. **Configure consent screen**: App name `FLS staging` · User support email = email của bạn · **Audience: External** · Contact email = email của bạn ⇒ Create. *(Internal ⛔ chọn được khi ⛔ tổ chức; chọn Internal thì người ngoài ⛔ vào.)*
+4. Quay lại IAP ⇒ **Auto generate credentials** ⇒ Save.
+5. *(Nếu màn Audience để "Testing")* **Audience → Test users → Add users**: thêm email từng người test *(gồm email của bạn)*. ⚠ Giả định **G-13**: ở "Testing", chỉ test user đăng nhập được — chưa đo; người lạ bị Google chặn ⇒ thêm họ vào đây hoặc bấm *Publish app* (scope chỉ `openid email profile` ⇒ thường ⛔ cần thẩm định — chưa đo).
+
+**Đường dự phòng (client tạo tay):** APIs & Services → Credentials → *Create credentials* → *OAuth client ID* → **Web application** → Authorized redirect URI = `https://iap.googleapis.com/v1/oauth/clientIds/<CLIENT_ID>:handleRedirect` *(điền sau khi có ID: tạo → chép ID → sửa client → thêm URI)* ⇒ trong Cloud Shell: `bash tools/staging/07_link_web.sh --project fp-a-project --dat-oauth` *(dán ID; dán secret khi được hỏi — ⛔ hiện, ⛔ lịch sử shell)*.
+
+**Rồi** chạy lại `07` (§15.3) ⇒ mục *"IAP · OAuth client riêng đã đặt"* ĐẠT.
+
+### 15.3 · Khối lệnh CHỦ *(thay §14.2 · §12.1)*
+```bash
+cd ~/fls && git checkout -- tools/staging/07_link_web.sh 2>/dev/null   # bỏ vá tạm `beta` cục bộ
+git fetch origin claude/bold-galileo-zukpaf-isp/STG-WEB
+git switch -C stg-web origin/claude/bold-galileo-zukpaf-isp/STG-WEB && git log --oneline -1   # mong: commit "BG-364 §15"
+#  (08 đã ĐẠT 8/8 ngày 30/11 — ⛔ chạy lại, trừ khi muốn đổi mật khẩu)
+bash tools/staging/07_link_web.sh --project fp-a-project       # mong: dựng tiếp (ảnh 14f8359 khác tag ⇒ build lại ~1 phút)
+#   ĐỎ mong đợi: "IAP · OAuth client riêng đã đặt …" (chưa làm §15.2) + "aud IAP ĐO …" (chưa ai vào)
+#   ⇒ làm §15.2 (Console) ⇒ mở ⭐ LINK: Google → /login (HondurasGesha + mật khẩu 08) → F03 hiện SỐ
+bash tools/staging/07_link_web.sh --project fp-a-project --kiem   # mong: KẾT: ĐẠT (35 mục) — gửi BÁO CÁO
+```
+
+### 15.4 · Cổng *(cụm 5434 — ⛔ 5433)*
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging` | **267 passed** in 424 s *(262 + 1 §14 + 4 §15)* |
+| `pytest --collect-only` | **5490** · web **690** — sàn 5486 → **5490** *(bài ghim cùng commit)* |
+| `--duong-nen --cong 5434` *(MỘT lần, một mình; ⛔ 5433)* | **`KẾT: ĐẠT`** @ `ab2ea3c` — toàn bộ `12 failed, 5462 passed, 2 xfailed, 14 errors in 1958.45s` ⇒ tập đỏ + XFAIL **28 = 28** *(XFAIL 2 = 2 · thêm 0 · bớt 0)* · chạy **5490** *(mong ≥ 5490)* · skipped 0 · deselected 0; web `3 failed, 687 passed` ⇒ **3 = 3** · chạy **690** |
+| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | ĐẠT *(548 file)* · 11 kept 0 broken · 0 chỗ |
+
+### 15.5 · Dev tự thấy còn yếu
+- Khuôn tệp `iap settings set` + việc máy chủ chấp nhận `client_secret` chưa đo *(G-12)*; đường khuyên (Console auto-generate) ⛔ dùng tới nó.
+- "Testing" vs "In production" của consent screen và giới hạn test user chưa đo *(G-13)* — sẽ lộ ở bước mở link của người test.
+- `iap settings get` mức project có thể ⛔ trả `clientId` khi client được đặt bằng Console *(⛔ đo)* — 07 đọc CẢ mức service; nếu cả hai ⛔ thấy mà đăng nhập vẫn chạy ⇒ mục OAuth ĐỎ giả ⇒ gửi `gcloud iap settings get --project=fp-a-project --format=json` *(⛔ chứa secret — gcloud ⛔ trả secret)*.
+
+## 16 · Đính chính theo SỐ ĐO THẬT 30/11 — link chạy KHÔNG cần OAuth client riêng · gộp lại nhánh làm việc
+
+*(Dev · 2026-11-30 · cụm PG **5434** · theo tin orchestrator 30/11 ~02:25.)*
+
+**Hai sự thật đo được** *(orchestrator báo)*:
+1. STG-WEB **đã** gộp vào nhánh làm việc (`1017ff4`, `--duong-nen` ĐẠT 28 = 28 · 5.485). §14/§15 là phần NỐI TIẾP ⇒ gộp lại `origin/claude/bold-galileo-zukpaf` @ `785b2ed` vào `isp/STG-WEB` (**0 xung đột**, commit `72d9684`).
+2. Chủ chạy 07 *(vá `beta` cục bộ + bật `cloudresourcemanager` bằng tay)* ⇒ **link `https://fls-staging-web-b5zad5vm5q-as.a.run.app` CHẠY**: ngoài ⛔ cookie ⇒ **302 về `accounts.google.com`** · chủ đăng nhập Google ⇒ màn **`/login`** ⇒ `HondurasGesha` ⇒ thấy **F01 · F04 · F08** — **KHÔNG đặt OAuth client riêng nào**, dù project "No organization".
+
+⇒ Mục §15 *"IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức)"* **MÂU THUẪN số đo** *(dựng từ câu tài liệu + cảnh báo gcloud, ⛔ từ phép đo — đúng loại lỗi luật Đ1)*.
+
+| Việc | Làm | Bằng chứng |
+|---|---|---|
+| mục OAuth | ⛔ `mong` — dòng **THÔNG TIN** `IAP · OAuth client riêng (thông tin — ⛔ bắt buộc; đặt khi trình duyệt báo lỗi OAuth)`: `có` · `không (dùng client Google quản lý)` · `chưa đọc được`. `--dat-oauth` + §15.2 giữ làm **dự phòng KHI trình duyệt báo lỗi OAuth** | bài `test_project_KHONG_to_chuc_KHONG_OAuth_client_van_DAT__dong_THONG_TIN__do_THAT_30_11` *(⛔ tổ chức + ⛔ client ⇒ KẾT ĐẠT, dòng ⛔ có [ĐẠT]/[ĐỎ], in "không (dùng client Google quản lý)"; có client ⇒ "có")*. Phá: khôi phục mục `mong` True ⇒ **2 ĐỎ**. Số mục `mong`: dựng **35** · `--kiem` **34** |
+| sàn | thu thập cây gộp **5490** = sàn hiện có *(5485 nhánh làm việc + 5 bài §14/§15)* ⇒ giữ | `pytest --collect-only` 5490 · web 690 |
+
+**Giả định — cập nhật theo số đo thật 30/11:**
+| # | Trước | Nay |
+|---|---|---|
+| G-2 | `run deploy --iap` ở GA | **ĐÚNG** — chủ deploy THẬT (revision 00001, 100 %) + `--help` SDK 570 |
+| G-6 | ⛔ cookie: GET ⇒ 302 về Google | **ĐÚNG** — đo ngoài: 302 → `accounts.google.com` *(POST ⇒ 401 chưa có số — chờ BÁO CÁO `07 --kiem`)* |
+| G-7 | project thuộc tổ chức / cần OAuth client riêng | project **⛔** tổ chức (đúng) nhưng **⛔ cần** client riêng — link chạy với client do Google quản lý *(ít nhất cho tài khoản CHỦ)* |
+| G-1 | IAP cho `Authorization: Bearer` của màn hình đi qua | **nhiều khả năng ĐÚNG** — chủ thấy F01/F04/F08 *(các màn gọi API kèm thẻ)*; chờ UAT U1 xác nhận F03 hiện SỐ |
+| G-11 | IAP chỉ cần API `iap` | **SAI** (§15) — đã sửa: 07 bật `cloudresourcemanager` |
+| G-12 | máy chủ nhận khuôn `client_secret` của `--dat-oauth` | **⛔ đo** — đường này nay chỉ là dự phòng |
+| G-13 | "Testing"/test users của consent screen | **CÒN MỞ** cho người test KHÁC chủ: client Google quản lý với project ⛔ tổ chức — người ngoài (gmail…) đăng nhập được không chưa đo ⇒ lộ ở lần `--cho-vao` đầu; bị chặn ⇒ §15.2 |
+
+### 16.1 · Khối lệnh CHỦ *(thay §15.3)*
+```bash
+cd ~/fls && git checkout -- tools/staging/07_link_web.sh 2>/dev/null       # bỏ vá tạm `beta`
+git fetch origin claude/bold-galileo-zukpaf-isp/STG-WEB
+git switch -C stg-web origin/claude/bold-galileo-zukpaf-isp/STG-WEB && git log --oneline -1   # mong: commit "BG-364 §16"
+bash tools/staging/07_link_web.sh --project fp-a-project --kiem           # mong: KẾT: ĐẠT (34 mục) — gửi BÁO CÁO
+#   (link đã chạy ⇒ dòng "aud IAP ĐO" có số; nếu ĐỎ "aud ghim trong service": deploy cũ trước §12 ⇒ chạy 07 (không --kiem) một lần)
+bash tools/staging/07_link_web.sh --project fp-a-project --cho-vao a@x.vn,b@y.vn   # khi có danh sách người test
+#   người test KHÁC chủ bị Google từ chối (lỗi OAuth / "access blocked") ⇒ làm §15.2 (Console) — G-13
+```
+
+### 16.2 · Cổng
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging/test_07_link_web.py` | **46 passed** |
+| `--duong-nen --cong 5434` | *(điền sau khi chạy)* |
+

@@ -23,7 +23,7 @@
 #
 #  LÀM GÌ (mỗi việc: có rồi ⇒ bỏ qua, ⛔ phá gì đã có):
 #   ① bật API: run · iap (+ cloudbuild · artifactregistry nếu phải dựng ảnh)
-#   ② tạo tác tử dịch vụ IAP `service-<SỐ>@gcp-sa-iap.iam.gserviceaccount.com` (`gcloud services identity create`)
+#   ② tạo tác tử dịch vụ IAP `service-<SỐ>@gcp-sa-iap.iam.gserviceaccount.com` (`gcloud beta services identity create`)
 #   ③ ảnh: tag đã có trong Artifact Registry ⇒ DÙNG LẠI; chưa ⇒ dựng y bước 03 (ngữ cảnh `git archive`, ⛔ .gcloudignore)
 #   ④ `gcloud run deploy --iap --no-allow-unauthenticated` · SA `fls-staging-app` (đã có cloudsql.client +
 #      secretAccessor 3 bí mật app + artifactregistry.reader — ⛔ cấp thêm) · điểm vào `vao_cloud_run.sh` ·
@@ -43,7 +43,7 @@
 set -euo pipefail
 
 PROJECT="" ; REGION="asia-southeast1" ; SVC="fls-staging-web" ; INSTANCE="fls-staging"
-CHE_DO="doc" ; TAG="" ; KIEM=0 ; CHO_VAO="" ; NGUOI_KY=""
+CHE_DO="doc" ; TAG="" ; KIEM=0 ; CHO_VAO="" ; NGUOI_KY="" ; DAT_OAUTH=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --project)   PROJECT="$2"; shift 2 ;;
@@ -55,6 +55,7 @@ while [ $# -gt 0 ]; do
     --cho-vao)   CHO_VAO="$2"; shift 2 ;;
     --nguoi-ky)  NGUOI_KY="$2"; shift 2 ;;
     --kiem)      KIEM=1; shift ;;
+    --dat-oauth) DAT_OAUTH=1; shift ;;
     -h|--help)   sed -n 2,40p "$0"; exit 0 ;;
     *) echo "⛔ tham số lạ: $1" >&2; exit 2 ;;
   esac
@@ -88,6 +89,20 @@ G=(gcloud --project="$PROJECT" --quiet)
 
 buoc() { printf '\n── %s\n' "$*"; }
 co() { "${G[@]}" "$@" >/dev/null 2>&1; }
+# ⭐ Lỗi THẬT 30/11 lần 2 (chủ chạy 07): `iap web add-iam-policy-binding` ⇒ "Cloud Resource Manager API has not been used
+#   in project … SERVICE_DISABLED (cloudresourcemanager.googleapis.com)" — tài liệu IAP-for-Cloud-Run chỉ nêu IAP API.
+#   ⇒ ① bật CẢ cloudresourcemanager; lệnh `iap web` thử lại khi API vừa bật chưa lan truyền (SERVICE_DISABLED).
+APIS_07=(run.googleapis.com iap.googleapis.com cloudresourcemanager.googleapis.com)
+CHO_GIAY="${FLS_STG_CHO_GIAY:-15}"
+iap_thu_lai() {   # chạy lệnh gcloud; SERVICE_DISABLED ⇒ chờ rồi thử lại (≤ 4 lần); lỗi khác ⇒ trả ngay
+  local out i
+  for i in 1 2 3 4; do
+    if out="$("$@" 2>&1 >/dev/null)"; then return 0; fi
+    case "$out" in *SERVICE_DISABLED*|*"has not been used"*) [ "$i" -lt 4 ] && { echo "   (API vừa bật chưa lan truyền — chờ ${CHO_GIAY}s, lần $i/4)"; sleep "$CHO_GIAY"; continue; } ;; esac
+    printf '%s\n' "$out" >&2; return 1
+  done
+  printf '%s\n' "$out" >&2; return 1
+}
 TAI_KHOAN="$("${G[@]}" config get-value account 2>/dev/null | tr -d '[:space:]' || true)"
 SO_PROJECT="$("${G[@]}" projects describe "$PROJECT" --format='value(projectNumber)' 2>/dev/null | tr -d '[:space:]' || true)"
 TAC_TU_IAP="service-${SO_PROJECT}@gcp-sa-iap.iam.gserviceaccount.com"
@@ -96,16 +111,44 @@ TAC_TU_IAP="service-${SO_PROJECT}@gcp-sa-iap.iam.gserviceaccount.com"
 #   và ghi dòng `IAP_AUD <aud> lech` ⇒ BÁO CÁO đối chiếu aud ĐO ĐƯỢC với aud đã ghim (khuôn sai ⇒ ĐỎ có tên).
 AUD_MONG="/projects/${SO_PROJECT}/locations/${REGION}/services/${SVC}"
 
-if [ "$KIEM" -eq 0 ]; then
+# ══ --dat-oauth: OAuth client RIÊNG cho IAP (project ⛔ thuộc tổ chức — tài liệu "Configure IAP for Cloud Run" ·
+#    "Configure a custom OAuth client"). Đường KHUYÊN: Console "Auto generate credentials" (⛔ ai gõ secret). Đường này
+#    cho client tạo tay: ID gõ thường, SECRET gõ ẨN (`read -s`) ⇒ tệp tạm 600 ⇒ `gcloud iap settings set <tệp>` (secret
+#    ⛔ argv, ⛔ repo, ⛔ in) ⇒ xoá tệp. Chỉ làm việc này rồi sang BÁO CÁO (⛔ dựng/deploy).
+if [ "$DAT_OAUTH" -eq 1 ]; then
+  [ "$KIEM" -eq 0 ] || { echo "⛔ --dat-oauth và --kiem loại trừ nhau" >&2; exit 2; }
+  buoc "OAuth client riêng cho IAP — project $PROJECT (mức project: mọi service IAP của project dùng chung)"
+  CID="" ; CSEC=""
+  IFS= read -r -p "   OAuth client ID (…apps.googleusercontent.com): " CID; echo
+  IFS= read -rs -p "   OAuth client secret (gõ ẨN): " CSEC; echo
+  case "$CID" in *[!A-Za-z0-9.-]*|"") unset CSEC; echo "⛔ client ID lạ" >&2; exit 2 ;; esac
+  case "$CID" in *.apps.googleusercontent.com) ;; *) unset CSEC; echo "⛔ client ID phải kết thúc .apps.googleusercontent.com" >&2; exit 2 ;; esac
+  case "$CSEC" in *[!A-Za-z0-9_-]*|"") unset CSEC; echo "⛔ client secret rỗng hoặc có ký tự lạ" >&2; exit 2 ;; esac
+  TEP_OAUTH="$( umask 077; mktemp )"
+  trap 'rm -f "$TEP_OAUTH"' EXIT
+  printf '{"access_settings":{"oauth_settings":{"client_id":"%s","client_secret":"%s"}}}' "$CID" "$CSEC" > "$TEP_OAUTH"
+  unset CSEC
+  "${G[@]}" services enable iap.googleapis.com cloudresourcemanager.googleapis.com
+  iap_thu_lai "${G[@]}" iap settings set "$TEP_OAUTH" --project="$PROJECT" \
+    || { rm -f "$TEP_OAUTH"; echo "⛔ IAP_OAUTH_LOI: gcloud iap settings set đỏ (lời gcloud ở trên — ⛔ chứa secret)" >&2; exit 1; }
+  rm -f "$TEP_OAUTH"
+  echo "   đã đặt OAuth client $CID cho IAP (mức project)"
+fi
+
+if [ "$KIEM" -eq 0 ] && [ "$DAT_OAUTH" -eq 0 ]; then
   [ -n "$TAI_KHOAN" ] || { echo "⛔ gcloud chưa đăng nhập (config get-value account rỗng)" >&2; exit 2; }
   [ -n "$SO_PROJECT" ] || { echo "⛔ không đọc được số project của $PROJECT" >&2; exit 2; }
 
-  buoc "① bật API run · iap"
-  "${G[@]}" services enable run.googleapis.com iap.googleapis.com
+  buoc "① bật API run · iap · cloudresourcemanager"
+  "${G[@]}" services enable "${APIS_07[@]}"
 
   buoc "② tác tử dịch vụ IAP"
   # ⭐ Tác tử chỉ sinh khi có lệnh này (hoặc bật IAP lần đầu ở console) — thiếu nó thì ⑤ đỏ "does not exist".
-  "${G[@]}" services identity create --service=iap.googleapis.com >/dev/null
+  # ⛔⛔ `beta` BẮT BUỘC — lỗi THẬT 30/11 (chủ chạy 07 trên Cloud Shell): `gcloud services identity create` ⇒ "Invalid choice:
+  #   'identity'. This command is available in one or more alternate release tracks". Đo `--help` gcloud SDK 570.0.0:
+  #   `services identity create` GA=⛔ · beta=có — lệnh DUY NHẤT của tools/staging/*.sh chỉ có ở beta/alpha (BG-364 §14).
+  #   Tài liệu "Enable IAP for Cloud Run" in lệnh KHÔNG `beta` — tài liệu sai so với CLI đo được.
+  "${G[@]}" beta services identity create --service=iap.googleapis.com >/dev/null
   echo "   $TAC_TU_IAP"
 
   buoc "③ ảnh $IMAGE"
@@ -128,7 +171,7 @@ if [ "$KIEM" -eq 0 ]; then
   fi
 fi
 
-if [ "$KIEM" -eq 0 ] && [ "${R_BUILD_RC:-0}" -eq 0 ]; then
+if [ "$KIEM" -eq 0 ] && [ "$DAT_OAUTH" -eq 0 ] && [ "${R_BUILD_RC:-0}" -eq 0 ]; then
   buoc "④ Cloud Run $SVC ($REGION) — IAP BẬT, ⛔ cho người lạ"
   CONN="$("${G[@]}" sql instances describe "$INSTANCE" --format='value(connectionName)')"
   [ -n "$CONN" ] || { echo "⛔ không đọc được connectionName của $INSTANCE — bước 01 chưa chạy?" >&2; exit 2; }
@@ -171,8 +214,9 @@ for b in json.load(sys.stdin).get("bindings",[]):
     DS=("$TAI_KHOAN")
     if [ -n "$CHO_VAO" ]; then IFS=',' read -ra THEM <<<"$CHO_VAO"; DS+=("${THEM[@]}"); fi
     for e in "${DS[@]}"; do
-      "${G[@]}" iap web add-iam-policy-binding --resource-type=cloud-run --service="$SVC" --region="$REGION" \
-          --member="user:$e" --role=roles/iap.httpsResourceAccessor >/dev/null
+      iap_thu_lai "${G[@]}" iap web add-iam-policy-binding --resource-type=cloud-run --service="$SVC" --region="$REGION" \
+          --member="user:$e" --role=roles/iap.httpsResourceAccessor \
+        || { echo "⛔ IAP_CAP_QUYEN_LOI: không cấp được iap.httpsResourceAccessor — sang BÁO CÁO" >&2; break; }
     done
     echo "   ${#DS[@]} tài khoản (xem email bằng: gcloud iap web get-iam-policy --resource-type=cloud-run --service=$SVC --region=$REGION)"
     echo; echo "   Cloud Run cần ~10–60 giây để mở revision mới; nhật ký TU_DO có thể trễ ~1 phút ⇒ ĐỎ mục TRONG thì chạy lại --kiem."
@@ -181,11 +225,14 @@ fi
 
 # ══════════════════════════════ BÁO CÁO — gửi lại phần này ══════════════════════════════
 buoc "BÁO CÁO (KHÔNG chứa mật khẩu/khoá/email) — chép từ dòng này tới hết, gửi lại"
-export PROJECT REGION SVC IMAGE TAG SA_EMAIL CHE_DO KIEM NGUOI_KY CONG_RUN DIEM_VAO TAI_KHOAN TAC_TU_IAP CHO_VAO AUD_MONG
+export DAT_OAUTH PROJECT REGION SVC IMAGE TAG SA_EMAIL CHE_DO KIEM NGUOI_KY CONG_RUN DIEM_VAO TAI_KHOAN TAC_TU_IAP CHO_VAO AUD_MONG
 export R_CTX_N="${R_CTX_N:-}" R_TAI_N="${R_TAI_N:-}" R_BUILD_RC="${R_BUILD_RC:-}" R_DEPLOY_RC="${R_DEPLOY_RC:-}"
 export R_APIS="$("${G[@]}" services list --enabled --format='value(config.name)' 2>/dev/null | tr '\n' ' ' || true)"
 export R_SVC="$("${G[@]}" run services describe "$SVC" --region="$REGION" --format=json 2>/dev/null || echo '{}')"
 export R_RUN_IAM="$("${G[@]}" run services get-iam-policy "$SVC" --region="$REGION" --format=json 2>/dev/null || echo '')"
+export R_PARENT="$("${G[@]}" projects describe "$PROJECT" --format='value(parent.type)' 2>/dev/null | tr -d '[:space:]' || echo '?')"
+export R_IAP_SET="$("${G[@]}" iap settings get --project="$PROJECT" --format=json 2>/dev/null || echo '')"
+export R_IAP_SET_SVC="$("${G[@]}" iap settings get --project="$PROJECT" --resource-type=cloud-run --region="$REGION" --service="$SVC" --format=json 2>/dev/null || echo '')"
 export R_IAP_IAM="$("${G[@]}" iap web get-iam-policy --resource-type=cloud-run --service="$SVC" --region="$REGION" --format=json 2>/dev/null || echo '')"
 export R_DN_CO="$("${G[@]}" secrets describe fls-staging-login --format='value(name)' >/dev/null 2>&1 && echo co || echo khong)"
 export R_DN_IAM="$("${G[@]}" secrets get-iam-policy fls-staging-login --format=json 2>/dev/null || echo '')"
@@ -239,7 +286,26 @@ tt_quyen = None if tt_iam is None else (sa_m in (thanh_vien(tt_iam, "roles/secre
 aud_do = e["R_IAP_AUD"].split()                       # ["IAP_AUD", "<aud>"] hoặc [..., "lech"]
 aud_khop = (aud_do[1] == e["AUD_MONG"] and len(aud_do) == 2) if len(aud_do) >= 2 and aud_do[0] == "IAP_AUD" else "chưa đo (chưa ai vào link)"
 can_vao = ["user:" + x for x in ([e["TAI_KHOAN"]] if e["TAI_KHOAN"] else []) + [y for y in e["CHO_VAO"].split(",") if y]]
-iap_bat = ann.get("run.googleapis.com/iap-enabled")           # ⚠ giả định G-3 (BG-364): khoá chú thích này
+iap_bat = ann.get("run.googleapis.com/iap-enabled")
+def _co_client(txt):
+    o = js_txt(txt)
+    if not isinstance(o, dict):
+        return None
+    a = o.get("accessSettings") or o.get("access_settings") or {}
+    oa = a.get("oauthSettings") or a.get("oauth_settings") or {}
+    return bool(oa.get("clientId") or oa.get("client_id"))
+def js_txt(t):
+    try: return json.loads(t) if t.strip() else None
+    except ValueError: return None
+# ⭐ Đo THẬT 30/11 (chủ, sau vá `beta` + bật cloudresourcemanager tay): `fp-a-project` = "No organization" mà link vẫn
+#   CHẠY — ⛔ cookie ⇒ 302 về accounts.google.com, đăng nhập Google ⇒ `/login` ⇒ F01/F04/F08 — KHÔNG đặt OAuth client
+#   riêng nào. ⇒ cảnh báo gcloud "may require initial setup … custom-oauth-client" ⛔ chặn ở đây. Bản 30/11 lần 2 chấm
+#   "OAuth client riêng đã đặt (BẮT BUỘC)" = mâu thuẫn số đo ⇒ nay chỉ là dòng THÔNG TIN (⛔ `mong`). `--dat-oauth` +
+#   BG-364 §15.2 giữ làm đường dự phòng KHI trình duyệt báo lỗi OAuth.
+_co_p, _co_s = _co_client(e["R_IAP_SET"]), _co_client(e["R_IAP_SET_SVC"])
+_ds = [x for x in (_co_p, _co_s) if x is not None]
+oauth_hang = ("IAP · OAuth client riêng (thông tin — ⛔ bắt buộc; đặt khi trình duyệt báo lỗi OAuth)",
+              "chưa đọc được" if not _ds else ("có" if any(_ds) else "không (dùng client Google quản lý)"), None)           # ⚠ giả định G-3 (BG-364): khoá chú thích này
 def http(k):
     ma, _, toi = e[k].partition(" ")
     return ma, urllib.parse.urlparse(toi.strip()).hostname or ""
@@ -254,7 +320,10 @@ loi_tat = None if (not svc or run_iam is None or man_ma == "000") else \
 hang = [
   ("project · vùng · service", f'{e["PROJECT"]} · {e["REGION"]} · {e["SVC"]}', None),
   ("ảnh mong", e["IMAGE"], None),
-  ("API bật: run · iap (đếm / 2)", len({"run.googleapis.com", "iap.googleapis.com"} & set(e["R_APIS"].split())), 2),
+  ("API bật: run · iap · cloudresourcemanager (đếm / 3)",
+   len({"run.googleapis.com", "iap.googleapis.com", "cloudresourcemanager.googleapis.com"} & set(e["R_APIS"].split())), 3),
+  ("project thuộc tổ chức Google (thông tin)",       e["R_PARENT"] or "⛔ No organization",                 None),
+  oauth_hang,
   ("service Cloud Run sẵn sàng (Ready)",              san_sang,                                             True),
   ("service chạy đúng ảnh mong",                      ct.get("image"),                                      e["IMAGE"]),
   ("service chạy bằng SA",                            tsp.get("serviceAccountName"),                        e["SA_EMAIL"]),
@@ -292,7 +361,7 @@ hang = [
   ("aud IAP đo trong nhật ký (thông tin)",            " ".join(aud_do[1:]) or "—",                          None),
   ("TRONG · khoá công khai IAP lấy được (đếm ≥ 1)",    (tu.get("jwks", "0").isdigit() and int(tu["jwks"]) >= 1) if tu else None, True),
 ]
-if e["KIEM"] != "1":
+if e["KIEM"] != "1" and e["DAT_OAUTH"] != "1":
     def _so(v):
         try: return int(v)
         except (TypeError, ValueError): return None
@@ -314,7 +383,7 @@ for ten, gt, mong in hang:
         print(f"   [{'ĐẠT' if ok else 'ĐỎ'}] {ten:70}  {gt!r}  (mong {mong!r})")
 print(f"\n   ⭐ LINK: {e['URL'] or '— (chưa có service)'}")
 print("      mở bằng trình duyệt ⇒ đăng nhập Google ⇒ /login (tài khoản chung của 08) ⇒ màn hình FLS")
-che_do = "--kiem (chỉ đọc)" if e["KIEM"] == "1" else "dựng"
+che_do = "--kiem (chỉ đọc)" if e["KIEM"] == "1" else ("--dat-oauth" if e["DAT_OAUTH"] == "1" else "dựng")
 print(f"\n══ chế độ: {che_do} · KẾT: {'ĐẠT' if do == 0 else f'ĐỎ — {do} mục khác mong'}")
 raise SystemExit(1 if do else 0)
 PY
