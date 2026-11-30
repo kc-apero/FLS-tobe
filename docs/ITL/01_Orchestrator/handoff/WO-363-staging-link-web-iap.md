@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | `MO` — 24/11 ~03:40 UTC |
+| **Trạng thái** | `CHO_TEST` — 24/11 *(bàn giao [`BG-364`](BG-364-staging-link-web-iap.md); trước: `MO` 24/11 ~03:40 UTC → `DANG_LAM`)* |
 | **Phát bởi** | orchestrator · 2026-11-24 |
 | **Nhận** | `fls-dev` — phiên cloud Opus 5.5 · medium · nhánh `claude/bold-galileo-zukpaf-isp/STG-WEB` (nền = ngọn `isp/STG` `3223419`, staging đã chạy THẬT 01–04) |
 | **Dải phiếu** | `BG-364` · `KQ-365` (R1) · `KQ-366` (R2 cuối). Số trống kế tiếp sau dải: **367** |
@@ -23,3 +23,16 @@
 
 ## Ràng buộc
 - ⛔ URL công khai không xác thực · ⛔ nới luật cửa · ⛔ khoá trong repo/chat · ⛔ gcloud thật (CHỦ chạy) · ⛔ ghi kho THẬT · ⛔ `docker compose down`.
+
+## Nhật ký
+| Lúc | Ai | Việc |
+|---|---|---|
+| 24/11 | `fls-dev` | `MO` → `DANG_LAM`: đọc WO + `BG-326` §3 · §11 + `KQ-327/328/344/351`; tra tài liệu GCP hiện hành *(Cloud Run IAP tích hợp · IAP FAQ · programmatic auth)* |
+| 24/11 | `fls-dev` | `DANG_LAM` → `CHO_TEST`: `BG-364` — đường **(a) Cloud Run + IAP**; `07_link_web.sh` + `cong_iap.py` + `vao_cloud_run.sh`; +55 bài; sàn 5142 |
+| 24/11 | `fls-dev` | Bổ sung theo orchestrator (lời chủ ~03:45 "tạo 1 tài khoản để đăng nhập chung"): màn `/login` FLS sau IAP, tài khoản `HondurasGesha`, băm scrypt ở Secret Manager `fls-staging-login` (`08_dat_dang_nhap.sh`); +26 bài; sàn 5168; `BG-364` cập nhật (AC-6) |
+| 24/11 | `fls-dev` | `--duong-nen` @ `86a5003`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5168) — ghi vào `BG-364` §1.1 |
+| 25/11 | `fls-dev` | Vòng sửa sau R1 `KQ-365` (0 CHẶN · 3 NÊN SỬA · 5 GHI NHẬN): sửa `-01…-07`, đính chính `-08`; +14 bài; sàn 5182; `BG-364` §12 |
+| 25/11 | `fls-dev` | `--duong-nen --cong 5434` @ `ffc2d3a`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5182) — `BG-364` §12.3 |
+| 27/11 | `fls-dev` | Sửa tích hợp sau gộp thử (orchestrator): gộp nhánh làm việc @ `6f996cf` (AG3 · SONG · WO-367) vào STG-WEB; bài `test_iam_dieu_kien` khai danh sách script có binding mức dự án ở MỘT chỗ (+ `06_vertex_agent.sh`) + bài chứng minh ĐỎ thường trực; sàn 5485; `BG-364` §13 |
+| 27/11 | `fls-dev` | `--duong-nen --cong 5434` @ `4018560` (bản gộp): **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5485) — `BG-364` §13.1 |
+| 30/11 | `fls-dev` | Lỗi THẬT GCP (chủ chạy 07): `services identity create` chỉ có ở beta ⇒ 07 dùng `beta`; đồ giả cắn GA; quét 48 lệnh + 28 cờ trên gcloud SDK 570 (chỉ lệnh này thiếu ở GA); sàn 5486; `BG-364` §14 |
