@@ -167,7 +167,7 @@ Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 ch�
 
 ## E · Cổng (container cloud, cụm PG 16 cổng **5435**)
 
-Đo trên commit mã **`c49f968`** (các commit sau chỉ điền §E/§G — tài liệu). Lượt đường nền ĐẦU (trên `0532c61`, `5738` bài) ĐỎ `thêm 1` = `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` (`RI9-11`) ⇒ đã sửa MÃ (chuyển hằng), ⛔ sửa bài, ⛔ lấy số từ lượt ấy.
+Đo (vòng 1, trước R1) trên commit mã **`c49f968`**; **vòng sửa sau R1 đo lại ở mục H trên `1effd65`** (số dưới đây là của vòng 1). Lượt đường nền ĐẦU (trên `0532c61`, `5738` bài) ĐỎ `thêm 1` = `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` (`RI9-11`) ⇒ đã sửa MÃ (chuyển hằng), ⛔ sửa bài, ⛔ lấy số từ lượt ấy.
 
 | cổng | kết | dán |
 |---|---|---|
@@ -241,4 +241,17 @@ Nền `0b00a58` (fast-forward). Mỗi mục: bài viết TRƯỚC khi sửa Đ�
 
 **Sổ phát hiện — cập nhật trạng thái (10 cột của sổ `SO_PHAT_HIEN_ISP-3.2_R0.md`; Dev ⛔ ghi vào sổ của `fls-test`, trạng thái đề xuất để R2 đóng):** `R0-R1-01 … 09` ⇒ **ĐÃ VÁ — chờ R2 đóng** · `R0-R1-12 · 13 · 15 · 17 · 19 · 22 · 23 · 24` ⇒ ĐÃ VÁ · `R0-R1-11` ⇒ ĐÃ VÁ (tài liệu) · `R0-R1-10 · 16` ⇒ GIẢ ĐỊNH · `R0-R1-14 · 21` ⇒ GHI NHẬN · `R0-R1-18` ⇒ CHUYỂN BA · `R0-R1-20` ⇒ BACKLOG.
 
-**Cổng vòng sửa:** ĐIỀN_H
+**Cổng vòng sửa:** Đo trên commit mã **`1effd65`** (commit sau chỉ điền mục này — tài liệu):
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5435` (MỘT lần, một mình) | **ĐẠT** | toàn bộ `12 failed, 5740 passed, 2 xfailed, 14 errors in 1977.78s` · `[ĐẠT] đường nền toàn bộ tập đỏ + XFAIL = đường nền: 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5768 bài (mong ≥ 5768) · skipped 0 · deselected 0` · web `3 failed, 687 passed in 211.62s` · `[ĐẠT] … 3 = 3 node id … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT — mọi phép kiểm khớp mong` |
+| sàn | **5768** (toàn bộ) · **690** (web) | `pytest --collect-only` ⇒ `5768 tests collected` = 5738 − 49 + 79 (`test_ri_thang.py`); ghim cùng commit |
+| `git status --porcelain` NGAY sau đường nền | **0** dòng | |
+| `tests/agent/test_ri_thang.py` | **79 passed** | sau 39 đột biến trả nguyên |
+| `lint-imports` | **ĐẠT** | `Contracts: 11 kept, 0 broken.` |
+| `quet_pii_repo.py` | **ĐẠT** | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| `kiem_tai_lieu.py` | **ĐẠT** | `✅ cong tai lieu DAT — … (577 file, 3310 bang, 1020 o ngay, 107 ma QD)` |
+| `soi_bang_tuyen.py` · `kiem_thuyet_minh.py` | **ĐẠT** | `✅ ban khai KHOP SQL that o ca 49 tuyen` · `✅ CONG THUYET MINH DAT — 35/35 nut co mat trong CA 2 ban` |
+| `khop_owner --kiem` · `kiem_so_song` · `dong_bo_so_song` | như §E | ĐỎ/⛔ CHƯA CHẠY **có sẵn trên nền `98aeeff`** (kho 5435 rỗng; đường Windows cứng) — ⛔ do vòng sửa; 0 tệp `docs/` bảng đối chiếu bị đổi |
+
