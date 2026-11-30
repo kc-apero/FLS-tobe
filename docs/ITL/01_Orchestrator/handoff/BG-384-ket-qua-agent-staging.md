@@ -173,7 +173,7 @@ Mỗi bài canh dưới đây đã được chứng minh ĐỎ **trước khi ti
 | `pytest tests/staging/test_11_day_ket_qua_agent.py` | **70 passed** *(23 cũ + 47 mới)* |
 | `pytest --collect-only` | **5717** *(5670 + 47)* · `tests/web` **693** *(0 tệp `tests/web` đổi)* — sàn đặt = thu thập, bài ghim cùng commit |
 | `pytest tests/test_dung_moi_truong_isp.py` | 60 passed |
-| `bash tools/dung_moi_truong_isp.sh --duong-nen --cong 5437` *(MỘT lần, một mình, @ `122ccc5`)* | **`KẾT: ĐẠT`** — toàn bộ `12 failed, 5689 passed, 2 xfailed, 14 errors in 1997.47s` ⇒ `28 = 28 node id (XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5717 bài (mong ≥ 5717) · skipped 0 · deselected 0`; `tests/web` `3 failed, 690 passed` ⇒ `3 = 3 · chạy 693 (mong ≥ 693)`; 7 phép môi trường ĐẠT *(28/28 di trú · `pg_verify` 29 bảng 0 lệch · lint 11 kept · HD1 `chay 9845 / co 9967` · `fls_itl` = 0)*. Tập đỏ **28 = 28**: cùng tập R1 đo ở `KQ-385` §8 — vòng sửa ⛔ thêm, ⛔ bớt |
+| `bash tools/dung_moi_truong_isp.sh --duong-nen --cong 5437` *(MỘT lần, một mình; mã @ `f8e7572` — sau đó CHỈ đổi tài liệu)* | **`KẾT: ĐẠT`** — toàn bộ `12 failed, 5689 passed, 2 xfailed, 14 errors in 1997.47s` ⇒ `28 = 28 node id (XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5717 bài (mong ≥ 5717) · skipped 0 · deselected 0`; `tests/web` `3 failed, 690 passed` ⇒ `3 = 3 · chạy 693 (mong ≥ 693)`; 7 phép môi trường ĐẠT *(28/28 di trú · `pg_verify` 29 bảng 0 lệch · lint 11 kept · HD1 `chay 9845 / co 9967` · `fls_itl` = 0)*. Tập đỏ **28 = 28**: cùng tập R1 đo ở `KQ-385` §8 — vòng sửa ⛔ thêm, ⛔ bớt |
 | `.venv/bin/lint-imports` · `kiem_tai_lieu.py` · `soi_bang_tuyen.py` · `quet_pii_repo.py` | `11 kept, 0 broken` · ✅ *(573 file)* · ✅ **51/51** tuyến · `[ĐẠT] 0 chỗ số TK cá nhân` |
 
 ### I.4 · Quyết định thiết kế · giả định CHƯA đo
