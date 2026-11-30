@@ -179,6 +179,13 @@ elif lenh("compute", "instances", "add-metadata"):
 elif lenh("compute", "instances", "reset"):
     S["vm"]["status"] = "RUNNING"
     luu()
+elif lenh("projects", "add-iam-policy-binding") and S.get("policy_co_dieu_kien", True) and co("--condition") is None:
+    # ⭐ `STG-WEB-R1-03` (lỗi THẬT 24/11, `fp-a-project` có 2 binding điều kiện): gcloud ở chế độ ⛔ tương tác
+    #   từ chối thêm binding KHÔNG nói điều kiện vào chính sách CÓ điều kiện. Mặc định BẬT — giống project thật.
+    print("ERROR: (gcloud.projects.add-iam-policy-binding) Adding a binding without specifying a condition to a policy "
+          "containing conditions is prohibited in non-interactive mode. Run the command again with `--condition=None`",
+          file=sys.stderr)
+    sys.exit(1)
 elif lenh("compute", "instances", "add-iam-policy-binding") or lenh("projects", "add-iam-policy-binding"):
     S["quyen"].append({"lenh": " ".join(a[:3]), "member": co("--member"), "role": co("--role")})
     luu()
@@ -186,6 +193,139 @@ elif lenh("compute", "ssh"):
     if not S["vm"] or S.get("ssh_hong"):
         sys.exit(255)
     print(S["ssh_ra"])
+# ══ bước 07 (WO-363) · Cloud Run + IAP ═══════════════════════════════════════════════════════════════════
+#  ⭐ Học từ 3 lỗi THẬT 23/11 (giả cũ "cho qua" ⇒ xanh giả): mỗi nhánh dưới mô phỏng một HÀNH VI GCP đã biết, kể cả
+#  khi nó LÀM HỎNG script: tác tử IAP CHƯA tồn tại trước `services identity create` ⇒ gán quyền đỏ "does not exist";
+#  `deploy` ảnh chưa có ⇒ đỏ; `deploy` của service ĐÃ có `allUsers` ⇒ GIỮ `allUsers` (`--no-allow-unauthenticated`
+#  ⛔ gỡ binding cũ — giả định bi quan, BG-364 G-4); `iap_chi_beta` ⇒ GA ⛔ biết `--iap` (đúng câu gcloud).
+#  Mỗi revision mới "khởi động MỘT instance lúc deploy" (giả định G-5) ⇒ ghi một dòng `TU_DO` vào nhật ký.
+elif lenh("config", "get-value", "account"):
+    print(S.get("tai_khoan", ""))
+elif lenh("projects", "describe"):
+    print(S.get("so_project", "123456789012"))
+elif lenh("services", "identity", "create"):
+    if co("--service") != "iap.googleapis.com":
+        sys.exit(99)
+    S["tac_tu_iap"] = True
+    luu()
+    print(f"Service identity created: service-{S.get('so_project', '123456789012')}@gcp-sa-iap.iam.gserviceaccount.com")
+elif lenh("run", "deploy") or lenh("beta", "run", "deploy"):
+    beta = a[0] == "beta"
+    if "--iap" in a and S.get("iap_chi_beta") and not beta:
+        print("ERROR: (gcloud.run.deploy) unrecognized arguments: --iap", file=sys.stderr)
+        sys.exit(2)
+    if "run.googleapis.com" not in S["apis"]:
+        print("ERROR: (gcloud.run.deploy) PERMISSION_DENIED: Cloud Run Admin API has not been used in project", file=sys.stderr)
+        sys.exit(1)
+    anh = co("--image")
+    if anh.rsplit(":", 1)[1] not in S["anh_tags"]:
+        print(f"ERROR: (gcloud.run.deploy) Image '{anh}' not found.", file=sys.stderr)
+        sys.exit(1)
+    ten = a[3] if beta else a[2]
+    env = [{"name": k, "value": v} for k, v in kv(co("--set-env-vars")).items()]
+    cu = S.get("run") or {}
+    so = int(re.search(r"-(\d{5})-", cu.get("status", {}).get("latestReadyRevisionName") or "x-00000-").group(1)) + 1
+    rev = f"{ten}-{so:05d}-gia"
+    ann = {"run.googleapis.com/ingress": co("--ingress") or "all"}
+    if "--iap" in a:
+        ann["run.googleapis.com/iap-enabled"] = "true"
+    S["run"] = {"apiVersion": "serving.knative.dev/v1", "kind": "Service",
+                "metadata": {"name": ten, "annotations": ann},
+                "spec": {"template": {"metadata": {"annotations": {"autoscaling.knative.dev/maxScale": co("--max-instances"),
+                                                                    "autoscaling.knative.dev/minScale": co("--min-instances")}},
+                                      "spec": {"serviceAccountName": co("--service-account"),
+                                               "containers": [{"image": anh, "command": [co("--command")],
+                                                               "args": [co("--args")],
+                                                               "ports": [{"containerPort": int(co("--port")), "name": "http1"}],
+                                                               "env": env}]}}},
+                "status": {"url": S.get("url", "https://fls-staging-web-gia123-as.a.run.app"), "latestReadyRevisionName": rev,
+                           "conditions": [{"type": "Ready", "status": "True"}]}}
+    S.setdefault("run_iam", [])
+    if "--allow-unauthenticated" in a:
+        S["run_iam"].append({"role": "roles/run.invoker", "members": ["allUsers"]})
+    sa = "serviceAccount:" + co("--service-account")
+
+    def _sa_co(ten, *vai):
+        bm = S.get("secrets", {}).get(ten)
+        return bool(bm and bm["versions"]) and all(any(b["role"] == v and sa in b["members"] for b in bm["iam"]) for v in vai)
+    san_sang = _sa_co("fls-staging-login", "roles/secretmanager.secretAccessor")
+    tt_san = _sa_co("fls-staging-phien", "roles/secretmanager.secretAccessor", "roles/secretmanager.secretVersionManager")
+    aud_ghim = bool(kv(co("--set-env-vars")).get("FLS_IAP_AUD"))
+    S.setdefault("nhat_ky", []).append(S.get("tu_do", "TU_DO revision={rev} man_hinh=200 api_khong_the=401 "
+                                                     "nghe_cua=127.0.0.1:8088 cong_khong_iap=403 cong_iap_gia=403 jwks=3 "
+                                                     "dang_nhap={dn} trang_thai={tt} aud={aud}")
+                                       .format(rev=rev, dn="san_sang" if san_sang else "chua_dat",
+                                               tt="san_sang" if tt_san else "chua_dat", aud="ghim" if aud_ghim else "chua_ghim"))
+    luu()
+elif lenh("run", "services", "describe"):
+    if not S.get("run"):
+        print("ERROR: (gcloud.run.services.describe) Cannot find service", file=sys.stderr)
+        sys.exit(1)
+    xuat_json(S["run"])
+elif lenh("run", "services", "get-iam-policy"):
+    if not S.get("run"):
+        sys.exit(1)
+    xuat_json({"bindings": S.get("run_iam", [])})
+elif lenh("run", "services", "add-iam-policy-binding"):
+    m = co("--member")
+    if "gcp-sa-iap" in m and not S.get("tac_tu_iap"):
+        print(f"ERROR: (gcloud.run.services.add-iam-policy-binding) INVALID_ARGUMENT: Service account {m.split(':', 1)[1]} "
+              "does not exist.", file=sys.stderr)
+        sys.exit(1)
+    S.setdefault("run_iam", []).append({"role": co("--role"), "members": [m]})
+    luu()
+elif lenh("run", "services", "remove-iam-policy-binding"):
+    for b in S.get("run_iam", []):
+        if b["role"] == co("--role") and co("--member") in b["members"]:
+            b["members"].remove(co("--member"))
+    S["run_iam"] = [b for b in S.get("run_iam", []) if b["members"]]
+    luu()
+elif lenh("iap", "web", "add-iam-policy-binding"):
+    if co("--resource-type") != "cloud-run" or not S.get("run"):
+        print("ERROR: (gcloud.iap.web.add-iam-policy-binding) NOT_FOUND", file=sys.stderr)
+        sys.exit(1)
+    S.setdefault("iap_iam", []).append({"role": co("--role"), "members": [co("--member")]})
+    luu()
+elif lenh("iap", "web", "get-iam-policy"):
+    if not S.get("run") or S.get("iap_iam_hong"):
+        sys.exit(1)
+    xuat_json({"bindings": S.get("iap_iam", [])})
+elif lenh("secrets", "describe"):
+    if a[2] not in S.get("secrets", {}):
+        sys.exit(1)
+    print(f"projects/{S.get('so_project', '123456789012')}/secrets/{a[2]}")
+elif lenh("secrets", "create"):
+    if a[2] in S.setdefault("secrets", {}):
+        print("ERROR: (gcloud.secrets.create) ALREADY_EXISTS", file=sys.stderr)
+        sys.exit(1)
+    S["secrets"][a[2]] = {"versions": [sys.stdin.read()], "iam": []}
+    luu()
+elif lenh("secrets", "versions", "add"):
+    if a[3] not in S.get("secrets", {}):
+        print("ERROR: (gcloud.secrets.versions.add) NOT_FOUND", file=sys.stderr)
+        sys.exit(1)
+    S["secrets"][a[3]]["versions"].append(sys.stdin.read())
+    luu()
+elif lenh("secrets", "versions", "access"):
+    ten = co("--secret")
+    if ten not in S.get("secrets", {}):
+        sys.exit(1)
+    sys.stdout.write(S["secrets"][ten]["versions"][-1])
+elif lenh("secrets", "add-iam-policy-binding"):
+    if a[2] not in S.get("secrets", {}):
+        sys.exit(1)
+    S["secrets"][a[2]]["iam"].append({"role": co("--role"), "members": [co("--member")]})
+    luu()
+elif lenh("secrets", "get-iam-policy"):
+    if a[2] not in S.get("secrets", {}) or S.get("secrets_iam_hong"):
+        sys.exit(1)
+    xuat_json({"bindings": S["secrets"][a[2]]["iam"]})
+elif lenh("logging", "read"):
+    m = re.search(r'textPayload:"([^"]+)"', a[2])
+    for d in reversed(S.get("nhat_ky", [])):
+        if m and d.startswith(m.group(1)):
+            print(d)
+            break
 else:
     print("gcloud GIẢ: lệnh lạ: " + " ".join(args), file=sys.stderr)
     sys.exit(99)
