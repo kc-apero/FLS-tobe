@@ -39,3 +39,4 @@
 | 30/11 | `fls-dev` | Lỗi THẬT lần 2: `iap web` ⇒ SERVICE_DISABLED (cloudresourcemanager) + project ⛔ tổ chức ⇒ OAuth client riêng: 07 bật thêm API + thử lại lan truyền, mục BÁO CÁO OAuth (⛔ tổ chức), chế độ `--dat-oauth` (secret `read -s` → tệp tạm), bước tay Console ở `BG-364` §15.2; +4 bài; sàn 5490 |
 | 30/11 | `fls-dev` | `--duong-nen --cong 5434` @ `ab2ea3c`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5490) — `BG-364` §15.4 |
 | 30/11 | `fls-dev` | Đính chính theo số đo THẬT (link chạy, ⛔ cần OAuth client riêng): mục OAuth ⇒ THÔNG TIN; gộp lại nhánh làm việc @ `785b2ed` (0 xung đột); sàn giữ 5490; `BG-364` §16 |
+| 30/11 | `fls-dev` | `--duong-nen --cong 5434` @ `b7bc6f1`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5490) — `BG-364` §16.2 |

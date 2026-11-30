@@ -362,5 +362,6 @@ bash tools/staging/07_link_web.sh --project fp-a-project --cho-vao a@x.vn,b@y.vn
 | Lệnh | Kết quả |
 |---|---|
 | `pytest tests/staging/test_07_link_web.py` | **46 passed** |
-| `--duong-nen --cong 5434` | *(điền sau khi chạy)* |
+| `--duong-nen --cong 5434` *(MỘT lần, một mình; ⛔ 5433)* | **`KẾT: ĐẠT`** @ `b7bc6f1` *(cây đã gộp lại nhánh làm việc @ `785b2ed`)* — toàn bộ `12 failed, 5462 passed, 2 xfailed, 14 errors in 1916.99s` ⇒ tập đỏ + XFAIL **28 = 28** *(XFAIL 2 = 2 · thêm 0 · bớt 0)* · chạy **5490** *(mong ≥ 5490)* · skipped 0 · deselected 0; web `3 failed, 687 passed` ⇒ **3 = 3** · chạy **690** |
+| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | ĐẠT *(555 file)* · 11 kept 0 broken · 0 chỗ |
 
