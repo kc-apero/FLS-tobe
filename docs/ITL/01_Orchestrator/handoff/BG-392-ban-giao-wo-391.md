@@ -1,0 +1,77 @@
+# BG-392 — bàn giao `WO-391` · AP v3.2.0 + ISP v3.2.0: luồng vận hành đầu tiên của kế toán (tải CSV → agent → duyệt → ITL adjust + CCR ngày)
+
+| | |
+|---|---|
+| **Thuộc** | `WO-391` *(orchestrator 30/11 · lời chủ 30/11)* |
+| **Phát bởi** | `fls-ba` · 2026-11-30 *(phiên cloud · ⛔ viết mã hệ thống — chỉ tài liệu + bộ sinh tài liệu `docs/ITL/_tools/`)* |
+| **Nhận** | `fls-test` *(R1 `KQ-393` · R2 cuối `KQ-394`)* + **chủ** *(câu C1–C8 · duyệt ISP)* · số trống kế **395** |
+| **Commit** | `claude/bold-galileo-zukpaf-isp/AP32` *(nền `cc2c40f`; SHA ở tin nhắn cuối của phiên)* |
+
+## Đã đổi
+| Tệp | Vì sao |
+|---|---|
+| `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.0_Luong-Ke-toan-Tai-CSV_2026-11-30.html` | AP **gia tăng** trên v3.1.2 (đóng băng): cây mới **§4.5.1–§4.5.5**, 25 đơn vị `review` — §4.5.1 phạm vi + hình luồng một ngày (Figure 4.5.1.2) + hiện trạng đo · §4.5.2 tải CSV: lược đồ đo, phương án 1/4 tệp, soát T1–T8, ảnh chỉ-thêm + adapter H1000/PLT, wireframe F04 › Tải CSV · §4.5.3 job chạy A1→A4 trên lô, engine giữ / agent đề xuất theo khối (bộ tháng), A4 + chặn ca phải-người, mức G · §4.5.4 màn F10 Duyệt lô, sửa / ký lô / ký kỳ / quyền, ITL adjust (sổ + CSV khuôn `R:AT`), CCR ngày (`IX.CCR`) · §4.5.5 UF-3 (9 bước) · AC12–AC22 · lưới · câu chủ C1–C8 |
+| `docs/ITL/02_BA/Artifacts/IncrementalStepPlan-FLS-Voi_v3.2.0.md` | ISP **22 bước** · 12 wave · 60–82 giờ-agent · làn BE 15 · DATA 3 · FE 2 · HẠ TẦNG 2 *(đếm máy in ở §1)*; ghim sha256 AP |
+| `docs/ITL/_tools/sinh_ap_voi_v320.py` | bộ sinh AP: chèn ở ranh giới trước Part 5, **chứng minh** đổi thân chỉ §1.4.1 · §1.4.2 (máy sinh), §4.5 hạ `review`, 63 đơn vị cũ còn `approved` băm khớp, lưới 9 × 11 kín |
+| `docs/ITL/_tools/sinh_isp_voi_v32.py` | bộ sinh ISP: ĐỎ khi thiếu trường · phụ thuộc lạ · chu trình · trần > 4h · tệp trùng trong wave · găng khai ≠ máy tính |
+| `docs/ITL/00_MASTER_INDEX.md` | `QĐ-ITL-151` · `CR#14` (ĐANG MỞ) · changelog v0.33 |
+| `docs/ITL/01_Orchestrator/07_CHANGE_CONTROL.md` | `CR#14` ở sổ CR chính thức (K2 đòi hai sổ khớp) |
+
+⚠ **Tên ISP lệch phiếu:** WO ghi `IncrementalStepPlan-FLS-Voi_v3.2.md`; tôi đặt **`…_v3.2.0.md`** vì `ap-isp-version-check.py` (§A.30 — luật chủ *"AP and ISP version must match"*) ĐỎ với `v3.2` ↔ AP `v3.2.0` *(đo: `1 failure — no version in a file name`; sau đổi: `0 failure(s)`)*.
+
+## Cổng *(kết quả nguyên văn)*
+| Lệnh | Kết quả |
+|---|---|
+| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — … (557 file, 3223 bang, 1007 o ngay, 105 ma QD)` — lần chạy giữa chừng ĐỎ 2 lần, đã sửa: K3 dấu `\|` trần ở bảng ISP (thoát ở chỗ sinh) · K2 `CR#14` chỉ ở một sổ |
+| `ap-status-check.py <AP>` | `89 units: approved=63 · review=26` · `0 failure(s).` |
+| `toc-tree-check.py <AP>` | `94 headings · parts=5 · widest level=5 · 0 failure(s)` |
+| `figure-section-check.py <AP>` | `12 figure captions, 6 diagrams … · 0 failure(s).` |
+| `ap-isp-version-check.py <AP> <ISP>` | `ok … 0 failure(s)` |
+| `style-check.py <AP>` | ⛔ CHƯA CHẠY ĐƯỢC — công cụ của skill thiếu tệp `references/ap-style-pulled.css` (`FileNotFoundError`); `<style>` chép nguyên từ v3.1.2 (đã qua cổng này lúc v3.1.x) |
+| `python tools/quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| `pytest` · `kiem_so_song` · `soi_bang_tuyen` · `lint-imports` · `pg_migrate` | ⛔ KHÔNG ÁP DỤNG — 0 tệp mã hệ thống đổi |
+| bộ sinh tự chứng minh ĐỎ | AP: lần đầu ĐỎ đúng vì `s1-4-1` (bảng đếm trạng thái) đổi mà chưa khai ⇒ khai vào `mong`. ISP: phá 4 kiểu (trần 5h · phụ thuộc `ZZ` · chu trình · găng khai sai) ⇒ cả 4 ĐỎ |
+
+## Bằng chứng từng câu của WO
+| WO hỏi | Ở đâu · số đo |
+|---|---|
+| 1 · tải CSV, 1 hay 4 tệp, lược đồ đo | §4.5.2.1–2 · **đo 30/11 SA chỉ-đọc, chỉ tên cột + số đếm** — bảng ngay dưới; khuyến nghị **một lô = n tệp, nhận họ theo vân tay tiêu đề** (1 tệp RI ⛔ làm được: CSV chở một tab, và RI có **0** tab H1000/PLT trên **16** tab) |
+| 2 · nạp → agent | §4.5.3 · nút `Chạy agent` → Cloud Run Job `--lo` (⛔ HTTP) · engine giữ 15.798 ô khớp · agent đề xuất đợt 1 = hd · cdt1 · pay_type = **29.878** ô trống / 74.385 · G1 |
+| 3 · check · sửa · duyệt | §4.5.4.1–2 · F10 ba cột engine · agent · người · `ghi_tay.py` · ký lô / ký kỳ · quyền đề xuất **IAP + 2 vai** thay O11 |
+| 4 · đầu ra | §4.5.4.3–4 · ITL adjust = sổ + CSV khuôn `ITL Ledge` `R:AT` (28 cột + khoá) · CCR ngày khuôn `2. CCR` + DIF (hàng 236) + bản ký `IX.CCR` |
+| 5 · đo "xong" | §4.5.5.2 · AC12–AC22, mỗi câu khai `mong`; AC21 X_p · X_c và AC22 T chờ chủ (C1) |
+| 6 · userflow + màn | Figure 4.5.1.2 (4 tầng × 5 cột, mũi tên thẳng) · UF-3 9 bước 7 cột · wireframe F04 (Figure 4.5.2.5) · F10 (Figure 4.5.4.1) |
+
+**Lược đồ CSV đo được 30/11** *(rộng = ô hàng tiêu đề · có tên = ô khác rỗng; ⛔ giá trị)*:
+
+| Họ | Nguồn | Hàng tiêu đề | Rộng · có tên | Ghi chú |
+|---|---|---|---|---|
+| bank | RI › `Transaction Mapping L1` | 3 | 38 · 36 | dạng phụ: `Transaction Original` 7 · 7 · `Ledger 112` 8 · 8 · `Ledger 111` 9 · 9 |
+| FPS | RI › `PM_Unpivot` (+ PE 23 · PI 24) | 2 | 28 · 28 | có `Email Address` ⇒ T2 bỏ trước khi đọc |
+| H1000 | `H1000 Ledger` › `1.3 Ledger NIS/INT/COM 2025` · `PIT 2025` | 3 | 37 · 37 mỗi tab | cột 0–23 trùng L1 ⇒ dùng lại bộ đọc L1 |
+| PLT | `Report I General Ledger` › `CFA2 \| MID 3 \| {GI,OMC} Platform Data Ledger` | 7 | 30 · 30 | tab **đã tính**, ⛔ nguồn thô · OMC ghi `Diễn OMCải` (lỗi AS-IS) |
+| PC | RI › `PC11_Entry Data` | — | ⛔ đo được (1 ô chữ ở hàng 1–5) | ngoài v3.2 — Đ5: ĐỎ, ⛔ "0 cột" |
+
+## Câu chủ *(mỗi câu kèm khuyến nghị — AP §4.5.5.4)*
+| | Câu | Khuyến nghị |
+|---|---|---|
+| **C1** | Ngưỡng AC21–22 | **X_p 95 % · X_c 50 %** trên hd · cdt1 · pay_type (3 tháng 2025-03 · 2025-12 · 2026-10) · **T 60 phút** một ngày |
+| **C2** | Đơn vị tải | **một lô = n tệp, nhận họ theo vân tay tiêu đề** (một tệp RI ⛔ làm được với CSV) |
+| **C3** | Ai kích agent · trần | **nút `Chạy agent`** · trần **$1,50 / lô** |
+| **C4** | Quyền (thay O11) | **danh tính IAP + vai `ke_toan` (sửa · ký lô) / `ke_toan_truong` (ký kỳ · ký bản)** |
+| **C5** | Nguồn PLT | **v3.2 nhận + lưu tệp PLT, ⛔ nạp sổ**; chủ chỉ tệp thô Looker GI · OMC · SC · PS để đo (MID 3 là số đã phân bổ ⇒ vòng tròn) |
+| **C6** | Mức G | **G1 gợi ý** |
+| **C7** | Treasury cho DIF | **họ thứ năm tuỳ chọn: CSV `2. CCR`** (thiếu ⇒ "DIF chưa đo", ⛔ 0) |
+| **C8** | `Email cấp quản lý/ liên quan PI` | **thêm vào `PM_COT_RIENG_TU`** |
+
+**Một câu đã duyệt bị sửa nghĩa** *(⛔ sửa chữ)*: AP v3.1.2 §5.3.1 *"Agent chỉ vào sau khi HD1 và HD2 đạt"* ⇒ v3.2 cho agent vào ở G1 theo lời chủ 30/11; HD1/HD2 vẫn là cổng của G2+. Chủ xác nhận cùng C6.
+
+## Kho thật
+- `KHONG_CHAM` — chỉ đọc Sheets bằng SA (`spreadsheets.readonly`), lấy tên tab · tên cột hàng tiêu đề · số đếm ô khác rỗng; ⛔ giá trị ô nào vào repo/chat; bản tạm ở scratchpad phiên (ngoài repo).
+
+## BA tự thấy còn yếu
+- Số dòng **bank dạng 7** và **PLT** chưa đo (chỉ có bề rộng tiêu đề) — ghi `chưa đo` ở §4.5.2.1, ⛔ đoán.
+- §4.5 đổi tiêu đề ⇒ hạ `review` dù thân giữ nguyên băm — chủ duyệt lại cùng 25 đơn vị mới.
+- Wireframe `<pre>` lệch cột vài ký tự khi có dấu tiếng Việt (độ rộng glyph) — hình đọc được, ⛔ dùng làm thước pixel.
+- ISP giả định WO-383 · WO-387 · WO-379 · WO-375 được gộp trước J1 · A1 · A2 — nếu một nhánh trượt, ba bước ấy `blocked`.
+- `style-check.py` ⛔ chạy được (lỗi công cụ của skill) — R1 có thể soát `<style>` bằng tay.
