@@ -28,3 +28,4 @@
 |---|---|---|
 | 30/11 | `fls-dev` | `MO` → `DANG_LAM`: cụm PG 5436; đọc WO + ISP Step 16 + AP §4.5.4.4 + lớp `/login` (`cong_iap.py`, `dang_nhap.py`) + `ghi_tay` ⇒ phát hiện: handler đã `actor=yc.actor`, cầu nối cổng→cửa còn thiếu (BG-400 §G1) |
 | 30/11 | `fls-dev` | `DANG_LAM` → `CHO_TEST`: `BG-400` — mã + bài `71d5a99`; +19 bài; đột biến 21/21; `--duong-nen --cong 5436` `KẾT: ĐẠT` (28 = 28 · 5613/690); sàn 5594 → 5613 |
+| 30/11 | `fls-dev` | Vòng sửa sau R1 `KQ-401` (TRƯỚC: 1 CHẶN · 1 NÊN SỬA · 7 GHI NHẬN): gộp `origin/claude/bold-galileo-zukpaf` ⇒ `78b7a29`; mã `8b03fb7`; +37 bài (56); `--duong-nen --cong 5436` `KẾT: ĐẠT` (28 = 28 · 5703/690); sàn 5666 → 5703 — `BG-400` §"Vòng sửa sau R1" |
