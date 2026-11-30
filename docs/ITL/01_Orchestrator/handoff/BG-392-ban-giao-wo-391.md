@@ -143,3 +143,23 @@ Sổ: **`QĐ-ITL-152`** (master index). Câu chủ C1–C8 nay **ĐÃ CHỐT** �
 **Số mới:** ISP v3.2.1 = **29 bước** · 14 wave · 79–108 giờ-agent (BE 18 · DATA 5 · FE 5 · HẠ TẦNG 1); găng không đổi R0→N0→T1→T2→T5→J1→R1a→R1b→R2→K1→O2a→O2b→O3→I1. `AP32_luong_co_ban.md` thêm §0 *Chủ chốt 30/11* + X6 (≤ 5 phút) · X7 (luật mượn), X5 = PROPOSED.
 
 **Cổng vòng 3:** bộ sinh AP lần đầu ĐỎ đúng 10 mục đổi do quyết định chủ (khai lại `MONG_DOI_V320` có lý do từng mục) rồi XANH · ap-status / toc / figure / ap-isp-version 0 lỗi · `kiem_tai_lieu` ĐẠT · `quet_pii_repo` 0 · 7 màn chụp lại, getBBox tràn = 0 (số ở dòng tin nhắn cuối).
+
+---
+
+## Vòng 4 — AP v3.2.2 + ISP v3.2.2 *(v3.2.1 ĐÓNG BĂNG = bản `d299474` chủ đã xem màn)*
+
+> **Chủ duyệt layout v3.2.1 ngày 30/11** (*"duyệt các màn đề xuất"* + đổi tab ④ `Nạp nguồn` · thêm tab ⑦ `Duyệt lô`) — ghi sổ `QĐ-ITL-153`. Trạng thái đồng thuận các mục đã chỉnh vẫn `review` tới khi chủ xem v3.2.2 (tác giả ⛔ tự đóng `approved`).
+
+**Sắp xếp phiên bản (§A.16):** lần đẩy `9647c24` đã sinh lại *tại chỗ* tệp v3.2.1 với quyết định C1–C8 — sai so với bản chủ đã xem. Vòng này trả `AP_FLS-Voi_v3.2.1_…html`, `IncrementalStepPlan-FLS-Voi_v3.2.1.md` và ba bộ sinh `*_v321.py` về **đúng `d299474`**; nội dung `9647c24` chuyển sang **v3.2.2** (`AP_FLS-Voi_v3.2.2_Quyet-chu-Vong-hoc_2026-11-30.html` · `IncrementalStepPlan-FLS-Voi_v3.2.2.md` · `sinh_ap_voi_v322.py` · `sinh_isp_voi_v322.py` · `ve_man_v322.py`). Sửa luôn 10 dấu `\”` lạc trong HTML của `9647c24`.
+
+| Thêm ở v3.2.2 (so với nội dung `9647c24`) | Ở đâu |
+|---|---|
+| Rủi ro A2.04 đã đo — recall phải-nối 0,4483/0,4667/0,4828/0,4667 → 0,0/0,0333/0,0/0,0333, bar 0 đạt; **chủ CHẤP NHẬN** | AP §4.5.3.3 (bảng 4 ô, nguồn `MA_TRAN_OPENROUTER_2026-11-30_sau_WO379.md` @`6928467`) |
+| **Vòng học** (phương án §A.15: ★A truy hồi lịch sử làm bằng chứng · B fine-tune REJECTED · C nhét toàn bộ REJECTED) — (a) `fls_hoc_noi` chỉ-thêm trỏ lớp sửa, ⛔ `fls_itl` · (b) chấm tách theo thời gian/lô + tháng giữ riêng, giao = ∅ · (c) ZDR + trường tối thiểu | AP **§4.5.3.5** (mới) · **AC25** · UF-3.7 |
+| Bộ luật nối của chủ: skill A2 `06_luat_noi_chu.md`, version + checksum trên report — PROPOSED | AP §4.5.3.5 · ISP **LN1 `blocked`** |
+| Trạng thái *mượn* trên màn (d) Kết quả · sửa (chip `MƯỢN 640` + hàng chờ) | Figure 4.5.4.4-a |
+| ISP: ⛔ bước sửa recall trên găng; **VH1 · VH2 · VH3 · LN1 · LN2 sau I1**; găng tính tới I1 | ISP v3.2.2 — **34 bước** · 17 wave · 92–126 giờ-agent |
+
+**Hash diff v3.2.2 ↔ v3.2.1 (khai trước, khớp ngay lần đầu):** thêm `v322-3-5` · gỡ ∅ · đổi thân 23 mục (`s1-4-1/2` máy sinh · `v32-1…1-3` · `v32-2-2/3/4` · `v32-3-1/3/4` · `v32-4` · `v321-4-1…5` · `v32-5…5-4`) · 63 đơn vị v3.1.2 vẫn `approved`, băm khớp.
+
+**Màn (7, theo layout chủ đã duyệt):** 4.5.4.1 bản đồ · 4.5.4.2-a Tải lô (A1 nhận họ · hộp MƯỢN) · 4.5.4.2-b Nạp (hàng H1000 MƯỢN) · 4.5.4.3 Agent chạy (chọn mô hình) · 4.5.4.4-a Kết quả · sửa (chip + hàng chờ MƯỢN) · 4.5.4.4-b Duyệt (tài khoản chung) · 4.5.4.5 Đầu ra (cờ MƯỢN · CCR tháng · EBT/EBA/DIF chưa đo được).

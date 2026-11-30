@@ -1,7 +1,7 @@
 # AP32 · Luồng cơ bản — tải 4 CSV RI → agent → kế toán duyệt → ITL adjust + CCR tháng
 
 > **Giai đoạn 1 của `WO-391`** *(orchestrator 30/11: "trong chiều nay phải xong được luồng cơ bản")*. Tệp ngắn này là **nguồn duy nhất cho lược đồ 4 CSV và khuôn đầu ra**. `WO-395` (`isp/RI9`) đọc nó để khớp lược đồ.
-> Bản đầy đủ: `AP_FLS-Voi_v3.2.1_Man-du-kien_2026-11-30.html` §4.5.1–§4.5.5 (gồm 7 hình màn dự kiến) + `IncrementalStepPlan-FLS-Voi_v3.2.1.md`.
+> Bản đầy đủ: `AP_FLS-Voi_v3.2.2_Quyet-chu-Vong-hoc_2026-11-30.html` §4.5.1–§4.5.5 (7 hình màn — chủ duyệt layout 30/11; vòng học §4.5.3.5) + `IncrementalStepPlan-FLS-Voi_v3.2.2.md`. *(v3.2.1 = bản chủ đã xem màn, đóng băng.)*
 > ⭐ **Đã gấp quyết định chủ 30/11** (C1–C8, `QĐ-ITL-152`) — xem §0 ngay dưới. Hai tệp trên và tệp này nói cùng một lược đồ, cùng số đo.
 > Đo **30/11** bằng SA chỉ-đọc (`spreadsheets.readonly`). Chỉ ghi **tên cột + số đếm**, ⛔ giá trị.
 > *Rộng* = số ô của hàng tiêu đề, kể cả ô trống ở giữa. *Có tên* = số ô tiêu đề khác rỗng. Vị trí cột đánh số từ 0.
@@ -20,6 +20,7 @@
 | 8 | **Một tài khoản chung** `HondurasGesha`; SSO + vai để sau | — |
 | 9 | ⛔ tệp thứ 5 ⇒ EBT · EBA · DIF **"chưa đo được"** (⛔ 0) · bỏ 2024-10..12 khỏi bộ thử | CCR: hàng Treasury/DIF = chữ `chưa đo được` |
 | 10 | **PLT = tệp chủ tải** (⛔ MID 3); chủ chịu trách nhiệm nguồn là số thô | lược đồ PLT lấy theo tệp chủ — §1 chỉ còn là tham khảo |
+| 11 | Recall A2.04 sau WO-379 = 0,0–0,033 (bar 0 đạt) — **chủ chấp nhận**; agent học dần từ lịch sử nối của người + bộ luật nối chủ sẽ gửi (`QĐ-ITL-153`) | hàng *Có đề xuất* cho ghép giao dịch ↔ lệnh gần rỗng ở vòng 1 — ⛔ coi là lỗi WO-395 |
 
 ## 1. Lược đồ 4 CSV đầu vào (đo)
 

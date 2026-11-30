@@ -40,18 +40,7 @@ MONG_HA_REVIEW = {"s5-1"}               # §4.5 đổi tiêu đề ⇒ hạ revi
 # ── so với v3.2.0 (khai TRƯỚC khi chạy — Đ5) ──
 MONG_THEM_V320 = {f"v321-4-{i}" for i in range(1, 6)}
 MONG_GO_V320 = {"v32-2-5", "v32-4-1", "v32-4-2", "v32-4-3", "v32-4-4"}
-MONG_DOI_V320 = {"v32-4", "v32-5-1", "v32-5-2", "v32-5-3", "v32-5-4", "s1-4-2",   # màn dự kiến: h3 §4.5.4 · UF · AC · lưới · C4 · chỉ mục
-                 # quyết định chủ 30/11 (QĐ-ITL-152) — lần chạy đầu ĐỎ đúng 10 mục này, mỗi mục một lý do:
-                 "v32-1",     # CCR ngày → CCR tháng
-                 "v32-1-1",   # bảng 10 quyết định chủ
-                 "v32-1-2",   # Figure 4.5.1.2: CCR tháng
-                 "v32-1-3",   # hiện trạng: CCR tháng
-                 "v32-2-2",   # C2 DECIDED + bảng phương án A1 nhận họ
-                 "v32-2-3",   # T2 (C8) · T8 (luật mượn)
-                 "v32-2-4",   # luật mượn kỳ liền trước + PLT nạp tệp chủ
-                 "v32-3-1",   # C3 DECIDED · vòng test 2 mô hình
-                 "v32-3-4",   # C6 DECIDED
-                 "v32-5"}     # persona: tài khoản chung
+MONG_DOI_V320 = {"v32-4", "v32-5-1", "v32-5-2", "v32-5-3", "v32-5-4", "s1-4-2"}   # h3 §4.5.4 · UF · AC · lưới (kê ▢) · C4 trỏ · chỉ mục
 
 
 def _apc():
@@ -107,49 +96,36 @@ def ctl(x: str) -> str:
 
 
 QUYET = '<span class="badge tbd">RECOMMENDED</span>'
-DEC = '<span class="badge built">DECIDED · 2026-11-30</span>'
 BAC = '<span class="badge miss">REJECTED</span>'
 DE = '<span class="badge miss">PROPOSED</span>'
 
 # ═══════════════════════════════════════ §4.5.1 ═══════════════════════════════════════
 S1 = H("h3", "v32-1", "4.5.1", "SYSTEM: v3.2 — luồng vận hành đầu tiên của kế toán " + DE) + """
 <p>v3.2 thêm <b>một đường dùng thật</b> lên trên mọi thứ v3.1.2 đã duyệt: kế toán tải tệp CSV, hệ thống nạp, bốn agent
-chạy trên lô vừa nạp, kế toán xem · sửa · ký, rồi hệ thống sinh <b>ITL adjust</b> và <b>CCR tháng</b>.</p>
+chạy trên lô vừa nạp, kế toán xem · sửa · ký, rồi hệ thống sinh <b>ITL adjust</b> và <b>CCR ngày</b>.</p>
 <ul><li>Mọi đơn vị v3.1.2 giữ nguyên thân; cây này đứng trong §4.5 vì nó là thiết kế chưa dựng (§A.11).</li>
-<li>Nó <b>sửa</b> một câu đã duyệt: §5.3.1 <i>“Agent chỉ vào sau khi HD1 và HD2 đạt”</i> — chủ 30/11 cho agent vào ngay, ở mức
+<li>Nó <b>sửa</b> một câu đã duyệt: §5.3.1 <i>"Agent chỉ vào sau khi HD1 và HD2 đạt"</i> — chủ 30/11 cho agent vào ngay, ở mức
 <b>G1 gợi ý</b> (§4.5.3.4); HD1/HD2 vẫn là cổng của bản <b>tự động</b> (G2+).</li>
 <li>Nó <b>nới</b> <code>QĐ-ITL-109</code> (F04 ⛔ ô nhập) đúng một chỗ: chỉ nhận tệp <b>đã chuẩn hoá</b> dạng RI, ⛔ sao kê thô (§4.5.2.2).</li></ul>
 """
 S1_1 = H("h4", "v32-1-1", "4.5.1.1", "SYSTEM: lời chủ 30/11 và phạm vi") + """
-<blockquote><i>“Kế toán hôm nay có thể lên hệ thống, input vào các Raw data (FPS, PLT, H1000), sau đó hệ thống có 4 agents chạy
-và đưa ra kết quả, kế toán chỉnh sửa và duyệt.”</i><br><i>“… FPS, PLT và H1000 mục tiêu là tự động đồng bộ sang, thay vì phải
+<blockquote><i>"Kế toán hôm nay có thể lên hệ thống, input vào các Raw data (FPS, PLT, H1000), sau đó hệ thống có 4 agents chạy
+và đưa ra kết quả, kế toán chỉnh sửa và duyệt."</i><br><i>"… FPS, PLT và H1000 mục tiêu là tự động đồng bộ sang, thay vì phải
 đẩy tay file RI lên (RI cũng có đủ các dữ liệu này, định dạng csv). Vậy nên hệ thống lên thì phải có phần cho đẩy tay data lên
-và ra được ITL adjust và daily CCR.”</i> — chủ, 2026-11-30.</blockquote>
+và ra được ITL adjust và daily CCR."</i> — chủ, 2026-11-30.</blockquote>
 """ + bang([18, 41, 41], [
     ["v3.2 gồm", "tải CSV bốn họ (bank txns · FPS · H1000 · PLT) → soát → ảnh chỉ-thêm → job chạy A1→A4 trên lô → màn duyệt lô → "
-     "ITL adjust (sổ + tệp) · CCR tháng (bản ký)", "đường <b>tay</b>: một người bấm, mỗi lô một lần chạy"],
+     "ITL adjust (sổ + tệp) · CCR ngày (bản ký)", "đường <b>tay</b>: một người bấm, mỗi lô một lần chạy"],
     ["ngoài v3.2", "đồng bộ <b>tự động</b> từ FPS / H1000 / PLT (mục tiêu kế tiếp — cùng hợp đồng lô, đổi đường vào) · ghi ngược "
      "Google Sheets (<code>QĐ-ITL-34</code>) · cắt Gsheet (HD4) · AP/AR (Q5)", "khung lô ở đây là chỗ cắm đường tự động, ⛔ dựng lại"],
     ["giữ nguyên", "<code>fls_itl</code> chỉ-thêm (INV-I08) · lớp sửa có actor (<code>ghi_tay.py</code>) · <code>PM_COT_RIENG_TU</code> · "
      "ký tháng tỷ giá C7/F5 · ký bản IX.TMP C13/F7 · cổng A4", "v3.2 chỉ <b>gọi</b> các cái đã có"],
 ], ["", "nội dung", "ghi chú"]) + """
-<p><b>Đính chính có số đo</b> (Đ1 — tìm cả hai nơi): câu <i>“RI cũng có đủ các dữ liệu này”</i> đúng cho <b>bank + FPS</b>, ⛔ đúng
+<p><b>Đính chính có số đo</b> (Đ1 — tìm cả hai nơi): câu <i>"RI cũng có đủ các dữ liệu này"</i> đúng cho <b>bank + FPS</b>, ⛔ đúng
 cho <b>H1000 · PLT</b>. Đo 30/11 bằng SA chỉ-đọc: workbook RI (<code>ITL … File 1/2 (RAW)</code>) có <b>16</b> tab, <b>0</b> tab tên
 chứa <code>H1000</code> · <code>PIT</code> · <code>NIS</code> · <code>Platform</code>; H1000 nằm ở workbook <code>H1000 Ledger (APERO-HR Allocate HD_FS1)</code>
 (108 tab), PLT ở <code>Report I General Ledger | P&amp;L Report</code>. ⇒ v3.2 nhận <b>bốn họ tệp</b>, ⛔ một tệp RI (§4.5.2.2).</p>
-<p><b>Chủ chốt 30/11</b> (trả lời C1–C8 qua orchestrator, ghi sổ <code>QĐ-ITL-152</code>) — mỗi dòng là một quyết định đã vào thân AP này:</p>
-""" + bang([5, 47, 48], [
-    ["1", "<i>“P100 và FPS là một”</i>", "một họ <b>FPS</b> = RI › <code>PM_Unpivot</code> (§4.5.2.1)"],
-    ["2", "<i>“Tôi sẽ tự chuẩn bị 4 file RI (bank txns, FPS, PLT và H1000) … chạy ra được ITL Adjust và CCR tháng.”</i>", "đầu ra = ITL adjust + <b>CCR tháng</b> (cột theo ngày trong tháng) · chủ chịu trách nhiệm 4 tệp nguồn"],
-    ["3", "<i>“Tôi cũng sẽ là người chạy agents.”</i>", "C3: nút " + ctl("Chạy agent") + ", chủ bấm, trần $1,50 / lô"],
-    ["4", "<i>“Mỗi lần tải lên là 1 lô, agents tự define nó là data thuộc gì.”</i>", "C2: một lô = n tệp; nhận họ là việc của <b>A1</b> — vân tay tất định trước, mô hình khi mơ hồ (§4.5.2.2)"],
-    ["5", "<i>“Nếu thiếu thì sẽ báo và lấy của liền kề gần nhất trước đó …”</i>", "<b>luật mượn kỳ liền trước</b> (§4.5.2.4) · AC24 · UF-3.10 · trạng thái trên màn (a)(b)(f)"],
-    ["6", "<i>“Round này đang là test, chưa phải fleet eval, chỉ chạy 2 model là Sonnet 5.5 và Opus 5.5.”</i>", "vòng 1 = test, 2 mô hình; fleet eval 5 vòng (phần cuối AC21) = PROPOSED giai đoạn sau"],
-    ["7", "<i>“Đồng ý đề xuất”</i> (nhóm B)", "C1 95 % / 50 % · C6 G1 (chủ xác nhận sửa nghĩa §5.3.1) · C8 cột email PI vào <code>PM_COT_RIENG_TU</code> · <b>xử lý dữ liệu một ngày ≤ 5 phút</b> (AC22)"],
-    ["8", "<i>“Tạm bỏ qua email duyệt, chỉ dùng 1 account GM (HondurasGesha), sau tôi sẽ phân quyền qua SSO sau.”</i>", "C4: <b>một tài khoản chung</b> cho sửa và mọi chữ ký; SSO + vai = PROPOSED (§4.5.4.4)"],
-    ["9", "nhóm C <i>“đồng ý”</i>", "vòng này ⛔ tệp thứ 5 ⇒ EBT · EBA · DIF <i>chưa đo được</i> (⛔ 0) · bỏ 2024-10..12 khỏi bộ thử · MCP sau · chuyển dự án GCP vào tổ chức Apero trước go-live · PR #2 sau khi chủ duyệt AP/ISP v3.2.1"],
-    ["10", "C5: chủ tự chuẩn bị tệp PLT", "v3.2 <b>nạp</b> tệp PLT chủ tải (⛔ MID 3); chủ chịu trách nhiệm nguồn là số thô"],
-], ["#", "lời chủ", "vào AP ở đâu"])
+"""
 SVG = """<svg viewBox="0 0 1120 470" width="100%" role="img" aria-label="luồng một ngày">
 <defs><marker id="m4512" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
 <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
@@ -163,7 +139,7 @@ SVG = """<svg viewBox="0 0 1120 470" width="100%" role="img" aria-label="luồng
 <rect class="box" x="130" y="36" width="200" height="56" rx="6"/><text x="142" y="58">① tải 4 họ CSV</text><text x="142" y="76">bank · FPS · H1000 · PLT</text>
 <rect class="box" x="380" y="36" width="200" height="56" rx="6"/><text x="392" y="58">③ bấm Chạy agent</text><text x="392" y="76">(trần USD hiện sẵn)</text>
 <rect class="box" x="630" y="36" width="200" height="56" rx="6"/><text x="642" y="58">④ xem · sửa · ký lô</text><text x="642" y="76">nhận / sửa / bỏ đề xuất</text>
-<rect class="box" x="880" y="36" width="210" height="56" rx="6"/><text x="892" y="58">⑤ tải ITL adjust</text><text x="892" y="76">+ CCR tháng đã ký</text>
+<rect class="box" x="880" y="36" width="210" height="56" rx="6"/><text x="892" y="58">⑤ tải ITL adjust</text><text x="892" y="76">+ CCR ngày đã ký</text>
 <rect class="box" x="130" y="150" width="200" height="56" rx="6"/><text x="142" y="172">F04 › Tải CSV</text><text x="142" y="190">② soát T1–T8</text>
 <rect class="box" x="380" y="150" width="200" height="56" rx="6"/><text x="392" y="172">F04 › lô ĐÃ NẠP</text><text x="392" y="190">tạo lượt chạy job</text>
 <rect class="box" x="630" y="150" width="200" height="56" rx="6"/><text x="642" y="172">F10 › Duyệt lô</text><text x="642" y="190">engine | agent | người</text>
@@ -207,7 +183,7 @@ S1_3 = H("h4", "v32-1-3", "4.5.1.3", "SYSTEM: hiện trạng đã đo — cái c
      "<code>POST /config/fx/{yyyymm}/sign</code> · ký bản <code>POST /report/snapshot/{ky}/sign</code> (IX.TMP)", "⛔ màn duyệt <b>theo lô</b> · ⛔ ký lô · "
      "O11: mọi token hợp lệ ký được, một token chung ⇒ một tên đứng sau mọi chữ ký (staging <code>--che-do ghi --nguoi-ky</code>)"],
     ["đầu ra", "Daily Report 3 = RP.PL (<code>fls/bao_cao/bao_cao.py</code>) khớp A-CCR <b>35.542/35.542</b> ô; CCR DIF ≤ 1.000 trên <b>695/695</b> "
-     "(TK × ngày) của bộ tháng", "⛔ bộ xuất ITL adjust ra tệp · ⛔ bản CCR tháng ký được · WO-387 (job chạy chuỗi HD2 + đưa IX.TMP) <b>MO</b>, chưa có mã"],
+     "(TK × ngày) của bộ tháng", "⛔ bộ xuất ITL adjust ra tệp · ⛔ bản CCR ngày ký được · WO-387 (job chạy chuỗi HD2 + đưa IX.TMP) <b>MO</b>, chưa có mã"],
 ], ["", "CÓ (đo)", "THIẾU — v3.2 lấp"])
 
 # ═══════════════════════════════════════ §4.5.2 ═══════════════════════════════════════
@@ -250,7 +226,7 @@ S2_2 = H("h4", "v32-2-2", "4.5.2.2", "RI: một tệp hay bốn họ tệp — p
     ["A · một tệp RI", "khớp lời chủ chữ-theo-chữ; một nút", "CSV chỉ chở <b>một</b> tab ⇒ ⛔ chở được L1 + PM + H1000 + PLT; H1000 · PLT ⛔ nằm trong RI (đo 30/11)",
      BAC + " — ⛔ làm được với CSV"],
     ["★B · một lô = n tệp, nhận họ theo vân tay tiêu đề", "kéo-thả một lần cả bộ; thiếu họ nào thấy ngay; mỗi họ một bản khai, đúng lằn ảnh chụp đang có",
-     "<b>Mất:</b> phải giữ một bảng vân tay tiêu đề có version (IX.KHAI mở rộng); tệp lạ ⇒ ĐỎ, người phải gỡ", DEC + " — chủ: <i>mỗi lần tải lên là 1 lô</i>"],
+     "<b>Mất:</b> phải giữ một bảng vân tay tiêu đề có version (IX.KHAI mở rộng); tệp lạ ⇒ ĐỎ, người phải gỡ", QUYET],
     ["C · bốn lô riêng, mỗi họ một lô", "đơn giản cho máy", "agent cần bank + FPS cùng kỳ mới ghép được ⇒ phải ghép lô sau; kế toán bấm 4 lần", BAC + " — chuỗi agent cần cả bộ"],
     ["D · tệp zip", "một tệp", "thêm bước giải nén + một lớp lỗi; ⛔ hơn B về nghiệp vụ", BAC],
 ], ["phương án", "được", "mất", "phán"]) + """
@@ -258,24 +234,18 @@ S2_2 = H("h4", "v32-2-2", "4.5.2.2", "RI: một tệp hay bốn họ tệp — p
 và dạng 7 cột (<code>Transaction Original</code>). ⛔ sao kê thô ngân hàng: lý do của <code>QĐ-ITL-109</code> (36 nguồn bóc ngày bằng công thức riêng ·
 23 nguồn đổi dấu) nằm <b>trước</b> RI — RI đã chuẩn hoá ⇒ nới 109 ở đúng chỗ này, ⛔ mở lại rủi ro dấu.</p>
 <p><b>Điều sẽ làm đổi ý:</b> nếu đường đồng bộ tự động đưa sẵn một tệp gộp có khoá họ ⇒ A trở lại được (cùng hợp đồng lô).</p>
-<p><b>Ai nhận họ của từng tệp</b> — chủ 30/11: <i>“agents tự define nó là data thuộc gì”</i> ⇒ việc của <b>A1 (RI)</b>; cách làm:</p>
-""" + bang([18, 28, 30, 24], [
-    ["★A · vân tay tiêu đề tất định trước, mô hình A1 chỉ khi mơ hồ", "tệp quen (bank · FPS · H1000) nhận bằng mã, 0 token, lặp lại được; tệp lạ (PLT chủ tải lần đầu) vẫn được A1 nhận kèm lý do",
-     "<b>Mất:</b> hai đường phải cùng hiện lý do trên màn (a) — cột <i>nhận bởi</i>; tệp A1 nhận lần đầu phải được ký vào IX.KHAI mới thành vân tay", QUYET],
-    ["B · A1 mô hình nhận mọi tệp", "một đường", "tốn token mỗi lô; cùng tệp có thể ra hai họ ở hai lần chạy (⛔ tất định) — trái F0b", BAC],
-    ["C · chỉ vân tay", "tất định tuyệt đối", "tệp PLT chủ tải chưa có bản khai ⇒ ĐỎ mãi tới khi Dev khai tay", BAC],
-], ["phương án", "được", "mất", "phán"])
+"""
 S2_3 = H("h4", "v32-2-3", "4.5.2.3", "RI: soát khi tải — luật T1–T8") + """
 <p>Soát chạy <b>trước khi ghi một byte</b>; kết quả là báo cáo theo luật, mỗi dòng một tên luật + số dòng/cột. Luật nối vào cổng KS.RI đã có (S1–S8 + S10).</p>
 """ + bang([8, 30, 32, 30], [
     ["T1", "nhận họ: vân tay tiêu đề khớp đúng <b>một</b> họ", "0 hoặc ≥ 2 họ khớp ⇒ ĐỎ (Đ5)", "tệp PE/PI không kèm PM ⇒ VÀNG ghi rõ"],
-    ["T2", "cột <b>cấm</b>: <code>Email Address</code> (<code>PM_COT_RIENG_TU</code>)", "có ⇒ cột bị <b>bỏ trước khi đọc giá trị</b>, báo số cột đã bỏ; ⛔ một byte vào kho", "C8 chủ chốt 30/11: thêm <code>Email cấp quản lý/ liên quan PI</code>"],
+    ["T2", "cột <b>cấm</b>: <code>Email Address</code> (<code>PM_COT_RIENG_TU</code>)", "có ⇒ cột bị <b>bỏ trước khi đọc giá trị</b>, báo số cột đã bỏ; ⛔ một byte vào kho", "câu C8 cho cột email thứ hai của PI"],
     ["T3", "cột thiếu / thừa / đổi chỗ so bản khai họ", "thiếu cột khoá ⇒ ĐỎ nêu tên · thừa ⇒ VÀNG · đổi chỗ ⇒ ĐỎ", "khoá bank: Ngày · Số CT · Tiền tệ · PS Nợ · PS Có · TK; FPS: ID PMLine · Reference number"],
     ["T4", "kiểu: ngày đọc được · tiền là số · tiền tệ ∈ 5 mã", "ô hỏng ⇒ liệt kê (dòng, cột), ⛔ giá trị trong lời", "đúng luật S-* đang có"],
     ["T5", "kỳ: mọi dòng thuộc kỳ của lô", "dòng ngoài kỳ ⇒ VÀNG + số đếm; 0 dòng trong kỳ ⇒ ĐỎ", "Đ3: tập rỗng là kết quả"],
     ["T6", "trùng trong tệp và với kho", "trùng trong tệp ⇒ báo; trùng kho ⇒ <code>bo_qua_trung</code> = n", "chạy lại cùng tệp ⇒ 0 dòng mới"],
     ["T7", "mã hoá UTF-8, dấu phân cách, ≤ 20 MB · ≤ 50.000 dòng / tệp", "khác ⇒ ĐỎ trước khi đọc", "trần chủ chốt được"],
-    ["T8", "đủ họ cho chuỗi agent: bank + FPS", "thiếu ⇒ nạp được, nút " + ctl("Chạy agent") + " khoá có lý do", "H1000 · PLT thiếu ⇒ luật mượn (§4.5.2.4)"],
+    ["T8", "đủ họ cho chuỗi agent: bank + FPS", "thiếu ⇒ nạp được, nút " + ctl("Chạy agent") + " khoá có lý do", "H1000 · PLT tuỳ chọn ở v3.2"],
 ], ["luật", "kiểm gì", "khác thì sao", "ghi chú"])
 S2_4 = H("h4", "v32-2-4", "4.5.2.4", "RI: ảnh chỉ-thêm, vân tay, chạy lại và adapter H1000 · PLT") + ul(
     "Mỗi tệp đã soát xanh ⇒ một bản ghi ảnh trong lằn <code>fls_chup</code> (lằn mới <code>CSV-BANK</code> · <code>CSV-FPS</code> · <code>CSV-H1000</code> · "
@@ -283,16 +253,7 @@ S2_4 = H("h4", "v32-2-4", "4.5.2.4", "RI: ảnh chỉ-thêm, vân tay, chạy l�
     "Chạy lại: cùng vân tay ⇒ ⛔ ảnh mới, trả lô cũ (<code>khong_doi</code>); khác vân tay cùng kỳ ⇒ ảnh mới, lô mới, lô cũ giữ nguyên để so.",
     "Nạp từ ảnh sang sổ dùng đúng đường đang có: <code>fls_itl</code> <code>ON CONFLICT (content_key) DO NOTHING</code> ⇒ dòng đã có nhảy qua, báo <code>bo_qua_trung</code>.",
     "Adapter <b>H1000</b>: dùng lại bộ đọc L1 với bản khai bỏ cột 24 (ID Payee); đợt = 5 pháp nhân × 5 loại như §4.5 PR.HR; Σ Có = Σ Nợ mỗi đợt.",
-    "Adapter <b>PLT</b>: nạp đúng tệp chủ tải (C5 chủ chốt 30/11 — chủ chịu trách nhiệm tệp là số thô, ⛔ MID 3); lần đầu A1 nhận họ + chủ ký bản khai ⇒ từ lần sau là vân tay.",
-) + """
-<p><b>Luật mượn kỳ liền trước</b> (chủ 30/11: <i>“Nếu thiếu thì sẽ báo và lấy của liền kề gần nhất trước đó (ví dụ H1000 tháng 9 không có thì lấy của tháng 8, ngày hôm nay không có thì lấy của ngày hôm trước, tương tự cho PLT)”</i>):</p>
-""" + ul(
-    "Thiếu một họ (hoặc một kỳ trong họ) ⇒ <b>báo</b> VÀNG và lấy bản <b>gần nhất trước đó</b> đã nạp: theo <b>tháng</b> cho H1000 · PLT, theo <b>ngày</b> cho dữ liệu theo ngày (bank · FPS).",
-    "Màn (a) và (b) ghi rõ <i>\"đang dùng H1000 tháng 08 thay tháng 09 (lô L-…, vân tay …)\”</i>; ⛔ mượn ngầm.",
-    "Mọi dòng / ô đầu ra dựng trên bản mượn mang <b>cờ MƯỢN</b> (cột cờ ở ITL adjust · ghi chú ở bản ký CCR tháng).",
-    "Lịch sử lô ghi <b>nguồn + vân tay</b> của bản mượn (bảng chỉ-thêm) ⇒ truy lại được bản nào đã dùng.",
-    "⛔ có bản nào trước đó ⇒ <b>ĐỎ có tên</b> (<i>\"chưa từng nạp H1000\”</i>), ⛔ coi là 0, ⛔ chạy tiếp như đủ.",
-    "bank + FPS của chính kỳ vẫn bắt buộc cho chuỗi agent (T8) — mượn ngày trước chỉ lấp một ngày thiếu, ⛔ thay cả kỳ.",
+    "Adapter <b>PLT</b>: PROPOSED đến khi chủ chỉ nguồn thô (C5); khung lô nhận tệp PLT và lưu ảnh, ⛔ nạp sổ.",
 )
 # ═══════════════════════════════════════ §4.5.3 ═══════════════════════════════════════
 S3 = H("h3", "v32-3", "4.5.3", "SI: nạp → job chạy chuỗi A1→A4 trên lô " + DE) + """
@@ -301,14 +262,13 @@ thêm tham số <code>--lo &lt;lo_id&gt;</code>). Kết quả ghi bảng chỉ-t
 """
 S3_1 = H("h4", "v32-3-1", "4.5.3.1", "SI: ai kích chạy chuỗi — phương án") + bang([18, 28, 30, 24], [
     ["★A · nút " + ctl("Chạy agent") + " sau khi nạp", "người thấy trần USD + thời gian trước khi bấm; chạy lại một lô có chủ đích; đúng mức G1",
-     "<b>Mất:</b> thêm một cú bấm; quên bấm ⇒ lô nằm chờ (F03 hiện lô chưa chạy)", DEC + " — chủ bấm"],
+     "<b>Mất:</b> thêm một cú bấm; quên bấm ⇒ lô nằm chờ (F03 hiện lô chưa chạy)", QUYET],
     ["B · tự chạy ngay khi nạp xong", "0 cú bấm", "tốn tiền mô hình cho cả lô nạp thử / nạp sai; khó dừng", BAC + " — v3.2 còn nạp thử nhiều"],
     ["C · theo lịch (đêm)", "gom nhiều lô", "kế toán chờ đến sáng mai mới thấy kết quả; ⛔ hợp 'hôm nay'", BAC + " — giữ cho bản tự động"],
 ], ["phương án", "được", "mất", "phán"]) + """
 <ul><li>Web chỉ <b>tạo lượt chạy</b> (một dòng <code>fls_agent_vong</code> trạng thái <code>CHO</code>) rồi gọi API Job; ⛔ chạy chuỗi trong yêu cầu HTTP.</li>
 <li>Job đọc <code>lo_id</code>, chạy A1→A4, ghi trạng thái <code>CHAY → XONG | LOI(bước)</code>; chạy lại cùng lô ⇒ lượt mới, đề xuất cũ giữ nguyên để so.</li>
-<li>Trần USD mỗi lô $1,50 (C3, chủ giữ được quyền đổi); vượt trần ⇒ dừng, trạng thái <code>LOI(tran_usd)</code>, đề xuất đã ra vẫn xem được.</li>
-<li><b>Vòng 1 = test, hai mô hình</b> (chủ 30/11): Sonnet 5.5 và Opus 5.5 — chủ chọn mô hình ở màn Agent chạy; fleet eval nhiều vòng = PROPOSED giai đoạn sau.</li></ul>
+<li>Trần USD mỗi lô (mặc định chủ chốt, C3); vượt trần ⇒ dừng, trạng thái <code>LOI(tran_usd)</code>, đề xuất đã ra vẫn xem được.</li></ul>
 <p><b>Điều sẽ làm đổi ý:</b> khi đường đồng bộ tự động chạy và độ đúng G1 đạt AC21 ba tháng liền ⇒ chuyển B.</p>
 """
 S3_2 = H("h4", "v32-3-2", "4.5.3.2", "SI: phần engine giữ và phần agent đề xuất — đo trên bộ tháng") + """
@@ -336,7 +296,7 @@ S3_3 = H("h4", "v32-3-3", "4.5.3.3", "KS: A4 soát lô và chặn ca phải-đ�
 S3_4 = H("h4", "v32-3-4", "4.5.3.4", "SI: mức G cho bản đầu — phương án") + bang([16, 30, 30, 24], [
     ["G0 · bóng", "agent chạy, người ⛔ thấy đề xuất; đo độ đúng im lặng", "kế toán ⛔ được gì hôm nay — trái lời chủ", BAC],
     ["★G1 · gợi ý", "đề xuất hiện cạnh ô, người " + ctl("Nhận") + " / sửa / " + ctl("Bỏ") + "; mỗi cú là một nhãn đo độ đúng thật",
-     "<b>Mất:</b> kế toán vẫn chạm mọi ô; tiết kiệm thời gian chỉ khi độ đúng cao", DEC + " — chủ xác nhận sửa nghĩa §5.3.1"],
+     "<b>Mất:</b> kế toán vẫn chạm mọi ô; tiết kiệm thời gian chỉ khi độ đúng cao", QUYET],
     ["G2 · tự điền, người duyệt lô", "nhanh", "cần AC21 đạt trước; sai im lặng thành số báo cáo", BAC + " — sau khi G1 đạt AC21"],
     ["G3 · tự điền, ⛔ duyệt", "", "trái nguyên tắc người ký kỳ", BAC],
 ], ["mức", "được", "mất", "phán"]) + """
@@ -354,11 +314,11 @@ def hinh(so: str, nut: str, cap: str, notes: list[str], svg: str) -> str:
 
 
 S4 = H("h3", "v32-4", "4.5.4", "RP: màn dự kiến — tải, agent, duyệt và đầu ra " + DE) + """
-<p>Lời chủ 30/11: <i>“trong AP cần có giao diện dự kiến cho luồng tôi đã mô tả”</i>. Năm mục dưới vẽ <b>mọi màn của sáu bước</b> trên đúng khung app staging
+<p>Lời chủ 30/11: <i>"trong AP cần có giao diện dự kiến cho luồng tôi đã mô tả"</i>. Năm mục dưới vẽ <b>mọi màn của sáu bước</b> trên đúng khung app staging
 (<code>fls/web/tep/index.html</code>: thanh trên <code>FLS · Sổ ITL</code> · dải <code>Phạm vi</code> · hàng tab · thẻ), màu theo <code>tokens.css</code>, khổ 1440 px.</p>
 <ul><li>Hai tab đổi/thêm so với app hôm nay: <span class='ctl'>④ Nạp sao kê · F04</span> đổi tên <span class='ctl'>④ Nạp nguồn · F04</span> (thêm thẻ <i>Tải CSV</i>) ·
 thêm <span class='ctl'>⑦ Duyệt lô · F10</span> (dựng trên <code>man_agent.js</code> của WO-383, gộp màn ⑦ kết quả agent vào đây).</li>
-<li>Dữ liệu trong hình là <b>giả</b> (tệp, số tiền, mã TK, người = tài khoản chung staging <code>HondurasGesha</code> theo C4); ⛔ số thật.</li>
+<li>Dữ liệu trong hình là <b>giả</b> (tệp, số tiền, mã TK, người <code>kt.demo</code> · <code>ktt.demo</code>); ⛔ số thật.</li>
 <li>Mỗi màn kèm bảng ba trạng thái bắt buộc: <b>trống</b> · <b>lỗi</b> · <b>chờ người</b>. Nhãn nút trên hình = nhãn ở UF-3 (§4.5.5.1) = nhãn ở AC12–AC23 (§A.6).</li></ul>
 """
 S4_1 = H("h4", "v321-4-1", "4.5.4.1", "RP: bản đồ màn — tab, màn, nút nối") + hinh("4.5.4.1", "RP", "sáu màn của luồng trên hai tab, nối bằng đúng nút người bấm.", [
@@ -367,7 +327,7 @@ S4_1 = H("h4", "v321-4-1", "4.5.4.1", "RP: bản đồ màn — tab, màn, nút 
     "Khớp Figure 4.5.1.2: cột ①–② = Tải lô · Nạp, ③ = Agent chạy, ④ = Kết quả · sửa + Duyệt, ⑤ = Đầu ra.",
 ], VM.ban_do())
 S4_2 = H("h4", "v321-4-2", "4.5.4.2", "RI: F04 › Tải CSV — tải lô và nạp") + hinh("4.5.4.2-a", "RI", "tải lô — thả n tệp, nhận họ theo vân tay, luật T1–T8 từng tệp.", [
-    "Vùng thả + " + ctl("Chọn tệp…") + " · ô bốn họ (bank txns · FPS · H1000 · PLT) · bảng tệp: họ nhận ra · hàng tiêu đề · cột có tên · dòng · chip luật · kết quả.",
+    "Vùng thả + " + ctl("Chọn tệp…") + " · ô bốn họ (bank txns · P100 · FPS · H1000 · PLT) · bảng tệp: họ nhận ra · hàng tiêu đề · cột có tên · dòng · chip luật · kết quả.",
     "Dòng 🔒 riêng tư: cột <code>Email Address</code> bỏ trước khi đọc giá trị (T2). Một tệp ĐỎ ⇒ " + ctl("Nạp lô") + " khoá, có tên luật.",
 ], VM.f04_tai()) + hinh("4.5.4.2-b", "RI", "nạp — tiến độ, số dòng theo họ, tệp bị từ chối, dòng riêng tư.", [
     "Bảng theo họ: dòng tệp · dòng ảnh · vào sổ · trùng bỏ qua · loại (lý do); hàng Σ.",
@@ -375,7 +335,7 @@ S4_2 = H("h4", "v321-4-2", "4.5.4.2", "RI: F04 › Tải CSV — tải lô và n
 ], VM.f04_nap()) + trang_thai([
     ["trống", "vùng thả + 4 họ đều <i>—</i>; " + ctl("Nạp lô") + " khoá với lời <i>chưa có tệp</i>."],
     ["lỗi", "tệp ĐỎ (T1 không nhận ra họ · T3 thiếu cột khoá · T7 mã hoá) — hàng đỏ có tên luật; job nạp lỗi ⇒ thanh đỏ + tên bước, " + ctl("Nạp lô") + " bấm lại được, ⛔ nhân đôi."],
-    ["chờ người", "tệp VÀNG ⇒ ô <i>ghi chú bắt buộc</i> trước khi nạp; thiếu H1000 / PLT ⇒ VÀNG <i>\"đang dùng H1000 tháng 08 thay tháng 09\”</i> (luật mượn) — ⛔ có bản trước ⇒ ĐỎ có tên; thiếu bank hoặc FPS (T8) ⇒ " + ctl("Chạy agent") + " khoá có lý do."],
+    ["chờ người", "tệp VÀNG ⇒ ô <i>ghi chú bắt buộc</i> trước khi nạp; thiếu bank hoặc P100 · FPS (T8) ⇒ " + ctl("Chạy agent") + " khoá có lý do."],
 ])
 S4_3 = H("h4", "v321-4-3", "4.5.4.3", "SI: F04 › Agent chạy — dòng thời gian A1→A4") + hinh("4.5.4.3", "SI", "bốn agent trên một lô: trạng thái · thời gian · token · USD có nhãn nguồn · trần.", [
     "Mỗi hộp: trạng thái (CHỜ · ĐANG CHẠY · XONG · LỖI) · thời gian · token · USD; nhãn nguồn số tiền ghi rõ <i>OpenRouter báo</i> hay <i>mã thuần</i>.",
@@ -388,50 +348,47 @@ S4_3 = H("h4", "v321-4-3", "4.5.4.3", "SI: F04 › Agent chạy — dòng thời
 ])
 S4_4 = H("h4", "v321-4-4", "4.5.4.4", "RP: F10 › kết quả, sửa và duyệt") + hinh("4.5.4.4-a", "RP", "kết quả · sửa — engine · agent · người cạnh nhau, bằng chứng và hộp sửa.", [
     "Lọc theo khối (7 chip) và lớp (" + ctl("Cần người") + " · " + ctl("Có đề xuất") + " · " + ctl("Đã chốt") + "); bảng hàng chờ người theo lớp ở dưới.",
-    "Rail phải: đề xuất + độ tin + lý do một câu + nguồn; " + ctl("Nhận") + " · " + ctl("Sửa…") + " · " + ctl("Bỏ") + ". Hộp " + ctl("Sửa…") + ": Giá trị · Lý do (bắt buộc) · người sửa = tài khoản đăng nhập · " + ctl("Lưu") + ".",
+    "Rail phải: đề xuất + độ tin + lý do một câu + nguồn; " + ctl("Nhận") + " · " + ctl("Sửa…") + " · " + ctl("Bỏ") + ". Hộp " + ctl("Sửa…") + ": Giá trị · Lý do (bắt buộc) · người sửa từ IAP · " + ctl("Lưu") + ".",
     "Mọi ghi qua <code>ghi_tay.py</code> ⇒ <code>fls_adjustment</code> + <code>fls_journal</code>; ⛔ UPDATE <code>fls_itl</code>. Ca <i>phải người</i> ⛔ có " + ctl("Nhận") + ".",
-], VM.f10_ket_qua()) + hinh("4.5.4.4-b", "RP", "duyệt — Ký lô theo điều kiện, Ký kỳ khi mọi lô đã ký, trạng thái sau ký.", [
-    ctl("Ký lô") + " chỉ mở khi đủ bốn điều kiện; sau ký hiện người · giờ · vân tay; sửa sau ký ⇒ <code>CHUA_KY</code>.",
-    ctl("Ký kỳ") + " đòi mọi lô đã ký + " + ctl("Ký tháng") + " ở F08. C4 chủ chốt 30/11: mọi chữ ký bằng <b>một tài khoản chung</b> <code>HondurasGesha</code>.",
+], VM.f10_ket_qua()) + hinh("4.5.4.4-b", "RP", "duyệt — Ký lô theo điều kiện, Ký kỳ theo vai, trạng thái sau ký.", [
+    ctl("Ký lô") + " (vai <code>ke_toan</code>) chỉ mở khi đủ bốn điều kiện; sau ký hiện người · giờ · vân tay; sửa sau ký ⇒ <code>CHUA_KY</code>.",
+    ctl("Ký kỳ") + " (vai <code>ke_toan_truong</code>) đòi mọi lô đã ký + " + ctl("Ký tháng") + " ở F08. Quyền là câu C4 — hình vẽ theo khuyến nghị A, chủ chưa chốt.",
 ], VM.f10_duyet()) + bang([18, 28, 30, 24], [
-    ["★A · một tài khoản chung <code>HondurasGesha</code> (màn <code>/login</code> sẵn có sau IAP)", "0 việc mới; chủ chạy được ngay hôm nay", "<b>Mất:</b> actor = tài khoản chung ⇒ ⛔ biết ai sửa, ai ký; Ký lô và Ký kỳ cùng một người danh nghĩa — chấp nhận cho vòng test", DEC],
-    ["B · SSO + vai <code>ke_toan</code> / <code>ke_toan_truong</code>", "actor = người thật; tách người sửa với người ký kỳ", "+1–2 bước (SSO, bảng vai); chủ: <i>\"sau tôi sẽ phân quyền qua SSO sau\”</i>", DE + " — giai đoạn sau"],
+    ["A · giữ O11 (mọi token ký được)", "0 việc", "staging dùng một token chung ⇒ một tên đứng sau mọi chữ ký; ⛔ phân biệt người sửa với người ký", BAC + " — đủ cho máy 127.0.0.1, ⛔ cho kế toán thật"],
+    ["★B · danh tính IAP từng người + hai vai", "actor = người thật (IAP); vai <code>ke_toan</code> sửa + " + ctl("Ký lô") + " · <code>ke_toan_truong</code> " + ctl("Ký kỳ") + " + " + ctl("Ký bản"), "<b>Mất:</b> +1 bước (bảng vai, đọc header IAP); danh sách vai do chủ giữ", QUYET],
     ["C · hai người mỗi lô (maker-checker)", "kiểm chéo chặt", "đội kế toán nhỏ ⇒ nghẽn hằng ngày", BAC + " — xét lại khi có ≥ 3 kế toán"],
 ], ["phương án quyền", "được", "mất", "phán"]) + trang_thai([
     ["trống", "lô chưa có lượt agent: bảng chỉ cột engine + người, cột agent ghi <i>chưa chạy</i>; Duyệt hiện danh sách điều kiện còn thiếu."],
-    ["lỗi", "ghi thất bại (409 ô phải-người · 403 chế độ đọc) ⇒ hộp đỏ có mã + lời, giá trị cũ giữ; A4 ĐỎ ⇒ băng đỏ trên đầu."],
-    ["chờ người", "lớp " + ctl("Cần người") + " &gt; 0 ⇒ số ô ở chip + bảng hàng chờ; " + ctl("Ký lô") + " khoá và đếm ô còn lại; " + ctl("Ký kỳ") + " chờ mọi lô ký + " + ctl("Ký tháng") + "."],
+    ["lỗi", "ghi thất bại (409 ô phải-người · 403 thiếu vai) ⇒ hộp đỏ có mã + lời, giá trị cũ giữ; A4 ĐỎ ⇒ băng đỏ trên đầu."],
+    ["chờ người", "lớp " + ctl("Cần người") + " &gt; 0 ⇒ số ô ở chip + bảng hàng chờ; " + ctl("Ký lô") + " khoá và đếm ô còn lại; " + ctl("Ký kỳ") + " chờ vai kế toán trưởng."],
 ])
-S4_5 = H("h4", "v321-4-5", "4.5.4.5", "RP: F10 › Đầu ra — ITL adjust và CCR tháng") + hinh("4.5.4.5", "RP", "đầu ra sau Ký kỳ — xem khuôn R:AT + cờ MƯỢN, tải CSV; CCR tháng cột theo ngày, bản ký.", [
+S4_5 = H("h4", "v321-4-5", "4.5.4.5", "RP: F10 › Đầu ra — ITL adjust và CCR ngày") + hinh("4.5.4.5", "RP", "đầu ra sau Ký kỳ — xem khuôn R:AT, tải CSV; CCR ngày có DIF và bản ký.", [
     "ITL adjust: xem trước đúng khuôn <code>ITL Ledge</code> (A–R + <code>S:AT</code>, đo 30/11 ở hàng 7–8: 25 · 29 ô có tên) + cột <i>nguồn Final</i> (engine · agent→Nhận · người).",
-    "CCR tháng: ma trận khuôn <code>2. CCR</code>, mỗi ngày trong tháng một cột; vòng này EBT · EBA · DIF <i>chưa đo được</i> (⛔ tệp thứ 5); khi có: xanh ≤ 1.000 · đỏ vượt (<code>QĐ-ITL-57</code>); " + ctl("CCR tháng") + " tải tệp · " + ctl("Ký bản") + " ghi <code>IX.CCR</code>.",
+    "CCR ngày: ma trận khuôn <code>2. CCR</code> + hàng DIF (xanh ≤ 1.000 · đỏ vượt, <code>QĐ-ITL-57</code>); " + ctl("CCR ngày") + " tải tệp · " + ctl("Ký bản") + " ghi <code>IX.CCR</code>.",
 ], VM.f10_dau_ra()) + ul(
     "<b>Sổ:</b> ITL adjust = <code>fls_itl</code> (chỉ-thêm) ⊕ giá trị người hiện hành (<code>fls_sua_tay</code>) cho 7 khối, lọc theo kỳ đã ký.",
     "<b>Tệp:</b> " + ctl("Tải ITL adjust") + " — A–G khoá · H–O bản sao khối · P <code>LE</code> · Q <code>No</code> · R <code>ITL ID</code> + <code>S:AT</code> = 7 khối × 4 cột (Classifying · Manual input · MID · Final), "
     "thứ tự hd S–V · pay_type W–Z · cdt1 AA–AD · svc_start AE–AH · svc_end AI–AL · id_payee AM–AP · invoice AQ–AT ⇒ dán lại được vào sổ AS-IS trong thời gian song hành.",
     "Tệp mang vân tay + <code>lo_id</code> + người ký; xuất lại cùng kỳ ⇒ cùng vân tay. Đo: so với <code>ITL Ledge</code> đáp án theo <code>_bo_ba_hd1.khoa_ghep</code> (12.909/12.909 dòng ghép được ở WO-375).",
-    "<b>CCR tháng:</b> Accounting = số dư đầu + Σ Nợ − Σ Có từ sổ đã ký, theo từng ngày của tháng; Treasury cần tệp thứ năm <code>2. CCR</code> — vòng này ⛔ có (chủ, nhóm C) ⇒ EBT · EBA · DIF <i>chưa đo được</i>, ⛔ 0; tệp thứ 5 giữ làm lựa chọn sau; DIF ở hàng 236 (⛔ 226 — THANG-02).",
-    "Dòng dựng trên bản mượn (H1000 · PLT kỳ trước) mang cột <b>cờ MƯỢN</b>; bản ký ghi nguồn + vân tay bản mượn.",
+    "<b>CCR ngày:</b> Accounting = số dư đầu + Σ Nợ − Σ Có từ sổ đã ký; Treasury = CSV <code>2. CCR</code> (tệp thứ năm, C7) — thiếu ⇒ <i>DIF chưa đo</i>, ⛔ 0; DIF ở hàng 236 (⛔ 226 — THANG-02).",
     "Daily Report 3 = RP.PL (khớp A-CCR 35.542/35.542 ô) ký theo kỳ ở IX.TMP (C13/F7, đã có); <code>IX.CCR</code> dùng cùng cơ chế <code>ban_ky</code> (ký lại ⇒ 409 · ⛔ bản ⇒ 404).",
 ) + trang_thai([
     ["trống", "kỳ chưa ký: hai thẻ hiện <i>chờ Ký kỳ</i>, nút tải khoá."],
-    ["lỗi", "job sinh đầu ra LỖI ⇒ thẻ đỏ + tên bước, giữ bản trước; (khi có Treasury) DIF vượt ⇒ ô đỏ có tên TK · ngày, " + ctl("Ký bản") + " vẫn được nhưng bản ký ghi <i>DIF vượt</i>."],
-    ["chờ người", "⛔ tệp <code>2. CCR</code> ⇒ EBT · EBA · DIF ghi <i>chưa đo được</i>; có dữ liệu mượn ⇒ thẻ VÀNG kê họ · kỳ mượn · số dòng cờ MƯỢN trước khi " + ctl("Ký bản") + "."],
+    ["lỗi", "job sinh đầu ra LỖI ⇒ thẻ đỏ + tên bước, giữ bản trước; DIF vượt ⇒ ô đỏ có tên TK · ngày, " + ctl("Ký bản") + " vẫn được nhưng bản ký ghi <i>DIF vượt</i>."],
+    ["chờ người", "thiếu tệp <code>2. CCR</code> ⇒ hàng DIF ghi <i>chưa đo</i>; bản ký CCR ngày chờ vai kế toán trưởng."],
 ])
 
 # ═══════════════════════════════════════ §4.5.5 ═══════════════════════════════════════
 S5 = H("h3", "v32-5", "4.5.5", "SYSTEM: UF-3, nghiệm thu v3.2 và câu chờ chủ") + """
-<p>Persona: <b>kế toán</b> — vòng test 30/11 là <b>chủ</b>, đăng nhập tài khoản chung <code>HondurasGesha</code> (C4); kế toán trưởng ký kỳ khi có SSO + vai (PROPOSED). Bước UF-3.n đánh số ổn định; UF-3.10 thêm ở v3.2.1 (đặt sau 3.3 theo thứ tự làm, số giữ ổn định).</p>
+<p>Persona: <b>kế toán</b> (vai <code>ke_toan</code>) và <b>kế toán trưởng</b> (vai <code>ke_toan_truong</code>, hôm nay ThuongCT ký). Bước UF-3.n đánh số ổn định.</p>
 """
 UF = [
-    ["3.1 · Vào", "kế toán", "link staging → IAP → tab " + ctl("④ Nạp nguồn · F04") + " → thẻ " + ctl("Tải CSV"), "đăng nhập <code>/login</code> tài khoản chung; web chế độ ghi",
-     ul("góc phải hiện HondurasGesha · tài khoản chung", "kỳ mặc định = tháng hiện tại"), ul("góc phải ⛔ hiện tài khoản", "thẻ Tải CSV ⛔ có, chỉ có Đọc sheet"), "AC12"],
+    ["3.1 · Vào", "kế toán", "link staging → IAP → tab " + ctl("④ Nạp nguồn · F04") + " → thẻ " + ctl("Tải CSV"), "tài khoản trong danh sách vai; web chế độ ghi",
+     ul("thấy tên mình ở góc phải", "kỳ mặc định = tháng hiện tại"), ul("vào được nhưng tên hiện là token chung", "thẻ Tải CSV ⛔ có, chỉ có Đọc sheet"), "AC12"],
     ["3.2 · Thả tệp", "kế toán", "F04 › Tải CSV → " + ctl("Chọn tệp…") + " hoặc kéo-thả n tệp (Fig 4.5.4.2-a)", "có CSV xuất từ RI / H1000",
      ul("mỗi tệp hiện họ nhận ra (T1)", "họ thiếu hiện —"), ul("nhận họ theo tên tệp (đổi tên là sai họ)", "một tệp khớp hai họ mà vẫn xanh"), "AC13 · AC18"],
     ["3.3 · Đọc soát", "kế toán", "F04 › bảng tệp → cột luật T1–T8 + dòng 🔒 riêng tư (Fig 4.5.4.2-a)", "đã thả tệp",
      ul("mỗi lỗi một dòng: luật · họ · số", "cột cấm báo 'đã bỏ trước khi đọc'"), ul("báo 'có lỗi' không tên luật", "Email Address lọt vào xem trước"), "AC14 · AC18"],
-    ["3.10 · Dữ liệu mượn", "kế toán", "F04 › hộp VÀNG <i>đang dùng H1000 tháng 08 thay tháng 09</i> → đọc nguồn + vân tay → " + ctl("Nạp lô") + " (Fig 4.5.4.2-a/-b)", "thiếu một họ / một kỳ",
-     ul("hộp VÀNG nêu họ · kỳ mượn · lô · vân tay", "dòng H1000 ở Bước 2 ghi MƯỢN", "đầu ra mang cờ MƯỢN"), ul("mượn ngầm, ⛔ báo", "⛔ có bản trước mà vẫn chạy như đủ / ghi 0"), "AC24"],
     ["3.4 · Nạp", "kế toán", "F04 → " + ctl("Nạp lô") + " → Bước 2 (Fig 4.5.4.2-b)", "0 ĐỎ",
      ul("lô # ĐÃ NẠP, dòng ảnh = dòng tệp theo họ", "nạp lại cùng tệp ⇒ 'không đổi', 0 dòng mới"), ul("nạp lại sinh lô thứ hai cùng nội dung", "dòng sổ nhân đôi"), "AC13"],
     ["3.5 · Chạy agent", "kế toán", "F04 → " + ctl("Chạy agent") + " → Bước 3 dòng thời gian → " + ctl("Mở Duyệt lô →") + " (Fig 4.5.4.3)", "lô có bank + FPS (T8)",
@@ -439,11 +396,11 @@ UF = [
     ["3.6 · Xem", "kế toán", "tab " + ctl("⑦ Duyệt lô · F10") + " → " + ctl("Kết quả · sửa") + " → chip khối → lớp " + ctl("Cần người") + " (Fig 4.5.4.4-a)", "lượt agent XONG",
      ul("ba cột engine · agent · người", "mỗi đề xuất có lý do + độ tin + nguồn", "ca phải-người ⛔ có đề xuất"), ul("đề xuất đè ô engine đã điền", "đề xuất ⛔ lý do"), "AC12 · AC17 · AC21"],
     ["3.7 · Sửa", "kế toán", "rail → " + ctl("Nhận") + " · " + ctl("Sửa…") + " (Giá trị + Lý do → " + ctl("Lưu") + ") · " + ctl("Bỏ"), "ô chưa chốt",
-     ul("cột người đổi ngay, còn sau tải lại", "F02 thấy cùng giá trị"), ul("sửa ghi đè fls_itl", "actor trống"), "AC16 · AC21"],
-    ["3.8 · Ký", "chủ (tài khoản chung)", "F10 → " + ctl("Duyệt") + " → " + ctl("Ký lô") + " → " + ctl("⑥ Cấu hình · F08") + " " + ctl("Ký tháng") + " → F10 " + ctl("Ký kỳ") + " (Fig 4.5.4.4-b)", "0 ô cần người · A4 XANH",
-     ul("lô ĐÃ KÝ, tên + giờ", "sửa sau ký ⇒ lô về CHUA_KY"), ul("ký được khi còn ô trống", "Ký kỳ khi còn lô chưa ký"), "AC19"],
-    ["3.9 · Lấy đầu ra", "kế toán", "F10 → " + ctl("Đầu ra") + " → " + ctl("Tải ITL adjust") + " · " + ctl("CCR tháng") + " → " + ctl("Ký bản") + " (Fig 4.5.4.5)", "kỳ đã ký",
-     ul("CSV khuôn R:AT + cột cờ dán được vào ITL Ledge", "CCR tháng: một cột mỗi ngày; EBT · EBA · DIF 'chưa đo được'"), ul("nút mở trước ký kỳ", "DIF hiện 0 khi ⛔ Treasury"), "AC20 · AC22 · AC24"],
+     ul("cột người đổi ngay, còn sau tải lại", "F02 thấy cùng giá trị"), ul("sửa ghi đè fls_itl", "actor trống / token chung"), "AC16 · AC21"],
+    ["3.8 · Ký", "kế toán · KTT", "F10 → " + ctl("Duyệt") + " → " + ctl("Ký lô") + " → " + ctl("⑥ Cấu hình · F08") + " " + ctl("Ký tháng") + " → F10 " + ctl("Ký kỳ") + " (Fig 4.5.4.4-b)", "0 ô cần người · A4 XANH",
+     ul("lô ĐÃ KÝ, tên + giờ", "sửa sau ký ⇒ lô về CHUA_KY"), ul("ký được khi còn ô trống", "kế toán ký kỳ thay KTT"), "AC19"],
+    ["3.9 · Lấy đầu ra", "kế toán", "F10 → " + ctl("Đầu ra") + " → " + ctl("Tải ITL adjust") + " · " + ctl("CCR ngày") + " → " + ctl("Ký bản") + " (Fig 4.5.4.5)", "kỳ đã ký",
+     ul("CSV khuôn R:AT dán được vào ITL Ledge", "CCR ngày có DIF hoặc ghi 'DIF chưa đo'"), ul("nút mở trước ký kỳ", "DIF hiện 0 khi thiếu Treasury"), "AC20 · AC22"],
 ]
 S5_1 = H("h4", "v32-5-1", "4.5.5.1", "SYSTEM: UF-3 — một ngày của kế toán, từng cú bấm") + (
     '<div class="tw"><table class="uf" style="table-layout:fixed">\n'
@@ -452,29 +409,28 @@ S5_1 = H("h4", "v32-5-1", "4.5.5.1", "SYSTEM: UF-3 — một ngày của kế to
     + "\n".join("<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>" for r in UF) + "\n</table></div>\n")
 AC = [
     ["L1 · Reachable · L2 · Executable"],
-    ["<b>AC12</b>", "L1", "Kế toán tới được tab <span class='ctl'>④ Nạp nguồn · F04</span> › Tải CSV và <span class='ctl'>⑦ Duyệt lô · F10</span> từ link staging bằng tài khoản chung đã đăng nhập; 0 bước phải mở Google Sheets.", "UF-3.1 · 3.6", "chưa đo · PROPOSED"],
+    ["<b>AC12</b>", "L1", "Kế toán tới được tab <span class='ctl'>④ Nạp nguồn · F04</span> › Tải CSV và <span class='ctl'>⑦ Duyệt lô · F10</span> từ link staging bằng danh tính của mình; 0 bước phải mở Google Sheets.", "UF-3.1 · 3.6", "chưa đo · PROPOSED"],
     ["<b>AC13</b>", "L2", "Lô mẫu (bank L1 + PM của một tháng bộ thử): dòng ảnh = dòng tệp theo họ; nạp lại cùng tệp ⇒ 0 dòng mới, cùng vân tay. <i>mong</i>: lệch = 0 cả hai chiều.", "UF-3.2 · 3.4", "chưa đo · nền: bước 05 L1 14.265 · PM 3.909"],
     ["<b>AC14</b>", "L2", "Tệp có <code>Email Address</code> ⇒ 0 byte của cột ấy vào kho (đếm cột kho + quét PII = 0); tệp thiếu cột khoá ⇒ ĐỎ nêu tên. Cổng được chứng minh ĐỎ bằng tệp cài lỗi.", "UF-3.3", "chưa đo"],
     ["<b>AC15</b>", "L2", "Bấm <span class='ctl'>Chạy agent</span> ⇒ job (⛔ HTTP) chạy A1→A4 trên lô, F10 có kết quả; job lỗi ⇒ LỖI(bước) và chạy lại ⛔ nhân đôi đề xuất.", "UF-3.5", "chưa đo · nền: WO-387 MO"],
     ["<b>AC23</b>", "L2", "<b>Cách ly chống overfit</b> (lời chủ 30/11): lượt chạy thật chỉ đọc 4 CSV của lô + config có hiệu lực ≤ tháng của lô; ⛔ ảnh đóng băng <code>tests/fixture/**</code> · ⛔ đáp án (<code>ITL Ledge</code> Final · <code>2. CCR</code>) · ⛔ tháng sau; lời gọi mô hình 0 dấu đáp án; so đáp án chỉ sau khi đầu ra đã ghi. <i>mong</i>: chạy được trong thư mục rỗng chỉ có 4 CSV + kho config; tệp mở ngoài danh sách = 0.", "UF-3.5", "chưa đo · nền: WO-375 AC-4 0/1.859 dấu · WO-395 G0 tay đang làm"],
-    ["<b>AC16</b>", "L2", "Mọi <span class='ctl'>Nhận</span> · <span class='ctl'>Sửa…</span> → <span class='ctl'>Lưu</span> · <span class='ctl'>Bỏ</span> ghi đúng một dòng <code>fls_adjustment</code> có actor = tài khoản đăng nhập (vòng này: tài khoản chung); F02 và F10 cùng giá trị; 0 UPDATE trên <code>fls_itl</code>.", "UF-3.7", "chưa đo · nền: <code>ghi_tay.py</code> có"],
+    ["<b>AC16</b>", "L2", "Mọi <span class='ctl'>Nhận</span> · <span class='ctl'>Sửa…</span> → <span class='ctl'>Lưu</span> · <span class='ctl'>Bỏ</span> ghi đúng một dòng <code>fls_adjustment</code> có actor = danh tính; F02 và F10 cùng giá trị; 0 UPDATE trên <code>fls_itl</code>.", "UF-3.7", "chưa đo · nền: <code>ghi_tay.py</code> có"],
     ["L3 · Understandable"],
     ["<b>AC17</b>", "L3", "Mọi ô đề xuất ở F10 có nguồn · lý do một câu · độ tin · dòng giao dịch + lệnh PM nó dựa vào. <i>mong</i>: ô đề xuất thiếu một trong bốn = 0.", "UF-3.6", "chưa đo"],
     ["<b>AC18</b>", "L3", "Báo cáo soát gọi đúng tên luật T1–T8 cho mỗi lỗi kèm số dòng/cột; 8 tệp cài lỗi (mỗi luật một) ⇒ 8 dòng đúng luật.", "UF-3.2 · 3.3", "chưa đo"],
     ["L4 · Goal-aligned"],
-    ["<b>AC19</b>", "L4", "<span class='ctl'>Ký lô</span> khoá khi còn ô cần người hoặc A4 ĐỎ; <span class='ctl'>Ký kỳ</span> chỉ mở khi mọi lô của kỳ đã ký + <span class='ctl'>Ký tháng</span>; đầu ra chỉ sinh sau Ký kỳ; người ký ghi đúng tài khoản đăng nhập.", "UF-3.8", "chưa đo"],
-    ["<b>AC20</b>", "L4", "Tệp ITL adjust đúng khuôn <code>ITL Ledge</code> R:AT (28 cột + khoá) và trên tháng bộ thử khớp đáp án ở mọi ô người đã chốt; CCR tháng: một cột mỗi ngày của tháng, Accounting khớp sổ đã ký; vòng này EBT · EBA · DIF ghi <i>chưa đo được</i> ở 100 % ô (⛔ một ô 0); khi có tệp thứ 5: DIF ≤ 1.000.", "UF-3.9", "chưa đo · nền: DIF 695/695 (bộ tháng)"],
+    ["<b>AC19</b>", "L4", "<span class='ctl'>Ký lô</span> khoá khi còn ô cần người hoặc A4 ĐỎ; <span class='ctl'>Ký kỳ</span> chỉ vai <code>ke_toan_truong</code>; đầu ra chỉ sinh sau ký kỳ.", "UF-3.8", "chưa đo"],
+    ["<b>AC20</b>", "L4", "Tệp ITL adjust đúng khuôn <code>ITL Ledge</code> R:AT (28 cột + khoá) và trên tháng bộ thử khớp đáp án ở mọi ô người đã chốt; CCR ngày: DIF ≤ 1.000 trên mọi (TK × ngày) có Treasury.", "UF-3.9", "chưa đo · nền: DIF 695/695"],
     ["L5 · Sufficient"],
-    ["<b>AC21</b>", "L5", "Ba tháng bộ thử (2025-03 · 2025-12 · 2026-10), khối hd · cdt1 · pay_type: đề xuất khớp người ≥ <b>X<sub>p</sub></b> và phủ ≥ <b>X<sub>c</sub></b> ô engine để trống; 0 ca phải-người bị tự nối; 15.798 ô engine khớp giữ nguyên. X<sub>p</sub> = <b>95 %</b> · X<sub>c</sub> = <b>50 %</b> (chủ 30/11). Vòng 1 = test trên <b>2 mô hình</b> (Sonnet 5.5 · Opus 5.5), báo riêng từng mô hình. <i>PROPOSED, giai đoạn sau:</i> fleet eval 5 vòng mỗi mô hình, độ lệch chuẩn X<sub>p</sub> ≤ 3 điểm %. <i>mong</i> khai trước, khác ⇒ ĐỎ.", "UF-3.6 · 3.7", "chưa đo · ngưỡng DECIDED 30/11"],
-    ["<b>AC22</b>", "L5", "Xử lý dữ liệu <b>một ngày</b>: từ " + ctl("Nạp lô") + " tới kết quả agent trên F10 ≤ <b>5 phút</b> (chủ 30/11) — đo bằng đồng hồ của lượt (thời gian nạp + 4 hộp A1–A4), in theo mô hình; vượt ⇒ ĐỎ có tên bước chậm nhất.", "UF-3.9", "chưa đo · T DECIDED 30/11"],
-    ["<b>AC24</b>", "L2", "<b>Luật mượn kỳ liền trước</b> (chủ 30/11): lô thiếu H1000 / PLT tháng m ⇒ dùng bản gần nhất trước đó, màn ghi rõ họ · kỳ mượn · lô · vân tay; mọi dòng đầu ra dựng trên nó có cờ MƯỢN; lịch sử lô lưu nguồn + vân tay; ⛔ có bản trước ⇒ ĐỎ có tên. <i>mong</i>: dòng cờ MƯỢN = dòng của bản mượn; lô ⛔ bản trước ⇒ 0 đầu ra.", "UF-3.10 · 3.9", "chưa đo"],
+    ["<b>AC21</b>", "L5", "Ba tháng bộ thử (2025-03 · 2025-12 · 2026-10), khối hd · cdt1 · pay_type: đề xuất khớp người ≥ <b>X<sub>p</sub></b> và phủ ≥ <b>X<sub>c</sub></b> ô engine để trống; 0 ca phải-người bị tự nối; 15.798 ô engine khớp giữ nguyên; <b>fleet eval N vòng mỗi mô hình</b> (khuyến nghị 5): độ lệch chuẩn của X<sub>p</sub> ≤ 3 điểm %, vòng tệ nhất ≥ X<sub>p</sub> − 5. <i>mong</i> khai trước, khác ⇒ ĐỎ.", "UF-3.6 · 3.7", "chưa đo · X do chủ chốt (C1)"],
+    ["<b>AC22</b>", "L5", "Một ngày giao dịch thật: kế toán đi UF-3.1 → 3.9 và lấy được ITL adjust + CCR ngày đã ký trong ≤ <b>T</b> phút (khuyến nghị 60).", "UF-3.9", "chưa đo · T do chủ chốt (C1)"],
 ]
-S5_2 = H("h4", "v32-5-2", "4.5.5.2", "SYSTEM: Acceptance v3.2 — AC12–AC24") + """
+S5_2 = H("h4", "v32-5-2", "4.5.5.2", "SYSTEM: Acceptance v3.2 — AC12–AC23") + """
 <p>Nối tiếp AC1–AC11 của §5.3.2 (giữ nguyên). Mỗi câu khai <i>mong</i>; phép ⛔ đo được là ĐỎ (Đ5).</p>
 """ + bang([7, 6, 49, 13, 25], AC, ["mã", "cấp", "câu", "bước", "trạng thái · số · ngày"])
 GRID = {"3.1": {"L1": "AC12"}, "3.2": {"L2": "AC13", "L3": "AC18"}, "3.3": {"L2": "AC14", "L3": "AC18"}, "3.4": {"L2": "AC13"},
         "3.5": {"L2": "AC15 · AC23"}, "3.6": {"L1": "AC12", "L3": "AC17", "L5": "AC21"}, "3.7": {"L2": "AC16", "L5": "AC21"},
-        "3.8": {"L4": "AC19"}, "3.9": {"L2": "AC24", "L4": "AC20", "L5": "AC22"}, "3.10": {"L2": "AC24"}}
+        "3.8": {"L4": "AC19"}, "3.9": {"L4": "AC20", "L5": "AC22"}}
 _g = ['<div class="tw"><table class="grid"><tr><th>bước</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>L5</th></tr>']
 for b, d in GRID.items():
     _g.append(f'<tr><td class="lbl">UF-{b}</td>' + "".join(f"<td>{d[l]}</td>" if l in d else '<td class="hole">▢</td>'
@@ -482,25 +438,26 @@ for b, d in GRID.items():
 _g.append("</table></div>\n")
 S5_3 = H("h4", "v32-5-3", "4.5.5.3", "SYSTEM: lưới UF-3 × cấp") + """
 <p class="fig-cap"><strong>Figure 4.5.5.3</strong> — <strong>SYSTEM:</strong> mỗi bước UF-3 × năm cấp; ô là mã câu nghiệm thu, ▢ = lỗ.</p>
-<ul class="fig-notes"><li>Mọi hàng có ≥ 1 câu; mọi câu AC12–AC24 phủ ≥ 1 bước (máy kiểm lúc sinh); không cấp nào trống hẳn.</li>
+<ul class="fig-notes"><li>Mọi hàng có ≥ 1 câu; mọi câu AC12–AC23 phủ ≥ 1 bước (máy kiểm lúc sinh); không cấp nào trống hẳn.</li>
 <li>Lỗ đáng chú ý: UF-3.4 · 3.5 ⛔ có câu L3 — kế toán có hiểu vì sao nạp/chạy lỗi hay không mới chỉ dựa vào tên luật / tên bước.</li>""" \
 + "<li>Kê ĐỦ mọi ▢ (máy sinh từ lưới): " + " · ".join(f"UF-{b} {l}" for b, d in GRID.items() for l in ("L1", "L2", "L3", "L4", "L5") if l not in d) \
 + f" — {sum(5 - len(d) for d in GRID.values())} ô. Lý do theo cột: L1 chỉ đo ở cửa vào (3.1) và cửa F10 (3.6); L4 chỉ ở chỗ ký + đầu ra (3.8 · 3.9) vì đó là nơi chuỗi tới mục tiêu hiện ra; " \
-"L5 chỉ ở chỗ độ đúng / thời gian đo được (3.6 · 3.7 · 3.9); L3 thiếu ở 3.1 · 3.4 · 3.5 · 3.8 · 3.9 · 3.10 là lỗ thật, chờ R1 đề xuất câu.</li></ul>\n" \
+"L5 chỉ ở chỗ độ đúng / thời gian đo được (3.6 · 3.7 · 3.9); L3 thiếu ở 3.1 · 3.4 · 3.5 · 3.8 · 3.9 là lỗ thật, chờ R1 đề xuất câu.</li></ul>\n" \
 + "\n".join(_g)
 CAU = [
-    ["<b>C1</b> Ngưỡng AC21–AC22", "<b>A · X<sub>p</sub> 95 % · X<sub>c</sub> 50 %</b> · thời gian (đề xuất cũ 60 phút)", "<b>B · 90 % / 80 %</b>", DEC + " A + <b>5 phút</b> / một ngày dữ liệu", "số đo vòng test"],
-    ["<b>C2</b> Đơn vị tải", "<b>A · một lô = n tệp</b>, A1 nhận họ (vân tay trước, mô hình khi mơ hồ)", "<b>B · một tệp RI</b> — CSV ⛔ chở nhiều tab", DEC + " A — <i>\"mỗi lần tải lên là 1 lô, agents tự define\”</i>", "đường tự động đưa tệp gộp"],
-    ["<b>C3</b> Ai kích chuỗi · trần", "<b>A · nút Chạy agent · $1,50 / lô</b>", "<b>B · tự chạy khi nạp</b>", DEC + " A — <i>\"tôi cũng sẽ là người chạy agents\”</i>", "chủ đổi trần"],
-    ["<b>C4</b> Quyền sửa / ký", "<b>A (mới) · một tài khoản chung HondurasGesha</b><br><i>mất:</i> ⛔ biết ai làm gì", "<b>B · SSO + 2 vai</b> — PROPOSED giai đoạn sau", DEC + " A — <i>\"chỉ dùng 1 account GM … phân quyền qua SSO sau\”</i>", "khi bật SSO"],
-    ["<b>C5</b> Nguồn PLT", "<b>A (mới) · nạp tệp PLT chủ tải</b>; chủ chịu trách nhiệm nguồn thô", "<b>B · tab MID 3</b> — số đã phân bổ ⇒ vòng tròn", DEC + " A", "tệp chủ ⛔ còn là số thô"],
-    ["<b>C6</b> Mức G", "<b>A · G1 gợi ý</b>; sửa nghĩa §5.3.1", "<b>B · G2</b>", DEC + " A — chủ xác nhận sửa §5.3.1", "AC21 đạt + nhãn thật"],
-    ["<b>C7</b> Treasury cho DIF", "<b>A · tệp thứ 5 <code>2. CCR</code></b> — giữ làm lựa chọn sau", "<b>B · suy từ 60 <code>R |</code></b>", DEC + " vòng này ⛔ tệp thứ 5 ⇒ EBT · EBA · DIF <i>chưa đo được</i>", "chủ thêm tệp thứ 5"],
-    ["<b>C8</b> Cột email PI", "<b>A · thêm vào <code>PM_COT_RIENG_TU</code></b>", "<b>B · giữ</b>", DEC + " A", "báo cáo cần người duyệt PI ⇒ băm"],
+    ["<b>C1</b> Ngưỡng X<sub>p</sub> · X<sub>c</sub> · T của AC21–AC22", "<b>A · X<sub>p</sub> 95 % · X<sub>c</sub> 50 % · T 60 phút</b><br><i>mất:</i> 50 % phủ nghĩa là nửa số ô trống vẫn do người gõ",
+     "<b>B · X<sub>p</sub> 90 % · X<sub>c</sub> 80 %</b><br><i>được:</i> tiết kiệm nhiều hơn<br><i>mất:</i> 1/10 đề xuất sai — người phải đọc kỹ mọi ô", QUYET + " A", "số đo vòng thật đầu tiên trên 3 tháng"],
+    ["<b>C2</b> Đơn vị tải", "<b>A · một lô = n tệp, nhận họ theo vân tay tiêu đề</b> (§4.5.2.2)<br><i>mất:</i> giữ bảng vân tay có version", "<b>B · một tệp RI</b><br><i>mất:</i> CSV ⛔ chở nhiều tab; H1000 · PLT ⛔ trong RI (đo)", QUYET + " A", "đường tự động đưa tệp gộp"],
+    ["<b>C3</b> Ai kích chuỗi agent · trần USD / lô", "<b>A · nút Chạy agent · trần $1,50 / lô</b> (§4.5.3.1)<br><i>mất:</i> một cú bấm", "<b>B · tự chạy khi nạp</b><br><i>mất:</i> tốn tiền cho lô nạp thử", QUYET + " A", "G1 đạt AC21 ba tháng liền"],
+    ["<b>C4</b> Quyền sửa / ký (thay O11)", "<b>A · danh tính IAP + vai ke_toan / ke_toan_truong</b> (§4.5.4.4)<br><i>mất:</i> +1 bước; chủ giữ danh sách vai", "<b>B · giữ O11 token chung</b><br><i>mất:</i> một tên đứng sau mọi chữ ký", QUYET + " A", "đội kế toán ≥ 3 người ⇒ xét maker-checker"],
+    ["<b>C5</b> Nguồn CSV của PLT", "<b>A · v3.2 nhận + lưu tệp PLT, ⛔ nạp sổ; chủ chỉ tệp thô Looker (GI · OMC) · SC · PS để đo</b><br><i>mất:</i> PLT chưa vào ITL adjust ở bản đầu", "<b>B · dùng tab MID 3 đã tính</b><br><i>mất:</i> nạp số đã phân bổ ⇒ vòng tròn với AL.PLT", QUYET + " A", "chủ đưa tệp thô PLT"],
+    ["<b>C6</b> Mức G bản đầu", "<b>A · G1 gợi ý</b> (§4.5.3.4)<br><i>mất:</i> người vẫn chạm mọi ô", "<b>B · G2 tự điền, duyệt lô</b><br><i>mất:</i> sai im lặng trước khi đo", QUYET + " A", "AC21 đạt + 2 tuần nhãn thật"],
+    ["<b>C7</b> Số dư Treasury cho DIF của CCR ngày", "<b>A · họ thứ năm tuỳ chọn: CSV <code>2. CCR</code></b><br><i>mất:</i> thêm một tệp tay mỗi ngày", "<b>B · suy từ sao kê 60 <code>R |</code></b><br><i>mất:</i> đi lại đúng rủi ro dấu của QĐ-ITL-109", QUYET + " A", "khi số dư ngân hàng đồng bộ tự động"],
+    ["<b>C8</b> Cột <code>Email cấp quản lý/ liên quan PI</code> (PI_Unpivot)", "<b>A · thêm vào <code>PM_COT_RIENG_TU</code></b><br><i>mất:</i> mất dấu người duyệt PI trong kho", "<b>B · giữ</b><br><i>mất:</i> email người vào kho, trái tinh thần quyết 11/09", QUYET + " A", "nếu báo cáo cần người duyệt PI ⇒ băm, ⛔ chữ"],
 ]
-S5_4 = H("h4", "v32-5-4", "4.5.5.4", "SYSTEM: câu chủ — đã chốt 30/11, phương án được và mất") + """
-<p>Chủ trả lời C1–C8 ngày 30/11 (qua orchestrator; nguyên văn ở §4.5.1.1, sổ <code>QĐ-ITL-152</code>). Phương án bị bác giữ lại kèm lý do (§A.15). Câu cho Dev/Test nằm ở ISP v3.2.1 §1.2.</p>
-""" + bang([20, 27, 27, 11, 15], CAU, ["câu", "A · đề xuất", "B · phương án khác", "chủ chốt", "điều sẽ làm đổi ý"])
+S5_4 = H("h4", "v32-5-4", "4.5.5.4", "SYSTEM: câu chờ chủ — phương án, được và mất") + """
+<p>Tác giả ⛔ tự chốt; mỗi câu có khuyến nghị và điều sẽ làm đổi ý. Câu cho Dev/Test nằm ở ISP v3.2.0 §1.2.</p>
+""" + bang([20, 27, 27, 11, 15], CAU, ["câu", "A · đề xuất", "B · phương án khác", "phán", "điều sẽ làm đổi ý"])
 
 KHOI = [S1, S1_1, S1_2, S1_3, S2, S2_1, S2_2, S2_3, S2_4, S3, S3_1, S3_2, S3_3, S3_4,
         S4, S4_1, S4_2, S4_3, S4_4, S4_5, S5, S5_1, S5_2, S5_3, S5_4]
@@ -520,12 +477,12 @@ def trang() -> str:
     cu = re.search(r"<tr><th>Changes in v3\.1\.2</th><td>(.*?)</td></tr>", s, re.S)
     if not cu:
         raise SystemExit("⛔ không thấy dòng Changes in v3.1.2")
-    moi = ("<tr><th>Changes in v3.2.1</th><td>Patch · <b>màn dự kiến cho cả luồng</b> (lời chủ 30/11: <i>\"trong AP cần có giao diện dự kiến cho luồng tôi đã mô tả\”</i>): "
+    moi = ("<tr><th>Changes in v3.2.1</th><td>Patch · <b>màn dự kiến cho cả luồng</b> (lời chủ 30/11: <i>\"trong AP cần có giao diện dự kiến cho luồng tôi đã mô tả\"</i>): "
            "§4.5.4 viết lại thành 5 mục — bản đồ màn (Figure 4.5.4.1) · F04 Tải lô + Nạp (4.5.4.2-a/-b) · F04 Agent chạy (4.5.4.3) · F10 Kết quả · sửa + Duyệt (4.5.4.4-a/-b) · "
            "F10 Đầu ra (4.5.4.5): 7 SVG theo khung + token app staging <code>fls/web/tep/</code>, mỗi màn một bảng trống · lỗi · chờ người. "
            "Gỡ hai wireframe <code>&lt;pre&gt;</code> (v3.2.0 §4.5.2.5 · §4.5.4.1); nội dung §4.5.4.2–4 của v3.2.0 gấp vào 4.5.4.4–5. UF-3 + AC12/16/19 đổi nhãn theo nút trên hình (§A.6). "
            "Tab đề xuất: <code>④ Nạp sao kê · F04</code> → <code>④ Nạp nguồn · F04</code> · thêm <code>⑦ Duyệt lô · F10</code>. Mọi đơn vị v3.2.x vẫn <code>review</code>; 63 đơn vị v3.1.2 vẫn "
-           "<code>approved</code>, băm khớp. Gấp <b>quyết định chủ 30/11</b> (C1–C8, <code>QĐ-ITL-152</code>): FPS = P100 một họ · CCR <b>tháng</b> · chủ chạy agent · A1 nhận họ · luật mượn kỳ liền trước (AC24 · UF-3.10) · vòng test 2 mô hình · ≤ 5 phút một ngày · một tài khoản chung · EBT/EBA/DIF chưa đo được · PLT nạp tệp chủ. Hash diff với v3.2.0 do bộ sinh in (BG-392). ISP cùng số: <code>IncrementalStepPlan-FLS-Voi_v3.2.1.md</code>.</td></tr>")
+           "<code>approved</code>, băm khớp. Hash diff với v3.2.0 do bộ sinh in (BG-392). ISP cùng số: <code>IncrementalStepPlan-FLS-Voi_v3.2.1.md</code>.</td></tr>")
     s = thay(s, cu.group(0), moi)
     lich = re.search(r'(<details><summary><b>)10 sửa đổi trước đó(</b> — )v2 → v3\.1\.1(</summary><table style="margin-top:8px">)', s)
     if not lich:
@@ -573,7 +530,7 @@ def chung_minh(s: str) -> int:
           and not moi_khong_review)
     # lưới: mọi câu AC12–AC23 phủ ≥ 1 bước, mọi bước có ≥ 1 câu
     phu = {x for d in GRID.values() for c in d.values() for x in c.split(" · ")}
-    can = {f"AC{i}" for i in range(12, 25)}
+    can = {f"AC{i}" for i in range(12, 24)}
     if phu != can or any(not d for d in GRID.values()):
         print(f"  ⛔ lưới lệch: thiếu {sorted(can - phu)} · thừa {sorted(phu - can)}")
         ok = False
@@ -588,7 +545,7 @@ def chung_minh(s: str) -> int:
     if not ok:
         print("  ⛔ ĐỎ — khác bản khai mong")
         return 1
-    print("  ✅ thêm đúng 25 · đổi thân chỉ §1.4.1 · §1.4.2 (máy sinh) · §4.5 hạ review · mọi đơn vị cũ khác approved, băm khớp · lưới 10 bước × 13 câu kín")
+    print("  ✅ thêm đúng 25 · đổi thân chỉ §1.4.1 · §1.4.2 (máy sinh) · §4.5 hạ review · mọi đơn vị cũ khác approved, băm khớp · lưới 9 bước × 12 câu kín")
     return 0
 
 

@@ -4,7 +4,7 @@
 ⭐ Nguồn khung *(đọc 30/11, ⛔ đoán)*: `index.html` — thanh `.top` (nền `--ink`, chữ `FLS · Sổ ITL`, hai `.pill` cửa · người) →
 dải `.ctl` (`Phạm vi`) → hàng `.tabs` (nút viền, nút đang chọn nền `--ink`) → `.card` có `header h3`. Bề rộng `--trang-tran` 1440px.
 Màu = hex của `tokens.css` (AP ⛔ dùng biến CSS — §A.31). Chữ trong ô bị CẮT bằng `vua()` theo bề rộng ô ⇒ ⛔ tràn hộp.
-Dữ liệu mẫu GIẢ: tên tệp, số tiền, mã TK đều bịa — ⛔ dữ liệu thật. Người = tài khoản chung staging `HondurasGesha` (chủ 30/11, C4).
+Dữ liệu mẫu GIẢ: tên tệp, số tiền, mã TK, người (`kt.demo` · `ktt.demo`) đều bịa — ⛔ dữ liệu thật.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def vua(s: str, w: float, co: float = 12.5, mono: bool = False) -> str:
 
 
 class Ve:
-    def __init__(self, cao: int, tab: str, nhan: str, pham_vi: str, cua: str = "cửa: GHI", nguoi: str = "HondurasGesha · tài khoản chung"):
+    def __init__(self, cao: int, tab: str, nhan: str, pham_vi: str, cua: str = "cửa: GHI", nguoi: str = "kt.demo · ke_toan"):
         self.cao, self.o = cao, []
         a = self.o.append
         a(f'<rect x="0" y="0" width="{W}" height="{cao}" style="fill:{PAGE}"/>')
@@ -165,36 +165,34 @@ PV_F10 = "lô L-0412 · kỳ 2026-09 · lượt agent #7 XONG · A4 XANH 4/4 —
 
 
 def f04_tai() -> str:
-    v = Ve(740, "④ Nạp nguồn · F04", "lô: (chưa nạp) · kỳ 2026-09", PV_F04)
+    v = Ve(700, "④ Nạp nguồn · F04", "lô: (chưa nạp) · kỳ 2026-09", PV_F04)
     y = v.the(20, 140, 1400, 66, "Nạp nguồn — cách lấy dữ liệu", "GET /sources")
     v.phan_doan(34, y + 10, ["Đọc sheet R |", "Tải CSV"], "Tải CSV")
     v.t(330, y + 29, "Kỳ:", 12.5, MUTED)
     v.r(356, y + 10, 110, 28, SURF, LINE, 6)
     v.t(366, y + 29, "2026-09  ▾", 12.5, INK, mono=True)
-    y = v.the(20, 220, 1400, 500, "Bước 1 · Tải lô CSV", "POST /lo/xem-truoc")
+    y = v.the(20, 220, 1400, 460, "Bước 1 · Tải lô CSV", "POST /lo/xem-truoc")
     v.r(34, y + 14, 430, 132, ALT, FAINT, 8, "dash")
     v.t(249, y + 62, "⇩  Kéo-thả các tệp .csv vào đây", 13.5, INK, 600, giua=True)
     v.t(249, y + 84, "nhiều tệp một lần · ≤ 20 MB / tệp · UTF-8", 12, MUTED, giua=True)
     v.nut(203, y + 98, "Chọn tệp…")
     v.t(490, y + 34, "Họ trong lô (nhận theo vân tay tiêu đề, ⛔ theo tên tệp)", 12.5, MUTED, 600)
-    for i, (h, s, k) in enumerate([("bank txns", "✔ có", "good"), ("FPS", "✔ có", "good"), ("H1000", "thiếu 09 → mượn 08", "warn"), ("PLT", "✔ có (tệp chủ)", "good")]):
+    for i, (h, s, k) in enumerate([("bank txns", "✔ có", "good"), ("P100 · FPS", "✔ có", "good"), ("H1000", "✔ có", "good"), ("PLT", "lưu, chưa nạp · C5", "warn")]):
         xx = 490 + (i % 2) * 300
         yy = y + 50 + (i // 2) * 34
         v.t(xx, yy + 14, h, 12.5, INK, 600)
         v.chip(xx + 110, yy, s, k)
-    v.t(490, y + 140, "T8: chuỗi agent cần bank + FPS cùng kỳ — đủ. Nhận họ: vân tay trước, A1 (mô hình) khi mơ hồ.", 12, GOOD, 600, w=900)
+    v.t(490, y + 140, "T8: chuỗi agent cần bank + P100 · FPS cùng kỳ — đủ.", 12, GOOD, 600)
     hang = [
-        ["bank_2026-09.csv", "bank txns · L1", "vân tay", "3", "36 / 38", "1.204", ("chips", [("T1", "good"), ("T3", "good"), ("T5", "warn"), ("T6", "good")]), ("chip", "VÀNG · 3 dòng ngoài kỳ", "warn")],
-        ["fps_2026-09.csv", "FPS · PM_Unpivot", "vân tay", "2", "28 / 28", "318", ("chips", [("T1", "good"), ("T2", "warn"), ("T3", "good"), ("T4", "good")]), ("chip", "VÀNG · bỏ 2 cột cấm", "warn")],
-        ["plt_2026-09.csv", "PLT · tệp chủ", "A1 · mô hình ⓘ", "1", "14 / 14", "211", ("chips", [("T1", "info"), ("T3", "good"), ("T4", "good")]), ("chip", "XANH · A1 nhận, có lý do", "good")],
-        [("mau", "(không có tệp)", MUTED), "H1000", "luật mượn", "—", "—", "640", ("chips", [("T8", "warn")]), ("chip", "MƯỢN · H1000 2026-08", "warn")],
-        ["bang_ke_cu.csv", "— (0 họ khớp)", "vân tay + A1", "—", "—", "—", ("chips", [("T1", "crit")]), ("chip", "ĐỎ · T1 không nhận ra họ", "crit")],
+        ["bank_2026-09.csv", "bank txns · L1", "3", "36 / 38", "1.204", ("chips", [("T1", "good"), ("T3", "good"), ("T5", "warn"), ("T6", "good")]), ("chip", "VÀNG · 3 dòng ngoài kỳ", "warn")],
+        ["p100_pm_2026-09.csv", "P100 · FPS · PM", "2", "28 / 28", "318", ("chips", [("T1", "good"), ("T2", "warn"), ("T3", "good"), ("T4", "good")]), ("chip", "VÀNG · bỏ 1 cột cấm", "warn")],
+        ["h1000_nis_2026-09.csv", "H1000 · NIS", "3", "37 / 37", "652", ("chips", [("T1", "good"), ("T3", "good"), ("T4", "good"), ("T5", "good")]), ("chip", "XANH", "good")],
+        ["plt_gi_2026-09.csv", "PLT · MID 3", "7", "30 / 30", "211", ("chips", [("T1", "good"), ("T3", "good")]), ("chip", "LƯU · chưa nạp", "mute")],
+        ["bang_ke_cu.csv", "— (0 họ khớp)", "—", "—", "—", ("chips", [("T1", "crit")]), ("chip", "ĐỎ · T1 không nhận ra họ", "crit")],
     ]
-    yy = v.bang(34, y + 160, [196, 150, 136, 92, 96, 70, 340, 292], ["tệp", "họ nhận ra", "nhận bởi", "hàng tiêu đề", "cột có tên", "dòng",
-                                                                     "luật T1–T8 (chỉ luật có kết quả)", "kết quả"], hang, mono_cot=(0,))
-    v.ghi_chu(34, yy + 12, 1372, 30, "warn", ["⚠ Thiếu H1000 tháng 09 ⇒ dùng H1000 tháng 08 (lô L-0398 · vân tay 5d2e…a71) — mọi ô dựa trên dữ liệu này mang cờ MƯỢN; ⛔ có bản trước ⇒ ĐỎ có tên."])
-    yy += 40
-    v.ghi_chu(34, yy + 12, 900, 30, "info", ["🔒 Email Address + Email cấp quản lý/ liên quan PI: bỏ TRƯỚC khi đọc giá trị — 0 byte vào kho (T2)"])
+    yy = v.bang(34, y + 160, [220, 170, 100, 110, 90, 400, 282], ["tệp", "họ nhận ra", "hàng tiêu đề", "cột có tên", "dòng",
+                                                                 "luật T1–T8 (chỉ luật có kết quả)", "kết quả"], hang, mono_cot=(0,))
+    v.ghi_chu(34, yy + 12, 900, 30, "info", ["🔒 Email Address: 1 cột ở p100_pm_2026-09.csv bỏ TRƯỚC khi đọc giá trị — 0 byte vào kho (T2)"])
     v.t(950, yy + 32, "1 ĐỎ khoá nạp — gỡ tệp ĐỎ hoặc tải lại.", 12, CRIT, 600)
     v.nut(1300, yy + 64, "Nạp lô", "pri", tat=True)
     v.t(34, yy + 82, "VÀNG nạp được kèm ghi chú bắt buộc; ĐỎ khoá Nạp lô và hiện tên luật.", 12, MUTED)
@@ -207,16 +205,16 @@ def f04_nap() -> str:
     v.thanh(34, y + 18, 600, 1.0, "good", "XONG · 38 giây · vân tay 3f9a…c21")
     hang = [
         ["bank txns", "bank_2026-09.csv", "1.204", "1.204", "1.188", "0", "16 · thiếu PS Nợ/Có"],
-        ["FPS", "fps_2026-09.csv", "318", "318", "318 (pm_line)", "0", "0"],
-        ["PLT", "plt_2026-09.csv", "211", "211", "211", "0", "0"],
-        [("mau", "H1000 · MƯỢN", WARN), "← lô L-0398 · 2026-08", "—", "640 (ảnh cũ)", "640 · cờ MƯỢN", "0", "0"],
-        [("mau", "Σ", INK), "3 tệp + 1 mượn", "1.733", "2.373", "2.357", "0", "16"],
+        ["P100 · FPS", "p100_pm_2026-09.csv", "318", "318", "318 (pm_line)", "0", "0"],
+        ["H1000", "h1000_nis_2026-09.csv", "652", "652", "652", "0", "0"],
+        ["PLT", "plt_gi_2026-09.csv", "211", "211", "— lưu ảnh (C5)", "—", "—"],
+        [("mau", "Σ", INK), "4 tệp", "2.385", "2.385", "2.158", "0", "16"],
     ]
     v.bang(34, y + 44, [150, 240, 120, 120, 190, 150, 402], ["họ", "tệp", "dòng tệp", "dòng ảnh", "vào sổ", "trùng bỏ qua", "loại (lý do)"], hang, mono_cot=(1,))
     v.t(34, y + 244, "Nạp lại cùng tệp ⇒ “không đổi”, 0 dòng mới (cùng vân tay). Khác vân tay cùng kỳ ⇒ lô mới, lô cũ giữ để so.", 12, MUTED)
     y2 = v.the(20, 454, 690, 130, "Tệp bị từ chối", "T1–T8")
     v.bang(34, y2 + 12, [200, 300, 160], ["tệp", "luật", "dòng ghi"], [["bang_ke_cu.csv", ("chip", "T1 · 0 họ khớp", "crit"), "0"]], mono_cot=(0,))
-    v.ghi_chu(730, 454, 690, 58, "good", ["Riêng tư: 2 cột email đã bỏ ở fps_2026-09.csv trước khi đọc giá trị", "quét kho sau nạp: 0 cột email · 0 giá trị email"])
+    v.ghi_chu(730, 454, 690, 58, "good", ["Riêng tư: Email Address đã bỏ ở 1 tệp trước khi đọc giá trị", "quét kho sau nạp: 0 cột email · 0 giá trị email"])
     v.t(730, 540, "Bước kế: chạy 4 agent trên đúng lô này (Cloud Run Job, ⛔ trong trình duyệt).", 12.5, INK)
     x = v.nut(730, 552, "Chạy agent", "pri")
     v.t(x + 12, 571, "trần $1,50 / lô · ước ~4 phút", 12, MUTED)
@@ -241,12 +239,8 @@ def f04_agent() -> str:
         v.t(x + 14, y + 114, "nguồn USD: OpenRouter báo (usage)" if i < 3 else "mã thuần — 0 lời gọi mô hình", 11, MUTED, w=290)
         if i < 3:
             v.l(x + 316, y + 72, x + 344, y + 72, FAINT)
-    v.t(890, y + 162, "Mô hình (vòng test, chủ chọn):", 12, MUTED)
-    v.r(1076, y + 147, 150, 26, SURF, LINE, 6)
-    v.t(1086, y + 165, "Opus 5.5  ▾", 12.5, INK, mono=True)
-    v.t(1236, y + 165, "| Sonnet 5.5", 12, MUTED)
     v.t(34, y + 162, "Chi phí lượt", 12.5, MUTED, 600)
-    v.thanh(130, y + 153, 420, 0.38, "acc", "$0,57 / trần $1,50 — vượt ⇒ LỖI(tran_usd)")
+    v.thanh(130, y + 153, 700, 0.38, "acc", "$0,57 đã dùng / trần $1,50 — vượt trần ⇒ dừng, LỖI(tran_usd)")
     v.t(34, y + 196, "Đề xuất chỉ nằm ở ô engine để trống; ô engine đã điền ⛔ bị đè (A4 soát).", 12, MUTED)
     x = v.nut(34, y + 206, "Chạy lại", tat=True)
     v.t(x + 12, y + 225, "mở khi lượt XONG hoặc LỖI", 12, FAINT)
@@ -316,7 +310,7 @@ def f10_ket_qua() -> str:
     v.t(1210, y + 24, "Lý do (bắt buộc)", 11.5, MUTED)
     v.r(1210, y + 32, 196, 28, SURF, LINE, 6)
     v.t(1220, y + 51, "lệnh gộp 2 hợp đồng…", 12, MUTED, w=180)
-    v.t(1038, y + 84, "Người sửa: HondurasGesha (tài khoản chung — C4)", 11.5, MUTED, w=368)
+    v.t(1038, y + 84, "Người sửa: kt.demo (từ IAP)", 11.5, MUTED, w=368)
     v.t(1038, y + 102, "ghi qua ghi_tay → fls_adjustment + fls_journal", 11.5, MUTED, w=368)
     v.t(1038, y + 120, "⛔ UPDATE fls_itl", 11.5, MUTED, w=368)
     x = v.nut(1038, y + 138, "Lưu", "pri")
@@ -327,51 +321,50 @@ def f10_ket_qua() -> str:
 def f10_duyet() -> str:
     v = Ve(600, "⑦ Duyệt lô · F10", "lô: L-0412 · kỳ 2026-09", PV_F10)
     v.phan_doan(20, 140, ["Kết quả · sửa", "Duyệt", "Đầu ra"], "Duyệt")
-    y = v.the(20, 182, 690, 330, "Ký lô L-0412", "POST /lo/L-0412/ky")
+    y = v.the(20, 182, 690, 330, "Ký lô L-0412", "POST /lo/L-0412/ky · vai ke_toan")
     for i, d in enumerate(["A4 Auditor XANH · 4/4 phép soát", "0 ô cần người còn trống (26 → 0)", "0 đề xuất chưa Nhận/Sửa/Bỏ (112 → 0)", "dòng ảnh = dòng tệp theo họ"]):
         v.chip(34, y + 16 + 32 * i, "✔", "good")
         v.t(70, y + 30 + 32 * i, d, 12.5, INK)
     x = v.nut(34, y + 150, "Ký lô", "pri")
-    v.t(x + 12, y + 169, "người ký = tài khoản chung HondurasGesha", 12, MUTED)
-    v.ghi_chu(34, y + 194, 662, 48, "good", ["ĐÃ KÝ · HondurasGesha · 30/11 15:42 · vân tay giá trị 7c1e…09b", "Sửa một ô sau ký ⇒ lô về CHUA_KY; chữ ký cũ giữ làm biên bản."])
+    v.t(x + 12, y + 169, "người ký = danh tính IAP (kt.demo) · vai ke_toan", 12, MUTED)
+    v.ghi_chu(34, y + 194, 662, 48, "good", ["ĐÃ KÝ · kt.demo · 30/11 15:42 · vân tay giá trị 7c1e…09b", "Sửa một ô sau ký ⇒ lô về CHUA_KY; chữ ký cũ giữ làm biên bản."])
     v.ghi_chu(34, y + 252, 662, 30, "warn", ["Khoá khi: còn ô cần người · A4 ĐỎ · lượt agent chưa XONG"])
-    y = v.the(730, 182, 690, 330, "Ký kỳ 2026-09", "POST /ky/2026-09/ky")
+    y = v.the(730, 182, 690, 330, "Ký kỳ 2026-09", "vai ke_toan_truong")
     yy = v.bang(744, y + 12, [140, 160, 200, 162], ["lô", "trạng thái", "người ký · giờ", "nguồn"],
-                [["L-0409", ("chip", "ĐÃ KÝ", "good"), "HondurasGesha · 28/11", "CSV"], ["L-0411", ("chip", "ĐÃ KÝ", "good"), "HondurasGesha · 29/11", "CSV"],
-                 ["L-0412", ("chip", "ĐÃ KÝ", "good"), "HondurasGesha · 30/11", "CSV + MƯỢN H1000-08"]], mono_cot=(0,))
+                [["L-0409", ("chip", "ĐÃ KÝ", "good"), "kt.demo · 28/11 10:05", "CSV"], ["L-0411", ("chip", "ĐÃ KÝ", "good"), "kt.demo · 29/11 16:40", "CSV"],
+                 ["L-0412", ("chip", "ĐÃ KÝ", "good"), "kt.demo · 30/11 15:42", "CSV"]], mono_cot=(0,))
     v.chip(744, yy + 14, "✔", "good")
     v.t(780, yy + 28, "Tỷ giá tháng 2026-09 đã ký ở ⑥ Cấu hình · F08 (Ký tháng)", 12.5, INK, w=620)
-    x = v.nut(744, yy + 50, "Ký kỳ", "pri")
-    v.t(x + 12, yy + 69, "cùng tài khoản chung — ⛔ phân biệt ai ký (SSO + vai: giai đoạn sau)", 12, WARN, 600)
-    v.t(744, yy + 100, "Sau Ký kỳ: job sinh ITL adjust + CCR tháng → phân đoạn Đầu ra.", 12, MUTED)
-    v.ghi_chu(20, 526, 1400, 30, "info", ["Quyền — chủ chốt 30/11 (C4): v3.2 dùng MỘT tài khoản chung HondurasGesha cho sửa · Ký lô · Ký kỳ · Ký bản. Mất: actor = tài khoản chung, ⛔ biết ai làm gì. SSO + vai: giai đoạn sau."])
+    x = v.nut(744, yy + 50, "Ký kỳ", "pri", tat=True)
+    v.t(x + 12, yy + 69, "kt.demo ⛔ có vai ke_toan_truong — ktt.demo ký", 12, CRIT, 600)
+    v.t(744, yy + 100, "Sau Ký kỳ: job sinh ITL adjust + CCR ngày → phân đoạn Đầu ra.", 12, MUTED)
+    v.ghi_chu(20, 526, 1400, 30, "info", ["Quyền (câu C4, chủ chốt): đề xuất A = danh tính IAP từng người + vai ke_toan (sửa · Ký lô) / ke_toan_truong (Ký kỳ · Ký bản). Hôm nay: một token chung (O11)."])
     return v.svg("F10 duyệt")
 
 
 def f10_dau_ra() -> str:
-    v = Ve(720, "⑦ Duyệt lô · F10", "kỳ: 2026-09 · ĐÃ KÝ (HondurasGesha)", PV_F10)
+    v = Ve(700, "⑦ Duyệt lô · F10", "kỳ: 2026-09 · ĐÃ KÝ (ktt.demo)", PV_F10, nguoi="ktt.demo · ke_toan_truong")
     v.phan_doan(20, 140, ["Kết quả · sửa", "Duyệt", "Đầu ra"], "Đầu ra")
     y = v.the(20, 182, 1400, 236, "ITL adjust · kỳ 2026-09 · khuôn ITL Ledge (A–R + S–AT)", "GET /ky/2026-09/itl-adjust.csv")
-    cot = [84, 108, 80, 112, 84, 88, 80, 116, 96, 76, 96, 66, 150, 136]
-    dau = ["A Ngày", "B Số CT", "D Tiền tệ", "E PS Nợ", "F PS Có", "G TK", "R ITL ID", "S hd·Classif.", "T Manual", "U MID", "V Final", "W…AT", "nguồn Final", "cờ"]
-    hang = [["03/09/26", "CT-9-0311", "USD", "1.250,00", "0", "TK-A01", "90311", "OGA", "", "", "OGA", "…", "engine", ""],
-            ["04/09/26", "CT-9-0318", "USD", "3.400,00", "0", "TK-A01", "90318", "Need to…", "GI", "", "GI", "…", "agent → Nhận", ""],
-            ["30/09/26", "HR-9-0001", "VND", "52.000.000", "0", "TK-H01", "90901", "SHQ1", "", "", "SHQ1", "…", "engine (H1000)", ("chip", "MƯỢN H1000-08", "warn")]]
+    cot = [86, 112, 92, 112, 92, 92, 86, 124, 104, 92, 104, 76, 180]
+    dau = ["A Ngày", "B Số CT", "D Tiền tệ", "E PS Nợ", "F PS Có", "G TK", "R ITL ID", "S hd·Classif.", "T Manual", "U MID", "V Final", "W…AT", "nguồn Final"]
+    hang = [["03/09/26", "CT-9-0311", "USD", "1.250,00", "0", "TK-A01", "90311", "OGA", "", "", "OGA", "…", "engine"],
+            ["04/09/26", "CT-9-0318", "USD", "3.400,00", "0", "TK-A01", "90318", "Need to…", "GI", "", "GI", "…", "agent → Nhận"],
+            ["04/09/26", "CT-9-0322", "VND", "18.000.000", "0", "TK-B02", "90322", "Need to…", "OGA", "", "OGA", "…", "người · Sửa…"]]
     yy = v.bang(34, y + 12, cot, dau, hang, mono_cot=(0, 1, 3, 4, 6))
     x = v.nut(34, yy + 14, "Tải ITL adjust", "pri")
-    v.t(x + 12, yy + 33, "ITL_ADJUST_2026-09.csv · 46 cột + cột cờ · 2.357 dòng · 640 dòng cờ MƯỢN (H1000 2026-08) · vân tay 91ab…e07", 12, MUTED, w=1180)
-    y = v.the(20, 432, 1000, 266, "CCR tháng · 2026-09 · khuôn 2. CCR (cột theo ngày)", "IX.CCR · bản ký theo tháng")
-    yy = v.bang(34, y + 12, [96, 80, 66, 60, 128, 128, 128, 56, 230], ["thực thể", "ngân hàng", "tiền tệ", "loại", "01/09", "02/09", "03/09", "…", "30/09"],
-                [["LE-A", "NH-1", "VND", "112", "1.204.500.000", "1.198.200.000", "1.191.000.000", "…", "1.180.000.000"],
-                 ["LE-A", "NH-2", "USD", "112", "84.210,00", "83.570,00", "83.100,00", "…", "80.170,00"],
-                 [("mau", "EBT · EBA", MUTED), "Treasury", "", "", ("mau", "chưa đo được", MUTED), ("mau", "chưa đo được", MUTED), ("mau", "chưa đo được", MUTED), "…", ("mau", "chưa đo được", MUTED)],
-                 [("mau", "DIF", INK), "Tr. − Acc.", "", "", ("mau", "chưa đo được", MUTED), ("mau", "chưa đo được", MUTED), ("mau", "chưa đo được", MUTED), "…", ("mau", "chưa đo được", MUTED)]],
-                mono_cot=(4, 5, 6, 8))
-    v.t(34, yy + 22, "Accounting = số dư đầu + Σ Nợ − Σ Có (sổ đã ký). Vòng này ⛔ tệp thứ 5 (số dư Treasury) ⇒ EBT · EBA · DIF “chưa đo được”, ⛔ 0.", 12, MUTED, w=970)
-    x = v.nut(34, yy + 34, "CCR tháng")
+    v.t(x + 12, yy + 33, "ITL_ADJUST_2026-09.csv · 46 cột (A–R 18 + S–AT 28) · 2.158 dòng · vân tay 91ab…e07 · xuất lại ⇒ cùng vân tay", 12, MUTED, w=1180)
+    y = v.the(20, 432, 1000, 246, "CCR ngày · 15/09/2026 · khuôn 2. CCR", "IX.CCR · bản ký theo ngày")
+    yy = v.bang(34, y + 12, [130, 110, 90, 90, 170, 170, 170], ["thực thể", "ngân hàng", "tiền tệ", "loại TK", "13/09", "14/09", "15/09"],
+                [["LE-A", "NH-1", "VND", "112", "1.204.500.000", "1.198.200.000", "1.180.000.000"],
+                 ["LE-A", "NH-2", "USD", "112", "84.210,00", "83.570,00", "80.170,00"],
+                 [("mau", "DIF", INK), "Tr. − Acc.", "", "", ("mau", "0", GOOD), ("mau", "350", GOOD), ("mau", "1.420  ⛔ > 1.000", CRIT)]],
+                mono_cot=(4, 5, 6))
+    v.t(34, yy + 22, "Accounting = số dư đầu + Σ Nợ − Σ Có (sổ đã ký) · Treasury = CSV 2. CCR (tệp thứ 5, C7). Thiếu ⇒ “DIF chưa đo”, ⛔ 0.", 12, MUTED, w=970)
+    x = v.nut(34, yy + 34, "CCR ngày")
     v.nut(x + 8, yy + 34, "Ký bản", "pri")
-    v.ghi_chu(1040, 432, 380, 98, "warn", ["Dữ liệu mượn trong kỳ", "H1000: dùng 2026-08 (lô L-0398) thay 2026-09", "640 dòng ITL adjust mang cờ MƯỢN", "bản ký ghi nguồn + vân tay bản mượn"])
-    v.ghi_chu(1040, 544, 380, 80, "mute", ["Bản ký IX.CCR", "2026-09: CHƯA KÝ · 2026-08: ĐÃ KÝ", "ký lại cùng tháng ⇒ 409 · ⛔ bản ⇒ 404"])
+    v.ghi_chu(1040, 432, 380, 98, "crit", ["DIF 15/09 · LE-A · NH-2 · USD = 1.420", "vượt dung sai 1.000 (QĐ-ITL-57)", "Ký bản vẫn được; bản ký ghi 'DIF vượt'", "kèm ô lệch có tên"])
+    v.ghi_chu(1040, 544, 380, 80, "mute", ["Bản ký IX.CCR", "15/09: CHƯA KÝ · 14/09: ĐÃ KÝ ktt.demo", "ký lại cùng ngày ⇒ 409 · ⛔ bản ⇒ 404"])
     return v.svg("F10 đầu ra")
 
 
@@ -419,7 +412,7 @@ def ban_do() -> str:
     mt(855, 228, 855, 302, "Sửa… ⇄ F02")
     mt(1095, 302, 1095, 228, "Ký tháng")
     tx(1335, 330, "Đầu ra: Tải ITL adjust", 11.5, MUTED)
-    tx(1335, 348, "CCR tháng · Ký bản", 11.5, MUTED)
+    tx(1335, 348, "CCR ngày · Ký bản", 11.5, MUTED)
     return (f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="bản đồ màn" style="border:1px solid {LINE};border-radius:6px">'
             + "".join(o) + "</svg>")
 
