@@ -205,8 +205,8 @@ Mỗi bài canh dưới đây đã được chứng minh ĐỎ **trước khi ti
 | Trước vá, cây gộp `b37e9fd` | `pytest tests/staging/test_11_day_ket_qua_agent.py` ⇒ **ĐỎ** *(tái hiện `R2-01`: mẫu 3 công cụ bị từ chối — vòng thật `$.tap_nho: khoá LẠ co_hinh`, ma trận `…dung: khoá LẠ bo_dau_ra_mo_hinh`, tháng `khoá LẠ …`)* |
 | `pytest tests/staging/test_11_day_ket_qua_agent.py` *(sau vá)* | **76 passed** *(70 + 6)* |
 | `pytest --collect-only` | **5793** *(5787 gộp + 6)* · `tests/web` **693** — sàn đặt = thu thập, bài ghim cùng commit |
-| `bash tools/dung_moi_truong_isp.sh --duong-nen --cong 5437` *(MỘT lần, một mình)* | ⏳ *(điền sau khi chạy xong)* |
-| `.venv/bin/lint-imports` · `kiem_tai_lieu.py` · `soi_bang_tuyen.py` · `quet_pii_repo.py` | ⏳ *(điền)* |
+| `bash tools/dung_moi_truong_isp.sh --duong-nen --cong 5437` *(MỘT lần, một mình; mã @ `bb29c86` — sau đó CHỈ đổi tài liệu)* | **`KẾT: ĐẠT`** — toàn bộ `12 failed, 5765 passed, 2 xfailed, 14 errors in 2014.80s` ⇒ `28 = 28 node id (XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5793 bài (mong ≥ 5793) · skipped 0 · deselected 0`; `tests/web` `3 failed, 690 passed` ⇒ `3 = 3 · chạy 693 (mong ≥ 693)`; 7 phép môi trường ĐẠT. **Tập đỏ 28 = 28** *(R2 đo cây gộp thử CŨ: 83 = 28 + 55; nay 55 → 0, `test_11` 76/76)* |
+| `.venv/bin/lint-imports` · `kiem_tai_lieu.py` · `soi_bang_tuyen.py` · `quet_pii_repo.py` | `11 kept, 0 broken` · ✅ *(581 file)* · ✅ **51/51** tuyến · `[ĐẠT] 0 chỗ số TK cá nhân` |
 
 ### J.3 · Giả định · còn mở
 - **Bản khai khoá đuổi theo công cụ**: bài `R2-01` + bể giữ riêng chỉ phủ phần công cụ sinh được **offline**. Phần THẬT của vòng thật *(`that.*`)* dùng CHÍNH `chay_chuoi_tap`/`chay_be` như phần GIẢ nên cùng hình; hình chỉ-có-khi-chạy-thật *(vd. `loi_api`)* đã có khoá. Khoá mới của công cụ ở nhánh sau ⇒ bài `R2-01` ĐỎ có tên *(đo: M-R2c)*, ⛔ im lặng từ chối ở bước ② của chủ.
