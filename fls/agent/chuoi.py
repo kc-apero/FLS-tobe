@@ -99,9 +99,35 @@ def _loai_ky_tu(c: str) -> str:
     return "chữ" if c.isalpha() else ("số" if c.isdigit() else "dấu khác")
 
 
+class _KhoaTrung(ValueError):
+    pass
+
+
+class _HangSo(ValueError):
+    pass
+
+
+def _cap_khoa(cap: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A204-R1-02 (KQ-381): khoá TRÙNG trong MỘT đối tượng ⇒ lỗi (bản R0 lấy khoá cuối, im lặng)."""
+    ra: dict[str, Any] = {}
+    for k, v in cap:
+        if k in ra:
+            raise _KhoaTrung(k)
+        ra[k] = v
+    return ra
+
+
+def _hang_so(ten: str) -> Any:
+    raise _HangSo(ten)                      # A204-R1-02: `NaN` · `Infinity` ⛔ phải JSON chuẩn
+
+
+def _giai(t: str) -> Any:
+    return json.loads(t, object_pairs_hook=_cap_khoa, parse_constant=_hang_so)
+
+
 def _cac_khoi_json(t: str) -> list[Any]:
     """Mọi khối JSON ĐỌC ĐƯỢC ở cấp ngoài cùng (quét từng `{`/`[` ⛔ nằm trong khối đã đọc) — rào/chữ quanh bị bỏ qua."""
-    dec, ra, i = json.JSONDecoder(), [], 0
+    dec, ra, i = json.JSONDecoder(object_pairs_hook=_cap_khoa, parse_constant=_hang_so), [], 0
     while i < len(t):
         if t[i] in "{[":
             try:
@@ -137,10 +163,16 @@ def doc_json_tra_loi(van: str, dung: str | None = "end_turn") -> dict[str, Any]:
     if not t:
         raise LoiDocJson(f"trả lời RỖNG — {hd}")
     try:
-        v = json.loads(t)
-        khoi = [v]
-    except json.JSONDecodeError:
-        khoi = _cac_khoi_json(t)
+        try:
+            khoi = [_giai(t)]
+        except json.JSONDecodeError:
+            khoi = _cac_khoi_json(t)
+    except _KhoaTrung:
+        raise LoiDocJson(f"khoá TRÙNG trong một đối tượng (⛔ chọn bản nào) — {hd}") from None
+    except _HangSo:
+        raise LoiDocJson(f"hằng ⛔ chuẩn JSON (NaN/Infinity) — {hd}") from None
+    except RecursionError:                  # A204-R1-03: `[`×100000 — bản R0 thoát ra ngoài LoiDocJson, ⛔ hình dạng
+        raise LoiDocJson(f"JSON lồng quá sâu — {hd}") from None
     if len(khoi) != 1:
         raise LoiDocJson(f"{len(khoi)} khối JSON đọc được (mong đúng 1) — {hd}")
     if not isinstance(khoi[0], dict):
@@ -161,6 +193,7 @@ class KqSkill:
     the_noi_dung: int = 0
     bi_chan: dict[str, str] = field(default_factory=dict)      # WO-379: ca MÃ chặn trước mô hình → tên luật
     bo_dau_ra_mo_hinh: list[str] = field(default_factory=list)  # ca bị chặn mà mô hình VẪN trả ⇒ bỏ + đếm
+    bo_ngoai_lo: dict[str, int] = field(default_factory=dict)  # A204-R1-04: ca KHÔNG thuộc lô mà lô ấy trả ⇒ bỏ + đếm
 
 
 @dataclass
@@ -251,9 +284,16 @@ def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
             for j, cs in enumerate(lo, 1):
                 bo = cpn.loc_ca(gui, set(cs))
                 try:
-                    gop.update(_hoi_thoai(dn, he, s, ncc, lambda bo=bo: bo, kq, che_do))
+                    ra_lo = _hoi_thoai(dn, he, s, ncc, lambda bo=bo: bo, kq, che_do)
                 except LoiChuoi as e:
                     raise LoiChuoi(f"lô {j}/{len(lo)} ({len(cs)} ca): {type(e).__name__}: {e}") from None
+                # ⭐ A204-R1-04 (KQ-381): lô CHỈ được trả cho ca của chính nó — khoá ca lô khác / ca bịa ⇒ BỎ + ĐẾM
+                # (bản R0 `gop.update` giữ cả hai: lô sau ⛔ trả lại ca ấy thì đáp án lạc lô ở lại).
+                # Ca BỊ CHẶN ⛔ tính ở đây: giữ để `cpn.hop` BỎ + ĐẾM vào `bo_dau_ra_mo_hinh` (đếm riêng, ⛔ lẫn).
+                cho = set(cs) | set(kq.bi_chan)
+                for c in {x for x in map(cpn.ca_cua_khoa, ra_lo) if x is not None and x not in cho}:
+                    kq.bo_ngoai_lo[c] = kq.bo_ngoai_lo.get(c, 0) + 1
+                gop.update({k: v for k, v in ra_lo.items() if (x := cpn.ca_cua_khoa(k)) is None or x in cho})
             kq.ra, kq.bo_dau_ra_mo_hinh = cpn.hop(gop, kq.bi_chan)
         else:
             kq.ra = _hoi_thoai(dn, he, s, ncc, lay, kq, che_do, ghi_may=True)

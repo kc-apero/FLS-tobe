@@ -52,6 +52,9 @@ def _ca_cua_khoa(k: str) -> str | None:
     return k.split(":", 1)[1].split(".", 1)[0] if k.startswith("noi:") else None
 
 
+ca_cua_khoa = _ca_cua_khoa          # công khai cho `chuoi` (lọc đầu ra theo lô — A204-R1-04)
+
+
 def ca_cua(cells: dict[str, Any]) -> list[str]:
     return sorted({c for c in map(_ca_cua_khoa, cells) if c})
 

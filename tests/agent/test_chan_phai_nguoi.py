@@ -387,3 +387,67 @@ def test_A204_07_chay_skill_tra_rong__loi_co_ten_hinh_dang():
             return {"stop_reason": "end_turn", "content": [{"type": "text", "text": ""}]} if tl["stop_reason"] == "end_turn" else tl
     ks = ch.chay_skill(DN, he_thong(DN.ma), SK, Rong(), {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A(3))}, che_do="mo")
     assert ks.loi.startswith("LoiChuoi: lô 1/1 (3 ca): LoiDocJson") and "RỖNG" in ks.loi and ks.ra is None
+
+
+# ───────────────────────────── vòng sửa R1 `KQ-381` ─────────────────────────────
+BI_MAT = "SOTK-1903000251-PM-A-NGUYEN VAN AN"
+
+
+@pytest.mark.parametrize("van", [
+    "",                                                             # rỗng (mảnh cấm ⛔ thể có — đối chứng hình dạng)
+    f'{{"noi:c1.chon": "{BI_MAT}", "noi:c2.ch',                    # bị cắt ⇒ 0 khối
+    f'{{"a": "{BI_MAT}"}}\n{{"b": "{BI_MAT}"}}',                  # 2 khối
+    f"Tôi chưa chắc về {BI_MAT}, để người.",                       # chỉ chữ
+    f'["{BI_MAT}", "PM-A"]',                                       # mảng
+    f'"{BI_MAT}"',                                                 # scalar chuỗi
+    "null",                                                        # null
+    f'{{"noi:c1.chon": "DE_NGUOI", "noi:c1.chon": "{BI_MAT}"}}',   # khoá trùng (`A204-R1-02`)
+    f'{{"noi:c1.tien": NaN, "x": "{BI_MAT}"}}',                    # NaN (`A204-R1-02`)
+    "[" * 100000 + BI_MAT,                                         # đệ quy sâu (`A204-R1-03`)
+])
+def test_R1_01_MOI_nhanh_LoiDocJson_khong_in_manh_cam_CO_trong_dau_vao(van):
+    """`A204-R1-01`: mảnh cấm phải HIỆN trong đầu vào (Đ3) — mọi nhánh `LoiDocJson` ⇒ lỗi ⛔ chứa nó."""
+    with pytest.raises(ch.LoiDocJson) as e:
+        ch.doc_json_tra_loi(van, "end_turn")
+    m = str(e.value)
+    for manh in ("SOTK", "1903000251", "NGUYEN VAN AN", "PM-A", "chưa chắc"):
+        assert manh not in m, (manh, m[:200])
+    assert "stop_reason end_turn" in m and "dài" in m
+
+
+def test_R1_01_doi_chung_manh_cam_co_mat_trong_dau_vao():
+    """Đ3: bài trên ⛔ xanh vì tập rỗng — mảnh cấm có mặt ở 8/10 đầu vào (2 còn lại — rỗng · `null` — ⛔ thể mang chữ,
+    giữ để soát HÌNH DẠNG)."""
+    ds = test_R1_01_MOI_nhanh_LoiDocJson_khong_in_manh_cam_CO_trong_dau_vao.pytestmark[0].args[1]
+    assert len(ds) == 10 and sum(1 for v in ds if "SOTK" in v and "PM-A" in v) == 8
+
+
+def test_R1_02_khoa_trung_va_NaN_la_LoiDocJson_co_ten():
+    with pytest.raises(ch.LoiDocJson, match="khoá TRÙNG"):
+        ch.doc_json_tra_loi('{"noi:c1.chon": "DE_NGUOI", "noi:c1.chon": "PM-X"}')
+    with pytest.raises(ch.LoiDocJson, match="NaN"):
+        ch.doc_json_tra_loi('{"a": NaN}')
+    assert ch.doc_json_tra_loi('{"a": {"b": 1}, "c": {"b": 2}}') == {"a": {"b": 1}, "c": {"b": 2}}   # cùng tên ở 2 đối tượng KHÁC ⇒ hợp lệ
+
+
+def test_R1_03_de_quy_sau_la_LoiDocJson_co_hinh_dang():
+    with pytest.raises(ch.LoiDocJson, match="lồng quá sâu"):
+        ch.doc_json_tra_loi("[" * 100000)
+
+
+def test_R1_04_dau_ra_ngoai_lo_bi_bo_va_dem():
+    """Lô trả khoá của ca lô KHÁC + ca bịa ⇒ BỎ + ĐẾM; đầu ra cuối chỉ ca của từng lô."""
+    class Lan:
+        ten = "lan"
+
+        def __init__(self):
+            self.g = mh.GiaLap({"ung_vien_ghep": lambda cells: {
+                **luat_noi_thay(cells), "noi:ZZZ.chon": "PM-BIA", "noi:ZZZ.ly_do": "x",
+                **({} if "noi:c064.tien" in cells else {"noi:c064.chon": "PM-BIA"})}})   # c064 trả từ lô KHÁC
+
+        def goi(self, yc):
+            return self.g.goi(yc)
+    ks = ch.chay_skill(DN, he_thong(DN.ma), SK, Lan(), {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A())}, che_do="mo")
+    assert ks.loi == "", ks.loi
+    assert "noi:ZZZ.chon" not in ks.ra and ks.ra["noi:c064.chon"] == "PM-064"          # c064 thuộc lô 4 (của chính nó)
+    assert ks.bo_ngoai_lo == {"ZZZ": 4, "c064": 3}                                      # mỗi lô trả ⇒ đếm theo ca
