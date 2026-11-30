@@ -265,5 +265,58 @@ bash tools/staging/07_link_web.sh --project fp-a-project      # tiếp từ §12
 |---|---|
 | `pytest tests/staging/test_07_link_web.py` | **42 passed** *(41 + 1 bài mới)* |
 | `pytest --collect-only` | **5486** · web **690** — sàn 5485 → **5486** *(bài ghim cùng commit)* |
+| `--duong-nen --cong 5434` | ⛔ **DỪNG giữa chừng** *(lỗi thật lần 2 tới khi đang chạy — mã đổi tiếp)* ⇒ thay bằng lượt ở §15.4 |
+
+## 15 · Sửa lỗi THẬT GCP 30/11 lần 2 — Cloud Resource Manager API · project ⛔ tổ chức ⇒ OAuth client riêng
+
+*(Dev · 2026-11-30 · cụm PG **5434** · cùng nhánh, nối tiếp §14. ⛔ GCP.)*
+
+**Lần chạy thật #2 của chủ** *(30/11 01:29, sau khi vá `beta` cục bộ)*: dựng ảnh ĐẠT 47 s (`fls-app:14f8359`) · Cloud Run `fls-staging-web` deploy có IAP *(revision 00001, 100 % lưu lượng)* · tác tử IAP `run.invoker` ĐẠT · **ĐỎ ở bước ⑥** `gcloud iap web add-iam-policy-binding` ⇒ `Cloud Resource Manager API has not been used in project fp-a-project before or it is disabled … reason: SERVICE_DISABLED (cloudresourcemanager.googleapis.com)`. Kèm cảnh báo gcloud lúc deploy: *"Deploying services with IAP enabled in a project outside of an Organization may require initial setup via the Cloud Console… custom-oauth-client"* — `fp-a-project` = **"No organization"** (đo 24/11) ⇒ giả định **G-7 SAI**.
+
+| Việc | Làm | Bằng chứng *(ĐỎ khi phá)* |
+|---|---|---|
+| ① API | ① bật `run` · `iap` · **`cloudresourcemanager`** *(mảng `APIS_07`)*; tài liệu IAP-for-Cloud-Run chỉ nêu IAP API — lỗi đo thật thắng tài liệu. Lệnh `iap …` đi qua `iap_thu_lai`: `SERVICE_DISABLED`/`has not been used` ⇒ chờ `FLS_STG_CHO_GIAY` (15 s) thử lại ≤ 4 lần; lỗi khác hay hết lần ⇒ in lời gcloud + `IAP_CAP_QUYEN_LOI`, vẫn sang BÁO CÁO. BÁO CÁO: `API bật: run · iap · cloudresourcemanager (đếm / 3)` | bỏ `cloudresourcemanager` khỏi `APIS_07` ⇒ **34** ĐỎ · tắt nhánh thử lại ⇒ 1 ĐỎ |
+| ② ⛔ tổ chức | BÁO CÁO đọc `projects describe --format=value(parent.type)` *(dòng thông tin "project thuộc tổ chức")* + `iap settings get` (mức project **và** mức service). ⛔ tổ chức ⇒ mục `mong` **"IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức · §15 BG-364)"** = True; ⛔ đọc được ⇒ None ⇒ ĐỎ. Có tổ chức ⇒ dòng thông tin, ⛔ chấm. Thêm chế độ **`07 --dat-oauth`**: client ID gõ thường, **secret gõ ẨN (`read -rs`)** ⇒ tệp tạm `umask 077` ⇒ `gcloud iap settings set <tệp> --project=P` *(JSON `access_settings.oauth_settings.client_id/client_secret` — đúng khuôn JSON trong `gcloud iap settings set --help`, SDK 570)* ⇒ xoá tệp *(`rm` + `trap EXIT`)*; ⛔ dựng/deploy lại | chưa đặt client ⇒ ĐỎ **đúng 1** mục có tên; có tổ chức ⇒ ⛔ chấm · `--dat-oauth`: secret ⛔ trong đầu ra · ⛔ trong argv gcloud, gcloud nhận đúng độ dài secret, tệp tạm đã xoá, 3 đầu vào xấu ⇒ exit 2 · mục OAuth luôn True ⇒ 2 ĐỎ · `read -rs` → `read -r` ⇒ 1 ĐỎ · bỏ cả `rm` lẫn `trap` ⇒ 1 ĐỎ *(bỏ một trong hai ⇒ xanh — đúng, cái kia vẫn xoá)* |
+| ③ đồ giả | `gcloud_gia.py`: mọi lệnh `iap …` khi `iap`/`cloudresourcemanager` CHƯA bật ⇒ exit 1 với lời gcloud `… API has not been used in project … reason: SERVICE_DISABLED`; `api_tre=N` ⇒ N lần đầu vẫn `SERVICE_DISABLED` dù đã bật *(lan truyền trễ)*; `projects describe --format=value(parent.type)` ⇒ `""` mặc định (**giống `fp-a-project`**); `iap settings get/set`. Trạng thái mặc định của bài = ⛔ tổ chức + đã đặt client (như sau bước tay §15.2) | 4 bài mới: `test_API_cloudresourcemanager_TAT…` · `test_project_KHONG_to_chuc_chua_dat_OAuth…` · `test_dat_oauth_SECRET_go_an…` · `test_API_vua_bat_CHUA_lan_truyen…` |
+| ④ quét alpha/beta | §14.1 *(48 lệnh + 28 cờ)* + lệnh mới: `iap settings get` · `iap settings set` (GA có — `--help` SDK 570, `--resource-type` nhận `cloud-run`) · `iap oauth-brands` GA có *(⛔ dùng)* | — |
+
+### 15.1 · Tra tài liệu *(30/11)*
+- ["Configure IAP for Cloud Run"](https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run) — project ⛔ tổ chức: *"must first follow the one-time setup to Configure a custom OAuth client"*; *"you cannot create OAuth clients programmatically"*; redirect URI `https://iap.googleapis.com/v1/oauth/clientIds/CLIENT_ID:handleRedirect`; đường nhanh ở Console: Cloud Run → service → **Security** → IAP → *Configure in IAP* → *Configure consent screen* (Audience **External**) → **Auto generate credentials** *(đặt client mức project, ⛔ ai cầm secret)*.
+- ["Custom OAuth configuration"](https://docs.cloud.google.com/iap/docs/custom-oauth-configuration) — `gcloud iap settings set <tệp> --project=…` (mức project) hoặc `--resource-type=cloud-run --region=… --service=…`; YAML trang này viết camelCase, trang Cloud Run viết snake_case — `gcloud iap settings set --help` (SDK 570) cho cả hai ví dụ (JSON snake_case · YAML camelCase) ⇒ 07 dùng JSON snake_case. ⚠ **Giả định G-12**: máy chủ nhận `client_secret` ở khuôn này *(tài liệu Cloud Run in đúng khuôn ấy)* — đo ở lần chạy `--dat-oauth` (nếu chủ đi đường tay).
+
+### 15.2 · ⭐ BƯỚC TAY MỘT LẦN cho CHỦ *(Console · `fp-a-project` ⛔ tổ chức · ~5 phút · ⛔ secret qua chat)*
+**Đường KHUYÊN (⛔ ai gõ secret):**
+1. Mở <https://console.cloud.google.com/run/detail/asia-southeast1/fls-staging-web/security?project=fp-a-project> *(Cloud Run → `fls-staging-web` → tab **Security**)*.
+2. Ở mục **Identity-Aware Proxy (IAP)** bấm **Edit policy** / **Configure in IAP** *(tên nút theo console hiện hành)*.
+3. **Configure consent screen**: App name `FLS staging` · User support email = email của bạn · **Audience: External** · Contact email = email của bạn ⇒ Create. *(Internal ⛔ chọn được khi ⛔ tổ chức; chọn Internal thì người ngoài ⛔ vào.)*
+4. Quay lại IAP ⇒ **Auto generate credentials** ⇒ Save.
+5. *(Nếu màn Audience để "Testing")* **Audience → Test users → Add users**: thêm email từng người test *(gồm email của bạn)*. ⚠ Giả định **G-13**: ở "Testing", chỉ test user đăng nhập được — chưa đo; người lạ bị Google chặn ⇒ thêm họ vào đây hoặc bấm *Publish app* (scope chỉ `openid email profile` ⇒ thường ⛔ cần thẩm định — chưa đo).
+
+**Đường dự phòng (client tạo tay):** APIs & Services → Credentials → *Create credentials* → *OAuth client ID* → **Web application** → Authorized redirect URI = `https://iap.googleapis.com/v1/oauth/clientIds/<CLIENT_ID>:handleRedirect` *(điền sau khi có ID: tạo → chép ID → sửa client → thêm URI)* ⇒ trong Cloud Shell: `bash tools/staging/07_link_web.sh --project fp-a-project --dat-oauth` *(dán ID; dán secret khi được hỏi — ⛔ hiện, ⛔ lịch sử shell)*.
+
+**Rồi** chạy lại `07` (§15.3) ⇒ mục *"IAP · OAuth client riêng đã đặt"* ĐẠT.
+
+### 15.3 · Khối lệnh CHỦ *(thay §14.2 · §12.1)*
+```bash
+cd ~/fls && git checkout -- tools/staging/07_link_web.sh 2>/dev/null   # bỏ vá tạm `beta` cục bộ
+git fetch origin claude/bold-galileo-zukpaf-isp/STG-WEB
+git switch -C stg-web origin/claude/bold-galileo-zukpaf-isp/STG-WEB && git log --oneline -1   # mong: commit "BG-364 §15"
+#  (08 đã ĐẠT 8/8 ngày 30/11 — ⛔ chạy lại, trừ khi muốn đổi mật khẩu)
+bash tools/staging/07_link_web.sh --project fp-a-project       # mong: dựng tiếp (ảnh 14f8359 khác tag ⇒ build lại ~1 phút)
+#   ĐỎ mong đợi: "IAP · OAuth client riêng đã đặt …" (chưa làm §15.2) + "aud IAP ĐO …" (chưa ai vào)
+#   ⇒ làm §15.2 (Console) ⇒ mở ⭐ LINK: Google → /login (HondurasGesha + mật khẩu 08) → F03 hiện SỐ
+bash tools/staging/07_link_web.sh --project fp-a-project --kiem   # mong: KẾT: ĐẠT (35 mục) — gửi BÁO CÁO
+```
+
+### 15.4 · Cổng *(cụm 5434 — ⛔ 5433)*
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging` | **267 passed** in 424 s *(262 + 1 §14 + 4 §15)* |
+| `pytest --collect-only` | **5490** · web **690** — sàn 5486 → **5490** *(bài ghim cùng commit)* |
 | `--duong-nen --cong 5434` | *(điền sau khi chạy)* |
+
+### 15.5 · Dev tự thấy còn yếu
+- Khuôn tệp `iap settings set` + việc máy chủ chấp nhận `client_secret` chưa đo *(G-12)*; đường khuyên (Console auto-generate) ⛔ dùng tới nó.
+- "Testing" vs "In production" của consent screen và giới hạn test user chưa đo *(G-13)* — sẽ lộ ở bước mở link của người test.
+- `iap settings get` mức project có thể ⛔ trả `clientId` khi client được đặt bằng Console *(⛔ đo)* — 07 đọc CẢ mức service; nếu cả hai ⛔ thấy mà đăng nhập vẫn chạy ⇒ mục OAuth ĐỎ giả ⇒ gửi `gcloud iap settings get --project=fp-a-project --format=json` *(⛔ chứa secret — gcloud ⛔ trả secret)*.
 

@@ -202,7 +202,8 @@ elif lenh("compute", "ssh"):
 elif lenh("config", "get-value", "account"):
     print(S.get("tai_khoan", ""))
 elif lenh("projects", "describe"):
-    print(S.get("so_project", "123456789012"))
+    # `parent.type`: "" = "No organization" (fp-a-project đo 24/11) · "organization" — mặc định GIỐNG project thật
+    print(S.get("parent_type", "") if "parent" in (co("--format") or "") else S.get("so_project", "123456789012"))
 elif lenh("services", "identity"):
     # ⭐ Lỗi THẬT 30/11 (07 trên Cloud Shell): `services identity` CHỈ có ở beta/alpha — đúng lời gcloud, exit 2.
     print("ERROR: (gcloud.services) Invalid choice: 'identity'.\nThis command is available in one or more alternate "
@@ -284,6 +285,33 @@ elif lenh("run", "services", "remove-iam-policy-binding"):
         if b["role"] == co("--role") and co("--member") in b["members"]:
             b["members"].remove(co("--member"))
     S["run_iam"] = [b for b in S.get("run_iam", []) if b["members"]]
+    luu()
+elif lenh("iap") and (not {"iap.googleapis.com", "cloudresourcemanager.googleapis.com"} <= set(S["apis"])
+                     or S.get("api_tre", 0) > 0):
+    # `api_tre` = N: API ĐÃ bật nhưng N lần gọi đầu vẫn SERVICE_DISABLED (lan truyền trễ — hành vi GCP thường gặp)
+    if {"iap.googleapis.com", "cloudresourcemanager.googleapis.com"} <= set(S["apis"]):
+        S["api_tre"] -= 1
+        luu()
+    # ⭐ Lỗi THẬT 30/11 lần 2: `iap web add-iam-policy-binding` khi Cloud Resource Manager API TẮT — đúng lời gcloud.
+    thieu = (sorted({"iap.googleapis.com", "cloudresourcemanager.googleapis.com"} - set(S["apis"])) or ["cloudresourcemanager.googleapis.com"])[0]
+    print(f"ERROR: (gcloud.{'.'.join(a[:3])}) PERMISSION_DENIED: {thieu.split('.')[0].title()} API has not been used in "
+          f"project {S.get('so_project', '123456789012')} before or it is disabled. Enable it by visiting "
+          f"https://console.developers.google.com/apis/api/{thieu}/overview then retry.\n- '@type': "
+          f"type.googleapis.com/google.rpc.ErrorInfo\n  reason: SERVICE_DISABLED\n  metadata:\n    service: {thieu}",
+          file=sys.stderr)
+    sys.exit(1)
+elif lenh("iap", "settings", "get"):
+    k = "svc" if co("--resource-type") else "project"
+    xuat_json(S.get("iap_settings", {}).get(k, {}))
+elif lenh("iap", "settings", "set"):
+    o = json.load(open(a[3], encoding="utf-8"))
+    oa = (o.get("access_settings") or o.get("accessSettings") or {})
+    oa = oa.get("oauth_settings") or oa.get("oauthSettings") or {}
+    if co("--resource-type") or not (oa.get("client_id") and oa.get("client_secret")):
+        print("gcloud GIẢ: iap settings set — mong mức project + client_id + client_secret", file=sys.stderr)
+        sys.exit(99)
+    S.setdefault("iap_settings", {})["project"] = {"accessSettings": {"oauthSettings": {"clientId": oa["client_id"]}}}
+    S["oauth_secret_dai"] = len(oa["client_secret"])          # ⛔ lưu secret — chỉ độ dài, để bài kiểm tệp đúng
     luu()
 elif lenh("iap", "web", "add-iam-policy-binding"):
     if co("--resource-type") != "cloud-run" or not S.get("run"):

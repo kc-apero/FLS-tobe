@@ -27,10 +27,10 @@ TAC_TU = "serviceAccount:service-123456789012@gcp-sa-iap.iam.gserviceaccount.com
 # Lệnh GHI được phép của bước 07 — ngoài tập này là phạm vi lạ (VM, firewall, Cloud SQL, xoá…)
 GHI_CHO_PHEP = ("services enable", "beta services identity create", "builds submit", "run deploy", "beta run deploy",
                 "run services add-iam-policy-binding", "run services remove-iam-policy-binding",
-                "iap web add-iam-policy-binding")
+                "iap web add-iam-policy-binding", "iap settings set")
 DOC = ("config get-value", "projects describe", "services list", "artifacts docker images list", "sql instances describe",
        "run services describe", "run services get-iam-policy", "iap web get-iam-policy", "logging read",
-       "secrets describe", "secrets get-iam-policy")
+       "secrets describe", "secrets get-iam-policy", "iap settings get")
 SA_APP = "serviceAccount:fls-staging-app@du-an-gia.iam.gserviceaccount.com"
 DN_DA_DAT = {"fls-staging-login": {"versions": ['{"ten": "HondurasGesha", "bam": "scrypt$16384$8$1$gia$gia"}'],
                                    "iam": [{"role": "roles/secretmanager.secretAccessor", "members": [SA_APP]}]},
@@ -53,7 +53,9 @@ class Gcp:
         s = {"apis": [], "conn": "du-an-gia:asia-southeast1:fls-staging", "repo": True, "repo_iam": [], "anh_tags": [TAG],
              "builds": [], "vm": None, "quyen": [], "ssh_ra": "", "fw": [], "tai_khoan": CHU,
              "secrets": json.loads(json.dumps(DN_DA_DAT)),      # như chủ đã chạy 08 trước 07
-             "nhat_ky": list(DA_VAO)}                            # và đã có người mở link một lần (aud đo được)
+             "nhat_ky": list(DA_VAO),                            # và đã có người mở link một lần (aud đo được)
+             "parent_type": "",                                  # "No organization" — như fp-a-project (đo 24/11)
+             "iap_settings": {"project": {"accessSettings": {"oauthSettings": {"clientId": "123-gia.apps.googleusercontent.com"}}}}}
         s.update(them)
         self.dat(s)
 
@@ -75,7 +77,7 @@ class Gcp:
 
     def chay(self, *args, tag=TAG):
         env = dict(os.environ, PATH=f"{self.dir}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(self.tt),
-                   PYTHONUTF8="1")
+                   PYTHONUTF8="1", FLS_STG_CHO_GIAY="0")
         return subprocess.run(["bash", str(S07), "--project", "du-an-gia", *(["--tag", tag] if tag else []), *args],
                               capture_output=True, text=True, env=env, timeout=300)
 
@@ -95,7 +97,7 @@ def test_dung_tu_trong_ra_DAT_va_in_LINK(gcp):
     assert "KẾT: ĐẠT" in r.stdout and not H.muc_do(r.stdout)
     assert "⭐ LINK: https://fls-staging-web-gia123-as.a.run.app" in r.stdout
     n_dat = len([k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"])
-    assert n_dat == 35, f"số mục có `mong` = {n_dat} (mong 35: 34 mục + `run deploy (exit)`) — đổi thì ghi lại bản khai"
+    assert n_dat == 36, f"số mục có `mong` = {n_dat} (mong 36: 35 mục + `run deploy (exit)`) — đổi thì ghi lại bản khai"
     dep = next(l for l in gcp.lenh() if l.startswith("run deploy"))
     assert f"FLS_IAP_AUD={AUD}" in dep, "aud phải được GHIM lúc deploy (`STG-WEB-R1-01`)"
     s = gcp.doc()
@@ -256,11 +258,11 @@ def test_pha_mot_thu_thi_DUNG_muc_do__kiem(gcp, ten, pha, mong_do):
 
 
 def test_project_TRONG_thi_kiem_DO_het_khong_muc_nao_xanh_suong__D3_D5(tmp_path):
-    g = Gcp(tmp_path, anh_tags=[], tai_khoan="", secrets={}, nhat_ky=[])
+    g = Gcp(tmp_path, anh_tags=[], tai_khoan="", secrets={}, nhat_ky=[], iap_settings={})
     r = g.chay("--kiem")
     assert r.returncode == 1
     assert [k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"] == []
-    assert len(H.muc_do(r.stdout)) == 34
+    assert len(H.muc_do(r.stdout)) == 35
 
 
 def test_che_do_ghi_dat_actor_NGUOI_KY(gcp):
@@ -341,3 +343,62 @@ def test_services_identity_CHI_o_beta__loi_THAT_30_11(tmp_path):
     r2 = subprocess.run([str(g.dir / "gcloud"), "beta", "services", "identity", "create", "--service=iap.googleapis.com"],
                         capture_output=True, text=True, env=env)
     assert r2.returncode == 0 and "gcp-sa-iap" in r2.stdout
+
+
+OAUTH_HANG = "IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức · §15 BG-364)"
+
+
+def test_API_cloudresourcemanager_TAT_thi_iap_web_DO_SERVICE_DISABLED__loi_THAT_30_11(tmp_path):
+    """Lỗi THẬT lần 2: 07 cũ chỉ bật run · iap ⇒ `iap web add-iam-policy-binding` SERVICE_DISABLED. Giả cắn đúng lời;
+    07 mới bật cả cloudresourcemanager ⇒ ĐẠT; 07 bỏ API ấy ⇒ ĐỎ (đột biến ở BG-364 §15)."""
+    g = Gcp(tmp_path)
+    env = dict(os.environ, FLS_GIA_TRANG_THAI=str(g.tt))
+    g.sua(lambda s: s.update(apis=["run.googleapis.com", "iap.googleapis.com"]))
+    r = subprocess.run([str(g.dir / "gcloud"), "iap", "web", "add-iam-policy-binding", "--resource-type=cloud-run",
+                        "--member=user:a@b.c", "--role=roles/iap.httpsResourceAccessor"], capture_output=True, text=True, env=env)
+    assert r.returncode == 1 and "SERVICE_DISABLED" in r.stderr and "cloudresourcemanager.googleapis.com" in r.stderr
+    r2 = g.chay()
+    assert r2.returncode == 0, r2.stdout[-1500:]
+    assert any(l.startswith("services enable") and "cloudresourcemanager.googleapis.com" in l for l in g.lenh())
+
+
+def test_project_KHONG_to_chuc_chua_dat_OAuth_client_thi_DO_DUNG_1_muc_co_ten__co_to_chuc_thi_khong_doi(tmp_path):
+    g = Gcp(tmp_path, iap_settings={})
+    r = g.chay()
+    assert r.returncode == 1 and H.muc_do(r.stdout) == {OAUTH_HANG}, H.muc_do(r.stdout)
+    assert "⛔ No organization" in r.stdout
+    g.sua(lambda s: s.update(parent_type="organization"))
+    r2 = g.chay("--kiem")
+    assert r2.returncode == 0 and OAUTH_HANG not in H.dong_bao_cao(r2.stdout), r2.stdout[-1200:]
+
+
+def test_dat_oauth_SECRET_go_an_qua_TEP_tam__khong_argv_khong_in__roi_DAT(tmp_path):
+    g = Gcp(tmp_path, iap_settings={})
+    g.chay()
+    bi_mat = "GOCSPX-giaBiMat_0123456789abcdef"
+    env = dict(os.environ, PATH=f"{g.dir}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(g.tt), PYTHONUTF8="1")
+    r = subprocess.run(["bash", str(S07), "--project", "du-an-gia", "--tag", TAG, "--dat-oauth"],
+                       input=f"123-gia.apps.googleusercontent.com\n{bi_mat}\n", capture_output=True, text=True, env=env, timeout=120)
+    assert r.returncode == 0 and "KẾT: ĐẠT" in r.stdout, r.stdout[-1500:] + r.stderr[-500:]
+    assert bi_mat not in r.stdout + r.stderr and bi_mat not in g.log.read_text(encoding="utf-8"), "secret ⛔ in · ⛔ argv"
+    assert g.doc()["oauth_secret_dai"] == len(bi_mat), "tệp tạm phải mang đúng secret tới gcloud"
+    ma = "\n".join(l for l in S07.read_text(encoding="utf-8").splitlines() if not l.lstrip().startswith("#"))
+    assert re.search(r'read -rs -p "[^"]*secret[^"]*" CSEC', ma) and "set -x" not in ma, "secret phải gõ ẨN (`read -s`)"
+    dat = [l for l in g.lenh() if l.startswith("iap settings set")]
+    assert len(dat) == 1 and not os.path.exists(dat[0].split()[3]), "tệp tạm phải bị xoá"
+    assert not [l for l in g.lenh() if l.startswith(("run deploy", "builds submit"))][1:], "--dat-oauth ⛔ deploy lại"
+    for xau in ("khong-phai-client-id\nx\n", "123-gia.apps.googleusercontent.com\n\n", "a b.apps.googleusercontent.com\nx\n"):
+        r3 = subprocess.run(["bash", str(S07), "--project", "du-an-gia", "--dat-oauth"], input=xau,
+                            capture_output=True, text=True, env=env, timeout=60)
+        assert r3.returncode == 2, (xau, r3.stderr)
+
+
+def test_API_vua_bat_CHUA_lan_truyen_thi_THU_LAI_roi_DAT__het_lan_thi_DO_co_ten(tmp_path):
+    g = Gcp(tmp_path, api_tre=2)                       # 2 lần gọi `iap` đầu vẫn SERVICE_DISABLED dù đã bật API
+    r = g.chay()
+    assert r.returncode == 0 and r.stdout.count("chưa lan truyền") == 2, r.stdout[-1500:]
+    g2 = Gcp(tmp_path / "b" if (tmp_path / "b").mkdir() is None else tmp_path, api_tre=99)
+    r2 = g2.chay()
+    assert r2.returncode == 1 and "IAP_CAP_QUYEN_LOI" in r2.stderr and "SERVICE_DISABLED" in r2.stderr
+    assert "cho vào qua IAP: tài khoản mong có quyền (đếm)" in H.muc_do(r2.stdout)
+
