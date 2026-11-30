@@ -261,17 +261,45 @@ def md(kq: dict[str, Any]) -> str:
              if n.get("duong") == [mh.DUONG_VERTEX] else "")
           + (" · google-cloud: CHƯA có bảng giá chính thức — ƯỚC theo giá Claude API để giữ trần; số thật ở hoá đơn "
              "Marketplace GCP" if n.get("duong") == [mh.DUONG_GOOGLE_CLOUD] else "")
-          + (" · openrouter: USD = usage.cost OpenRouter TRẢ (THẬT) khi có, thiếu thì ƯỚC theo /api/v1/models — đếm "
-             f"{n.get('nguon_usd')}" if n.get("duong") == [mh.DUONG_OPENROUTER] else "") + f") · đường {_x('/'.join(n.get('duong') or []) or '—')}"
-          + (f" · vùng {_x('/'.join(n['vung']))}" if n.get("vung") else "") + " — USD là ƯỚC.", "",
-          "| lời gọi | token vào | token ra | cache đọc | cache ghi | giây | USD ước |", "|---|---|---|---|---|---|---|",
-          f"| {n['so_goi']} | {n['token_vao']} | {n['token_ra']} | {n['cache_doc']} | {n['cache_ghi']} | {n['giay']} | {n['chi_phi_usd']} |"]
+          + f") · đường {_x('/'.join(n.get('duong') or []) or '—')}"
+          + (f" · vùng {_x('/'.join(n['vung']))}" if n.get("vung") else "") + _nhan_nguon_usd(n), "",
+          *_bang_chi_phi(n)]
     if t.get("sau_tap_nho"):
         s = t["sau_tap_nho"]
         L.append(f"\nSau tập nhỏ (a): {s['so_goi']} lời gọi · {cav.nhan_usd(s)}.")
     if n["so_goi"] == 0:
         L.append("\n**0 lời gọi thật** (Đ3: mẫu số 0 ⇒ ⛔ có số token/chi phí để báo — đây là KẾT QUẢ, ⛔ là \"rẻ\").")
     return "\n".join(L) + "\n"
+
+
+def _nhan_nguon_usd(n: dict[str, Any]) -> str:
+    """⭐ `OR-THAT-01` (lượt THẬT đầu 29/11: 24/24 lời `usage.cost` mà report ghi "USD là ƯỚC" + cột "USD ước"): nhãn đi theo
+    NGUỒN TỪNG LỜI. Đường openrouter: toàn THẬT ⇒ "USD THẬT" (⛔ chữ ƯỚC) · trộn ⇒ nói rõ số lời mỗi nguồn · toàn ƯỚC ⇒ ƯỚC.
+    Đường khác (GCP · khoá API): GIỮ "USD là ƯỚC" (⛔ có số tính tiền trả về)."""
+    if n.get("duong") != [mh.DUONG_OPENROUTER]:
+        return " — USD là ƯỚC."
+    c = n.get("nguon_usd") or {}
+    th, uo = c.get(mh.NGUON_USD_THAT, 0), c.get(mh.NGUON_USD_UOC, 0)
+    if uo == 0:
+        return f" — USD THẬT: `usage.cost` OpenRouter trả ở {th}/{th} lời."
+    if th == 0:
+        return f" — USD là ƯỚC ({uo}/{uo} lời thiếu `usage.cost` ⇒ giá /api/v1/models × token)."
+    return (f" — {th} lời USD THẬT (`usage.cost`) + {uo} lời USD ƯỚC (thiếu `usage.cost` ⇒ giá /api/v1/models × token): "
+            "hai cột tách bên dưới.")
+
+
+def _bang_chi_phi(n: dict[str, Any]) -> list[str]:
+    """Bảng chi phí: tên cột theo nguồn (`OR-THAT-01`). Trộn ⇒ HAI cột USD (THẬT · ƯỚC)."""
+    dau = f"| {n['so_goi']} | {n['token_vao']} | {n['token_ra']} | {n['cache_doc']} | {n['cache_ghi']} | {n['giay']} |"
+    cot = "| lời gọi | token vào | token ra | cache đọc | cache ghi | giây |"
+    if n.get("duong") != [mh.DUONG_OPENROUTER]:
+        return [cot + " USD ước |", "|---|---|---|---|---|---|---|", f"{dau} {n['chi_phi_usd']} |"]
+    c, u = n.get("nguon_usd") or {}, n.get("usd_theo_nguon") or {}
+    th, uo = c.get(mh.NGUON_USD_THAT, 0), c.get(mh.NGUON_USD_UOC, 0)
+    if uo and th:
+        return [cot + " USD THẬT | USD ƯỚC |", "|---|---|---|---|---|---|---|---|",
+                f"{dau} {u.get(mh.NGUON_USD_THAT)} | {u.get(mh.NGUON_USD_UOC)} |"]
+    return [cot + (" USD ƯỚC |" if uo else " USD THẬT |"), "|---|---|---|---|---|---|---|", f"{dau} {n['chi_phi_usd']} |"]
 
 
 def main(argv: list[str] | None = None) -> int:

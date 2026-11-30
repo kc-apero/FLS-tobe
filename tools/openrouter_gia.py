@@ -43,6 +43,7 @@ class TrangThai:
     reasoning: bool = True                  # kèm `reasoning_details` (adapter phải gửi lại NGUYÊN)
     arguments_hong: bool = False            # `tool_calls[].function.arguments` ⛔ phải JSON
     cached: int = 0                         # `prompt_tokens_details.cached_tokens` (GỒM trong prompt_tokens — usage-accounting.md)
+    cache_write: int = 0                    # `prompt_tokens_details.cache_write_tokens` (cũng GỒM trong prompt_tokens)
     finish_ep: str | None = None            # ép `finish_reason` (vd `error`)
     yeu_cau: list[dict] = field(default_factory=list)
 
@@ -73,8 +74,11 @@ def _dap(tt: TrangThai, than: dict) -> dict:
                                      "format": "anthropic-claude-v1", "index": 0}]
     vao = len(json.dumps(than, ensure_ascii=False)) // 4
     ra = len(tin.get("content") or "") // 4 + 8
-    usage: dict[str, Any] = {"prompt_tokens": vao + tt.cached, "completion_tokens": ra, "total_tokens": vao + tt.cached + ra,
+    them = tt.cached + tt.cache_write
+    usage: dict[str, Any] = {"prompt_tokens": vao + them, "completion_tokens": ra, "total_tokens": vao + them + ra,
                              "prompt_tokens_details": {"cached_tokens": tt.cached}}
+    if tt.cache_write:
+        usage["prompt_tokens_details"]["cache_write_tokens"] = tt.cache_write
     if not tt.khong_cost:
         g = mh.bang_gia_openrouter().get(slug, {"vao": 1.0, "ra": 1.0})
         usage["cost"] = round((vao * g["vao"] + tt.cached * g.get("cache_doc", 0) + ra * g["ra"]) / 1e6, 8)

@@ -158,6 +158,9 @@ MA_THU_LAI = (408, 429, 502, 503)
 #:    `max_retries`; hết lượt ⇒ `LoiApi` mang tên RIÊNG (⛔ "HẾT CREDIT"). 402 trơn GIỮ "HẾT CREDIT", ⛔ thử lại.
 NGUON_402_DANG_CHAY = "openrouter_in_flight_budget"
 TEN_402_DANG_CHAY = "NGÂN SÁCH ĐANG CHẠY (in-flight budget) đầy — đợi `Retry-After` rồi thử lại; ⛔ phải hết credit"
+#: `OR-R2-03` (b): 402 in-flight THIẾU `Retry-After` ⇒ ⛔ thử lại (tài liệu) ⇒ tên ⛔ được mách "đợi Retry-After".
+TEN_402_DANG_CHAY_THIEU_HEADER = ("NGÂN SÁCH ĐANG CHẠY (in-flight budget) đầy, OpenRouter ⛔ gửi `Retry-After` ⇒ ⛔ thử lại tự động "
+                                  "(tài liệu: không phải ca đợi-rồi-thử); ⛔ phải hết credit — chạy lại sau")
 
 
 def duong_goi(moi_truong: dict[str, str] | None = None) -> str:
@@ -302,6 +305,9 @@ def tong_nhat_ky(ds: list[NhatKyGoi]) -> dict[str, Any]:
                                            else NGAY_TRA_GIA)}
     if DUONG_OPENROUTER in duong:            # `WO-367` AC-2: đếm lời gọi theo NGUỒN USD (THẬT/ƯỚC) — nhãn in ra đọc từ đây
         ra["nguon_usd"] = {n: sum(1 for x in ds if x.nguon_usd == n) for n in (NGUON_USD_THAT, NGUON_USD_UOC)}
+        # `OR-THAT-01`: USD TÁCH theo nguồn ⇒ report in hai cột khi trộn, MỘT cột "USD THẬT" khi toàn THẬT
+        ra["usd_theo_nguon"] = {n: round(sum(x.chi_phi_usd for x in ds if x.nguon_usd == n), 6)
+                                for n in (NGUON_USD_THAT, NGUON_USD_UOC)}
     for x in ds:
         for k in ("token_vao", "token_ra", "cache_doc", "cache_ghi", "giay", "chi_phi_usd"):
             ra[k] += getattr(x, k)
@@ -787,7 +793,7 @@ class OpenRouterChat:
         md = e.get("metadata") if isinstance(e, dict) and isinstance(e.get("metadata"), dict) else {}
         return md.get("limit_source") == NGUON_402_DANG_CHAY
 
-    def _ten_loi(self, ma: int, d: Any) -> str:
+    def _ten_loi(self, ma: int, d: Any, hd: Any = None) -> str:
         e = d.get("error") if isinstance(d, dict) else None
         e = e if isinstance(e, dict) else {}
         md = e.get("metadata") if isinstance(e.get("metadata"), dict) else {}
@@ -796,8 +802,10 @@ class OpenRouterChat:
             them.append(f"limit_source {md['limit_source']}")
         if md.get("provider_name"):
             them.append(f"nhà cung cấp {md['provider_name']}")
-        ten = TEN_402_DANG_CHAY if ma == 402 and md.get("limit_source") == NGUON_402_DANG_CHAY else \
-            TEN_LOI_OPENROUTER.get(ma, "lỗi HTTP chưa có tên")
+        if ma == 402 and md.get("limit_source") == NGUON_402_DANG_CHAY:
+            ten = TEN_402_DANG_CHAY if (hd or {}).get("Retry-After") else TEN_402_DANG_CHAY_THIEU_HEADER
+        else:
+            ten = TEN_LOI_OPENROUTER.get(ma, "lỗi HTTP chưa có tên")
         return (f"HTTP {ma} — {ten}" + (" · " + " · ".join(map(str, them)) if them else "")
                 + f" · mô hình `{self.slug}`")
 
@@ -838,12 +846,14 @@ class OpenRouterChat:
                     cho = float(r.headers.get("Retry-After") or 2 ** lan)
                 except (TypeError, ValueError):
                     cho = 2 ** lan
-                self._ngu(min(cho, 30))
+                # `OR-R2-02`: chặn TRONG [0, 30] s — `Retry-After: -1` ⇒ `time.sleep(-1)` ném `ValueError` (⛔ `LoiApi`);
+                #   `3600` ⇒ treo 1 giờ. Tài liệu ⛔ hứa giá trị dương.
+                self._ngu(max(0.0, min(cho, 30.0)))
                 continue
             break
         khoa = ""
         if r.status_code != 200:
-            raise LoiApi(self._ten_loi(r.status_code, d))
+            raise LoiApi(self._ten_loi(r.status_code, d, r.headers))
         if not isinstance(d, dict) or not d.get("choices"):
             raise LoiApi(f"HTTP 200 nhưng thân ⛔ có `choices` (⛔ đọc được đáp) · mô hình `{self.slug}`")
         c0 = d["choices"][0]

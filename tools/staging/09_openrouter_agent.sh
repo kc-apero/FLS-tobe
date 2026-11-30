@@ -41,12 +41,17 @@ set -euo pipefail
 PROJECT="" ; SA_NAME="fls-staging-app" ; KIEM=0 ; DOI_KHOA=0 ; GOI_THU=1 ; TRAN_USD="0.10" ; MAX_TOK=16
 BI_MAT="fls-staging-openrouter-key"
 GOC_API="https://openrouter.ai/api/v1"     # trang api_reference/overview.md (tra 2026-11-27)
-# Lối THỬ (bài `test_09…`): CHỈ nhận `http://127.0.0.1:<cổng>/…` — khoá ⛔ bao giờ bị lái tới máy khác qua biến môi trường.
-if [ -n "${FLS_OPENROUTER_GOC_API_THU:-}" ]; then
-  case "$FLS_OPENROUTER_GOC_API_THU" in
-    http://127.0.0.1:[0-9]*) GOC_API="$FLS_OPENROUTER_GOC_API_THU" ;;
-    *) echo "⛔ FLS_OPENROUTER_GOC_API_THU chỉ nhận http://127.0.0.1:<cổng>/…" >&2; exit 2 ;;
-  esac
+# Lối THỬ (bài `test_09…`): khoá ⛔ bao giờ bị lái tới máy khác qua biến môi trường.
+# ⭐ `OR-R2-01` (KQ-370): bản trước `case http://127.0.0.1:[0-9]*` — `*` ăn cả userinfo ⇒ `http://127.0.0.1:1@evil.example/…`
+#   (host thật = evil.example), khoảng trắng đuôi, `?x=@…` đều LỌT. Nay so KHỚP TRỌN cả chuỗi (ASCII, phân biệt hoa thường):
+#   `http://` + host ĐÚNG `127.0.0.1` hoặc `localhost` + `:` + cổng 1–5 chữ số + ĐÚNG `/api/v1` — ⛔ userinfo/truy vấn/mảnh/
+#   khoảng trắng/IPv6/hoa. Ngoài lối thử: CHỈ `https://openrouter.ai/api/v1` (cứng ở trên). Bài: 10 dạng độc ⇒ exit 2.
+if [ -n "${FLS_OPENROUTER_GOC_API_THU+x}" ]; then
+  if LC_ALL=C bash -c '[[ "$1" =~ ^http://(127\.0\.0\.1|localhost):[0-9]{1,5}/api/v1$ ]]' _ "$FLS_OPENROUTER_GOC_API_THU"; then
+    GOC_API="$FLS_OPENROUTER_GOC_API_THU"
+  else
+    echo "⛔ FLS_OPENROUTER_GOC_API_THU chỉ nhận ĐÚNG dạng http://127.0.0.1:<cổng>/api/v1 hoặc http://localhost:<cổng>/api/v1" >&2; exit 2
+  fi
 fi
 while [ $# -gt 0 ]; do
   case "$1" in
