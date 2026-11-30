@@ -25,7 +25,7 @@ IMAGE = f"asia-southeast1-docker.pkg.dev/du-an-gia/fls/fls-app:{TAG}"
 CHU = "chu-gia@vi-du.vn"
 TAC_TU = "serviceAccount:service-123456789012@gcp-sa-iap.iam.gserviceaccount.com"
 # Lệnh GHI được phép của bước 07 — ngoài tập này là phạm vi lạ (VM, firewall, Cloud SQL, xoá…)
-GHI_CHO_PHEP = ("services enable", "services identity create", "builds submit", "run deploy", "beta run deploy",
+GHI_CHO_PHEP = ("services enable", "beta services identity create", "builds submit", "run deploy", "beta run deploy",
                 "run services add-iam-policy-binding", "run services remove-iam-policy-binding",
                 "iap web add-iam-policy-binding")
 DOC = ("config get-value", "projects describe", "services list", "artifacts docker images list", "sql instances describe",
@@ -111,7 +111,7 @@ def test_chi_goi_lenh_GHI_dung_danh_sach__tac_tu_TRUOC_khi_gan_quyen__deploy_co_
     la = [l for l in ghi if not l.startswith(GHI_CHO_PHEP)]
     assert not la, f"lệnh GHI ngoài phạm vi bước 07: {la}"
     assert not [l for l in gcp.lenh() if re.search(r"\b(compute|firewall|sql users|delete)\b", l)], "⛔ đụng VM/firewall/vai SQL/xoá"
-    i_tt = next(i for i, l in enumerate(ghi) if l.startswith("services identity create"))
+    i_tt = next(i for i, l in enumerate(ghi) if l.startswith("beta services identity create"))
     i_inv = next(i for i, l in enumerate(ghi) if l.startswith("run services add-iam-policy-binding"))
     assert i_tt < i_inv, "tác tử IAP phải được TẠO trước khi gán run.invoker (GCP: 'does not exist')"
     dep = next(l for l in ghi if l.startswith("run deploy"))
@@ -319,3 +319,25 @@ def test_dung_lan_DAU_chua_ai_vao_thi_DO_DUNG_1_muc_aud_do__mo_link_roi_kiem_DAT
     g.sua(lambda s: s["nhat_ky"].append(f"IAP_AUD {AUD}"))      # chủ mở link, cổng in aud khớp
     r2 = g.chay("--kiem")
     assert r2.returncode == 0 and not H.muc_do(r2.stdout), r2.stdout[-1500:]
+
+
+def test_services_identity_CHI_o_beta__loi_THAT_30_11(tmp_path):
+    """Lỗi THẬT 30/11: `gcloud services identity create` ⇒ "Invalid choice: 'identity'" — lệnh chỉ có ở beta/alpha (đo `--help`
+    gcloud SDK 570.0.0). ⓐ TĨNH: mọi `services identity` trong `tools/staging/*.sh` đứng sau `beta`/`alpha`; ⓑ đồ giả cắn
+    đúng lời gcloud khi thiếu `beta` (bài dựng cả tệp ĐỎ nếu 07 hồi quy — BG-364 §14)."""
+    gap = []
+    for p in sorted(H.STG.glob("*.sh")):
+        for i, dong in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if dong.lstrip().startswith("#") or "services identity" not in dong:
+                continue
+            gap.append((p.name, i, bool(re.search(r"\b(beta|alpha)\s+services\s+identity\b", dong))))
+    assert gap, "tập rỗng ⇒ bài vô nghĩa (Đ3): 07 phải tạo tác tử IAP"
+    assert all(ok for _, _, ok in gap), f"`services identity` thiếu beta/alpha: {[g for g in gap if not g[2]]}"
+    g = Gcp(tmp_path)
+    env = dict(os.environ, FLS_GIA_TRANG_THAI=str(g.tt))
+    r = subprocess.run([str(g.dir / "gcloud"), "services", "identity", "create", "--service=iap.googleapis.com"],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 2 and "Invalid choice: 'identity'" in r.stderr and "gcloud beta services identity" in r.stderr
+    r2 = subprocess.run([str(g.dir / "gcloud"), "beta", "services", "identity", "create", "--service=iap.googleapis.com"],
+                        capture_output=True, text=True, env=env)
+    assert r2.returncode == 0 and "gcp-sa-iap" in r2.stdout

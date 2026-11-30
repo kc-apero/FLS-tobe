@@ -203,7 +203,12 @@ elif lenh("config", "get-value", "account"):
     print(S.get("tai_khoan", ""))
 elif lenh("projects", "describe"):
     print(S.get("so_project", "123456789012"))
-elif lenh("services", "identity", "create"):
+elif lenh("services", "identity"):
+    # ⭐ Lỗi THẬT 30/11 (07 trên Cloud Shell): `services identity` CHỈ có ở beta/alpha — đúng lời gcloud, exit 2.
+    print("ERROR: (gcloud.services) Invalid choice: 'identity'.\nThis command is available in one or more alternate "
+          "release tracks.  Try:\n  gcloud alpha services identity\n  gcloud beta services identity", file=sys.stderr)
+    sys.exit(2)
+elif lenh("beta", "services", "identity", "create") or lenh("alpha", "services", "identity", "create"):
     if co("--service") != "iap.googleapis.com":
         sys.exit(99)
     S["tac_tu_iap"] = True

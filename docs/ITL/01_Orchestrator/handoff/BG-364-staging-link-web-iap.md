@@ -232,3 +232,38 @@ bash tools/staging/07_link_web.sh --project fp-a-project --kiem   # mong: KẾT:
 | `--duong-nen --cong 5434` *(MỘT lần, một mình; ⛔ 5433)* | **`KẾT: ĐẠT`** @ `4018560` *(bản gộp: cha `bcb01d0` + `6f996cf`)* — toàn bộ `12 failed, 5457 passed, 2 xfailed, 14 errors in 2033.35s` ⇒ tập đỏ + XFAIL **28 = 28** *(XFAIL 2 = 2 · thêm 0 · bớt 0)* · chạy **5485** *(mong ≥ 5485)* · skipped 0 · deselected 0; web `3 failed, 687 passed` ⇒ **3 = 3** · chạy **690**; 7 phép kiểm môi trường ĐẠT |
 | `pytest tests/staging` · `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | **262 passed** · ĐẠT *(547 file)* · 11 kept 0 broken · 0 chỗ |
 
+## 14 · Sửa lỗi THẬT GCP 30/11 — `services identity` chỉ có ở `beta`
+
+*(Dev · 2026-11-30 · cụm PG **5434** · nhánh `claude/bold-galileo-zukpaf-isp/STG-WEB` từ ngọn `2d005da` (`KQ-366b` R2b nhẹ ĐẠT). STG-WEB **chưa** gộp vào nhánh làm việc (`git merge-base --is-ancestor` ⇒ chưa; nhánh làm việc ⛔ có `07_link_web.sh`) ⇒ sửa trên `isp/STG-WEB`. ⛔ GCP.)*
+
+**Lỗi** *(chủ chạy 07 trên Cloud Shell 30/11, sau 08 ĐẠT 8/8)*: bước ② `tools/staging/07_link_web.sh:108` `gcloud services identity create --service=iap.googleapis.com` ⇒ `ERROR: (gcloud.services) Invalid choice: 'identity'. This command is available in one or more alternate release tracks. Try: gcloud alpha services identity / gcloud beta services identity`. Chủ vá tạm cục bộ sang `beta` để chạy tiếp. Gốc: tài liệu ["Enable IAP for Cloud Run"](https://docs.cloud.google.com/iap/docs/enabling-cloud-run) in lệnh **không** `beta` (BG-364 §3 đã dẫn nguyên văn) — tài liệu lệch CLI; đồ giả bản trước chấp nhận lệnh GA nên xanh giả.
+
+| Việc | Làm | Bằng chứng |
+|---|---|---|
+| ① 07 | `"${G[@]}" beta services identity create --service=iap.googleapis.com` + chú thích lỗi thật | — |
+| ② đồ giả | `gcloud_gia.py`: `services identity …` (⛔ `beta`/`alpha`) ⇒ **exit 2** với đúng lời gcloud (`Invalid choice: 'identity'` · `gcloud alpha services identity` · `gcloud beta services identity`); `beta`/`alpha services identity create` ⇒ tạo tác tử. `test_07_link_web.py`: `GHI_CHO_PHEP` + bài thứ tự dùng `beta services identity create`. Bài MỚI `test_services_identity_CHI_o_beta__loi_THAT_30_11`: TĨNH mọi `services identity` trong `tools/staging/*.sh` có `beta`/`alpha` *(tập ≠ rỗng)* + giả cắn GA / cho qua beta | **Chứng minh ĐỎ**: hồi quy ① (bỏ `beta`) ⇒ `test_07_link_web.py` **32 failed · 10 passed** *(mọi bài dựng dừng ở ②)*; trả lại ⇒ **42 passed** |
+| ③ quét alpha/beta | Liệt kê MỌI lệnh gcloud trong `tools/staging/*.sh` (gồm `run deploy` gọi qua mảng `TRIEN`), đo `gcloud <lệnh> --help` (GA) và `gcloud beta <lệnh> --help` trên **gcloud SDK 570.0.0** của container — trợ giúp chạy CỤC BỘ, ⛔ chạm GCP | bảng §14.1 |
+
+### 14.1 · Kết quả quét *(gcloud SDK 570.0.0 · core 2026.05.22 — nguồn: chính tham chiếu `--help` của CLI; chủ chạy bản Cloud Shell có thể mới hơn)*
+- **GA ⛔ có · beta có — 1 lệnh:** `services identity create` *(07 ②)* — **đã sửa**.
+- **GA có — 25 + 22 = 47 lệnh:** `artifacts docker images list` · `artifacts repositories add-iam-policy-binding` · `builds submit` · `compute firewall-rules create` · `compute instances add-iam-policy-binding` · `compute ssh` · `config get-value` · `iam service-accounts create` · `iap web add-iam-policy-binding` · `iap web get-iam-policy` · `logging read` · `projects add-iam-policy-binding` · `run deploy` · `run services describe` · `run services add-iam-policy-binding` · `run services remove-iam-policy-binding` · `run services get-iam-policy` · `secrets create` · `secrets versions add` · `secrets versions access` · `secrets add-iam-policy-binding` · `services enable` · `services list` · `sql instances create` · `sql users delete`; **+22 lệnh đo thêm** *(artifacts repositories create/describe/get-iam-policy · compute firewall-rules list · compute instances add-metadata/create/describe/reset · iam service-accounts describe · projects describe/get-iam-policy · secrets describe/get-iam-policy/remove-iam-policy-binding/versions list · sql databases create/describe/list · sql instances describe · sql users create/list/set-password)* ⇒ thiếu ở GA **0**. Tổng **48** lệnh, thiếu ở GA **1**.
+- **Cờ — GA có, 28/28:** `run deploy` `--iap` · `--no-allow-unauthenticated` · `--ingress` · `--port` · `--cpu-boost` · `--max-instances` · `--min-instances` · `--command` · `--args` · `--set-env-vars` · `--service-account` · `--timeout`; `iap web add-iam-policy-binding` `--resource-type` (giá trị `cloud-run`) · `--service` · `--region`; `iap web get-iam-policy` `--resource-type cloud-run`; `logging read` `--freshness` · `--limit`; `builds submit` `--tag` · `--timeout`; `compute ssh` `--tunnel-through-iap` · `--command`; `secrets create` `--replication-policy` · `--data-file` · `--labels`; `projects add-iam-policy-binding` `--condition`.
+- ⇒ **G-2** (`run deploy --iap` ở GA) **ĐÚNG** với SDK ≥ 570; đường lùi `gcloud beta run deploy` của 07 giữ cho bản cũ. README giả định **#18 (G-10)** ghi lỗi này.
+- ⚠ Giới hạn phép quét: chỉ thấy lệnh/cờ, ⛔ thấy hành vi máy chủ *(vd `iap web --resource-type=cloud-run` thật có chạy với service IAP tích hợp không — đo ở lần chạy 07 của chủ)*.
+
+### 14.2 · Khối lệnh CHỦ
+```bash
+cd ~/fls && git stash -u   # (nếu còn vá tạm `beta` cục bộ) — hoặc: git checkout -- tools/staging/07_link_web.sh
+git fetch origin claude/bold-galileo-zukpaf-isp/STG-WEB
+git switch -C stg-web origin/claude/bold-galileo-zukpaf-isp/STG-WEB && git log --oneline -1   # mong: commit "BG-364 §14"
+grep -c "beta services identity create" tools/staging/07_link_web.sh                             # mong: 1
+bash tools/staging/07_link_web.sh --project fp-a-project      # tiếp từ §12.1: mong ĐỎ đúng 1 mục "aud IAP ĐO…" ⇒ mở link ⇒ --kiem ĐẠT
+```
+
+### 14.3 · Cổng
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging/test_07_link_web.py` | **42 passed** *(41 + 1 bài mới)* |
+| `pytest --collect-only` | **5486** · web **690** — sàn 5485 → **5486** *(bài ghim cùng commit)* |
+| `--duong-nen --cong 5434` | *(điền sau khi chạy)* |
+
