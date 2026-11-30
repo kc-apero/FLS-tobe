@@ -163,7 +163,23 @@ Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 ch�
 
 ## E · Cổng (container cloud, cụm PG 16 cổng **5435**)
 
-ĐIỀN_E
+Đo trên commit mã **`c49f968`** (các commit sau chỉ điền §E/§G — tài liệu). Lượt đường nền ĐẦU (trên `0532c61`, `5738` bài) ĐỎ `thêm 1` = `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` (`RI9-11`) ⇒ đã sửa MÃ (chuyển hằng), ⛔ sửa bài, ⛔ lấy số từ lượt ấy.
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5435` (MỘT lần cuối, một mình) | **ĐẠT** | toàn bộ `12 failed, 5710 passed, 2 xfailed, 14 errors in 1892.25s` · `[ĐẠT] đường nền toàn bộ tập đỏ + XFAIL = đường nền: 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5738 bài (mong ≥ 5738) · skipped 0 · deselected 0` · web `3 failed, 687 passed in 205.37s` · `[ĐẠT] … 3 = 3 node id … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT — mọi phép kiểm khớp mong` |
+| sàn | **5738** (toàn bộ) · **690** (web) | `pytest --collect-only` ⇒ `5738 tests collected` = nền nhánh làm việc `98aeeff` (5594) + `isp/A204` + `isp/THANG` + 49 (`test_ri_thang.py`); ghim ở `tools/dung_moi_truong_isp.sh` + `tests/test_dung_moi_truong_isp.py` CÙNG commit |
+| `git status --porcelain` NGAY sau đường nền | **0** dòng | |
+| `tests/agent/test_ri_thang.py` | **49 passed** | sau 19 đột biến trả nguyên: `49 passed` (§D) |
+| `lint-imports` | **ĐẠT** | `Contracts: 11 kept, 0 broken.` |
+| `quet_pii_repo.py` | **ĐẠT** | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| `kiem_tai_lieu.py` | **ĐẠT** | `✅ cong tai lieu DAT — … (575 file, 3302 bang, 1018 o ngay, 107 ma QD)` — K1–K6 OK |
+| `soi_bang_tuyen.py` | **ĐẠT** | `✅ ban khai KHOP SQL that o ca 49 tuyen` |
+| `kiem_thuyet_minh.py` | **ĐẠT** | `✅ CONG THUYET MINH DAT — 35/35 nut co mat trong CA 2 ban` |
+| `khop_owner.py --kiem` | **ĐỎ CÓ SẴN** | `A1 · B1 · C6 ⛔ DOI TRANG THAI … ⛔ khoi trong lo trinh LECH voi ban sinh lai` + `C5b ⛔ KHONG DO DUOC — so RONG … fls_itl` — **cùng đúng các dòng** khi chạy trên `98aeeff` (nhánh làm việc, ⛔ có mã của WO này) ⇒ ⛔ do WO-395 (kho 5435 `fls_itl` rỗng); 0 tệp `docs/` của bảng đối chiếu bị đổi |
+| `kiem_so_song.py` · `dong_bo_so_song.py` | **⛔ CHƯA CHẠY** | `FileNotFoundError: …/.venv/Scripts/lint-imports.exe` (đường Windows cứng trong công cụ) — cũng đúng trên `98aeeff`; môi trường Linux của phiên |
+| `pg_migrate` | ⛔ CHƯA CHẠY | WO ⛔ chạm schema |
+
 
 ## F · Sổ phát hiện (10 cột) — Dev tự thấy còn yếu
 
@@ -178,9 +194,13 @@ Script ngoài repo (`dot_bien.py` ở scratchpad): mỗi phép thay ĐÚNG 1 ch�
 | 7 | `RI9-07` | GHI | `sinh_lo_gia.py` | Lô GIẢ: A2.04 chỉ nhận 0 ca gửi mô hình (8 ca bị MÃ chặn `CHAN-L3`; 22 `khong_ung_vien`) ⇒ đường ô `AGENT` chạy trên GIẢ **chưa có ô AGENT**; ô `AGENT` thật chỉ thấy ở lượt THẬT của chủ | `a204: so_ca 8 · de_nguoi 8` | bể ca ghép tổng hợp nhỏ | chủ B3 | — | GHI NHẬN |
 | 8 | `RI9-08` | GHI | — | `tools/xuat_ri_csv.py` **chưa viết** (ISP ghi sở hữu; chủ 30/11: "chủ tự chuẩn bị 4 tệp ⇒ tuỳ chọn, làm cuối hoặc bỏ") — bỏ | — | phạm vi | WO riêng nếu cần | — | BỎ (theo lệnh) |
 | 9 | `RI9-09` | GHI | `chay_ri_thang.py` `dung_ca` | Dữ liệu RỜI MÁY khi `--that`: CHỈ ca A2.04 (≤ 400, hình A·B·C): số tiền · tiền tệ · ngày · mã TK sổ · **Diễn giải** · mã PM của ứng viên; A1/A3 chỉ nhận ĐẾM + vân tay. Đi qua OpenRouter **ZDR** (chủ duyệt 29/11). Email ⛔ tới đây (bài `…hai_mo_hinh…` soi từng thân yêu cầu) | bài soi `yeu_cau` | thiết kế `WO-379` | — | `test_that_gia_hai_mo_hinh_…` | GHI NHẬN |
-| 11 | `RI9-11` | GHI | `tools/ri_thang.py:123` | Bài `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` (quét `tools/*.py` tìm cặp chữ `Reference number` + nhãn tiền tệ) ĐỎ vì nhãn CCR `…Currency…` đứng cạnh cột FPS `Reference number` trong cùng tệp — đường nền lượt 1 (`5738` bài) báo `thêm 1` ⇒ chuyển `KHUON_CCR_NHAN` sang `chay_ri_thang.py` (bài ⛔ sửa, ⛔ miễn trừ) | đường nền: `29 (XFAIL 2) · thêm 1` | heuristic quét chữ, ⛔ phân biệt khai ánh xạ với nhãn CCR | chuyển hằng; chạy lại đường nền | bài gốc | ĐÃ VÁ |
 | 10 | `RI9-10` | GHI | `test_ri_thang.py` | **Chưa chạy trên tệp THẬT** (⛔ trong phiên cloud): vân tay + định dạng ngày/số của chủ là phần RỦI RO DUY NHẤT còn lại của đường chắc chắn; B2 (lượt GIẢ 0 đồng) tồn tại để lộ nó TRƯỚC khi tốn tiền | — | luật WO | B2 | — | MỞ |
+| 11 | `RI9-11` | GHI | `tools/ri_thang.py:123` | Bài `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` (quét `tools/*.py` tìm cặp chữ `Reference number` + nhãn tiền tệ) ĐỎ vì nhãn CCR `…Currency…` đứng cạnh cột FPS `Reference number` trong cùng tệp — đường nền lượt 1 (`5738` bài) báo `thêm 1` ⇒ chuyển `KHUON_CCR_NHAN` sang `chay_ri_thang.py` (bài ⛔ sửa, ⛔ miễn trừ) | đường nền: `29 (XFAIL 2) · thêm 1` | heuristic quét chữ, ⛔ phân biệt khai ánh xạ với nhãn CCR | chuyển hằng; chạy lại đường nền | bài gốc | ĐÃ VÁ |
 
 ## G · Báo lại orchestrator
 
-ĐIỀN_G
+- Mã `c49f968` (gate đo trên chính nó) · BG-396 ở commit kế (tài liệu). **SHA cuối** = ngọn nhánh `isp/RI9` trong tin nhắn `send_message` của Dev cho orchestrator (⛔ ghi trong tệp này: một tệp ⛔ chứa hash của chính commit chứa nó).
+- Chủ so `git rev-parse --short FETCH_HEAD` (B0) với SHA ấy; KHÁC ⇒ DỪNG.
+- Việc còn lại cho orchestrator: R1 `KQ-397` (fls-test) → vòng sửa nếu có → R2 cuối `KQ-398` → gộp bằng `isp-gop-buoc` (đường nền sàn đã = thu thập thật, ⛔ cộng tay).
+- Câu chỉ chủ trả lời được: **4 tệp CSV thật có khớp vân tay không** (B2, 0 đồng). Mọi thứ khác Dev đã chọn phương án hẹp nhất (§F `GIẢ ĐỊNH`).
+
