@@ -297,14 +297,15 @@ def _co_client(txt):
 def js_txt(t):
     try: return json.loads(t) if t.strip() else None
     except ValueError: return None
-# ⭐ Lỗi THẬT 30/11: `fp-a-project` = "No organization" ⇒ IAP ĐÒI OAuth client riêng (tài liệu: "must first follow the
-#   one-time setup to Configure a custom OAuth client"; gcloud cảnh báo khi deploy). ⛔ thuộc tổ chức ⇒ mục `mong` True.
+# ⭐ Đo THẬT 30/11 (chủ, sau vá `beta` + bật cloudresourcemanager tay): `fp-a-project` = "No organization" mà link vẫn
+#   CHẠY — ⛔ cookie ⇒ 302 về accounts.google.com, đăng nhập Google ⇒ `/login` ⇒ F01/F04/F08 — KHÔNG đặt OAuth client
+#   riêng nào. ⇒ cảnh báo gcloud "may require initial setup … custom-oauth-client" ⛔ chặn ở đây. Bản 30/11 lần 2 chấm
+#   "OAuth client riêng đã đặt (BẮT BUỘC)" = mâu thuẫn số đo ⇒ nay chỉ là dòng THÔNG TIN (⛔ `mong`). `--dat-oauth` +
+#   BG-364 §15.2 giữ làm đường dự phòng KHI trình duyệt báo lỗi OAuth.
 _co_p, _co_s = _co_client(e["R_IAP_SET"]), _co_client(e["R_IAP_SET_SVC"])
-if e["R_PARENT"] in ("organization", "folder"):
-    oauth_hang = ("IAP · OAuth client riêng (⛔ bắt buộc — project thuộc tổ chức)", bool(_co_p or _co_s), None)
-else:
-    oauth_hang = ("IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức · §15 BG-364)",
-                  None if (_co_p is None and _co_s is None) else bool(_co_p or _co_s), True)           # ⚠ giả định G-3 (BG-364): khoá chú thích này
+_ds = [x for x in (_co_p, _co_s) if x is not None]
+oauth_hang = ("IAP · OAuth client riêng (thông tin — ⛔ bắt buộc; đặt khi trình duyệt báo lỗi OAuth)",
+              "chưa đọc được" if not _ds else ("có" if any(_ds) else "không (dùng client Google quản lý)"), None)           # ⚠ giả định G-3 (BG-364): khoá chú thích này
 def http(k):
     ma, _, toi = e[k].partition(" ")
     return ma, urllib.parse.urlparse(toi.strip()).hostname or ""

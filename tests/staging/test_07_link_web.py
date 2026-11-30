@@ -97,7 +97,7 @@ def test_dung_tu_trong_ra_DAT_va_in_LINK(gcp):
     assert "KẾT: ĐẠT" in r.stdout and not H.muc_do(r.stdout)
     assert "⭐ LINK: https://fls-staging-web-gia123-as.a.run.app" in r.stdout
     n_dat = len([k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"])
-    assert n_dat == 36, f"số mục có `mong` = {n_dat} (mong 36: 35 mục + `run deploy (exit)`) — đổi thì ghi lại bản khai"
+    assert n_dat == 35, f"số mục có `mong` = {n_dat} (mong 35: 34 mục + `run deploy (exit)`) — đổi thì ghi lại bản khai"
     dep = next(l for l in gcp.lenh() if l.startswith("run deploy"))
     assert f"FLS_IAP_AUD={AUD}" in dep, "aud phải được GHIM lúc deploy (`STG-WEB-R1-01`)"
     s = gcp.doc()
@@ -262,7 +262,7 @@ def test_project_TRONG_thi_kiem_DO_het_khong_muc_nao_xanh_suong__D3_D5(tmp_path)
     r = g.chay("--kiem")
     assert r.returncode == 1
     assert [k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"] == []
-    assert len(H.muc_do(r.stdout)) == 35
+    assert len(H.muc_do(r.stdout)) == 34
 
 
 def test_che_do_ghi_dat_actor_NGUOI_KY(gcp):
@@ -345,7 +345,7 @@ def test_services_identity_CHI_o_beta__loi_THAT_30_11(tmp_path):
     assert r2.returncode == 0 and "gcp-sa-iap" in r2.stdout
 
 
-OAUTH_HANG = "IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức · §15 BG-364)"
+OAUTH_HANG = "IAP · OAuth client riêng (thông tin — ⛔ bắt buộc; đặt khi trình duyệt báo lỗi OAuth)"
 
 
 def test_API_cloudresourcemanager_TAT_thi_iap_web_DO_SERVICE_DISABLED__loi_THAT_30_11(tmp_path):
@@ -362,14 +362,17 @@ def test_API_cloudresourcemanager_TAT_thi_iap_web_DO_SERVICE_DISABLED__loi_THAT_
     assert any(l.startswith("services enable") and "cloudresourcemanager.googleapis.com" in l for l in g.lenh())
 
 
-def test_project_KHONG_to_chuc_chua_dat_OAuth_client_thi_DO_DUNG_1_muc_co_ten__co_to_chuc_thi_khong_doi(tmp_path):
+def test_project_KHONG_to_chuc_KHONG_OAuth_client_van_DAT__dong_THONG_TIN__do_THAT_30_11(tmp_path):
+    """Đo THẬT 30/11: `fp-a-project` "No organization", ⛔ OAuth client riêng ⇒ link vẫn chạy (302 Google → /login → F01/F04/F08).
+    ⇒ mục OAuth là THÔNG TIN, ⛔ chấm (bản lần 2 chấm BẮT BUỘC = mâu thuẫn số đo — BG-364 §16)."""
     g = Gcp(tmp_path, iap_settings={})
     r = g.chay()
-    assert r.returncode == 1 and H.muc_do(r.stdout) == {OAUTH_HANG}, H.muc_do(r.stdout)
+    assert r.returncode == 0 and not H.muc_do(r.stdout), H.muc_do(r.stdout)
+    assert OAUTH_HANG not in H.dong_bao_cao(r.stdout), "dòng OAuth ⛔ được có [ĐẠT]/[ĐỎ]"
+    assert re.search(re.escape(OAUTH_HANG) + r"\s+không \(dùng client Google quản lý\)", r.stdout)
     assert "⛔ No organization" in r.stdout
-    g.sua(lambda s: s.update(parent_type="organization"))
-    r2 = g.chay("--kiem")
-    assert r2.returncode == 0 and OAUTH_HANG not in H.dong_bao_cao(r2.stdout), r2.stdout[-1200:]
+    g.sua(lambda s: s.update(iap_settings={"project": {"accessSettings": {"oauthSettings": {"clientId": "x.apps.googleusercontent.com"}}}}))
+    assert re.search(re.escape(OAUTH_HANG) + r"\s+có", g.chay("--kiem").stdout)
 
 
 def test_dat_oauth_SECRET_go_an_qua_TEP_tam__khong_argv_khong_in__roi_DAT(tmp_path):

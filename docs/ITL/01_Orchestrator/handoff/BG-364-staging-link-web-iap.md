@@ -321,3 +321,46 @@ bash tools/staging/07_link_web.sh --project fp-a-project --kiem   # mong: KẾT:
 - "Testing" vs "In production" của consent screen và giới hạn test user chưa đo *(G-13)* — sẽ lộ ở bước mở link của người test.
 - `iap settings get` mức project có thể ⛔ trả `clientId` khi client được đặt bằng Console *(⛔ đo)* — 07 đọc CẢ mức service; nếu cả hai ⛔ thấy mà đăng nhập vẫn chạy ⇒ mục OAuth ĐỎ giả ⇒ gửi `gcloud iap settings get --project=fp-a-project --format=json` *(⛔ chứa secret — gcloud ⛔ trả secret)*.
 
+## 16 · Đính chính theo SỐ ĐO THẬT 30/11 — link chạy KHÔNG cần OAuth client riêng · gộp lại nhánh làm việc
+
+*(Dev · 2026-11-30 · cụm PG **5434** · theo tin orchestrator 30/11 ~02:25.)*
+
+**Hai sự thật đo được** *(orchestrator báo)*:
+1. STG-WEB **đã** gộp vào nhánh làm việc (`1017ff4`, `--duong-nen` ĐẠT 28 = 28 · 5.485). §14/§15 là phần NỐI TIẾP ⇒ gộp lại `origin/claude/bold-galileo-zukpaf` @ `785b2ed` vào `isp/STG-WEB` (**0 xung đột**, commit `72d9684`).
+2. Chủ chạy 07 *(vá `beta` cục bộ + bật `cloudresourcemanager` bằng tay)* ⇒ **link `https://fls-staging-web-b5zad5vm5q-as.a.run.app` CHẠY**: ngoài ⛔ cookie ⇒ **302 về `accounts.google.com`** · chủ đăng nhập Google ⇒ màn **`/login`** ⇒ `HondurasGesha` ⇒ thấy **F01 · F04 · F08** — **KHÔNG đặt OAuth client riêng nào**, dù project "No organization".
+
+⇒ Mục §15 *"IAP · OAuth client riêng đã đặt (BẮT BUỘC — project ⛔ tổ chức)"* **MÂU THUẪN số đo** *(dựng từ câu tài liệu + cảnh báo gcloud, ⛔ từ phép đo — đúng loại lỗi luật Đ1)*.
+
+| Việc | Làm | Bằng chứng |
+|---|---|---|
+| mục OAuth | ⛔ `mong` — dòng **THÔNG TIN** `IAP · OAuth client riêng (thông tin — ⛔ bắt buộc; đặt khi trình duyệt báo lỗi OAuth)`: `có` · `không (dùng client Google quản lý)` · `chưa đọc được`. `--dat-oauth` + §15.2 giữ làm **dự phòng KHI trình duyệt báo lỗi OAuth** | bài `test_project_KHONG_to_chuc_KHONG_OAuth_client_van_DAT__dong_THONG_TIN__do_THAT_30_11` *(⛔ tổ chức + ⛔ client ⇒ KẾT ĐẠT, dòng ⛔ có [ĐẠT]/[ĐỎ], in "không (dùng client Google quản lý)"; có client ⇒ "có")*. Phá: khôi phục mục `mong` True ⇒ **2 ĐỎ**. Số mục `mong`: dựng **35** · `--kiem` **34** |
+| sàn | thu thập cây gộp **5490** = sàn hiện có *(5485 nhánh làm việc + 5 bài §14/§15)* ⇒ giữ | `pytest --collect-only` 5490 · web 690 |
+
+**Giả định — cập nhật theo số đo thật 30/11:**
+| # | Trước | Nay |
+|---|---|---|
+| G-2 | `run deploy --iap` ở GA | **ĐÚNG** — chủ deploy THẬT (revision 00001, 100 %) + `--help` SDK 570 |
+| G-6 | ⛔ cookie: GET ⇒ 302 về Google | **ĐÚNG** — đo ngoài: 302 → `accounts.google.com` *(POST ⇒ 401 chưa có số — chờ BÁO CÁO `07 --kiem`)* |
+| G-7 | project thuộc tổ chức / cần OAuth client riêng | project **⛔** tổ chức (đúng) nhưng **⛔ cần** client riêng — link chạy với client do Google quản lý *(ít nhất cho tài khoản CHỦ)* |
+| G-1 | IAP cho `Authorization: Bearer` của màn hình đi qua | **nhiều khả năng ĐÚNG** — chủ thấy F01/F04/F08 *(các màn gọi API kèm thẻ)*; chờ UAT U1 xác nhận F03 hiện SỐ |
+| G-11 | IAP chỉ cần API `iap` | **SAI** (§15) — đã sửa: 07 bật `cloudresourcemanager` |
+| G-12 | máy chủ nhận khuôn `client_secret` của `--dat-oauth` | **⛔ đo** — đường này nay chỉ là dự phòng |
+| G-13 | "Testing"/test users của consent screen | **CÒN MỞ** cho người test KHÁC chủ: client Google quản lý với project ⛔ tổ chức — người ngoài (gmail…) đăng nhập được không chưa đo ⇒ lộ ở lần `--cho-vao` đầu; bị chặn ⇒ §15.2 |
+
+### 16.1 · Khối lệnh CHỦ *(thay §15.3)*
+```bash
+cd ~/fls && git checkout -- tools/staging/07_link_web.sh 2>/dev/null       # bỏ vá tạm `beta`
+git fetch origin claude/bold-galileo-zukpaf-isp/STG-WEB
+git switch -C stg-web origin/claude/bold-galileo-zukpaf-isp/STG-WEB && git log --oneline -1   # mong: commit "BG-364 §16"
+bash tools/staging/07_link_web.sh --project fp-a-project --kiem           # mong: KẾT: ĐẠT (34 mục) — gửi BÁO CÁO
+#   (link đã chạy ⇒ dòng "aud IAP ĐO" có số; nếu ĐỎ "aud ghim trong service": deploy cũ trước §12 ⇒ chạy 07 (không --kiem) một lần)
+bash tools/staging/07_link_web.sh --project fp-a-project --cho-vao a@x.vn,b@y.vn   # khi có danh sách người test
+#   người test KHÁC chủ bị Google từ chối (lỗi OAuth / "access blocked") ⇒ làm §15.2 (Console) — G-13
+```
+
+### 16.2 · Cổng
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging/test_07_link_web.py` | **46 passed** |
+| `--duong-nen --cong 5434` | *(điền sau khi chạy)* |
+
