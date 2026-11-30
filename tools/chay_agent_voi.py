@@ -57,6 +57,8 @@ TM_NHAT_KY = TM_AGENT / "nhat_ky"          # nhật ký vòng THẬT: số đế
 TRAN_USD_MAC_DINH = 2.0                   # trần chi phí MỘT vòng thật — chạy tập nhỏ trước, xem chi phí
 CA_DUNG = FX / "agent" / "ca_noi_dung_dung.json"
 DAP_AN_DUNG = FX / "agent" / "dap_an_noi_dung_dung.json"
+#: WO-379: hình `pm_join` (A–F · L3) của từng ca DỰNG — cùng bố cục `meta.json` của bể giữ riêng (BỊA, khớp nhóm đáp án).
+META_DUNG = FX / "agent" / "meta_noi_dung_dung.json"
 BIEN_HELDOUT = "FLS_HELDOUT_NOI_DUNG"     # thư mục GIỮ RIÊNG (ca.json + dap_an.json) — ngoài repo
 
 #: Ảnh đóng băng 4 nguồn raw: tên ô → (tệp, khoá danh sách dòng, khoá số dòng tự khai).
@@ -139,12 +141,29 @@ def bo_ca(cho_heldout: bool = True) -> tuple[dict, dict, str]:
     tm = os.environ.get(BIEN_HELDOUT)
     if cho_heldout and tm:
         if (Path(tm) / "ca.json").exists():
-            return _nap(Path(tm) / "ca.json"), _nap(Path(tm) / "dap_an.json"), "giữ riêng (ngoài repo)"
+            return (*nap_be(Path(tm)), "giữ riêng (ngoài repo)")
         if (Path(tm) / "b" / "ca.json").exists():
-            return (_nap(Path(tm) / "b" / "ca.json"), _nap(Path(tm) / "b" / "dap_an.json"),
-                    "giữ riêng — bể B (ngoài repo)")
+            return (*nap_be(Path(tm) / "b"), "giữ riêng — bể B (ngoài repo)")
         raise FileNotFoundError(f"${BIEN_HELDOUT} ⛔ có `ca.json` lẫn `b/ca.json`")
-    return _nap(CA_DUNG), _nap(DAP_AN_DUNG), "ca DỰNG trong repo (⛔ dữ liệu thật)"
+    return gan_hinh(_nap(CA_DUNG), _nap(META_DUNG)), _nap(DAP_AN_DUNG), "ca DỰNG trong repo (⛔ dữ liệu thật)"
+
+
+def gan_hinh(ca: dict, meta: dict | None) -> dict:
+    """WO-379: chép `hinh` (`pm_join` A–F · L3) từ `meta` vào BẢN SAO ca. Ca ⛔ có trong meta ⇒ ⛔ gán (cổng chặn
+    ⇒ `CHAN-KHONG-RO-HINH`). ⛔ đụng tệp bể (vân tay `van_tay_ca` · checksum bể giữ nguyên)."""
+    ra = {**ca, "ca": {k: dict(v) for k, v in ca["ca"].items()}}
+    for k, v in ra["ca"].items():
+        h = (meta or {}).get(k)
+        if isinstance(h, dict) and h.get("hinh") is not None:
+            v["hinh"] = h["hinh"]
+    return ra
+
+
+def nap_be(thu_muc: Path) -> tuple[dict, dict]:
+    """(ca có `hinh`, đáp án) của MỘT bể: `ca.json` + `dap_an.json` + `meta.json` (nếu có — bể cũ ⛔ meta ⇒ chặn hết)."""
+    meta = thu_muc / "meta.json"
+    return (gan_hinh(_nap(thu_muc / "ca.json"), _nap(meta) if meta.exists() else None),
+            _nap(thu_muc / "dap_an.json"))
 
 
 def o_ca(ca: dict) -> dict[str, Any]:
@@ -152,6 +171,8 @@ def o_ca(ca: dict) -> dict[str, Any]:
     for k, c in ca["ca"].items():
         for f in ("tien", "cur", "ngay", "tk", "noi_dung"):
             ra[f"noi:{k}.{f}"] = c[f]
+        if "hinh" in c:                       # WO-379: cổng chặn đọc rồi BÓC trước khi gửi mô hình
+            ra[f"noi:{k}.hinh"] = c["hinh"]
         for i, u in enumerate(c["ung_vien"]):
             for f in ("pm", "tien", "cur", "ngay"):
                 ra[f"noi:{k}.uv.{i}.{f}"] = u[f]

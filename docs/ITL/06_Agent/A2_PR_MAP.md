@@ -10,7 +10,7 @@
 | **Công cụ được gọi** *(CHỈ hàm FLS có sẵn)* | `dong_chuan` · `ghep_ref` · `hang_cho` = `tools/do_voi_so_luong.do()` (gọi `pm_join.xep_ca_lat` · `moi_noi`) · `ung_vien_ghep` = bể ca (dựng trong repo / GIỮ RIÊNG qua `FLS_HELDOUT_NOI_DUNG`) |
 | **Mô hình ghim** | `claude-opus-5-5` · họ `anthropic` · ghim — **CHƯA gọi thật** (bản phát lại do mô hình GIẢ sinh) · **quyết chủ 23/11 ~12:45 (`WO-355`): MỘT nhà cung cấp Anthropic — Opus 5.5 cho agent LÀM** |
 | **Dữ liệu & lưu giữ** *(chủ 23/11)* | agent đọc TOÀN BỘ nội dung giao dịch + số TK + tên (chỉ bỏ `Email Address`) · vận hành *(chủ 24/11 ~03:50, `WO-359`)*: **`claude.googleapis.com`** (Claude on Google Cloud, Anthropic managed) của `fp-a-project` — tổ chức Anthropic MỚI gắn project, ZDR cũ ⛔ mang sang (BG-360 §E) · dự phòng: Vertex AI · Messages API dưới **ZDR** · ⚠ Vertex ⛔ Batches API (fleet eval gửi từng lời) |
-| **Phiên bản** | checksum prompt `e9d149e87fff5474` + mô hình ghim + checksum tham chiếu (tệp số máy đã đo) |
+| **Phiên bản** | checksum prompt `a8e6f4ec52a4b3db` + mô hình ghim + checksum tham chiếu (tệp số máy đã đo) |
 | **Bước thông minh** | Skill 04 ghép theo NỘI DUNG giao dịch (G0 bóng): mã PM trong nội dung đã che + tiền + tiền tệ + ngày; luật cứng chặn chọn ngoài ứng viên / lệch tiền / dùng lại PM line. Gửi nội dung TẮT mặc định — câu chủ C4. |
 | **Fleet eval** | `a3-1-ref.eval.ghep-sai` (rubric 0–2; bar: 0 ca phải-để-người bị nối) — vòng: `docs/ITL/05_FleetEval/vong/TONG_HOP.md` |
 
