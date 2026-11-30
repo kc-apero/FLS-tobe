@@ -44,7 +44,7 @@ def f04_khuon() -> str:
     for nh, k in (("ĐÃ DUYỆT → mã áp", "good"), ("KHUÔN MỚI → chờ duyệt", "warn"), ("TIÊU ĐỀ ĐỔI → ĐỎ", "crit"), ("Σ LỆCH → ĐỎ", "crit")):
         xs = v.chip(xs, y + 42, nh, k) + 8
     v.t(404, y + 84, "Khuôn = vân tay thứ tự tên cột của hàng tiêu đề; ⛔ nhận theo tên tệp. Tệp đã ở dạng RI (T1) đi thẳng, ⛔ cần ánh xạ.", 12, MUTED, w=980)
-    v.t(404, y + 102, "Mô hình A1 chỉ thấy TÊN CỘT + hồ sơ do mã tính (hình dạng, % rỗng); ⛔ giá trị ô, ⛔ số tiền.", 12, GOOD, 600, w=980)
+    v.t(404, y + 102, "Mô hình A1 thấy TÊN CỘT + hồ sơ do mã tính + vài dòng mẫu ĐÃ CHE tiền (ô tiền → hình dạng); ⛔ số tiền (QĐ-ITL-155).", 12, GOOD, 600, w=980)
     hang = [
         ["sao_ke_A_2026-09.csv", "bank", "vân tay", "7c1e…b04", ("chip", "v2 · đã duyệt", "good"),
          ("chips", [("Σ Nợ ✓", "good"), ("Σ Có ✓", "good"), ("dòng ✓", "good")]), ("chip", "XANH · áp tất định", "good")],
@@ -65,7 +65,7 @@ def f04_khuon() -> str:
     v.ghi_chu(34, yy + 10, 880, 30, "warn", ["⚠ 1 tệp chờ duyệt ánh xạ · 2 tệp ĐỎ — Nạp lô khoá cho tới khi hết ĐỎ và hết CHỜ."])
     x = v.nut(940, yy + 11, "Mở Duyệt ánh xạ →", "pri")
     v.nut(x + 10, yy + 11, "Nạp lô", "pri", tat=True)
-    v.t(34, yy + 62, "Số liệu trong hình (tên tệp, băm, số tiền chênh) là GIẢ; tên cột lấy từ tiêu đề P100 ▸ Bank Transactions đo 07/09 làm ví dụ — tiêu đề tệp chủ: chờ.", 11.5, FAINT, w=1372)
+    v.t(34, yy + 62, "Số liệu trong hình (tên tệp, băm, số tiền chênh) là GIẢ; tên cột lấy từ tiêu đề P100 ▸ Bank Transactions đo 07/09 làm ví dụ; bố cục thật của 72 tab R | đo bằng SA 30/11 (AP §4.5.1.4).", 11.5, FAINT, w=1372)
     return v.svg("F04 tải lô tệp gốc: khuôn mới chờ duyệt ánh xạ")
 
 
@@ -193,7 +193,7 @@ def f04_anh_xa() -> str:
     for nh, k in (("TRỐNG · không có khuôn nào chờ duyệt", "mute"), ("LỖI · A1 trả sai lược đồ / chứa giá trị tiền (R-ANHXA-04)", "crit"),
                   ("CHỜ · đang đề xuất / chờ xác nhận quy tắc dấu", "warn")):
         xs = v.chip(xs, yt + 26, nh, k) + 10
-    v.t(20, yt + 76, "Dữ liệu trong hình là GIẢ; tên cột = tiêu đề P100 ▸ Bank Transactions (đo 07/09) làm ví dụ; tiêu đề tệp chủ tải: chờ.", 11.5, FAINT, w=1400)
+    v.t(20, yt + 76, "Dữ liệu trong hình là GIẢ; tên cột = tiêu đề P100 ▸ Bank Transactions (đo 07/09) làm ví dụ; bố cục thật của 72 tab R | đo bằng SA 30/11 (AP §4.5.1.4).", 11.5, FAINT, w=1400)
     return v.svg("Duyệt ánh xạ — bảng ánh xạ, quy tắc dấu, đối chiếu thử")
 
 
