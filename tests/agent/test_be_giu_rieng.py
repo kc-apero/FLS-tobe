@@ -315,8 +315,9 @@ def test_vong_che_bi_lop2_chan_thanh_KET_QUA_co_ten_con_mo_van_chay(be_a):
     """Dãy số DÍNH CHỮ qua `che_noi_dung` ⇒ lớp 2 từ chối (đo 23/11 trên bể thật: 10/14 chỗ) — vòng che ghi `bi_cam_gui`
     (có TÊN), ⛔ làm dừng cả vòng; chế độ `mo` (chính) vẫn chạy, qua `chay_skill`."""
     import copy
-    ca = copy.deepcopy(be_a["ca"])
-    k = next(iter(ca["ca"]))
+    from fls.agent import chan_phai_nguoi as cpn
+    ca = copy.deepcopy(fe.cav.gan_hinh(be_a["ca"], be_a["meta"]))     # WO-379: kèm hình ⇒ ca A·B·C mới tới mô hình
+    k = next(c for c, v in ca["ca"].items() if cpn.luat_chan(v["hinh"]) is None)   # ca ⛔ bị chặn (tới được lớp che)
     ca["ca"][k]["noi_dung"] = "CK FT26123456789012 tra tien"                # 14 chữ số dính chữ
     from fls.agent import che
     assert che.kiem_den({"messages": [{"role": "user", "content": che.che_noi_dung(ca["ca"][k]["noi_dung"])[0]}]})   # mẫu số: lớp 2 CẮN

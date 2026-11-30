@@ -1,0 +1,39 @@
+{
+ "_vi_sao": "WO-379 · hình pm_join (A–F · L3) của 12 ca DỰNG — BỊA, khớp nhóm đáp án (phai_noi ⇒ A·B·C · phai_nguoi ⇒ D·E·F·L3). Cổng chặn `fls/agent/chan_phai_nguoi.py` đọc cột này; ⛔ vào gói gửi mô hình.",
+ "c01": {
+  "hinh": "A"
+ },
+ "c02": {
+  "hinh": "A"
+ },
+ "c03": {
+  "hinh": "A"
+ },
+ "c04": {
+  "hinh": "D"
+ },
+ "c05": {
+  "hinh": "E"
+ },
+ "c06": {
+  "hinh": "F"
+ },
+ "c07": {
+  "hinh": "F"
+ },
+ "c08": {
+  "hinh": "A"
+ },
+ "c09": {
+  "hinh": "B"
+ },
+ "c10": {
+  "hinh": "A"
+ },
+ "c11": {
+  "hinh": "L3"
+ },
+ "c12": {
+  "hinh": "C"
+ }
+}

@@ -27,6 +27,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from fls.agent import chan_phai_nguoi as cpn
 from fls.agent import che as che_mod
 from fls.agent import doi_chieu as dc
 from fls.agent.cong_skill import chay_cong
@@ -104,6 +105,8 @@ class KqSkill:
     so_luot: int = 0
     so_bo_che: int = 0
     the_noi_dung: int = 0
+    bi_chan: dict[str, str] = field(default_factory=dict)      # WO-379: ca MÃ chặn trước mô hình → tên luật
+    bo_dau_ra_mo_hinh: list[str] = field(default_factory=list)  # ca bị chặn mà mô hình VẪN trả ⇒ bỏ + đếm
 
 
 @dataclass
@@ -138,6 +141,18 @@ def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
         kq.loi = f"công cụ `{s.cong_cu}` ⛔ được tiêm"
         return kq
     messages: list[dict] = [{"role": "user", "content": s.prompt}]
+    lay = cong_cu[s.cong_cu]
+    chan = s.cong_cu == cpn.CONG_CU
+    if chan:
+        # ⭐ WO-379: ca phải-để-người / L3 bị MÃ loại khỏi gói gửi TRƯỚC lời gọi đầu (bar 0 ⛔ giao cho prompt).
+        # Cổng luật cứng vẫn soát TRỌN bể (`may_cong_cu` = kết quả máy đầy đủ, mẫu số = mọi ca).
+        kq.may_cong_cu = lay()
+        gui, kq.bi_chan = cpn.tach(kq.may_cong_cu)
+        lay = lambda: gui  # noqa: E731
+        if not cpn.ca_cua(gui):                               # ⛔ ca nào cho mô hình ⇒ ⛔ lời gọi nào
+            kq.ra, kq.bo_dau_ra_mo_hinh = cpn.hop({}, kq.bi_chan)
+            kq.dat_cong, kq.ly_do = chay_cong(s.cong, kq.ra, {"cong_cu": kq.may_cong_cu})
+            return kq
     try:
         for _ in range(SO_LUOT_TOI_DA):
             yc = {"model": dn.mo_hinh.ma, "max_tokens": MAX_TOKENS, "system": he,
@@ -154,9 +169,11 @@ def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
                         continue
                     if k.get("name") != s.cong_cu:
                         raise LoiChuoi(f"mô hình gọi công cụ `{k.get('name')}` ⛔ của skill (chỉ `{s.cong_cu}`)")
-                    kq.may_cong_cu = cong_cu[s.cong_cu]()
+                    tra = lay()
+                    if not chan:
+                        kq.may_cong_cu = tra
                     ket.append({"type": "tool_result", "tool_use_id": k["id"],
-                                "content": json.dumps(kq.may_cong_cu, ensure_ascii=False, sort_keys=True)})
+                                "content": json.dumps(tra, ensure_ascii=False, sort_keys=True)})
                 if not ket:
                     raise LoiChuoi("stop_reason tool_use mà 0 khối tool_use")
                 messages = messages + [{"role": "assistant", "content": tl["content"]},
@@ -167,6 +184,8 @@ def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
                 ra = doc_json_tra_loi(van)
                 if not isinstance(ra, dict):
                     raise LoiChuoi("câu trả lời ⛔ phải một đối tượng JSON")
+                if chan:
+                    ra, kq.bo_dau_ra_mo_hinh = cpn.hop(ra, kq.bi_chan)
                 kq.ra = ra
                 break
             raise LoiChuoi(f"mô hình dừng `{dung}` (refusal · max_tokens · …) ⇒ ⛔ đầu ra")

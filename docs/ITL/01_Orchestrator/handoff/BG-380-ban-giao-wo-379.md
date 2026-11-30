@@ -1,0 +1,116 @@
+# BG-380 — bàn giao `WO-379` · A2.04 **chặn TẤT ĐỊNH** ca phải-để-người / L3 trước mô hình + siết skill
+
+| | |
+|---|---|
+| **Thuộc** | `WO-379` |
+| **Phát bởi** | `fls-dev` · 2026-11-30 |
+| **Nhận** | `fls-test` (R1 → `KQ-381`) · CHỦ (Cloud Shell — §B, AC-4) |
+| **Nhánh** | `claude/bold-galileo-zukpaf-isp/A204` · nền `0ad2e92` + gộp `isp/OR` `4f8f6a9` + gộp ngọn nhánh làm việc `38795f6` |
+| **Kho thật** | `KHONG_CHAM` (G0 BÓNG) · **0** lời gọi API thật từ phiên này (luật WO: CHỦ chạy AC-4) |
+
+**Một câu:** cổng MÃ `fls/agent/chan_phai_nguoi.py` đứng trong `chuoi.chay_skill` (chỉ skill có công cụ `ung_vien_ghep`): gọi công cụ TRƯỚC lời gọi đầu, **bóc** khỏi gói gửi mô hình mọi ca hình `D`·`E`·`F`·`L3` (và ca ⛔ rõ hình — fail-closed) cùng khoá `noi:<ca>.hinh`; sau câu trả lời, ghi đè ca bị chặn = `DE_NGUOI` + **tên luật**, BỎ + ĐẾM mọi đầu ra mô hình cho ca ấy. Mọi ca bị chặn ⇒ **0** lời gọi. Hình đến từ `pm_join` qua `meta.json` của bể (⛔ đáp án). Skill `04_ghep_noi_dung.md` siết ngưỡng chắc chắn + "không chắc ⇒ `DE_NGUOI`" + định dạng `ly_do`; bar **0** giữ nguyên.
+
+## A · AC-1 — luật nhóm ở đâu, có TẤT ĐỊNH từ dữ liệu dòng không (Đ1: `docs/` LẪN `fls/`+`tools/`)
+
+**Có nguồn ⇒ dùng lại, ⛔ HOI.** Đếm grep 30/11 trên cây bàn giao: `DAY_NGUOI` fls+tools **9** · docs **0** · `GHEP_DUOC` fls+tools **11** · docs **0** · `khong_thay_ma_PM` fls+tools **14** · docs **4** · `"phai_nguoi"` fls+tools **7** · docs **39** · *"phải để người"* (mọi dạng) docs **84** · fls+tools **22** — sự thật đo được sống trong MÃ (Đ1).
+
+| định nghĩa | tệp:dòng | tất định từ dữ liệu dòng? |
+|---|---|---|
+| hình ghép được / đẩy người | `fls/adapters/pm_join.py:402-403` `GHEP_DUOC = ("A","B","C")` · `DAY_NGUOI = ("D","E","F")`; tên + lý do `:404-411`; bảng đo `:24-31` (D 5 mã/27 dòng · E 119/199 · F 325/452) | **CÓ** — `xep_ca_lat` `:525-552` xếp từ Reference No + tiền + tiền tệ của dòng bank và dòng PM; ⛔ ngẫu nhiên, sắp xếp ⇒ chạy lại y hệt |
+| L3 (bank có, FPS ⛔ có mã khớp) | `pm_join.py:536-539` (`khong_co_ma` · `khong_thay_ma_PM`); tầng `L3_khong_ref` · `L3_ma_khac` ở `tools/dung_be_giu_rieng.py:281-292` | **CÓ** — cùng phép trên |
+| nhóm đáp án của bể | `tools/dung_be_giu_rieng.py:81-82` `NHOM_CUA` (A·B·C ⇒ `phai_noi` · D·E·F ⇒ `phai_nguoi` · L3 ⇒ `l3`) · `:392-396` | dẫn xuất từ CHÍNH hình `pm_join` |
+| BA / thẻ eval | `docs/ITL/05_FleetEval/eval-cards/a3-1-ref.md:26` (*phải để người: D · E · F — L3*) · `:33-34` (bar **0**, 1 ca = chặn) · skill `fls/agent/skill/A2_PR_MAP/00_he_thong.md:3` (*D·E·F để người — ⛔ đoán N×M*) | — |
+
+⚠ Hình ⛔ suy được từ riêng ô ca gửi mô hình (Reference No ⛔ có trong `ca.json` — nằm ở `meta.json` `so_ct`) ⇒ công cụ `ung_vien_ghep` nay mang `noi:<ca>.hinh` (từ `meta.json` cột `hinh`, `dung_be_giu_rieng.py:398`), cổng MÃ đọc rồi BÓC trước khi gửi. Tệp bể ⛔ đổi (vân tay `van_tay_ca` · checksum bể giữ nguyên); bể cũ ⛔ `meta.json` ⇒ chặn HẾT `CHAN-KHONG-RO-HINH` và ma trận ĐỎ có tên.
+
+## B · AC-4 — khối lệnh CHỦ (Cloud Shell `fp-a-project`) ⇒ report TRƯỚC/SAU
+
+**B0 · Giữ report TRƯỚC, rồi đưa mã mới lên** (máy Windows, PowerShell, `C:\Users\Admin\Downloads\FLS-i2`):
+```powershell
+cd C:\Users\Admin\Downloads\FLS-i2
+git fetch origin claude/bold-galileo-zukpaf-isp/A204
+git archive --format=tar.gz -o fls-a204.tar.gz FETCH_HEAD
+git rev-parse --short FETCH_HEAD        # ghi lại sha — mong = sha ở §E
+```
+Cloud Shell ⇒ ⋮ **Upload** `fls-a204.tar.gz`, rồi:
+```bash
+# TRƯỚC: report 30/11 (OpenRouter, trước cổng chặn) — ⛔ để tarball mới đè mất
+mkdir -p ~/fls_truoc && cp ~/fls-or/docs/ITL/05_FleetEval/vong/MA_TRAN_OPENROUTER.json ~/fls_truoc/ma_tran_2026-11-30.json \
+  && cp ~/fls-or/docs/ITL/06_Agent/vong_that/REPORT_GIA_THAT.json ~/fls_truoc/vong_that_2026-11-30.json
+ls -l ~/fls_truoc                       # mong: 2 tệp. VẮNG tệp ma trận ⇒ vẫn chạy được, cột TRƯỚC lấy từ bảng WO-379 (§C)
+rm -rf ~/fls-or && mkdir -p ~/fls-or && tar -xzf ~/fls-a204.tar.gz -C ~/fls-or && rm ~/fls-a204.tar.gz
+cd ~/fls-or && ~/.fls-agent-venv/bin/pip install -q -r requirements.txt
+```
+
+**B1 · Đo lại (dán nguyên)** — bể giữ riêng ở `~/fls_heldout` phải có `a/meta.json` + `b/meta.json` (dựng bởi `dung_be_giu_rieng.py` từ 23/11 — `ls` kiểm):
+```bash
+cd ~/fls-or && PY=~/.fls-agent-venv/bin/python
+export PYTHONUTF8=1 FLS_NHA_CUNG_CAP=openrouter FLS_CHO_GOI_API=1 FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1
+export OPENROUTER_API_KEY="$(gcloud secrets versions access latest --secret=fls-staging-openrouter-key --project=fp-a-project)"
+unset ANTHROPIC_API_KEY FLS_GCP_PROJECT FLS_CLAUDE_WORKSPACE_ID
+export FLS_HELDOUT_NOI_DUNG=$HOME/fls_heldout
+[ -f ~/.fls_muoi_be ] && export FLS_MUOI_BE=$(cat ~/.fls_muoi_be)
+ls ~/fls_heldout/a/meta.json ~/fls_heldout/b/meta.json      # mong: 2 tệp (vắng ⇒ DỪNG, báo lại — ⛔ chạy)
+
+# (1) bể A/B — A2.04 Opus 5.5 (cùng lệnh 30/11 ⇒ so được với bảng WO-379)
+$PY tools/vong_that_voi.py --that --be --tran-usd 6 --ghi
+#   mong: "MÃ chặn trước mô hình" A ≥ 35 · B ≥ 35 · "ca phải-để-người bị nối" THẬT 0 · 0 · "L3 bị nối" 0 · 0
+
+# (2) ma trận Opus · Sonnet · Haiku 5.5 (+ ứng viên C1 nếu chủ chọn) × bể A/B — so TRƯỚC/SAU
+$PY tools/fleet_eval_voi.py --ma-tran --that \
+    --ung-vien anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5 \
+    --tran-usd 6 --tran-usd-mo-hinh 2.5 --truoc ~/fls_truoc/ma_tran_2026-11-30.json --ghi
+#   bỏ `--truoc …` nếu ~/fls_truoc vắng tệp ma trận
+#   mong: exit 0 · "**KẾT: ĐẠT**" · mọi ô: phải-để-người bị nối 0 · L3 bị nối 0 · ⛔ ô "CHAN-KHONG-RO-HINH"
+#         · bảng "So ngược bản trước" có cột "phải-để-người bị nối trước → nay" = "N → 0"
+
+unset OPENROUTER_API_KEY
+cat docs/ITL/06_Agent/vong_that/REPORT_GIA_THAT.md docs/ITL/05_FleetEval/vong/MA_TRAN_OPENROUTER.md   # gửi lại 2 trang (CHỈ số)
+```
+- Ít lời gọi hơn 30/11: ca bị chặn ⛔ vào gói gửi (token vào giảm ~ phần D·E·F·L3) — USD THẬT ở cột "USD + nguồn".
+- ⛔ commit từ Cloud Shell: gửi lại nội dung `.md`; orchestrator lưu như `REPORT_GIA_THAT_2026-11-29_vong1_openrouter.md`.
+
+## C · Bảng AC → bằng chứng
+
+| AC | Mong | Kết | Bằng chứng |
+|---|---|---|---|
+| **AC-1** luật có nguồn | định nghĩa nhóm + L3 ở đâu, tất định? có ⇒ dùng lại | **ĐẠT** | §A. Mã ⛔ chép luật: `chan_phai_nguoi.py` NHẬP `GHEP_DUOC`/`DAY_NGUOI`/`TEN_HINH` từ `pm_join` (`fls.agent` → `fls.adapters` hợp lệ: `lint-imports` 11 kept; `test_skill_tang` cấm db/repo/api/web/psycopg — xanh). Bài: `test_AC1_luat_lay_tu_pm_join_khong_chep` · `test_AC1_hinh_la_hoac_vang_la_CHAN_khong_ro[×6]` · `test_AC1_hinh_be_khop_nhom_dap_an_tren_be_gia` (bể giả A/B: `phai_noi` bị chặn **0**, `phai_nguoi`/`l3` lọt **0**; tập: A `phai_noi` 27 · `phai_nguoi` 26 · `l3` 12) |
+| **AC-2** chặn tất định | ca phải-người/L3 ⛔ gửi mô hình, đánh dấu để người CÓ TÊN luật; đầu ra mô hình cho ca bị chặn BỎ + ĐẾM; bể A/B GIẢ ⇒ **0** bị nối với MỌI mô hình giả kể cả "nối hết" | **ĐẠT** | `fls/agent/chan_phai_nguoi.py` (`luat_chan` · `tach` · `hop`) + `fls/agent/chuoi.py` `chay_skill` (`KqSkill.bi_chan` · `bo_dau_ra_mo_hinh`). `tests/agent/test_chan_phai_nguoi.py` **30** bài: 3 mô hình giả (`luat_gia_v1` · nối-mọi-ca-thấy · **nối HẾT kể cả ca bị chặn**) × bể A/B = **6/6** ô ⇒ phải-người bị nối **0** · L3 **0**; "nối hết" ⇒ đầu ra bị BỎ = số ca bị chặn (A **38** · B **40**), vùng còn lại vẫn nối ≥ 25. Đối chứng (Đ3): TẮT cổng, cùng "nối hết" ⇒ phải-người bị nối **26** · L3 **12** (bể A). Soi yêu cầu gửi đi: **0** mã ca bị chặn · **0** khoá `.hinh`. Mọi ca bị chặn ⇒ **0** lời gọi, cổng luật cứng vẫn chạy (mẫu số = 1). Bể ⛔ meta ⇒ 12/12 `CHAN-KHONG-RO-HINH` |
+| **AC-3** siết skill | ngưỡng chắc chắn · "không chắc ⇒ không nối" · định dạng lý do · ⛔ đổi bar | **ĐẠT** | `fls/agent/skill/A2_PR_MAP/04_ghep_noi_dung.md`: báo mô hình vùng của nó (D·E·F·L3 đã bị MÃ loại, trả cho ca ⛔ có ⇒ BỎ + ĐẾM) · **NGƯỠNG CHẮC CHẮN** = (a) cùng tiền tệ + trong dung sai **VÀ** (b) mã PM của ĐÚNG một ứng viên trong nội dung · HOẶC ứng viên DUY NHẤT qua (a) cùng ngày — đúng tiêu chí `ghep_noi_dung.luat_gia_v1` (⛔ luật mới) · *"Không chắc ⇒ `DE_NGUOI` — … để người 1 điểm, nối sai 0 điểm và CHẶN cả vòng"* · **ĐỊNH DẠNG `ly_do`** `KHOA: <khoá + khoá>` từ bộ `MA_TRONG_NOI_DUNG · DUY_NHAT · TIEN · TIEN_TE · NGAY · SO_TK`, `DE_NGUOI` ⇒ `KHOA: KHONG_CHAC — <thiếu gì>`. `BAR_PHAI_NGUOI_BI_NOI == 0` (bài `test_AC3_…`). Checksum prompt A2 mới ⇒ thẻ `docs/ITL/06_Agent/A2_PR_MAP.md` + gói zip + bản phát lại + `report.html` SINH LẠI bằng máy (`--gia --ghi-phat-lai` · `--ghi-report` · `sinh_the_agent.py --zip`) |
+| **AC-4** đo lại | CHỦ chạy; report TRƯỚC/SAU: nối sai · recall · phải-người bị nối (mong 0 mọi mô hình) · L3 (mong 0) · USD THẬT | **CHỜ CHỦ** (mã sẵn) | §B. Ma trận: cột mới `MÃ chặn trước mô hình` · `đầu ra bị bỏ` · `L3 bị nối`; `ket_ma_tran` ĐỎ khi L3 bị nối > 0 hoặc có ca `CHAN-KHONG-RO-HINH`; `--truoc <json>` ⇒ bảng so ngược 8 chỉ số (`nối SAI` · `tỉ lệ` · `recall` · `phải-người` · `L3` · `MÃ chặn` · `điểm` · `USD`) — bài `test_AC4_ma_tran_so_TRUOC_SAU_tu_tep_truoc` (máy chủ GIẢ: `8 → 0` · `1 → 0`) · `--truoc` vắng ⇒ exit 2 có tên. `vong_that_voi.py --be` thêm hai hàng chặn/bỏ. Lượt GIẢ bể giả (`--be`, ⛔ API): MÃ chặn A **38** · B **40**, phải-người bị nối **0 · 0**, L3 **0 · 0** |
+| **AC-5** cổng | `--duong-nen` · `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` 0 · sổ phát hiện 10 cột | xem §E | sổ: §F |
+
+**Số TRƯỚC để so** (bảng `WO-379`, OpenRouter Opus 5.5, 29–30/11): THẬT A nối sai **11** · tỉ lệ **0,4583** · recall **0,4483** · phải-người bị nối **8** · L3 **1**; THẬT B **7** · **0,3333** · **0,4667** · **7** · **0**. GIẢ (`luat_gia_v1`) 29/11 A phải-người bị nối **2** ⇒ nay **0** (lượt GIẢ trên bể giả — số bể THẬT chờ §B).
+
+## D · Bảng đột biến (phá → chạy bài canh → cắn → trả nguyên)
+
+Script ngoài repo (scratchpad `dot_bien.py`): mỗi phép thay ĐÚNG 1 chỗ (mẫu khớp ≠ 1 lần ⇒ ĐỎ ⛔ đo được), `pytest -x` trên `test_chan_phai_nguoi.py` + `test_ghep_noi_dung.py` + `test_fleet_ma_tran_openrouter.py`, trả byte gốc. **12/12 CẮN** (lượt đầu).
+
+| # | Tệp | Phá | Bài canh cắn đầu tiên | Kết |
+|---|---|---|---|---|
+| M1 | `fls/agent/chuoi.py` | bỏ chặn (`tach` ⇒ gửi nguyên, `{}`) | `test_mo_hinh_KHONG_thay_ca_bi_chan_hay_hinh` | CẮN |
+| M2 | `fls/agent/chan_phai_nguoi.py` | chặn SAI nhóm (A·B·C chặn, D·E·F lọt) | `test_AC1_luat_lay_tu_pm_join_khong_chep` | CẮN |
+| M3 | `chan_phai_nguoi.py` | GIỮ đầu ra mô hình cho ca bị chặn | `test_hop_ghi_de_nguoi_co_ten_luat_va_dem_dau_ra_bi_bo` | CẮN |
+| M4 | `chan_phai_nguoi.py` | đếm bỏ luôn = 0 | `test_hop_ghi_de_nguoi_co_ten_luat_va_dem_dau_ra_bi_bo` | CẮN |
+| M5 | `chan_phai_nguoi.py` | L3 lọt (`CHAN-L3` ⇒ `None`) | `test_AC1_luat_lay_tu_pm_join_khong_chep` | CẮN |
+| M6 | `chan_phai_nguoi.py` | thiếu hình ⇒ GỬI (fail-open) | `test_AC1_hinh_la_hoac_vang_la_CHAN_khong_ro[None]` | CẮN |
+| M7 | `chan_phai_nguoi.py` | lộ khoá `.hinh` cho mô hình | `test_tach_bo_ca_bi_chan_va_khoa_hinh` | CẮN |
+| M8 | `fls/agent/chuoi.py` | `chay_skill` bỏ bước `hop` | `test_AC2_MOI_mo_hinh_gia_0_ca_phai_nguoi_va_0_L3_bi_noi[a-noi_het]` | CẮN |
+| M9 | `skill/A2_PR_MAP/04_ghep_noi_dung.md` | mất câu "Không chắc ⇒ `DE_NGUOI`" | `test_AC3_skill_siet_nguong_khong_chac_va_dinh_dang_ly_do` | CẮN |
+| M10 | `tools/fleet_eval_voi.py` | `ket_ma_tran` bỏ ĐỎ `CHAN-KHONG-RO-HINH` | `test_ket_ma_tran_DO_khi_co_ca_chan_vi_thieu_hinh` | CẮN |
+| M11 | `fleet_eval_voi.py` | `ket_ma_tran` bỏ ĐỎ L3 bị nối | `test_ket_ma_tran_DO_khi_l3_bi_noi` | CẮN |
+| M12 | `tools/chay_agent_voi.py` | `nap_be` bỏ `meta.json` | `test_AC1_hinh_be_khop_nhom_dap_an_tren_be_gia` | CẮN |
+
+## E · Cổng (dán thật — container cloud, cụm PG 16 cổng **5435**)
+
+_Điền sau lượt `--duong-nen` (commit tài liệu kế)._
+
+## F · Sổ phát hiện (10 cột)
+
+| # | Mã | Mức | Tệp:dòng | Hiện tượng | Đo | Nguyên nhân | Sửa | Bài canh | Trạng thái |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | `A204-01` | NÊN SỬA (→ BA/chủ) | `fls/agent/skill/A2_PR_MAP/04_ghep_noi_dung.md` (bản cũ `:8`) · AP `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.1.0_How-Done-Acceptance_2026-11-16.html:1121` | AP ghi *"hình D · E · F: agent A2 gợi ý (Phase 2)"*; skill cũ nói công cụ trả ca *"L3 · hình D/E/F"* — đúng tập WO-379 nay CHẶN. Ở sản xuất A2.04 ⇒ **0** ca tới mô hình; vùng còn lại trong bể giữ riêng chỉ là A·B·C mà `pm_join` (v0) đã ghép | bể giả A: 38/65 ca bị chặn · 27 còn lại đều `phai_noi` (A·B·C) | thẻ `a3-1-ref` đặt D·E·F·L3 = "phải để người" (đáp án `DE_NGUOI`) trong khi AP xếp D·E·F cho agent Phase 2 | ⛔ Dev tự quyết: làm theo WO (bar 0). BA chốt: vùng giá trị của A2.04 sau chặn (vd. L3 có đáp án người-xác-minh) — `HOI` khi orchestrator mở | `test_AC1_hinh_be_khop_nhom_dap_an_tren_be_gia` | MỞ (BA) |
+| 2 | `A204-02` | GHI NHẬN | `tools/chay_agent_voi.py` `nap_be` · `fls/agent/chan_phai_nguoi.py` `LUAT_KHONG_RO_HINH` | bể dựng TRƯỚC 23/11 (⛔ `meta.json`) ⇒ mọi ca bị chặn, ma trận ĐỎ có tên | bể ⛔ meta: 12/12 `CHAN-KHONG-RO-HINH`, 0 lời gọi | hình chỉ ở `meta.json` | fail-closed (Đ5) + `ket_ma_tran` ĐỎ; §B1 `ls meta.json` trước khi gọi | `test_be_thieu_hinh_chan_het_va_bao_ten` · `test_ket_ma_tran_DO_khi_co_ca_chan_vi_thieu_hinh` · M6 · M10 | ĐÃ SỬA |
+| 3 | `A204-03` | GHI NHẬN | `tests/agent/test_ghep_noi_dung.py` `test_fleet_eval__luat_noi_bua_bi_CHAN` · `tests/agent/test_fleet_ma_tran_openrouter.py` `test_AC4_chi_doi_MO_HINH…` | hai bài cũ chứng minh "bar có răng" bằng luật bừa nối ca phải-người — cổng mới làm luật bừa ⛔ còn nối được ⇒ bài ĐỎ | trước sửa: 2 ĐỎ | bài đo bar QUA đường ống nay có cổng | bài 1: đo bar khi TẮT cổng (vẫn CHẶN) + khi BẬT cổng 0 bị nối (5 ca chặn); bài 2: chỉ hàng SONNET đổi (`so_noi` 6 → 7), cả hai 0 phải-người, 5 chặn — ⛔ hạ bar | chính hai bài | ĐÃ SỬA |
+| 4 | `A204-04` | GHI NHẬN | `tests/agent/test_be_giu_rieng.py` `test_vong_che_bi_lop2…` | bài dùng `be_a["ca"]` thô (⛔ hình) ⇒ chặn hết ⇒ lớp che ⛔ được gọi | 1 ĐỎ | ca thô ⛔ `hinh` | `gan_hinh(ca, meta)` + chọn ca ⛔ bị chặn để cấy chuỗi số | chính bài ấy | ĐÃ SỬA |
+| 5 | `A204-05` | GHI NHẬN | `docs/ITL/04_Test/review/SO_PHAT_HIEN_ISP-3.1_OR.md:3` | `kiem_tai_lieu` K1 ĐỎ: header `v0.2` < changelog `v0.3` | 1 lỗi; có sẵn ở ngọn `isp/OR` `4f8f6a9` (`KQ-370b`) — ⛔ do WO-379 | `fls-test` thêm changelog v0.3 ⛔ nâng header | ⛔ Dev sửa tệp `04_Test/` — chuyển `fls-test`/orchestrator khi gộp `isp/OR` | `kiem_tai_lieu.py` K1 | MỞ (fls-test) |
