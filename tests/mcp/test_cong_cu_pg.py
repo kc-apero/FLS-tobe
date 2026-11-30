@@ -248,13 +248,13 @@ def _rss(kho_mcp, che_do, sql, g):
 
 def test_MCP_R1_01_cau_LON_RAM_bi_CHAN_tren_va_tra_DUNG_tran(kho_mcp):
     """`MCP-R1-01` (KQ-373): 3 triệu dòng, `gioi_han=10` ⇒ đúng 10 dòng + `bi_cat` · RAM đỉnh tăng < 30 MB.
-    Đối chứng (`Đ5`): cùng câu qua con trỏ PHÍA KHÁCH (bản cũ) ⇒ RAM đỉnh tăng > 150 MB — phép đo CẮN được."""
+    Đối chứng (`Đ5`): cùng câu qua con trỏ PHÍA KHÁCH (bản cũ) ⇒ RAM đỉnh tăng > 90 MB (= 3 × trần) — phép đo CẮN được."""
     sql = "select g, 'dong thu ' || g as nhan from generate_series(1, 3000000) g"
     moi = _rss(kho_mcp, "moi", sql, 10)
     assert (moi["so_dong"], moi["bi_cat"], moi["ly_do"]) == (10, True, "tran_dong")
     assert moi["rss_tang_mb"] < 30, moi
     cu = _rss(kho_mcp, "cu", sql, 10)
-    assert cu["so_dong"] == 11 and cu["rss_tang_mb"] > 150, cu
+    assert cu["so_dong"] == 11 and cu["rss_tang_mb"] > 90, cu      # đo 30/11: 148–197 MB (dao động theo tải)
 
 
 def test_MCP_R1_01_dong_BEO_dung_o_TRAN_BYTE_khi_dang_doc(kho_mcp):
