@@ -1,7 +1,12 @@
 {
  "_vi_sao": "Sinh bởi tools/chay_thang_voi.py (WO-375) — CHỈ số đếm + vân tay. ⛔ sửa tay.",
  "che_do": "gia",
- "ngay": "2026-11-29",
+ "do_phu_khong_phai_diem_agent": true,
+ "ket_chep": {
+  "dat": 23,
+  "so_thang": 23
+ },
+ "ngay": "2026-11-30",
  "thang": [
   {
    "ac4": {

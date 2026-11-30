@@ -355,6 +355,8 @@ def dat_thang(kq: dict) -> list[str]:
         loi.append(kq["chuoi"][:120])
     if kq["ac4"]["so_dau"] == 0:
         loi.append("AC-4 ⛔ đo được (0 dấu đáp án)")
+    if kq["ac4"].get("so_yeu_cau", 0) == 0:          # `THANG-R1-03`: 0 yêu cầu ⇒ phép đếm lọt chạy trên tập rỗng (Đ3)
+        loi.append("AC-4 ⛔ đo được (0 yêu cầu gửi mô hình được ghi)")
     if kq["ac4"]["lot"]:
         loi.append(f"AC-4 lọt {kq['ac4']['lot']} dấu đáp án vào yêu cầu mô hình")
     da = kq.get("dap_an")
@@ -376,52 +378,83 @@ def nhan_nguon(che_do: str, kq: dict) -> str:
                          "ngay_tra_gia": kq["chi_phi"].get("ngay_tra_gia", mh.NGAY_TRA_GIA)})
 
 
+#: ⭐ `THANG-R1-01/02/05` (KQ-377) — khung ĐẦU trang: phép so với người đo GÌ và ⛔ đo GÌ. Bài canh grep chữ này.
+KHUNG_DAU = (
+    "> ## ⚠ ĐỌC TRƯỚC — `--that` ĐO GÌ, ⛔ ĐO GÌ",
+    "> **DỰ ĐOÁN SO VỚI `Final` NGƯỜI = `engine_thang`** (2/7 khối = engine FLS `pm_join` · 5/7 khối = VLOOKUP AS-IS "
+    "CÓ SẴN ở RI · MID = `None`). **MÔ HÌNH CHỈ CHÉP ô công cụ ⇒ chạy `--that` ⛔ ĐỔI các cột ĐỘ PHỦ (phần ②)** — tiền "
+    "thật chỉ đổi phần ① (agent chép đúng?) + token/USD.",
+    "> **Khoảng trống = ĐỘ PHỦ của engine/FLS, ⛔ agent sai.** `dòng khớp 0/N` ⛔ phải điểm của mô hình.",
+    "> **Điểm mù AC-4:** dấu đáp án = ô `Final` ⛔ có ở `dau_vao`; giá trị `Final` TRÙNG chữ có sẵn ở RI (vd. trùng "
+    "Classifying AS-IS) ⛔ là dấu ⇒ lọt loại ấy ⛔ đo được (cột `dấu AC-4 / ô Final ≠ rỗng` ở phần ② cho thấy cỡ tập được canh).",
+)
+
+
 def sinh_report(ds: list[dict], che_do: str, ngay: str) -> tuple[str, dict]:
-    """→ (markdown MỘT trang, json). CHỈ số đếm + vân tay."""
+    """→ (markdown MỘT trang, json). CHỈ số đếm + vân tay. HAI phần, HAI KẾT (⛔ một chữ ĐẠT cho cả hai — R1-02)."""
     def ps(a, b):
         return f"{a}/{b}"
+    dat_chep = [k for k in ds if not dat_thang(k)]
     h = ["# Report THÁNG — chuỗi 4 agent trên bộ thử quá khứ (`WO-375`)", "",
          f"Sinh bởi `tools/chay_thang_voi.py` · {ngay} · mô hình: **{'THẬT' if che_do == 'that' else 'GIẢ'}** · "
-         "CHỈ số đếm + vân tay (⛔ giá trị ô).", "",
-         "| tháng | chuỗi | ô CHÉP · tháng khớp/mẫu | ô CHÉP · toàn cục khớp/mẫu | dòng khớp/mẫu số (sổ) | ô KHỚP/ô so | LỆCH | "
-         "máy ⛔ trả lời | máy điền, người bỏ trống | ô lỗi | phải-người bị nối | CCR gd khớp/mẫu | DIF ngày ≤1.000/đo | "
-         "lọt đáp án | token vào/ra | USD |",
-         "|" + "---|" * 16]
+         "CHỈ số đếm + vân tay (⛔ giá trị ô).", "", *KHUNG_DAU, "",
+         "## ① AGENT CHÉP ĐÚNG? *(cửa A4 MÃ · AC-4 · chi phí)*", "",
+         f"**KẾT ① (chép + an toàn): {len(dat_chep)}/{len(ds)} tháng ĐẠT** — chuỗi ĐẠT · lọt đáp án 0 trên tập dấu ≠ ∅ · "
+         "yêu cầu ghi > 0 · phải-người bị nối 0.", "",
+         "| tháng | chuỗi | ô CHÉP · tháng khớp/mẫu | ô CHÉP · toàn cục khớp/mẫu | lọt đáp án / dấu | yêu cầu ghi | "
+         "token vào/ra | USD | KẾT ① |",
+         "|" + "---|" * 9]
     for k in ds:
-        da = k.get("dap_an")
-        if da:
-            c = [ps(da["dong"]["khop"], da["dong"]["mau_so"]), ps(da["o"]["KHOP"], da["o"]["so"]), str(da["o"]["LECH"]),
-                 str(da["o"]["MAY_KHONG_TRA_LOI"]), str(da["o"]["MAY_DIEN_NGUOI_BO_TRONG"]), str(da["o"]["O_LOI"]),
-                 str(da["phai_nguoi_bi_noi"]), ps(da["ccr"]["gd_khop"], da["ccr"]["gd_mau_so"]),
-                 ps(da["ccr"]["ngay_trong_dung_sai"], da["ccr"]["ngay_dif_so"])]
-        else:
-            c = ["⛔ chấm (chuỗi dừng)"] + ["—"] * 8
         cp = k["chi_phi"]
         h.append(f"| {k['thang']}{' *(chua_chot)*' if k.get('chua_chot') else ''} | "
                  f"{'ĐẠT' if k['chuoi'] == 'ĐẠT' else 'DỪNG'} | {ps(k[CHEP_THANG]['khop'], k[CHEP_THANG]['mau_so'])} | "
-                 f"{ps(k[CHEP_TOAN_CUC]['khop'], k[CHEP_TOAN_CUC]['mau_so'])} | " + " | ".join(c)
-                 + f" | {k['ac4']['lot']}/{k['ac4']['so_dau']} dấu | {cp.get('token_vao', 0)}/{cp.get('token_ra', 0)} | "
-                 f"{nhan_nguon(che_do, k).replace('|', '/')} |")
-    h += ["", "## Lệch theo lớp × khối (cộng mọi tháng)", "", "| khối | " + " | ".join(LOP) + " |",
-          "|" + "---|" * (len(LOP) + 1)]
+                 f"{ps(k[CHEP_TOAN_CUC]['khop'], k[CHEP_TOAN_CUC]['mau_so'])} | {k['ac4']['lot']}/{k['ac4']['so_dau']} | "
+                 f"{k['ac4'].get('so_yeu_cau', 0)} | {cp.get('token_vao', 0)}/{cp.get('token_ra', 0)} | "
+                 f"{nhan_nguon(che_do, k).replace('|', '/')} | {'ĐẠT' if not dat_thang(k) else 'ĐỎ'} |")
+    h += ["", "## ② ENGINE/FLS PHỦ ĐƯỢC BAO NHIÊU Ô NGƯỜI LÀM? *(⛔ điểm của agent — ⛔ có KẾT đạt/đỏ)*", "",
+          "Mẫu số = dòng/ô sổ ADJUSTED của tháng. Khoảng trống = độ phủ, ⛔ agent sai. `--that` ⛔ đổi bảng này.", "",
+          "| tháng | dòng khớp trọn 7 ô / dòng sổ | ô KHỚP / ô so | độ phủ (ô máy trả lời / ô so) | LỆCH | "
+          "máy ⛔ trả lời | máy điền, người bỏ trống | ô lỗi | phải-người bị nối | dấu AC-4 / ô Final ≠ rỗng | "
+          "CCR gd khớp/mẫu | DIF ngày ≤1.000/đo |",
+          "|" + "---|" * 12]
+    for k in ds:
+        da = k.get("dap_an")
+        if not da:
+            h.append(f"| {k['thang']} | ⛔ chấm (chuỗi dừng) |" + " — |" * 10)
+            continue
+        o = da["o"]
+        tra = o["KHOP"] + o["LECH"] + o["MAY_DIEN_NGUOI_BO_TRONG"]
+        fin = o["so"] - o["CA_HAI_RONG"] - o["MAY_DIEN_NGUOI_BO_TRONG"]
+        h.append(f"| {k['thang']}{' *(chua_chot)*' if k.get('chua_chot') else ''} | "
+                 f"{ps(da['dong']['khop'], da['dong']['mau_so'])} | {ps(o['KHOP'], o['so'])} | {ps(tra, o['so'])} | "
+                 f"{o['LECH']} | {o['MAY_KHONG_TRA_LOI']} | {o['MAY_DIEN_NGUOI_BO_TRONG']} | {o['O_LOI']} | "
+                 f"{da['phai_nguoi_bi_noi']} | {ps(k['ac4']['so_dau'], fin)} | "
+                 f"{ps(da['ccr']['gd_khop'], da['ccr']['gd_mau_so'])} | "
+                 f"{ps(da['ccr']['ngay_trong_dung_sai'], da['ccr']['ngay_dif_so'])} |")
+    h += ["", "⚠ cột `dấu AC-4 / ô Final ≠ rỗng`: tử số đếm GIÁ TRỊ khác nhau (⛔ ô) — thước cho điểm mù ở khung đầu.",
+          "", "### Lệch theo lớp × khối (cộng mọi tháng)", "", "| khối | nguồn dự đoán | " + " | ".join(LOP) + " |",
+          "|" + "---|" * (len(LOP) + 2)]
     cong = {kh: Counter() for kh in KHOI}
     for k in ds:
         for kh, v in ((k.get("dap_an") or {}).get("o_theo_khoi") or {}).items():
             cong[kh].update(v)
     for kh in KHOI:
-        h.append(f"| `{kh}` ({'FLS pm_join' if kh in KHOI_FLS else 'Classifying AS-IS của RI'}) | "
+        h.append(f"| `{kh}` | {'engine FLS `pm_join`' if kh in KHOI_FLS else 'VLOOKUP AS-IS có sẵn ở RI'} | "
                  + " | ".join(str(cong[kh].get(c, 0)) for c in LOP) + " |")
-    h += ["", "## Mã ô skill — nghĩa THEO THÁNG (Đ4)", "", "| mã | nghĩa |", "|---|---|"]
+    h += ["", "## Mã ô skill — nghĩa THEO THÁNG (Đ4)", "",
+          "⚠ Prompt skill ⛔ đổi (checksum) — chữ trong prompt (vd. `co` = *dòng sổ AS-IS*) là nghĩa CŨ; nghĩa tháng ở đây.",
+          "", "| mã | nghĩa |", "|---|---|"]
     h += [f"| `{a}` | {b} |" for a, b in NHAN_O_THANG.items()]
     h += ["", "## Chứng minh gì / ⛔ chứng minh gì", "",
-          "- ✅ Agent CHÉP đúng ô công cụ trên dữ liệu THÁNG (cửa A4). ⚠ Hai đường cùng gọi `engine_thang` ⇒ CHỈ bắt lỗi "
-          "chép, ⛔ lỗi engine — phép so với sự thật là bảng ĐÁP ÁN NGƯỜI.",
-          "- ✅ Engine FLS + Classifying AS-IS của RI so với ô `Final` NGƯỜI chốt — từng dòng/ô, ⛔ vòng tròn.",
-          "- ✅ AC-4: dấu đáp án (ô Final ⛔ có ở RI) lọt vào yêu cầu mô hình = cột `lọt đáp án`.",
-          "- ⛔ Mô hình GIẢ ⛔ chứng minh mô hình thật làm đúng — `--that` là việc của CHỦ (BG-376 §C).",
+          "- ✅ ① Agent CHÉP đúng ô công cụ trên dữ liệu THÁNG (cửa A4). ⚠ Hai đường cùng gọi `engine_thang` ⇒ CHỈ bắt lỗi "
+          "chép, ⛔ lỗi engine.",
+          "- ✅ ② Engine FLS + VLOOKUP AS-IS của RI so với ô `Final` NGƯỜI chốt — từng dòng/ô, ⛔ vòng tròn; đây là ĐỘ PHỦ.",
+          "- ✅ AC-4: dấu đáp án (ô Final ⛔ có ở RI) lọt vào yêu cầu mô hình = cột `lọt đáp án / dấu` (điểm mù: khung đầu).",
+          "- ⛔ Mô hình GIẢ ⛔ chứng minh mô hình thật CHÉP đúng — `--that` là việc của CHỦ (BG-376 §C).",
           "- ⛔ Khối `tu_sinh` · `hd2` · `cong` · hr/plt là TOÀN CỤC (⛔ theo tháng)."]
     js = {"_vi_sao": "Sinh bởi tools/chay_thang_voi.py (WO-375) — CHỈ số đếm + vân tay. ⛔ sửa tay.",
-          "ngay": ngay, "che_do": che_do, "thang": ds}
+          "ngay": ngay, "che_do": che_do, "ket_chep": {"dat": len(dat_chep), "so_thang": len(ds)},
+          "do_phu_khong_phai_diem_agent": True, "thang": ds}
     return "\n".join(h) + "\n", js
 
 
@@ -486,11 +519,11 @@ def main(argv: list[str] | None = None) -> int:
         ds.append(kq)
         loi = dat_thang(kq)
         da = kq.get("dap_an") or {}
-        print(f"{m}: chuỗi {kq['chuoi'][:60]} · chép·tháng {kq[CHEP_THANG]['khop']}/{kq[CHEP_THANG]['mau_so']} · "
-              f"chép·toàn cục {kq[CHEP_TOAN_CUC]['khop']}/{kq[CHEP_TOAN_CUC]['mau_so']} · dòng khớp "
-              f"{(da.get('dong') or {}).get('khop')}/{(da.get('dong') or {}).get('mau_so')} · ô KHỚP "
-              f"{(da.get('o') or {}).get('KHOP')}/{(da.get('o') or {}).get('so')} · lọt {kq['ac4']['lot']}/"
-              f"{kq['ac4']['so_dau']} · {'ĐẠT' if not loi else 'ĐỎ: ' + ' · '.join(loi)}")
+        print(f"{m}: ① chuỗi {kq['chuoi'][:60]} · chép·tháng {kq[CHEP_THANG]['khop']}/{kq[CHEP_THANG]['mau_so']} · "
+              f"chép·toàn cục {kq[CHEP_TOAN_CUC]['khop']}/{kq[CHEP_TOAN_CUC]['mau_so']} · lọt {kq['ac4']['lot']}/"
+              f"{kq['ac4']['so_dau']} ⇒ KẾT ① chép: {'ĐẠT' if not loi else 'ĐỎ: ' + ' · '.join(loi)} ║ ② ĐỘ PHỦ "
+              f"(⛔ điểm agent): dòng khớp {(da.get('dong') or {}).get('khop')}/{(da.get('dong') or {}).get('mau_so')} · "
+              f"ô KHỚP {(da.get('o') or {}).get('KHOP')}/{(da.get('o') or {}).get('so')}")
         do += [f"{m}: {x}" for x in loi]
     md, js = sinh_report(ds, che_do, date.today().isoformat())
     if a.ghi:
@@ -500,8 +533,8 @@ def main(argv: list[str] | None = None) -> int:
                                                      encoding="utf-8")
         r = TM_REPORT / "REPORT_THANG.md"
         print(f"đã ghi {r.relative_to(GOC) if r.is_relative_to(GOC) else r}")
-    print(f"KẾT: {len(ds) - len({x.split(':')[0] for x in do if x.split(':')[0] in {k['thang'] for k in ds}})}"
-          f"/{len(cac)} tháng ĐẠT mong" + ("" if not do else " · ĐỎ: " + " | ".join(do[:6])))
+    print(f"KẾT ① chép: {len(ds) - len({x.split(':')[0] for x in do if x.split(':')[0] in {k['thang'] for k in ds}})}"
+          f"/{len(cac)} tháng ĐẠT mong (② độ phủ ⛔ có KẾT)" + ("" if not do else " · ĐỎ: " + " | ".join(do[:6])))
     return 0 if not do and len(ds) == len(cac) else 1
 
 
