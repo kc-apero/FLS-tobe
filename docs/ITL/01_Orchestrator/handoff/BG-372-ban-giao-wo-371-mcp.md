@@ -165,3 +165,18 @@ Dựng ĐẠT *(cần `--build-arg HTTPS_PROXY` ở container phiên — `MCP-D-
 ## 12 · `--duong-nen` *(MỘT lần, một mình, cổng 5437)*
 - **Lượt 1** @ `a6c5787` — **ĐỎ**: 28 + **1 THÊM** `tests/db/test_khong_ai_tro_lai_kho_that.py::test_khong_file_test_nao_ghi_cung_dia_chi_kho_that` — bài mới `tests/staging/test_10_mcp.py` gõ chuỗi DSN giả có tên kho `fls` *(bài canh làm ĐÚNG việc)*. Sửa @ `e0077a6`: bài dùng `FLS_STG_KHO=kho_thu` (biến sẵn có của `vao_mcp.sh`).
 - **Lượt 2** @ `e0077a6` — **`KẾT: ĐẠT`**: toàn bộ `12 failed, 5507 passed, 2 xfailed, 14 errors` ⇒ tập đỏ + XFAIL **28 = 28** *(thêm 0 · bớt 0)* · chạy **5535** (mong ≥ 5535) · skipped 0 · deselected 0; `tests/web` **3 = 3** · chạy **690**; `lint-imports` 11 kept; di trú 27/27 · `pg_verify` 0 lệch; HD1 `9845 / 9967`. `git status --porcelain` sau = **0**.
+
+## 13 · Vòng sửa sau R1 `KQ-373` *(30/11 · phiên cloud cụm **5437**)*
+
+| Phát hiện | Mức | Làm gì | Bằng chứng |
+|---|---|---|---|
+| `MCP-R1-01` — trần dòng/byte áp SAU khi psycopg đã nạp TRỌN kết quả *(con trỏ phía khách)* | NÊN SỬA | `chay_doc` chuyển sang **con trỏ PHÍA MÁY CHỦ** (`cursor(name=…)` ⇒ `DECLARE … CURSOR`) + `FETCH` từng lô 20 dòng; dừng ở `gioi_han + 1` dòng HOẶC khi vượt `tran_byte` **lúc đang đọc** (trần byte chuyển từ `CongCu` vào `chay_doc`); trả `bi_cat` + `ly_do_cat` (`tran_dong`/`tran_byte`). Vẫn `BEGIN READ ONLY` · `statement_timeout` · vai `fls_doc`; lớp 1 ⛔ đổi | Bài mới `test_MCP_R1_01_…` *(tiến trình con, đo `ru_maxrss`)*: 3 triệu dòng `gioi_han=10` ⇒ **10 dòng · `tran_dong` · RSS +0,0 MB** — đối chứng cùng câu qua con trỏ phía khách *(cách 27/11)* ⇒ **+148–197 MB** *(bài đòi > 90 MB: phép đo CẮN được)*; 500 × 1 MB ⇒ dừng `tran_byte`, **+36 MB** *(nạp trọn = 500 MB)*. Đ5 **D13**: bỏ tên con trỏ ⇒ **18 ĐỎ** |
+| ↳ hệ quả | — | `DECLARE` chỉ nhận câu truy vấn ⇒ lớp 2 **chặt hơn**: DML/DDL/`COPY`/`SET`/`SELECT INTO`/nhiều câu ⇒ `42601`, CTE chứa DML ⇒ `0A000` *(đo 30/11)*. Bảng đột biến §D.1 cột lớp 2 nay: #1–#11 · #13 · #15 · #18 ⇒ `42601`; #14 ⇒ `0A000`; #16 `25001`; #17 hoàn tác; #19 `57014`; **+#20 `nextval`** ⇒ `42501`/`25006` | **20/20** chặn ở cả hai lớp. Bài lớp `READ ONLY` tự đứng *(vai chủ bảng, mặc định ghi được)* nay canh `nextval`/`setval` — thứ DUY NHẤT `READ ONLY` còn phải tự chặn sau `DECLARE`; phá lớp 2 ⇒ `nextval` CHẠY |
+| ⚠ còn lại | — | MỘT dòng khổng lồ vẫn phải nhận trọn dòng ấy *(trần = một lô ≤ 20 dòng, ⛔ cả kết quả)* | ghi ở docstring `chay_doc` |
+| `MCP-R1-02` `pg_stat_reset()` lọt lớp 1 | GHI NHẬN | thêm `pg_stat_reset\w*` vào danh sách hàm cấm | `test_chan_sql.py` 23 câu chặn *(+1)* |
+| `MCP-R1-04` redirect `claude.com` ⛔ có nguồn | GHI NHẬN | bỏ khỏi mặc định; còn `claude.ai` + vòng lặp; cần thì `FLS_MCP_REDIRECT_THEM` | bài đăng ký redirect vẫn ĐẠT |
+| `MCP-R1-03` refresh ⛔ xoay · `MCP-R1-05` `iss` RFC 9207 / `scope` ở challenge | GHI NHẬN | **để backlog** *(⛔ đổi trong vòng này — orchestrator chỉ giao R1-01)* | — |
+| `MCP-D-02` *(gộp STG-WEB)* | NÊN SỬA | `test_iam_dieu_kien.py`: khai `10_mcp.sh` ở `KHAI_BINDING_DU_AN` + hằng `KHAI_DIEU_KIEN = {"10_mcp.sh": "roles/cloudsql.client"}` — điều kiện TƯỜNG MINH chỉ hợp lệ ở script + vai đã khai; mọi binding khác vẫn `--condition=None` | +1 bài Đ5: điều kiện tường minh ở `03` (chưa khai) ⇒ cắn; ở `10` mà sai vai (`roles/editor`) ⇒ cắn. **ĐÃ SỬA** |
+
+**Gộp nhánh làm việc** `origin/claude/bold-galileo-zukpaf` *(25 commit: STG-NAP · AG3 · SONG · STG-WEB)*: xung đột 4 tệp, đều "cùng thêm" ⇒ giữ CẢ HAI *(changelog · README staging bảng bước + bảng giả định · sàn script + bài ghim ⇒ đặt = thu thập thật)*. Sàn: 5.485 *(nhánh làm việc)* + 143 bài MCP + 1 bài `MCP-D-02` = **5.629** = `pytest --collect-only` cây gộp; web **690**.
+`--duong-nen`: *(điền sau lượt chạy)*
