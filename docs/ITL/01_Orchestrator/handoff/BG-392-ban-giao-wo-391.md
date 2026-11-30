@@ -11,7 +11,8 @@
 | Tệp | Vì sao |
 |---|---|
 | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.0_Luong-Ke-toan-Tai-CSV_2026-11-30.html` | AP **gia tăng** trên v3.1.2 (đóng băng): cây mới **§4.5.1–§4.5.5**, 25 đơn vị `review` — §4.5.1 phạm vi + hình luồng một ngày (Figure 4.5.1.2) + hiện trạng đo · §4.5.2 tải CSV: lược đồ đo, phương án 1/4 tệp, soát T1–T8, ảnh chỉ-thêm + adapter H1000/PLT, wireframe F04 › Tải CSV · §4.5.3 job chạy A1→A4 trên lô, engine giữ / agent đề xuất theo khối (bộ tháng), A4 + chặn ca phải-người, mức G · §4.5.4 màn F10 Duyệt lô, sửa / ký lô / ký kỳ / quyền, ITL adjust (sổ + CSV khuôn `R:AT`), CCR ngày (`IX.CCR`) · §4.5.5 UF-3 (9 bước) · AC12–AC22 · lưới · câu chủ C1–C8 |
-| `docs/ITL/02_BA/Artifacts/IncrementalStepPlan-FLS-Voi_v3.2.0.md` | ISP **22 bước** · 12 wave · 60–82 giờ-agent · làn BE 15 · DATA 3 · FE 2 · HẠ TẦNG 2 *(đếm máy in ở §1)*; ghim sha256 AP |
+| `docs/ITL/02_BA/Artifacts/IncrementalStepPlan-FLS-Voi_v3.2.0.md` | ISP **23 bước** · 13 wave · 63–86 giờ-agent · làn BE 15 · DATA 4 · FE 2 · HẠ TẦNG 2 — bước gốc **R0 = WO-395** (G0 tay tháng 9, theo lời orchestrator) *(đếm máy in ở §1)*; ghim sha256 AP |
+| `docs/ITL/02_BA/Artifacts/AP32_luong_co_ban.md` | **giai đoạn 1** (orchestrator 30/11, đẩy `61a5345`): spec ngắn cho WO-395 — lược đồ 4 CSV + khuôn ITL adjust (`ITL Ledge` hàng 7–8 đo: A–R + S–AT 7 khối × 4) + CCR (`2. CCR`), luồng 6 bước, cách ly CL1–CL4, thước X1–X5 (fleet eval 5 vòng/mô hình), C1–C8. Cùng số đo với AP |
 | `docs/ITL/_tools/sinh_ap_voi_v320.py` | bộ sinh AP: chèn ở ranh giới trước Part 5, **chứng minh** đổi thân chỉ §1.4.1 · §1.4.2 (máy sinh), §4.5 hạ `review`, 63 đơn vị cũ còn `approved` băm khớp, lưới 9 × 11 kín |
 | `docs/ITL/_tools/sinh_isp_voi_v32.py` | bộ sinh ISP: ĐỎ khi thiếu trường · phụ thuộc lạ · chu trình · trần > 4h · tệp trùng trong wave · găng khai ≠ máy tính |
 | `docs/ITL/00_MASTER_INDEX.md` | `QĐ-ITL-151` · `CR#14` (ĐANG MỞ) · changelog v0.33 |
@@ -39,7 +40,7 @@
 | 2 · nạp → agent | §4.5.3 · nút `Chạy agent` → Cloud Run Job `--lo` (⛔ HTTP) · engine giữ 15.798 ô khớp · agent đề xuất đợt 1 = hd · cdt1 · pay_type = **29.878** ô trống / 74.385 · G1 |
 | 3 · check · sửa · duyệt | §4.5.4.1–2 · F10 ba cột engine · agent · người · `ghi_tay.py` · ký lô / ký kỳ · quyền đề xuất **IAP + 2 vai** thay O11 |
 | 4 · đầu ra | §4.5.4.3–4 · ITL adjust = sổ + CSV khuôn `ITL Ledge` `R:AT` (28 cột + khoá) · CCR ngày khuôn `2. CCR` + DIF (hàng 236) + bản ký `IX.CCR` |
-| 5 · đo "xong" | §4.5.5.2 · AC12–AC22, mỗi câu khai `mong`; AC21 X_p · X_c và AC22 T chờ chủ (C1) |
+| 5 · đo "xong" | §4.5.5.2 · AC12–AC23, mỗi câu khai `mong` (AC23 = cách ly chống overfit; AC21 thêm fleet eval N vòng/mô hình); AC21 X_p · X_c và AC22 T chờ chủ (C1) |
 | 6 · userflow + màn | Figure 4.5.1.2 (4 tầng × 5 cột, mũi tên thẳng) · UF-3 9 bước 7 cột · wireframe F04 (Figure 4.5.2.5) · F10 (Figure 4.5.4.1) |
 
 **Lược đồ CSV đo được 30/11** *(rộng = ô hàng tiêu đề · có tên = ô khác rỗng; ⛔ giá trị)*:
@@ -75,3 +76,4 @@
 - Wireframe `<pre>` lệch cột vài ký tự khi có dấu tiếng Việt (độ rộng glyph) — hình đọc được, ⛔ dùng làm thước pixel.
 - ISP giả định WO-383 · WO-387 · WO-379 · WO-375 được gộp trước J1 · A1 · A2 — nếu một nhánh trượt, ba bước ấy `blocked`.
 - `style-check.py` ⛔ chạy được (lỗi công cụ của skill) — R1 có thể soát `<style>` bằng tay.
+- AP v3.2.0 + ISP v3.2.0 được **sinh lại** sau lần đẩy đầu `70fea56` (trước R1, chưa ai duyệt) theo hai tin orchestrator 30/11: thêm AC23 (cách ly chống overfit) + fleet eval nhiều vòng vào AC21 + khuôn `ITL Ledge` đo ở §4.5.4.3 + bước gốc R0 = WO-395. R1 đọc bản ở ngọn nhánh; `70fea56` là bản trung gian, ⛔ dùng.

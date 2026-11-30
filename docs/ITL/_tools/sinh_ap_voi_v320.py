@@ -350,8 +350,8 @@ S4_2 = H("h4", "v32-4-2", "4.5.4.2", "RP: sửa, ký lô, ký kỳ và quyền �
 ], ["phương án quyền", "được", "mất", "phán"])
 S4_3 = H("h4", "v32-4-3", "4.5.4.3", "RP: đầu ra ITL adjust — sổ và tệp") + ul(
     "<b>Sổ:</b> ITL adjust = <code>fls_itl</code> (chỉ-thêm) ⊕ giá trị người hiện hành (<code>fls_sua_tay</code>) cho 7 khối; đã có trên F02, v3.2 lọc theo lô/kỳ đã ký.",
-    "<b>Tệp:</b> " + ctl("Tải ITL adjust") + " xuất CSV đúng khuôn <code>ITL Ledge</code> vùng <code>R:AT</code> — 7 khối × 4 cột (Classifying · Manual input · MID · Final) = 28 cột "
-    "+ cột khoá A–G (Ngày · Số CT · … · TK) ⇒ kế toán dán lại được vào sổ AS-IS trong thời gian song hành (HD4 chưa cắt Gsheet).",
+    "<b>Tệp:</b> " + ctl("Tải ITL adjust") + " xuất CSV đúng khuôn <code>ITL Ledge</code> (tiêu đề hàng 7–8, đo 30/11: 25 · 29 ô có tên): A–G khoá · H–O bản sao khối · P <code>LE</code> · Q <code>No</code> · R <code>ITL ID</code> "
+    "+ <code>S:AT</code> = 7 khối × 4 cột (Classifying · Manual input · MID · Final) = 28 cột, thứ tự hd S–V · pay_type W–Z · cdt1 AA–AD · svc_start AE–AH · svc_end AI–AL · id_payee AM–AP · invoice AQ–AT ⇒ kế toán dán lại được vào sổ AS-IS trong thời gian song hành (HD4 chưa cắt Gsheet).",
     "Tệp mang vân tay + <code>lo_id</code> + người ký ở dòng đầu chú thích; xuất lại cùng kỳ đã ký ⇒ cùng vân tay (tất định).",
     "Đo: so tệp xuất với <code>ITL Ledge</code> đáp án theo khoá <code>_bo_ba_hd1.khoa_ghep</code> — cùng thước của WO-375 (12.909/12.909 dòng ghép được).",
 )
@@ -379,7 +379,7 @@ UF = [
     ["3.4 · Nạp", "kế toán", "F04 → " + ctl("Nạp lô"), "0 ĐỎ",
      ul("lô # ĐÃ NẠP, dòng ảnh = dòng tệp theo họ", "nạp lại cùng tệp ⇒ 'không đổi', 0 dòng mới"), ul("nạp lại sinh lô thứ hai cùng nội dung", "dòng sổ nhân đôi"), "AC13"],
     ["3.5 · Chạy agent", "kế toán", "F04 → " + ctl("Chạy agent"), "lô có bank + FPS (T8)",
-     ul("trạng thái CHO → CHAY → XONG kèm USD đã dùng", "LỖI hiện tên bước, " + ctl("Chạy lại") + " được"), ul("trang treo / 504 vì chạy trong HTTP", "XONG mà F10 trống"), "AC15"],
+     ul("trạng thái CHO → CHAY → XONG kèm USD đã dùng", "LỖI hiện tên bước, " + ctl("Chạy lại") + " được"), ul("trang treo / 504 vì chạy trong HTTP", "XONG mà F10 trống", "job đọc ảnh đóng băng / đáp án (overfit)"), "AC15 · AC23"],
     ["3.6 · Xem", "kế toán", ctl("F10 Duyệt lô") + " → chọn khối → lọc " + ctl("cần người"), "lượt agent XONG",
      ul("ba cột engine · agent · người", "mỗi đề xuất có lý do + độ tin + nguồn", "ca phải-người ⛔ có đề xuất"), ul("đề xuất đè ô engine đã điền", "đề xuất ⛔ lý do"), "AC12 · AC17 · AC21"],
     ["3.7 · Sửa", "kế toán", "F10 → " + ctl("Nhận") + " / " + ctl("Sửa…") + " / " + ctl("Bỏ"), "ô chưa chốt",
@@ -400,6 +400,7 @@ AC = [
     ["<b>AC13</b>", "L2", "Lô mẫu (bank L1 + PM của một tháng bộ thử): dòng ảnh = dòng tệp theo họ; nạp lại cùng tệp ⇒ 0 dòng mới, cùng vân tay. <i>mong</i>: lệch = 0 cả hai chiều.", "UF-3.2 · 3.4", "chưa đo · nền: bước 05 L1 14.265 · PM 3.909"],
     ["<b>AC14</b>", "L2", "Tệp có <code>Email Address</code> ⇒ 0 byte của cột ấy vào kho (đếm cột kho + quét PII = 0); tệp thiếu cột khoá ⇒ ĐỎ nêu tên. Cổng được chứng minh ĐỎ bằng tệp cài lỗi.", "UF-3.3", "chưa đo"],
     ["<b>AC15</b>", "L2", "Bấm Chạy agent ⇒ job (⛔ HTTP) chạy A1→A4 trên lô, F10 có kết quả; job lỗi ⇒ LỖI(bước) và chạy lại ⛔ nhân đôi đề xuất.", "UF-3.5", "chưa đo · nền: WO-387 MO"],
+    ["<b>AC23</b>", "L2", "<b>Cách ly chống overfit</b> (lời chủ 30/11): lượt chạy thật chỉ đọc 4 CSV của lô + config có hiệu lực ≤ tháng của lô; ⛔ ảnh đóng băng <code>tests/fixture/**</code> · ⛔ đáp án (<code>ITL Ledge</code> Final · <code>2. CCR</code>) · ⛔ tháng sau; lời gọi mô hình 0 dấu đáp án; so đáp án chỉ sau khi đầu ra đã ghi. <i>mong</i>: chạy được trong thư mục rỗng chỉ có 4 CSV + kho config; tệp mở ngoài danh sách = 0.", "UF-3.5", "chưa đo · nền: WO-375 AC-4 0/1.859 dấu · WO-395 G0 tay đang làm"],
     ["<b>AC16</b>", "L2", "Mọi Nhận / Sửa / Bỏ ghi đúng một dòng <code>fls_adjustment</code> có actor = danh tính; F02 và F10 cùng giá trị; 0 UPDATE trên <code>fls_itl</code>.", "UF-3.7", "chưa đo · nền: <code>ghi_tay.py</code> có"],
     ["L3 · Understandable"],
     ["<b>AC17</b>", "L3", "Mọi ô đề xuất ở F10 có nguồn · lý do một câu · độ tin · dòng giao dịch + lệnh PM nó dựa vào. <i>mong</i>: ô đề xuất thiếu một trong bốn = 0.", "UF-3.6", "chưa đo"],
@@ -408,14 +409,14 @@ AC = [
     ["<b>AC19</b>", "L4", "Ký lô khoá khi còn ô cần người hoặc A4 ĐỎ; ký kỳ chỉ vai <code>ke_toan_truong</code>; đầu ra chỉ sinh sau ký kỳ.", "UF-3.8", "chưa đo"],
     ["<b>AC20</b>", "L4", "Tệp ITL adjust đúng khuôn <code>ITL Ledge</code> R:AT (28 cột + khoá) và trên tháng bộ thử khớp đáp án ở mọi ô người đã chốt; CCR ngày: DIF ≤ 1.000 trên mọi (TK × ngày) có Treasury.", "UF-3.9", "chưa đo · nền: DIF 695/695"],
     ["L5 · Sufficient"],
-    ["<b>AC21</b>", "L5", "Ba tháng bộ thử (2025-03 · 2025-12 · 2026-10), khối hd · cdt1 · pay_type: đề xuất khớp người ≥ <b>X<sub>p</sub></b> và phủ ≥ <b>X<sub>c</sub></b> ô engine để trống; 0 ca phải-người bị tự nối; 15.798 ô engine khớp giữ nguyên. <i>mong</i> khai trước, khác ⇒ ĐỎ.", "UF-3.6 · 3.7", "chưa đo · X do chủ chốt (C1)"],
+    ["<b>AC21</b>", "L5", "Ba tháng bộ thử (2025-03 · 2025-12 · 2026-10), khối hd · cdt1 · pay_type: đề xuất khớp người ≥ <b>X<sub>p</sub></b> và phủ ≥ <b>X<sub>c</sub></b> ô engine để trống; 0 ca phải-người bị tự nối; 15.798 ô engine khớp giữ nguyên; <b>fleet eval N vòng mỗi mô hình</b> (khuyến nghị 5): độ lệch chuẩn của X<sub>p</sub> ≤ 3 điểm %, vòng tệ nhất ≥ X<sub>p</sub> − 5. <i>mong</i> khai trước, khác ⇒ ĐỎ.", "UF-3.6 · 3.7", "chưa đo · X do chủ chốt (C1)"],
     ["<b>AC22</b>", "L5", "Một ngày giao dịch thật: kế toán đi UF-3.1 → 3.9 và lấy được ITL adjust + CCR ngày đã ký trong ≤ <b>T</b> phút (khuyến nghị 60).", "UF-3.9", "chưa đo · T do chủ chốt (C1)"],
 ]
-S5_2 = H("h4", "v32-5-2", "4.5.5.2", "SYSTEM: Acceptance v3.2 — AC12–AC22") + """
+S5_2 = H("h4", "v32-5-2", "4.5.5.2", "SYSTEM: Acceptance v3.2 — AC12–AC23") + """
 <p>Nối tiếp AC1–AC11 của §5.3.2 (giữ nguyên). Mỗi câu khai <i>mong</i>; phép ⛔ đo được là ĐỎ (Đ5).</p>
 """ + bang([7, 6, 49, 13, 25], AC, ["mã", "cấp", "câu", "bước", "trạng thái · số · ngày"])
 GRID = {"3.1": {"L1": "AC12"}, "3.2": {"L2": "AC13", "L3": "AC18"}, "3.3": {"L2": "AC14", "L3": "AC18"}, "3.4": {"L2": "AC13"},
-        "3.5": {"L2": "AC15"}, "3.6": {"L1": "AC12", "L3": "AC17", "L5": "AC21"}, "3.7": {"L2": "AC16", "L5": "AC21"},
+        "3.5": {"L2": "AC15 · AC23"}, "3.6": {"L1": "AC12", "L3": "AC17", "L5": "AC21"}, "3.7": {"L2": "AC16", "L5": "AC21"},
         "3.8": {"L4": "AC19"}, "3.9": {"L4": "AC20", "L5": "AC22"}}
 _g = ['<div class="tw"><table class="grid"><tr><th>bước</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>L5</th></tr>']
 for b, d in GRID.items():
@@ -424,7 +425,7 @@ for b, d in GRID.items():
 _g.append("</table></div>\n")
 S5_3 = H("h4", "v32-5-3", "4.5.5.3", "SYSTEM: lưới UF-3 × cấp") + """
 <p class="fig-cap"><strong>Figure 4.5.5.3</strong> — <strong>SYSTEM:</strong> mỗi bước UF-3 × năm cấp; ô là mã câu nghiệm thu, ▢ = lỗ.</p>
-<ul class="fig-notes"><li>Mọi hàng có ≥ 1 câu; mọi câu AC12–AC22 phủ ≥ 1 bước (máy kiểm lúc sinh); không cấp nào trống hẳn.</li>
+<ul class="fig-notes"><li>Mọi hàng có ≥ 1 câu; mọi câu AC12–AC23 phủ ≥ 1 bước (máy kiểm lúc sinh); không cấp nào trống hẳn.</li>
 <li>Lỗ đáng chú ý: UF-3.4 · 3.5 ⛔ có câu L3 — kế toán có hiểu vì sao nạp/chạy lỗi hay không mới chỉ dựa vào tên luật / tên bước.</li></ul>
 """ + "\n".join(_g)
 CAU = [
@@ -463,7 +464,7 @@ def trang() -> str:
     moi = ("<tr><th>Changes in v3.2.0</th><td>Minor · <b>luồng vận hành đầu tiên của kế toán</b> (lời chủ 30/11, WO-391): thêm cây "
            "<b>§4.5.1–§4.5.5</b> (25 đơn vị, mọi cái <code>review</code>) — tải CSV bốn họ + soát T1–T8 + ảnh chỉ-thêm (§4.5.2) · job chạy A1→A4 trên lô, "
            "phần engine giữ / phần agent đề xuất đo trên bộ tháng (§4.5.3) · màn F10 Duyệt lô, ký lô/kỳ, quyền, ITL adjust + CCR ngày (§4.5.4) · "
-           "UF-3 + AC12–AC22 + lưới + câu chủ C1–C8 (§4.5.5). §4.5 đổi tiêu đề (thân giữ nguyên) ⇒ hạ <code>review</code>. "
+           "UF-3 + AC12–AC23 (AC23 cách ly chống overfit) + lưới + câu chủ C1–C8 (§4.5.5). §4.5 đổi tiêu đề (thân giữ nguyên) ⇒ hạ <code>review</code>. "
            "§1.4.2 chỉ mục còn nợ sinh lại. Mọi đơn vị khác giữ <code>approved · 2026-11-16</code>, băm khớp (bộ sinh chứng minh). "
            "Sửa nghĩa một câu đã duyệt, ⛔ sửa chữ: §5.3.1 <i>agent chỉ vào sau HD1 + HD2</i> ⇒ v3.2 cho agent vào ở G1 (§4.5.1). "
            "Ghi sổ: <code>QĐ-ITL-151</code> · <code>CR#14</code>. ISP cùng số: <code>IncrementalStepPlan-FLS-Voi_v3.2.0.md</code>.</td></tr>")
@@ -508,16 +509,16 @@ def chung_minh(s: str) -> int:
           f"băm lệch {lech} · cũ hạ {sorted(ha)} · mới ⛔ review {moi_khong_review}")
     ok = (them == MONG_THEM and not mat and doi == MONG_DOI_THAN and not lech and ha == MONG_HA_REVIEW
           and not moi_khong_review)
-    # lưới: mọi câu AC12–AC22 phủ ≥ 1 bước, mọi bước có ≥ 1 câu
-    phu = {c for d in GRID.values() for c in d.values()}
-    can = {f"AC{i}" for i in range(12, 23)}
+    # lưới: mọi câu AC12–AC23 phủ ≥ 1 bước, mọi bước có ≥ 1 câu
+    phu = {x for d in GRID.values() for c in d.values() for x in c.split(" · ")}
+    can = {f"AC{i}" for i in range(12, 24)}
     if phu != can or any(not d for d in GRID.values()):
         print(f"  ⛔ lưới lệch: thiếu {sorted(can - phu)} · thừa {sorted(phu - can)}")
         ok = False
     if not ok:
         print("  ⛔ ĐỎ — khác bản khai mong")
         return 1
-    print("  ✅ thêm đúng 25 · đổi thân chỉ §1.4.1 · §1.4.2 (máy sinh) · §4.5 hạ review · mọi đơn vị cũ khác approved, băm khớp · lưới 9 bước × 11 câu kín")
+    print("  ✅ thêm đúng 25 · đổi thân chỉ §1.4.1 · §1.4.2 (máy sinh) · §4.5 hạ review · mọi đơn vị cũ khác approved, băm khớp · lưới 9 bước × 12 câu kín")
     return 0
 
 

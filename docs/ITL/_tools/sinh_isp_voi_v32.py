@@ -18,7 +18,14 @@ NGAY = "2026-11-30"
 # (id, tên, làn, phụ thuộc, (h_min, h_max), AP §, AC, goal, scope_gồm, scope_ngoài, khái niệm mới, components, preconditions,
 #  tests_be, tests_fe, artifacts, exit, owner_files)
 B = [
-    dict(id="N0", ten="Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật)", lan="DATA", dep=[], h=(2, 3), ap="§4.5.2.1 · §4.5.2.3", ac="AC13 · AC14 · AC18",
+    dict(id="R0", ten="G0 tay: tháng 9 từ đúng 4 CSV RI → agent → ITL adjust + CCR (= WO-395, đang làm)", lan="DATA", dep=[], h=(3, 4), ap="§4.5.2.1 · §4.5.4.3–4 · AP32_luong_co_ban.md §1–§4", ac="AC23 · AC21 (một tháng)",
+         goal="`tools/xuat_ri_csv.py` xuất 4 CSV (bank · P100/FPS · H1000 · PLT) đúng lược đồ `AP32_luong_co_ban.md` §1; `tools/chay_ri_thang.py --thang 2026-09` chạy chuỗi agent CÁCH LY (chỉ 4 CSV + config ≤ tháng) ra `ITL_ADJUST_2026-09.csv` + `CCR_2026-09.csv` theo khuôn §2 để chủ so tay với kế toán.",
+         gom="phiếu WO-395 (orchestrator 30/11, nhánh `isp/RI9`) — ISP chỉ ghi nó làm gốc đường găng: lược đồ + khuôn đầu ra mà N0 · T1 · O1 · O2a dùng lại", ngoai="màn · ký · lô trong kho (các bước sau)", moi="cách ly đầu vào chống overfit (AC23)",
+         comp="DATA: `tools/xuat_ri_csv.py` · `tools/chay_ri_thang.py` (sở hữu bởi WO-395, ⛔ bước khác chạm). FE: N/A (G0 bằng lệnh).", pre="WO-395 đã phát · SA chỉ-đọc ở máy chủ chạy",
+         be=["R0-1 · 4 CSV xuất có tiêu đề = §1 (đếm cột có tên)", "R0-2 · chạy trong thư mục rỗng chỉ có 4 CSV + kho config ⇒ chạy được; tệp mở ngoài danh sách = 0 (AC23)", "R0-3 · đầu ra đúng khuôn §2 (A–R + S–AT · CCR có hàng DIF hoặc 'chưa đo')", "R0-4 · so đáp án ở tiến trình riêng, sau khi đầu ra đã ghi"],
+         fe=[], art="2 công cụ + 2 tệp đầu ra tháng 9 (ngoài repo — giá trị thật)", exit="theo BG/KQ của WO-395; ISP này chỉ dùng hợp đồng lược đồ + khuôn đã chứng minh",
+         files=["tools/xuat_ri_csv.py", "tools/chay_ri_thang.py"]),
+    dict(id="N0", ten="Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật)", lan="DATA", dep=["R0"], h=(2, 3), ap="§4.5.2.1 · §4.5.2.3", ac="AC13 · AC14 · AC18",
          goal="`tests/fixture/csv_lo/` có 4 tệp hợp lệ (bank L1 38 cột · bank dạng 7 · PM 28 · H1000 37) + 1 tệp PLT 30 cột + 8 tệp cài lỗi (mỗi luật T1–T8 một), tiêu đề đúng chữ đo 30/11, giá trị TỔNG HỢP; một bài canh đếm tiêu đề khớp bản khai.",
          gom="sinh tệp bằng script từ bản khai tiêu đề (AP §4.5.2.1) + giá trị giả tất định; bản khai vân tay tiêu đề `fls/nap_csv/khai_ho.py` (dữ liệu, ⛔ logic)", ngoai="đọc Sheets (đã đo ở AP) · giá trị thật (CẤM)", moi="không có — chỉ fixture",
          comp="DATA: `tests/fixture/csv_lo/*` · `tools/sinh_csv_mau.py` · `fls/nap_csv/khai_ho.py`. FE/BE: N/A (fixture).", pre="AP v3.2.0 §4.5.2.1 (tên cột đo) · `quet_pii_repo` chạy được",
@@ -60,11 +67,11 @@ B = [
          be=["T5-1 · lô mẫu ⇒ dòng sổ = dòng canon của tệp, dòng loại có lý do", "T5-2 · chạy lại ⇒ Δ `fls_itl` = 0, `bo_qua_trung` = n", "T5-3 · `Email Address` ⛔ có ở bất kỳ bảng nào (đếm cột `information_schema` + quét giá trị mẫu)", "T5-4 · dạng 7 và dạng L1 cùng giao dịch ⇒ cùng `content_key`"],
          fe=[], art="module nạp lô + bài PG", exit="T5-1…4 xanh · `pytest` toàn bộ xanh",
          files=["fls/nap_csv/nap_lo.py", "tests/nap_csv/test_nap_lo_pg.py"]),
-    dict(id="J1", ten="Job chạy chuỗi A1→A4 trên một lô", lan="HẠ TẦNG", dep=["T5"], h=(3, 4), ap="§4.5.3.1", ac="AC15",
+    dict(id="J1", ten="Job chạy chuỗi A1→A4 trên một lô", lan="HẠ TẦNG", dep=["T5"], h=(3, 4), ap="§4.5.3.1", ac="AC15 · AC23",
          goal="`python -m fls.agent.chuoi_lo --lo <id>` (entrypoint Job) chạy A1→A4 trên đúng lô, ghi `fls_agent_vong(lo_id, trang_thai CHO→CHAY→XONG|LOI(bước), usd)`; chạy lại ⇒ lượt mới.",
          gom="tham số `--lo` cho Job `fls-staging-chuoi` (WO-387) · cột `lo_id` trên `fls_agent_vong` (WO-383) · trần USD", ngoai="nút web (J2) · đề xuất ô (A1)", moi="async job theo lô",
          comp="BE: `fls/agent/chuoi_lo.py`. DB: di trú `0030_agent_vong_lo.sql`. HẠ TẦNG: `tools/staging/12_chay_chuoi.sh --lo`.", pre="T5 done · WO-383 + WO-387 đã gộp (ngoài ISP này) · mô hình GIẢ cho test",
-         be=["J1-1 · lô mẫu + mô hình GIẢ ⇒ XONG, 4 gói", "J1-2 · A2 ném lỗi ⇒ LOI(A2), các gói trước giữ", "J1-3 · vượt trần ⇒ LOI(tran_usd)", "J1-4 · ⛔ dữ liệu đáp án trong lời gọi (đếm dấu, như WO-375 AC-4)"],
+         be=["J1-1 · lô mẫu + mô hình GIẢ ⇒ XONG, 4 gói", "J1-2 · A2 ném lỗi ⇒ LOI(A2), các gói trước giữ", "J1-3 · vượt trần ⇒ LOI(tran_usd)", "J1-4 · ⛔ dữ liệu đáp án trong lời gọi (đếm dấu, như WO-375 AC-4)", "J1-5 · cách ly: job chỉ đọc ảnh của lô + config hiệu lực ≤ kỳ; mở `tests/fixture/**` hoặc đáp án ⇒ ĐỎ (AC23)"],
          fe=[], art="entrypoint + di trú + script staging", exit="J1-1…4 xanh với GIẢ; chủ chạy `12_chay_chuoi.sh --lo --kiem` trên staging (ngoài phiên cloud)",
          files=["fls/agent/chuoi_lo.py", "fls/db/migrations/0030_agent_vong_lo.sql", "tools/staging/12_chay_chuoi.sh", "tests/agent/test_chuoi_lo.py"]),
     dict(id="J2", ten="Nút Chạy agent → tạo lượt + gọi Job", lan="BE", dep=["J1", "T4"], h=(2, 3), ap="§4.5.3.1 · UF-3.5", ac="AC15",
@@ -153,15 +160,15 @@ B = [
          comp="BE: cờ cấu hình · `fls/repo/ket_qua_lo.py`.", pre="A2 · R2 done · C6",
          be=["G1-1 · cờ tắt ⇒ cột agent ẩn, ⛔ gọi mô hình", "G1-2 · đếm nhãn khớp số dòng `fls_adjustment` nguon=agent"], fe=[],
          art="cờ + báo cáo", exit="G1-1…2 xanh", files=["tests/repo/test_muc_g.py"]),
-    dict(id="I1", ten="Tích hợp cuối UF-3.1 → 3.9 trên kho test", lan="BE", dep=["T4", "J2", "K1", "O1", "O2b", "H1", "P1", "G1"], h=(3, 4), ap="§4.5.5 · AC12–AC22", ac="AC12–AC20",
+    dict(id="I1", ten="Tích hợp cuối UF-3.1 → 3.9 trên kho test", lan="BE", dep=["T4", "J2", "K1", "O1", "O2b", "H1", "P1", "G1"], h=(3, 4), ap="§4.5.5 · AC12–AC23", ac="AC12–AC20 · AC23",
          goal="Một bài Playwright + PG đi trọn UF-3.1→3.9 với fixture tổng hợp và Job/mô hình GIẢ, kèm ba nhánh lỗi: tệp có cột cấm · job LỖI rồi chạy lại · sửa sau ký.",
          gom="bài xuyên suốt + bảng phủ AC", ngoai="mô hình thật · Cloud Run thật (chủ chạy staging)", moi="không có",
          comp="Test: `tests/nghiem_thu/` là của fls-test ⇒ bài đặt ở `tests/tich_hop/test_uf3.py`.", pre="mọi bước phụ thuộc done",
-         be=["I1-1 · UF-3 trọn ⇒ CSV ITL adjust + CCR ngày đã ký", "I1-2 · cột cấm ⇒ dừng ở 3.3", "I1-3 · LỖI → chạy lại ⇒ 1 lượt XONG, đề xuất ⛔ nhân đôi", "I1-4 · sửa sau ký ⇒ CHUA_KY, đầu ra khoá"],
+         be=["I1-1 · UF-3 trọn ⇒ CSV ITL adjust + CCR ngày đã ký", "I1-2 · cột cấm ⇒ dừng ở 3.3", "I1-3 · LỖI → chạy lại ⇒ 1 lượt XONG, đề xuất ⛔ nhân đôi", "I1-4 · sửa sau ký ⇒ CHUA_KY, đầu ra khoá", "I1-6 · cách ly: chạy UF-3 trong thư mục không có `tests/fixture/` ⇒ vẫn xanh (AC23)"],
          fe=["I1-5 · ảnh màn F04/F10 mỗi trạng thái (deviceScaleFactor 1)"], art="bài tích hợp + bảng AC → bài", exit="I1-1…5 xanh · cổng CLAUDE.md đủ",
          files=["tests/tich_hop/test_uf3.py"]),
 ]
-GANG_KHAI = ["N0", "T1", "T2", "T5", "J1", "R1a", "R1b", "R2", "K1", "O2a", "O2b", "I1"]
+GANG_KHAI = ["R0", "N0", "T1", "T2", "T5", "J1", "R1a", "R1b", "R2", "K1", "O2a", "O2b", "I1"]
 TRUONG = ("id", "ten", "lan", "dep", "h", "ap", "ac", "goal", "gom", "ngoai", "moi", "comp", "pre", "be", "fe", "art", "exit", "files")
 
 
@@ -245,7 +252,7 @@ def md(k: dict) -> str:
         ("Project instructions", "`CLAUDE.md` (Đ1–Đ5, cổng, bẫy, riêng tư) · `docs/ITL/01_Orchestrator/10_HOP_DONG_AGENT.md` (phiếu WO/HOI·TL/BG/KQ)"),
         ("Repo / nhánh", "`kc-apero/FLS-tobe` · nhánh làm việc `claude/bold-galileo-zukpaf` (nền đo `cc2c40f`) · nhánh bước `claude/bold-galileo-zukpaf-isp/<ID>` · main ⛔"),
         ("Trạng thái hệ thống (đo 30/11)", "đang có: bước 05 nạp Sheets (L1 14.265 · PM 3.909) · 4 agent chạy qua OpenRouter (chỉ chép số engine) · F01–F04 · F08 · lớp sửa `ghi_tay.py` · ký C7/F5 · C13/F7. Chưa gộp: `isp/OR` · `isp/THANG` (WO-375) · `isp/A204` (WO-379) · `isp/KQWEB` (WO-383); WO-387 MO ⛔ mã"),
-        ("Phụ thuộc ngoài ISP", "J1 cần WO-383 + WO-387 gộp · A1 cần WO-379 gộp · A2 cần WO-375 gộp — orchestrator gộp trước khi giao các bước ấy"),
+        ("Phụ thuộc ngoài ISP", "R0 = WO-395 (G0 tay tháng 9, `isp/RI9`, đang làm — gốc đường găng; lược đồ chung ở `AP32_luong_co_ban.md`) · J1 cần WO-383 + WO-387 gộp · A1 cần WO-379 gộp · A2 cần WO-375 gộp — orchestrator gộp trước khi giao các bước ấy"),
         ("Nguồn đã đọc", "AP v3.2.0 §4.5.1–§4.5.5 (bản này viết) + v3.1.2 §4.1 · §4.4 · §4.5 · §5.3 · ISP 3.1.2 §1 · WO-375/BG-376/KQ-377 · WO-379/BG-380 · WO-383/BG-384 · WO-387 · `fls/repo/ghi_tay.py` · `fls/repo/chup.py` · `fls/api/bang_tuyen.py` (tuyến ký) · `fls/web/tep/man_f04.js` · `06_SCREEN_SPEC.md` §7 · đo SA chỉ-đọc 30/11 (tên cột + số đếm)"),
         ("agent_count", "**4** — BE · FE · DATA · HẠ TẦNG; mỗi agent một bước đang chạy (luật ISP 3.1.2 §2.1)"),
         ("review_rounds", "**2** — R1 (KQ) quét toàn diff · R2 cuối chỉ phần đổi sau R1; gộp khi R2 ĐẠT 0 CHẶN · 0 NÊN SỬA (skill isp-gop-buoc)"),
@@ -284,7 +291,9 @@ def md(k: dict) -> str:
     a("| Bước | Tên | Làn (owner) | Phụ thuộc | Wave | Tệp sở hữu | Ước lượng | AP | AC | Trạng thái | Review |\n|---|---|---|---|---|---|---|---|---|---|---|")
     for b in B:
         tt = "planned" if b["dep"] else "ready"
-        if b["id"] in ("J1", "A1", "A2"):
+        if b["id"] == "R0":
+            tt = "in_progress — WO-395 (isp/RI9)"
+        elif b["id"] in ("J1", "A1", "A2"):
             tt = "blocked — chờ gộp nhánh ngoài ISP"
         if b["id"] in ("Q1", "P1", "O2a", "G1"):
             tt += " · chờ câu chủ"
@@ -321,7 +330,7 @@ def md(k: dict) -> str:
         a(f"Gắn với Step {n} · {b['id']} và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → "
           "cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.\n")
     a("## 4. Phần cuối kế hoạch\n")
-    a("- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.9 + ba nhánh lỗi; phủ AC12–AC20 bằng bài. AC21 (độ đúng thật) và AC22 (thời gian thật) đo bằng **vòng thật do chủ chạy** "
+    a("- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.9 + ba nhánh lỗi; phủ AC12–AC20 + AC23 bằng bài. AC21 (độ đúng thật) và AC22 (thời gian thật) đo bằng **vòng thật do chủ chạy** "
       "(A2 `--that` trên 3 tháng · một ngày thật trên staging) — biên còn mô phỏng trong ISP: mô hình, Cloud Run Job, IAP.")
     a("- **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật).")
     a("- **Chặn bởi chủ:** C1 (X_p · X_c · T) → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4).")

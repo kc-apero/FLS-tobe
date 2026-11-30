@@ -9,19 +9,19 @@
 |---|---|
 | Project | FLS — sổ cái ITL code hoá · luồng vận hành đầu tiên của kế toán (tải CSV → nạp → 4 agent → check · sửa · duyệt → ITL adjust + CCR ngày) |
 | Ngày lập | 2026-11-30 |
-| AP baseline | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.0_Luong-Ke-toan-Tai-CSV_2026-11-30.html` · v3.2.0 · sha256 `ca4ddc21a589ac92721642b7fe1fdb36af7a1f174affb5dabb4510e5c89e6c58` · cây mới §4.5.1–§4.5.5 (25 đơn vị `review`) · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check |
+| AP baseline | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.0_Luong-Ke-toan-Tai-CSV_2026-11-30.html` · v3.2.0 · sha256 `f7b85460386a0e2a5f6e97de38934c5fdd1f693b43e0139de1678af3775b4636` · cây mới §4.5.1–§4.5.5 (25 đơn vị `review`) · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check |
 | Phiên bản ISP | 3.2.0 (= AP 3.2.0). ISP 3.1.2 đóng băng, vẫn là kế hoạch HD1/HD2 |
 | Lời chủ 30/11 | *"kế toán đẩy file csv lên (có bank txns, FPS, PLT và H1000) -> hệ thống nạp -> đẩy cho agents xử lý -> agents trả output -> kế toán check, sửa và duyệt -> ITL adjust và daily CCR."* |
 | Project instructions | `CLAUDE.md` (Đ1–Đ5, cổng, bẫy, riêng tư) · `docs/ITL/01_Orchestrator/10_HOP_DONG_AGENT.md` (phiếu WO/HOI·TL/BG/KQ) |
 | Repo / nhánh | `kc-apero/FLS-tobe` · nhánh làm việc `claude/bold-galileo-zukpaf` (nền đo `cc2c40f`) · nhánh bước `claude/bold-galileo-zukpaf-isp/<ID>` · main ⛔ |
 | Trạng thái hệ thống (đo 30/11) | đang có: bước 05 nạp Sheets (L1 14.265 · PM 3.909) · 4 agent chạy qua OpenRouter (chỉ chép số engine) · F01–F04 · F08 · lớp sửa `ghi_tay.py` · ký C7/F5 · C13/F7. Chưa gộp: `isp/OR` · `isp/THANG` (WO-375) · `isp/A204` (WO-379) · `isp/KQWEB` (WO-383); WO-387 MO ⛔ mã |
-| Phụ thuộc ngoài ISP | J1 cần WO-383 + WO-387 gộp · A1 cần WO-379 gộp · A2 cần WO-375 gộp — orchestrator gộp trước khi giao các bước ấy |
+| Phụ thuộc ngoài ISP | R0 = WO-395 (G0 tay tháng 9, `isp/RI9`, đang làm — gốc đường găng; lược đồ chung ở `AP32_luong_co_ban.md`) · J1 cần WO-383 + WO-387 gộp · A1 cần WO-379 gộp · A2 cần WO-375 gộp — orchestrator gộp trước khi giao các bước ấy |
 | Nguồn đã đọc | AP v3.2.0 §4.5.1–§4.5.5 (bản này viết) + v3.1.2 §4.1 · §4.4 · §4.5 · §5.3 · ISP 3.1.2 §1 · WO-375/BG-376/KQ-377 · WO-379/BG-380 · WO-383/BG-384 · WO-387 · `fls/repo/ghi_tay.py` · `fls/repo/chup.py` · `fls/api/bang_tuyen.py` (tuyến ký) · `fls/web/tep/man_f04.js` · `06_SCREEN_SPEC.md` §7 · đo SA chỉ-đọc 30/11 (tên cột + số đếm) |
 | agent_count | **4** — BE · FE · DATA · HẠ TẦNG; mỗi agent một bước đang chạy (luật ISP 3.1.2 §2.1) |
 | review_rounds | **2** — R1 (KQ) quét toàn diff · R2 cuối chỉ phần đổi sau R1; gộp khi R2 ĐẠT 0 CHẶN · 0 NÊN SỬA (skill isp-gop-buoc) |
 | Đơn vị ước lượng | giờ-agent; nửa ngày = 4 giờ (giả định ISP 3.1.2); ước lượng dựa trên mã đã đọc, độ tin vừa |
-| Tổng | 22 bước · 60–82 giờ-agent · 12 wave (máy xếp theo phụ thuộc) · theo làn: BE 15 · DATA 3 · FE 2 · HẠ TẦNG 2 |
-| Đường găng | N0 → T1 → T2 → T5 → J1 → R1a → R1b → R2 → K1 → O2a → O2b → I1 (Σ trần 46 h) |
+| Tổng | 23 bước · 63–86 giờ-agent · 13 wave (máy xếp theo phụ thuộc) · theo làn: BE 15 · DATA 4 · FE 2 · HẠ TẦNG 2 |
+| Đường găng | R0 → N0 → T1 → T2 → T5 → J1 → R1a → R1b → R2 → K1 → O2a → O2b → I1 (Σ trần 50 h) |
 
 ### 1.1 Phạm vi
 
@@ -51,64 +51,130 @@ Câu cho **chủ** (C1–C8) ở AP v3.2.0 §4.5.5.4 và BG-392; bước chịu 
 ### 2.1 Cạnh phụ thuộc và wave
 
 ```
-                   (gốc)  →  N0   wave 1
-                      N0  →  T1   wave 2
-                      T1  →  T2   wave 3
-                      T2  →  T3   wave 4
-                      T3  →  T4   wave 5
-                      T2  →  T5   wave 4
-                      T5  →  J1   wave 5
-                 J1 + T4  →  J2   wave 6
-                      J1  →  R1a  wave 6
-                     R1a  →  R1b  wave 7
-                     R1b  →  R2   wave 8
+                   (gốc)  →  R0   wave 1
+                      R0  →  N0   wave 2
+                      N0  →  T1   wave 3
+                      T1  →  T2   wave 4
+                      T2  →  T3   wave 5
+                      T3  →  T4   wave 6
+                      T2  →  T5   wave 5
+                      T5  →  J1   wave 6
+                 J1 + T4  →  J2   wave 7
+                      J1  →  R1a  wave 7
+                     R1a  →  R1b  wave 8
+                     R1b  →  R2   wave 9
                    (gốc)  →  Q1   wave 1
-                 R2 + Q1  →  K1   wave 9
-                      K1  →  O1   wave 10
-                      K1  →  O2a  wave 10
-                     O2a  →  O2b  wave 11
-                      T5  →  H1   wave 5
-                      T2  →  P1   wave 4
-                      J1  →  A1   wave 6
-                      A1  →  A2   wave 7
-                 A2 + R2  →  G1   wave 9
-T4 + J2 + K1 + O1 + O2b + H1 + P1 + G1  →  I1   wave 12
+                 R2 + Q1  →  K1   wave 10
+                      K1  →  O1   wave 11
+                      K1  →  O2a  wave 11
+                     O2a  →  O2b  wave 12
+                      T5  →  H1   wave 6
+                      T2  →  P1   wave 5
+                      J1  →  A1   wave 7
+                      A1  →  A2   wave 8
+                 A2 + R2  →  G1   wave 10
+T4 + J2 + K1 + O1 + O2b + H1 + P1 + G1  →  I1   wave 13
 ```
 
 ### 2.2 Bảng phân công
 
 | Bước | Tên | Làn (owner) | Phụ thuộc | Wave | Tệp sở hữu | Ước lượng | AP | AC | Trạng thái | Review |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **N0** | Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật) | DATA | — | 1 | `tests/fixture/csv_lo/`<br>`tools/sinh_csv_mau.py`<br>`fls/nap_csv/khai_ho.py` | 2–3 h | §4.5.2.1 · §4.5.2.3 | AC13 · AC14 · AC18 | ready | R1 · R2 |
-| **T1** | Soát CSV thuần T1–T8 (⛔ kho) | BE | N0 | 2 | `fls/nap_csv/soat.py`<br>`tests/nap_csv/test_soat.py` | 3–4 h | §4.5.2.3 | AC14 · AC18 | planned | R1 · R2 |
-| **T2** | Lô + ảnh chỉ-thêm có vân tay | BE | T1 | 3 | `fls/db/migrations/0029_lo_csv.sql`<br>`fls/db/schema.py`<br>`fls/repo/lo_csv.py`<br>`tests/repo/test_lo_csv_pg.py` | 3–4 h | §4.5.2.4 | AC13 | planned | R1 · R2 |
-| **T3** | API tải lô: xem trước → nạp → đọc | BE | T2 | 4 | `fls/api/bang_tuyen.py`<br>`fls/api/xu_ly.py`<br>`tests/api/test_lo_csv.py` | 3–4 h | §4.5.2 · UF-3.2–3.4 | AC13 · AC14 | planned | R1 · R2 |
-| **T4** | F04 › thẻ Tải CSV (năm trạng thái) | FE | T3 | 5 | `fls/web/tep/man_f04.js`<br>`fls/web/tep/man_f04_csv.js`<br>`tests/web/test_f04_csv.py` | 3–4 h | §4.5.2.5 · Figure 4.5.2.5 | AC12 · AC18 | planned | R1 · R2 |
-| **T5** | Nạp lô → sổ: bank (L1 · dạng 7) + FPS (PM) | BE | T2 | 4 | `fls/nap_csv/nap_lo.py`<br>`tests/nap_csv/test_nap_lo_pg.py` | 3–4 h | §4.5.2.4 | AC13 | planned | R1 · R2 |
-| **J1** | Job chạy chuỗi A1→A4 trên một lô | HẠ TẦNG | T5 | 5 | `fls/agent/chuoi_lo.py`<br>`fls/db/migrations/0030_agent_vong_lo.sql`<br>`tools/staging/12_chay_chuoi.sh`<br>`tests/agent/test_chuoi_lo.py` | 3–4 h | §4.5.3.1 | AC15 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
-| **J2** | Nút Chạy agent → tạo lượt + gọi Job | BE | J1, T4 | 6 | `fls/agent/goi_job.py`<br>`tests/api/test_lo_chay.py` | 2–3 h | §4.5.3.1 · UF-3.5 | AC15 | planned | R1 · R2 |
-| **R1a** | Tuyến đọc kết quả lô theo khối (engine \| agent \| người) | BE | J1 | 6 | `fls/repo/ket_qua_lo.py`<br>`tests/repo/test_ket_qua_lo_pg.py` | 3–4 h | §4.5.4.1 | AC17 | planned | R1 · R2 |
-| **R1b** | Màn F10 Duyệt lô (chỉ đọc) | FE | R1a | 7 | `fls/web/tep/man_f10.js`<br>`tests/web/test_f10.py` | 3–4 h | §4.5.4.1 · Figure 4.5.4.1 | AC12 · AC17 | planned | R1 · R2 |
-| **R2** | Nhận · Sửa · Bỏ từ F10 qua lớp sửa có actor | BE | R1b | 8 | `tests/api/test_lo_sua.py` | 3–4 h | §4.5.4.2 · UF-3.7 | AC16 | planned | R1 · R2 |
+| **R0** | G0 tay: tháng 9 từ đúng 4 CSV RI → agent → ITL adjust + CCR (= WO-395, đang làm) | DATA | — | 1 | `tools/xuat_ri_csv.py`<br>`tools/chay_ri_thang.py` | 3–4 h | §4.5.2.1 · §4.5.4.3–4 · AP32_luong_co_ban.md §1–§4 | AC23 · AC21 (một tháng) | in_progress — WO-395 (isp/RI9) | R1 · R2 |
+| **N0** | Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật) | DATA | R0 | 2 | `tests/fixture/csv_lo/`<br>`tools/sinh_csv_mau.py`<br>`fls/nap_csv/khai_ho.py` | 2–3 h | §4.5.2.1 · §4.5.2.3 | AC13 · AC14 · AC18 | planned | R1 · R2 |
+| **T1** | Soát CSV thuần T1–T8 (⛔ kho) | BE | N0 | 3 | `fls/nap_csv/soat.py`<br>`tests/nap_csv/test_soat.py` | 3–4 h | §4.5.2.3 | AC14 · AC18 | planned | R1 · R2 |
+| **T2** | Lô + ảnh chỉ-thêm có vân tay | BE | T1 | 4 | `fls/db/migrations/0029_lo_csv.sql`<br>`fls/db/schema.py`<br>`fls/repo/lo_csv.py`<br>`tests/repo/test_lo_csv_pg.py` | 3–4 h | §4.5.2.4 | AC13 | planned | R1 · R2 |
+| **T3** | API tải lô: xem trước → nạp → đọc | BE | T2 | 5 | `fls/api/bang_tuyen.py`<br>`fls/api/xu_ly.py`<br>`tests/api/test_lo_csv.py` | 3–4 h | §4.5.2 · UF-3.2–3.4 | AC13 · AC14 | planned | R1 · R2 |
+| **T4** | F04 › thẻ Tải CSV (năm trạng thái) | FE | T3 | 6 | `fls/web/tep/man_f04.js`<br>`fls/web/tep/man_f04_csv.js`<br>`tests/web/test_f04_csv.py` | 3–4 h | §4.5.2.5 · Figure 4.5.2.5 | AC12 · AC18 | planned | R1 · R2 |
+| **T5** | Nạp lô → sổ: bank (L1 · dạng 7) + FPS (PM) | BE | T2 | 5 | `fls/nap_csv/nap_lo.py`<br>`tests/nap_csv/test_nap_lo_pg.py` | 3–4 h | §4.5.2.4 | AC13 | planned | R1 · R2 |
+| **J1** | Job chạy chuỗi A1→A4 trên một lô | HẠ TẦNG | T5 | 6 | `fls/agent/chuoi_lo.py`<br>`fls/db/migrations/0030_agent_vong_lo.sql`<br>`tools/staging/12_chay_chuoi.sh`<br>`tests/agent/test_chuoi_lo.py` | 3–4 h | §4.5.3.1 | AC15 · AC23 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
+| **J2** | Nút Chạy agent → tạo lượt + gọi Job | BE | J1, T4 | 7 | `fls/agent/goi_job.py`<br>`tests/api/test_lo_chay.py` | 2–3 h | §4.5.3.1 · UF-3.5 | AC15 | planned | R1 · R2 |
+| **R1a** | Tuyến đọc kết quả lô theo khối (engine \| agent \| người) | BE | J1 | 7 | `fls/repo/ket_qua_lo.py`<br>`tests/repo/test_ket_qua_lo_pg.py` | 3–4 h | §4.5.4.1 | AC17 | planned | R1 · R2 |
+| **R1b** | Màn F10 Duyệt lô (chỉ đọc) | FE | R1a | 8 | `fls/web/tep/man_f10.js`<br>`tests/web/test_f10.py` | 3–4 h | §4.5.4.1 · Figure 4.5.4.1 | AC12 · AC17 | planned | R1 · R2 |
+| **R2** | Nhận · Sửa · Bỏ từ F10 qua lớp sửa có actor | BE | R1b | 9 | `tests/api/test_lo_sua.py` | 3–4 h | §4.5.4.2 · UF-3.7 | AC16 | planned | R1 · R2 |
 | **Q1** | Danh tính IAP + hai vai (thay O11) | HẠ TẦNG | — | 1 | `fls/api/danh_tinh.py`<br>`fls/db/migrations/0032_vai.sql`<br>`tests/api/test_danh_tinh.py` | 3–4 h | §4.5.4.2 · C4 | AC12 · AC19 | ready · chờ câu chủ | R1 · R2 |
-| **K1** | Ký lô · ký kỳ | BE | R2, Q1 | 9 | `fls/repo/ky_lo.py`<br>`fls/db/migrations/0033_ky_lo.sql`<br>`tests/repo/test_ky_lo_pg.py` | 3–4 h | §4.5.4.2 · UF-3.8 | AC19 | planned | R1 · R2 |
-| **O1** | Xuất ITL adjust CSV khuôn ITL Ledge R:AT | BE | K1 | 10 | `fls/xuat/itl_adjust.py`<br>`tests/xuat/test_itl_adjust.py` | 3–4 h | §4.5.4.3 · UF-3.9 | AC20 | planned | R1 · R2 |
-| **O2a** | CCR ngày: ma trận Accounting + DIF khi có Treasury | BE | K1 | 10 | `fls/bao_cao/ccr_ngay.py`<br>`tests/bao_cao/test_ccr_ngay.py` | 3–4 h | §4.5.4.4 | AC20 | planned · chờ câu chủ | R1 · R2 |
-| **O2b** | IX.CCR bản ký theo ngày + nút F10 | BE | O2a | 11 | `tests/api/test_ccr_ky.py` | 2–3 h | §4.5.4.4 | AC20 | planned | R1 · R2 |
-| **H1** | Adapter H1000 qua bộ đọc L1 (bỏ ID Payee) | DATA | T5 | 5 | `tests/nap_csv/test_nap_h1000_pg.py` | 3–4 h | §4.5.2.4 · §4.5 PR.HR | AC13 | planned | R1 · R2 |
-| **P1** | PLT: nhận + lưu tệp, ⛔ nạp sổ | BE | T2 | 4 | `tests/nap_csv/test_plt_luu.py` | 1–2 h | §4.5.2.4 · C5 | AC13 | planned · chờ câu chủ | R1 · R2 |
-| **A1** | A3 đề xuất ô hd · cdt1 · pay_type có lý do · độ tin · nguồn | BE | J1 | 6 | `fls/agent/skill/A3_SI_ITL/05_de_xuat_o.md`<br>`tests/agent/test_de_xuat_o.py` | 3–4 h | §4.5.3.2 · §4.5.3.3 | AC17 · AC21 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
-| **A2** | Đo đề xuất trên bộ tháng (độ đúng · độ phủ theo khối) | DATA | A1 | 7 | `tools/chay_thang_voi.py`<br>`tests/tools/test_chay_thang_de_xuat.py` | 3–4 h | §4.5.3.2 · AC21 | AC21 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
-| **G1** | Bật G1 trên staging + nhãn Nhận/Sửa/Bỏ vào phép đo | BE | A2, R2 | 9 | `tests/repo/test_muc_g.py` | 2–3 h | §4.5.3.4 · C6 | AC21 | planned · chờ câu chủ | R1 · R2 |
-| **I1** | Tích hợp cuối UF-3.1 → 3.9 trên kho test | BE | T4, J2, K1, O1, O2b, H1, P1, G1 | 12 | `tests/tich_hop/test_uf3.py` | 3–4 h | §4.5.5 · AC12–AC22 | AC12–AC20 | planned | R1 · R2 |
+| **K1** | Ký lô · ký kỳ | BE | R2, Q1 | 10 | `fls/repo/ky_lo.py`<br>`fls/db/migrations/0033_ky_lo.sql`<br>`tests/repo/test_ky_lo_pg.py` | 3–4 h | §4.5.4.2 · UF-3.8 | AC19 | planned | R1 · R2 |
+| **O1** | Xuất ITL adjust CSV khuôn ITL Ledge R:AT | BE | K1 | 11 | `fls/xuat/itl_adjust.py`<br>`tests/xuat/test_itl_adjust.py` | 3–4 h | §4.5.4.3 · UF-3.9 | AC20 | planned | R1 · R2 |
+| **O2a** | CCR ngày: ma trận Accounting + DIF khi có Treasury | BE | K1 | 11 | `fls/bao_cao/ccr_ngay.py`<br>`tests/bao_cao/test_ccr_ngay.py` | 3–4 h | §4.5.4.4 | AC20 | planned · chờ câu chủ | R1 · R2 |
+| **O2b** | IX.CCR bản ký theo ngày + nút F10 | BE | O2a | 12 | `tests/api/test_ccr_ky.py` | 2–3 h | §4.5.4.4 | AC20 | planned | R1 · R2 |
+| **H1** | Adapter H1000 qua bộ đọc L1 (bỏ ID Payee) | DATA | T5 | 6 | `tests/nap_csv/test_nap_h1000_pg.py` | 3–4 h | §4.5.2.4 · §4.5 PR.HR | AC13 | planned | R1 · R2 |
+| **P1** | PLT: nhận + lưu tệp, ⛔ nạp sổ | BE | T2 | 5 | `tests/nap_csv/test_plt_luu.py` | 1–2 h | §4.5.2.4 · C5 | AC13 | planned · chờ câu chủ | R1 · R2 |
+| **A1** | A3 đề xuất ô hd · cdt1 · pay_type có lý do · độ tin · nguồn | BE | J1 | 7 | `fls/agent/skill/A3_SI_ITL/05_de_xuat_o.md`<br>`tests/agent/test_de_xuat_o.py` | 3–4 h | §4.5.3.2 · §4.5.3.3 | AC17 · AC21 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
+| **A2** | Đo đề xuất trên bộ tháng (độ đúng · độ phủ theo khối) | DATA | A1 | 8 | `tools/chay_thang_voi.py`<br>`tests/tools/test_chay_thang_de_xuat.py` | 3–4 h | §4.5.3.2 · AC21 | AC21 | blocked — chờ gộp nhánh ngoài ISP | R1 · R2 |
+| **G1** | Bật G1 trên staging + nhãn Nhận/Sửa/Bỏ vào phép đo | BE | A2, R2 | 10 | `tests/repo/test_muc_g.py` | 2–3 h | §4.5.3.4 · C6 | AC21 | planned · chờ câu chủ | R1 · R2 |
+| **I1** | Tích hợp cuối UF-3.1 → 3.9 trên kho test | BE | T4, J2, K1, O1, O2b, H1, P1, G1 | 13 | `tests/tich_hop/test_uf3.py` | 3–4 h | §4.5.5 · AC12–AC23 | AC12–AC20 · AC23 | planned | R1 · R2 |
 
 ## 3. Các bước
 
-## Step 0 · N0 — Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật)
+## Step 0 · R0 — G0 tay: tháng 9 từ đúng 4 CSV RI → agent → ITL adjust + CCR (= WO-395, đang làm)
+
+**Traceability:** AP v3.2.0 §4.5.2.1 · §4.5.4.3–4 · AP32_luong_co_ban.md §1–§4 · AC23 · AC21 (một tháng).  
+**Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** không có.  
+**Ownership:** R0 · làn DATA · wave 1 · tệp: `tools/xuat_ri_csv.py`, `tools/chay_ri_thang.py` · review R1 + R2 (fls-test).
+
+### 1. Step name
+
+G0 tay: tháng 9 từ đúng 4 CSV RI → agent → ITL adjust + CCR (= WO-395, đang làm)
+
+### 2. Goal
+
+`tools/xuat_ri_csv.py` xuất 4 CSV (bank · P100/FPS · H1000 · PLT) đúng lược đồ `AP32_luong_co_ban.md` §1; `tools/chay_ri_thang.py --thang 2026-09` chạy chuỗi agent CÁCH LY (chỉ 4 CSV + config ≤ tháng) ra `ITL_ADJUST_2026-09.csv` + `CCR_2026-09.csv` theo khuôn §2 để chủ so tay với kế toán.
+
+### 3. Scope
+
+- **Gồm:** phiếu WO-395 (orchestrator 30/11, nhánh `isp/RI9`) — ISP chỉ ghi nó làm gốc đường găng: lược đồ + khuôn đầu ra mà N0 · T1 · O1 · O2a dùng lại
+- **Ngoài:** màn · ký · lô trong kho (các bước sau)
+- **Khái niệm mới:** cách ly đầu vào chống overfit (AC23)
+- **Mock/static:** mô hình GIẢ + Job giả + header IAP giả trong test; dữ liệu = fixture tổng hợp N0
+
+### 4. Components touched
+
+DATA: `tools/xuat_ri_csv.py` · `tools/chay_ri_thang.py` (sở hữu bởi WO-395, ⛔ bước khác chạm). FE: N/A (G0 bằng lệnh).
+
+### 5. Preconditions
+
+WO-395 đã phát · SA chỉ-đọc ở máy chủ chạy. Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+
+### 6. Test cases
+
+**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:
+
+- R0-1 · 4 CSV xuất có tiêu đề = §1 (đếm cột có tên)
+- R0-2 · chạy trong thư mục rỗng chỉ có 4 CSV + kho config ⇒ chạy được; tệp mở ngoài danh sách = 0 (AC23)
+- R0-3 · đầu ra đúng khuôn §2 (A–R + S–AT · CCR có hàng DIF hoặc 'chưa đo')
+- R0-4 · so đáp án ở tiến trình riêng, sau khi đầu ra đã ghi
+
+**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
+
+- N/A — bước không có màn (đầu ra quan sát bằng bài BE / lệnh)
+
+### 7. Expected artifacts
+
+2 công cụ + 2 tệp đầu ra tháng 9 (ngoài repo — giá trị thật).
+
+### 8. Exit criteria
+
+- theo BG/KQ của WO-395; ISP này chỉ dùng hợp đồng lược đồ + khuôn đã chứng minh
+- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0
+- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã
+
+### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
+
+1. **Test cases:** R0-1, R0-2, R0-3, R0-4 — phủ đủ exit criteria trên.
+2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`tools/xuat_ri_csv.py`, `tools/chay_ri_thang.py`); ⛔ chạm tệp của bước khác cùng wave.
+3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
+4. **Known limitations:** màn · ký · lô trong kho (các bước sau); mô hình/Job/IAP giả trong test.
+5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.0; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.
+
+### Substep 2 — Hợp đồng strict TDD của bước này
+
+Gắn với Step 0 · R0 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+
+## Step 1 · N0 — Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật)
 
 **Traceability:** AP v3.2.0 §4.5.2.1 · §4.5.2.3 · AC13 · AC14 · AC18.  
-**Estimate:** 2–3 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** không có.  
-**Ownership:** N0 · làn DATA · wave 1 · tệp: `tests/fixture/csv_lo/`, `tools/sinh_csv_mau.py`, `fls/nap_csv/khai_ho.py` · review R1 + R2 (fls-test).
+**Estimate:** 2–3 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** R0.  
+**Ownership:** N0 · làn DATA · wave 2 · tệp: `tests/fixture/csv_lo/`, `tools/sinh_csv_mau.py`, `fls/nap_csv/khai_ho.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -165,13 +231,13 @@ AP v3.2.0 §4.5.2.1 (tên cột đo) · `quet_pii_repo` chạy được. Readine
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 0 · N0 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 1 · N0 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 1 · T1 — Soát CSV thuần T1–T8 (⛔ kho)
+## Step 2 · T1 — Soát CSV thuần T1–T8 (⛔ kho)
 
 **Traceability:** AP v3.2.0 §4.5.2.3 · AC14 · AC18.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** N0.  
-**Ownership:** T1 · làn BE · wave 2 · tệp: `fls/nap_csv/soat.py`, `tests/nap_csv/test_soat.py` · review R1 + R2 (fls-test).
+**Ownership:** T1 · làn BE · wave 3 · tệp: `fls/nap_csv/soat.py`, `tests/nap_csv/test_soat.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -229,13 +295,13 @@ module thuần + 4 nhóm bài.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 1 · T1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 2 · T1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 2 · T2 — Lô + ảnh chỉ-thêm có vân tay
+## Step 3 · T2 — Lô + ảnh chỉ-thêm có vân tay
 
 **Traceability:** AP v3.2.0 §4.5.2.4 · AC13.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T1.  
-**Ownership:** T2 · làn BE · wave 3 · tệp: `fls/db/migrations/0029_lo_csv.sql`, `fls/db/schema.py`, `fls/repo/lo_csv.py`, `tests/repo/test_lo_csv_pg.py` · review R1 + R2 (fls-test).
+**Ownership:** T2 · làn BE · wave 4 · tệp: `fls/db/migrations/0029_lo_csv.sql`, `fls/db/schema.py`, `fls/repo/lo_csv.py`, `tests/repo/test_lo_csv_pg.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -293,13 +359,13 @@ di trú 0029 + repo + ERD/golden sinh lại.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 2 · T2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 3 · T2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 3 · T3 — API tải lô: xem trước → nạp → đọc
+## Step 4 · T3 — API tải lô: xem trước → nạp → đọc
 
 **Traceability:** AP v3.2.0 §4.5.2 · UF-3.2–3.4 · AC13 · AC14.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T2.  
-**Ownership:** T3 · làn BE · wave 4 · tệp: `fls/api/bang_tuyen.py`, `fls/api/xu_ly.py`, `tests/api/test_lo_csv.py` · review R1 + R2 (fls-test).
+**Ownership:** T3 · làn BE · wave 5 · tệp: `fls/api/bang_tuyen.py`, `fls/api/xu_ly.py`, `tests/api/test_lo_csv.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -358,13 +424,13 @@ T2 done · quyết D1 (trần multipart Cloud Run). Readiness kiểm được: p
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 3 · T3 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 4 · T3 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 4 · T4 — F04 › thẻ Tải CSV (năm trạng thái)
+## Step 5 · T4 — F04 › thẻ Tải CSV (năm trạng thái)
 
 **Traceability:** AP v3.2.0 §4.5.2.5 · Figure 4.5.2.5 · AC12 · AC18.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T3.  
-**Ownership:** T4 · làn FE · wave 5 · tệp: `fls/web/tep/man_f04.js`, `fls/web/tep/man_f04_csv.js`, `tests/web/test_f04_csv.py` · review R1 + R2 (fls-test).
+**Ownership:** T4 · làn FE · wave 6 · tệp: `fls/web/tep/man_f04.js`, `fls/web/tep/man_f04_csv.js`, `tests/web/test_f04_csv.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -423,13 +489,13 @@ thẻ mới + 5 bài headless.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 4 · T4 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 5 · T4 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 5 · T5 — Nạp lô → sổ: bank (L1 · dạng 7) + FPS (PM)
+## Step 6 · T5 — Nạp lô → sổ: bank (L1 · dạng 7) + FPS (PM)
 
 **Traceability:** AP v3.2.0 §4.5.2.4 · AC13.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T2.  
-**Ownership:** T5 · làn BE · wave 4 · tệp: `fls/nap_csv/nap_lo.py`, `tests/nap_csv/test_nap_lo_pg.py` · review R1 + R2 (fls-test).
+**Ownership:** T5 · làn BE · wave 5 · tệp: `fls/nap_csv/nap_lo.py`, `tests/nap_csv/test_nap_lo_pg.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -487,13 +553,13 @@ module nạp lô + bài PG.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 5 · T5 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 6 · T5 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 6 · J1 — Job chạy chuỗi A1→A4 trên một lô
+## Step 7 · J1 — Job chạy chuỗi A1→A4 trên một lô
 
-**Traceability:** AP v3.2.0 §4.5.3.1 · AC15.  
+**Traceability:** AP v3.2.0 §4.5.3.1 · AC15 · AC23.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T5.  
-**Ownership:** J1 · làn HẠ TẦNG · wave 5 · tệp: `fls/agent/chuoi_lo.py`, `fls/db/migrations/0030_agent_vong_lo.sql`, `tools/staging/12_chay_chuoi.sh`, `tests/agent/test_chuoi_lo.py` · review R1 + R2 (fls-test).
+**Ownership:** J1 · làn HẠ TẦNG · wave 6 · tệp: `fls/agent/chuoi_lo.py`, `fls/db/migrations/0030_agent_vong_lo.sql`, `tools/staging/12_chay_chuoi.sh`, `tests/agent/test_chuoi_lo.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -526,6 +592,7 @@ T5 done · WO-383 + WO-387 đã gộp (ngoài ISP này) · mô hình GIẢ cho t
 - J1-2 · A2 ném lỗi ⇒ LOI(A2), các gói trước giữ
 - J1-3 · vượt trần ⇒ LOI(tran_usd)
 - J1-4 · ⛔ dữ liệu đáp án trong lời gọi (đếm dấu, như WO-375 AC-4)
+- J1-5 · cách ly: job chỉ đọc ảnh của lô + config hiệu lực ≤ kỳ; mở `tests/fixture/**` hoặc đáp án ⇒ ĐỎ (AC23)
 
 **Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
 
@@ -543,7 +610,7 @@ entrypoint + di trú + script staging.
 
 ### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
 
-1. **Test cases:** J1-1, J1-2, J1-3, J1-4 — phủ đủ exit criteria trên.
+1. **Test cases:** J1-1, J1-2, J1-3, J1-4, J1-5 — phủ đủ exit criteria trên.
 2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`fls/agent/chuoi_lo.py`, `fls/db/migrations/0030_agent_vong_lo.sql`, `tools/staging/12_chay_chuoi.sh`, `tests/agent/test_chuoi_lo.py`); ⛔ chạm tệp của bước khác cùng wave.
 3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
 4. **Known limitations:** nút web (J2) · đề xuất ô (A1); mô hình/Job/IAP giả trong test.
@@ -551,13 +618,13 @@ entrypoint + di trú + script staging.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 6 · J1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 7 · J1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 7 · J2 — Nút Chạy agent → tạo lượt + gọi Job
+## Step 8 · J2 — Nút Chạy agent → tạo lượt + gọi Job
 
 **Traceability:** AP v3.2.0 §4.5.3.1 · UF-3.5 · AC15.  
 **Estimate:** 2–3 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** J1, T4.  
-**Ownership:** J2 · làn BE · wave 6 · tệp: `fls/agent/goi_job.py`, `tests/api/test_lo_chay.py` · review R1 + R2 (fls-test).
+**Ownership:** J2 · làn BE · wave 7 · tệp: `fls/agent/goi_job.py`, `tests/api/test_lo_chay.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -614,13 +681,13 @@ tuyến + nút.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 7 · J2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 8 · J2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 8 · R1a — Tuyến đọc kết quả lô theo khối (engine | agent | người)
+## Step 9 · R1a — Tuyến đọc kết quả lô theo khối (engine | agent | người)
 
 **Traceability:** AP v3.2.0 §4.5.4.1 · AC17.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** J1.  
-**Ownership:** R1a · làn BE · wave 6 · tệp: `fls/repo/ket_qua_lo.py`, `tests/repo/test_ket_qua_lo_pg.py` · review R1 + R2 (fls-test).
+**Ownership:** R1a · làn BE · wave 7 · tệp: `fls/repo/ket_qua_lo.py`, `tests/repo/test_ket_qua_lo_pg.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -678,13 +745,13 @@ tuyến + repo.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 8 · R1a và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 9 · R1a và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 9 · R1b — Màn F10 Duyệt lô (chỉ đọc)
+## Step 10 · R1b — Màn F10 Duyệt lô (chỉ đọc)
 
 **Traceability:** AP v3.2.0 §4.5.4.1 · Figure 4.5.4.1 · AC12 · AC17.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** R1a.  
-**Ownership:** R1b · làn FE · wave 7 · tệp: `fls/web/tep/man_f10.js`, `tests/web/test_f10.py` · review R1 + R2 (fls-test).
+**Ownership:** R1b · làn FE · wave 8 · tệp: `fls/web/tep/man_f10.js`, `tests/web/test_f10.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -742,13 +809,13 @@ màn + bài.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 9 · R1b và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 10 · R1b và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 10 · R2 — Nhận · Sửa · Bỏ từ F10 qua lớp sửa có actor
+## Step 11 · R2 — Nhận · Sửa · Bỏ từ F10 qua lớp sửa có actor
 
 **Traceability:** AP v3.2.0 §4.5.4.2 · UF-3.7 · AC16.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** R1b.  
-**Ownership:** R2 · làn BE · wave 8 · tệp: `tests/api/test_lo_sua.py` · review R1 + R2 (fls-test).
+**Ownership:** R2 · làn BE · wave 9 · tệp: `tests/api/test_lo_sua.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -805,9 +872,9 @@ tuyến + nút.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 10 · R2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 11 · R2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 11 · Q1 — Danh tính IAP + hai vai (thay O11)
+## Step 12 · Q1 — Danh tính IAP + hai vai (thay O11)
 
 **Traceability:** AP v3.2.0 §4.5.4.2 · C4 · AC12 · AC19.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** không có.  
@@ -869,13 +936,13 @@ middleware + bảng vai.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 11 · Q1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 12 · Q1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 12 · K1 — Ký lô · ký kỳ
+## Step 13 · K1 — Ký lô · ký kỳ
 
 **Traceability:** AP v3.2.0 §4.5.4.2 · UF-3.8 · AC19.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** R2, Q1.  
-**Ownership:** K1 · làn BE · wave 9 · tệp: `fls/repo/ky_lo.py`, `fls/db/migrations/0033_ky_lo.sql`, `tests/repo/test_ky_lo_pg.py` · review R1 + R2 (fls-test).
+**Ownership:** K1 · làn BE · wave 10 · tệp: `fls/repo/ky_lo.py`, `fls/db/migrations/0033_ky_lo.sql`, `tests/repo/test_ky_lo_pg.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -933,13 +1000,13 @@ bảng + tuyến + nút.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 12 · K1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 13 · K1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 13 · O1 — Xuất ITL adjust CSV khuôn ITL Ledge R:AT
+## Step 14 · O1 — Xuất ITL adjust CSV khuôn ITL Ledge R:AT
 
 **Traceability:** AP v3.2.0 §4.5.4.3 · UF-3.9 · AC20.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** K1.  
-**Ownership:** O1 · làn BE · wave 10 · tệp: `fls/xuat/itl_adjust.py`, `tests/xuat/test_itl_adjust.py` · review R1 + R2 (fls-test).
+**Ownership:** O1 · làn BE · wave 11 · tệp: `fls/xuat/itl_adjust.py`, `tests/xuat/test_itl_adjust.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -997,13 +1064,13 @@ bộ xuất.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 13 · O1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 14 · O1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 14 · O2a — CCR ngày: ma trận Accounting + DIF khi có Treasury
+## Step 15 · O2a — CCR ngày: ma trận Accounting + DIF khi có Treasury
 
 **Traceability:** AP v3.2.0 §4.5.4.4 · AC20.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** K1.  
-**Ownership:** O2a · làn BE · wave 10 · tệp: `fls/bao_cao/ccr_ngay.py`, `tests/bao_cao/test_ccr_ngay.py` · review R1 + R2 (fls-test).
+**Ownership:** O2a · làn BE · wave 11 · tệp: `fls/bao_cao/ccr_ngay.py`, `tests/bao_cao/test_ccr_ngay.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1060,13 +1127,13 @@ module + bài.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 14 · O2a và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 15 · O2a và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 15 · O2b — IX.CCR bản ký theo ngày + nút F10
+## Step 16 · O2b — IX.CCR bản ký theo ngày + nút F10
 
 **Traceability:** AP v3.2.0 §4.5.4.4 · AC20.  
 **Estimate:** 2–3 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** O2a.  
-**Ownership:** O2b · làn BE · wave 11 · tệp: `tests/api/test_ccr_ky.py` · review R1 + R2 (fls-test).
+**Ownership:** O2b · làn BE · wave 12 · tệp: `tests/api/test_ccr_ky.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1122,13 +1189,13 @@ tuyến + nút.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 15 · O2b và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 16 · O2b và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 16 · H1 — Adapter H1000 qua bộ đọc L1 (bỏ ID Payee)
+## Step 17 · H1 — Adapter H1000 qua bộ đọc L1 (bỏ ID Payee)
 
 **Traceability:** AP v3.2.0 §4.5.2.4 · §4.5 PR.HR · AC13.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T5.  
-**Ownership:** H1 · làn DATA · wave 5 · tệp: `tests/nap_csv/test_nap_h1000_pg.py` · review R1 + R2 (fls-test).
+**Ownership:** H1 · làn DATA · wave 6 · tệp: `tests/nap_csv/test_nap_h1000_pg.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1185,13 +1252,13 @@ nhánh nạp + bài.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 16 · H1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 17 · H1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 17 · P1 — PLT: nhận + lưu tệp, ⛔ nạp sổ
+## Step 18 · P1 — PLT: nhận + lưu tệp, ⛔ nạp sổ
 
 **Traceability:** AP v3.2.0 §4.5.2.4 · C5 · AC13.  
 **Estimate:** 1–2 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T2.  
-**Ownership:** P1 · làn BE · wave 4 · tệp: `tests/nap_csv/test_plt_luu.py` · review R1 + R2 (fls-test).
+**Ownership:** P1 · làn BE · wave 5 · tệp: `tests/nap_csv/test_plt_luu.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1247,13 +1314,13 @@ bản khai + bài.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 17 · P1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 18 · P1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 18 · A1 — A3 đề xuất ô hd · cdt1 · pay_type có lý do · độ tin · nguồn
+## Step 19 · A1 — A3 đề xuất ô hd · cdt1 · pay_type có lý do · độ tin · nguồn
 
 **Traceability:** AP v3.2.0 §4.5.3.2 · §4.5.3.3 · AC17 · AC21.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** J1.  
-**Ownership:** A1 · làn BE · wave 6 · tệp: `fls/agent/skill/A3_SI_ITL/05_de_xuat_o.md`, `tests/agent/test_de_xuat_o.py` · review R1 + R2 (fls-test).
+**Ownership:** A1 · làn BE · wave 7 · tệp: `fls/agent/skill/A3_SI_ITL/05_de_xuat_o.md`, `tests/agent/test_de_xuat_o.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1310,13 +1377,13 @@ skill + cổng.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 18 · A1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 19 · A1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 19 · A2 — Đo đề xuất trên bộ tháng (độ đúng · độ phủ theo khối)
+## Step 20 · A2 — Đo đề xuất trên bộ tháng (độ đúng · độ phủ theo khối)
 
 **Traceability:** AP v3.2.0 §4.5.3.2 · AC21 · AC21.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** A1.  
-**Ownership:** A2 · làn DATA · wave 7 · tệp: `tools/chay_thang_voi.py`, `tests/tools/test_chay_thang_de_xuat.py` · review R1 + R2 (fls-test).
+**Ownership:** A2 · làn DATA · wave 8 · tệp: `tools/chay_thang_voi.py`, `tests/tools/test_chay_thang_de_xuat.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1372,13 +1439,13 @@ report đề xuất.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 19 · A2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 20 · A2 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 20 · G1 — Bật G1 trên staging + nhãn Nhận/Sửa/Bỏ vào phép đo
+## Step 21 · G1 — Bật G1 trên staging + nhãn Nhận/Sửa/Bỏ vào phép đo
 
 **Traceability:** AP v3.2.0 §4.5.3.4 · C6 · AC21.  
 **Estimate:** 2–3 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** A2, R2.  
-**Ownership:** G1 · làn BE · wave 9 · tệp: `tests/repo/test_muc_g.py` · review R1 + R2 (fls-test).
+**Ownership:** G1 · làn BE · wave 10 · tệp: `tests/repo/test_muc_g.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1434,13 +1501,13 @@ cờ + báo cáo.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 20 · G1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 21 · G1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
-## Step 21 · I1 — Tích hợp cuối UF-3.1 → 3.9 trên kho test
+## Step 22 · I1 — Tích hợp cuối UF-3.1 → 3.9 trên kho test
 
-**Traceability:** AP v3.2.0 §4.5.5 · AC12–AC22 · AC12–AC20.  
+**Traceability:** AP v3.2.0 §4.5.5 · AC12–AC23 · AC12–AC20 · AC23.  
 **Estimate:** 3–4 giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** T4, J2, K1, O1, O2b, H1, P1, G1.  
-**Ownership:** I1 · làn BE · wave 12 · tệp: `tests/tich_hop/test_uf3.py` · review R1 + R2 (fls-test).
+**Ownership:** I1 · làn BE · wave 13 · tệp: `tests/tich_hop/test_uf3.py` · review R1 + R2 (fls-test).
 
 ### 1. Step name
 
@@ -1473,6 +1540,7 @@ mọi bước phụ thuộc done. Readiness kiểm được: phụ thuộc ở t
 - I1-2 · cột cấm ⇒ dừng ở 3.3
 - I1-3 · LỖI → chạy lại ⇒ 1 lượt XONG, đề xuất ⛔ nhân đôi
 - I1-4 · sửa sau ký ⇒ CHUA_KY, đầu ra khoá
+- I1-6 · cách ly: chạy UF-3 trong thư mục không có `tests/fixture/` ⇒ vẫn xanh (AC23)
 
 **Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):
 
@@ -1490,7 +1558,7 @@ bài tích hợp + bảng AC → bài.
 
 ### Substep 1 — Test cases và handoff cho một thay đổi nhỏ
 
-1. **Test cases:** I1-1, I1-2, I1-3, I1-4, I1-5 — phủ đủ exit criteria trên.
+1. **Test cases:** I1-1, I1-2, I1-3, I1-4, I1-6, I1-5 — phủ đủ exit criteria trên.
 2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu (`tests/tich_hop/test_uf3.py`); ⛔ chạm tệp của bước khác cùng wave.
 3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.
 4. **Known limitations:** mô hình thật · Cloud Run thật (chủ chạy staging); mô hình/Job/IAP giả trong test.
@@ -1498,11 +1566,11 @@ bài tích hợp + bảng AC → bài.
 
 ### Substep 2 — Hợp đồng strict TDD của bước này
 
-Gắn với Step 21 · I1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
+Gắn với Step 22 · I1 và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.
 
 ## 4. Phần cuối kế hoạch
 
-- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.9 + ba nhánh lỗi; phủ AC12–AC20 bằng bài. AC21 (độ đúng thật) và AC22 (thời gian thật) đo bằng **vòng thật do chủ chạy** (A2 `--that` trên 3 tháng · một ngày thật trên staging) — biên còn mô phỏng trong ISP: mô hình, Cloud Run Job, IAP.
+- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.9 + ba nhánh lỗi; phủ AC12–AC20 + AC23 bằng bài. AC21 (độ đúng thật) và AC22 (thời gian thật) đo bằng **vòng thật do chủ chạy** (A2 `--that` trên 3 tháng · một ngày thật trên staging) — biên còn mô phỏng trong ISP: mô hình, Cloud Run Job, IAP.
 - **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật).
 - **Chặn bởi chủ:** C1 (X_p · X_c · T) → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4).
 - **Chặn bởi gộp nhánh ngoài ISP:** WO-383 · WO-387 → J1 · WO-379 → A1 · WO-375 → A2.
