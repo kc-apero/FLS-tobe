@@ -37,3 +37,4 @@
 | 27/11 | `fls-dev` | `--duong-nen --cong 5434` @ `4018560` (bản gộp): **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5485) — `BG-364` §13.1 |
 | 30/11 | `fls-dev` | Lỗi THẬT GCP (chủ chạy 07): `services identity create` chỉ có ở beta ⇒ 07 dùng `beta`; đồ giả cắn GA; quét 48 lệnh + 28 cờ trên gcloud SDK 570 (chỉ lệnh này thiếu ở GA); sàn 5486; `BG-364` §14 |
 | 30/11 | `fls-dev` | Lỗi THẬT lần 2: `iap web` ⇒ SERVICE_DISABLED (cloudresourcemanager) + project ⛔ tổ chức ⇒ OAuth client riêng: 07 bật thêm API + thử lại lan truyền, mục BÁO CÁO OAuth (⛔ tổ chức), chế độ `--dat-oauth` (secret `read -s` → tệp tạm), bước tay Console ở `BG-364` §15.2; +4 bài; sàn 5490 |
+| 30/11 | `fls-dev` | `--duong-nen --cong 5434` @ `ab2ea3c`: **KẾT: ĐẠT** (28 = 28 · web 3 = 3 · chạy 5490) — `BG-364` §15.4 |

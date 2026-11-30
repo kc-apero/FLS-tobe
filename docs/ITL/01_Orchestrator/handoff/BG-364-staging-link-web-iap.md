@@ -313,7 +313,8 @@ bash tools/staging/07_link_web.sh --project fp-a-project --kiem   # mong: KẾT:
 |---|---|
 | `pytest tests/staging` | **267 passed** in 424 s *(262 + 1 §14 + 4 §15)* |
 | `pytest --collect-only` | **5490** · web **690** — sàn 5486 → **5490** *(bài ghim cùng commit)* |
-| `--duong-nen --cong 5434` | *(điền sau khi chạy)* |
+| `--duong-nen --cong 5434` *(MỘT lần, một mình; ⛔ 5433)* | **`KẾT: ĐẠT`** @ `ab2ea3c` — toàn bộ `12 failed, 5462 passed, 2 xfailed, 14 errors in 1958.45s` ⇒ tập đỏ + XFAIL **28 = 28** *(XFAIL 2 = 2 · thêm 0 · bớt 0)* · chạy **5490** *(mong ≥ 5490)* · skipped 0 · deselected 0; web `3 failed, 687 passed` ⇒ **3 = 3** · chạy **690** |
+| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | ĐẠT *(548 file)* · 11 kept 0 broken · 0 chỗ |
 
 ### 15.5 · Dev tự thấy còn yếu
 - Khuôn tệp `iap settings set` + việc máy chủ chấp nhận `client_secret` chưa đo *(G-12)*; đường khuyên (Console auto-generate) ⛔ dùng tới nó.
