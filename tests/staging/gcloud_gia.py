@@ -98,8 +98,8 @@ def _can_buildkit(df):
 
 if lenh("services", "enable"):
     for x in a[2:]:
-        if x not in S["apis"]:
-            S["apis"].append(x)
+        if x not in S["apis"] and not (S.get("crm_khong_bat") and x == "cloudresourcemanager.googleapis.com"):
+            S["apis"].append(x)                            # `crm_khong_bat`: API ⛔ bật được (⛔ quyền / chính sách tổ chức)
     luu()
 elif lenh("services", "list"):
     print("\n".join(S["apis"]))
@@ -179,6 +179,20 @@ elif lenh("compute", "instances", "add-metadata"):
 elif lenh("compute", "instances", "reset"):
     S["vm"]["status"] = "RUNNING"
     luu()
+elif (lenh("projects", "add-iam-policy-binding") or lenh("projects", "get-iam-policy")) and S.get("crm_tat") and (
+        "cloudresourcemanager.googleapis.com" not in S["apis"] or S.get("api_tre", 0) > 0):
+    # ⭐ `CHUOI-R1-03` (KQ-389; cùng lỗi THẬT 30/11 lần 2 của 07 — `SERVICE_DISABLED cloudresourcemanager`): MỌI lệnh
+    #   `projects …` đi qua Cloud Resource Manager API. Mô hình `crm_tat` (Gcp của bài 12 đặt MẶC ĐỊNH — như project thật):
+    #   API tắt ⇒ đỏ; API ĐÃ bật nhưng `api_tre` = N lần gọi đầu vẫn đỏ (lan truyền trễ). `projects get-iam-policy` ⛔ nuốt được.
+    if "cloudresourcemanager.googleapis.com" in S["apis"]:
+        S["api_tre"] -= 1
+        luu()
+    print(f"ERROR: (gcloud.projects.{a[1]}) PERMISSION_DENIED: Cloud Resource Manager API has not been used in project "
+          f"{S.get('so_project', '123456789012')} before or it is disabled. Enable it by visiting "
+          f"https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview then retry.\n- '@type': "
+          f"type.googleapis.com/google.rpc.ErrorInfo\n  reason: SERVICE_DISABLED\n  metadata:\n    service: cloudresourcemanager.googleapis.com",
+          file=sys.stderr)
+    sys.exit(1)
 elif lenh("projects", "add-iam-policy-binding") and S.get("policy_co_dieu_kien", True) and co("--condition") is None:
     # ⭐ `STG-WEB-R1-03` (lỗi THẬT 24/11, `fp-a-project` có 2 binding điều kiện): gcloud ở chế độ ⛔ tương tác
     #   từ chối thêm binding KHÔNG nói điều kiện vào chính sách CÓ điều kiện. Mặc định BẬT — giống project thật.

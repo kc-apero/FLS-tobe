@@ -11,10 +11,14 @@
 #    Chỉ để bài thử: FLS_STG_CONG_PROXY (5432) · FLS_STG_KHO (fls) · FLS_STG_PYTHON · FLS_STG_PROXY · FLS_STG_NOI_CHAY.
 #
 #  HAI vai, HAI việc (⛔ trộn): `fls_doc` (CHỈ-ĐỌC) chạy gói + đọc lại · `fls_ghi` CHỈ để `ket_qua_chuoi.ghi_lan`
-#    INSERT hai bảng chỉ-thêm (`fls_ghi` bị THU UPDATE/DELETE trên chúng ở 02b). Tiến trình con của gói ⛔ thấy DSN ghi.
+#    INSERT hai bảng chỉ-thêm (`fls_ghi` bị THU UPDATE/DELETE trên chúng ở 02b).
 #  ⛔ Mật khẩu ⛔ in, ⛔ argv, ⛔ biến môi trường của job: đọc LÚC CHẠY từ Secret Manager (`lay_bi_mat.py`, SA
-#    `fls-staging-app` có `secretAccessor` trên ĐÚNG hai bí mật này — bước 01) vào MỘT tệp `PGPASSFILE` 600 trong thư
-#    mục tạm, xoá khi thoát. DSN ⛔ mang mật khẩu.
+#    `fls-staging-app` có `secretAccessor` trên ĐÚNG hai bí mật này — bước 01) vào HAI tệp 600 trong thư mục tạm
+#    (xoá khi thoát). DSN ⛔ mang mật khẩu.
+#  ⭐ `CHUOI-R1-01` (KQ-389): HAI tệp, ⛔ MỘT — `pgpass_doc` (CHỈ dòng `fls_doc`) = `PGPASSFILE` của tiến trình này + mọi
+#    tiến trình con của gói; `pgpass_ghi` (CHỈ dòng `fls_ghi`) = `FLS_PGPASSFILE_GHI`: `chay_chuoi_kho.py` đọc mật khẩu
+#    vào bộ nhớ rồi XOÁ tệp TRƯỚC khi sinh con. Bản cũ ghi cả hai vào MỘT `PGPASSFILE` ⇒ 13/13 con tự tra được `fls_ghi`
+#    (libpq) ⇒ INSERT `fls_itl`. Biến libpq ngoài (`PGPASSWORD` · `PGSERVICE(FILE)`) bị bỏ ở đây và ở `env_con`.
 # ══════════════════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
@@ -38,10 +42,10 @@ lay() { "$PY" "$GOC/tools/staging/app/lay_bi_mat.py" "$1"; }
 MK_DOC="$(lay fls-staging-pg-fls_doc)"; [ -n "$MK_DOC" ] || { echo "⛔ mật khẩu fls_doc rỗng" >&2; exit 1; }
 MK_GHI="$(lay fls-staging-pg-fls_ghi)"; [ -n "$MK_GHI" ] || { echo "⛔ mật khẩu fls_ghi rỗng" >&2; exit 1; }
 case "$MK_DOC$MK_GHI" in *:*|*\\*) echo "⛔ mật khẩu có ':' hay '\\' — ⛔ ghi được vào PGPASSFILE an toàn" >&2; exit 1 ;; esac
-printf '127.0.0.1:%s:%s:fls_doc:%s\n127.0.0.1:%s:%s:fls_ghi:%s\n' \
-  "$CONG_PROXY" "$KHO" "$MK_DOC" "$CONG_PROXY" "$KHO" "$MK_GHI" > "$TAM/pgpass"
-chmod 600 "$TAM/pgpass"
-unset MK_DOC MK_GHI
+printf '127.0.0.1:%s:%s:fls_doc:%s\n' "$CONG_PROXY" "$KHO" "$MK_DOC" > "$TAM/pgpass_doc"
+printf '127.0.0.1:%s:%s:fls_ghi:%s\n' "$CONG_PROXY" "$KHO" "$MK_GHI" > "$TAM/pgpass_ghi"
+chmod 600 "$TAM/pgpass_doc" "$TAM/pgpass_ghi"
+unset MK_DOC MK_GHI PGPASSWORD PGPASSFILE PGSERVICE PGSERVICEFILE
 
 "$PROXY" --address 127.0.0.1 --port "$CONG_PROXY" "$FLS_STG_CONN" &
 PROXY_PID=$!
@@ -58,6 +62,6 @@ PYEOF
 
 echo "chuoi_job.sh: lần=${CLOUD_RUN_EXECUTION:-?} mã=$FLS_NGON_MA người chạy=$FLS_STG_NGUOI_CHAY kho=$KHO proxy=127.0.0.1:$CONG_PROXY"
 cd "$GOC"
-PGPASSFILE="$TAM/pgpass" PYTHONUTF8=1 \
+PGPASSFILE="$TAM/pgpass_doc" FLS_PGPASSFILE_GHI="$TAM/pgpass_ghi" PYTHONUTF8=1 \
   PG_DSN="postgresql://fls_doc@127.0.0.1:$CONG_PROXY/$KHO" PG_DSN_GHI="postgresql://fls_ghi@127.0.0.1:$CONG_PROXY/$KHO" \
   "$PY" tools/chay_chuoi_kho.py --nguoi-chay "$FLS_STG_NGUOI_CHAY" --noi-chay "$NOI_CHAY" --ngon-ma "$FLS_NGON_MA"

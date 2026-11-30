@@ -169,9 +169,42 @@ def test_cong_hd_kho_co_lan_thi_NGUON_KHO_moi_cong_mang_nhan(kho):
     with noi_chi_doc(kho) as c:
         ra, ng = bc.cong_hd(c, None, None)            # ⛔ tệp nào ⇒ mọi số PHẢI đến từ kho
     assert ng["loai"] == "kho" and ng["ma_lan_chay"] == "lan-k" and ng["so_goi"] == 12
-    assert {c.nguon_so for c in ra} == {"kho lần lan-k lúc 2026-11-30 10:00:00 (giờ VN)"}
+    # ⭐ CHUOI-R1-02 (Đ4): nhãn nói NƠI LƯU kết quả VÀ nguồn ĐẦU VÀO — ⛔ "kho lần X" trần (đọc thành "số tính từ kho")
+    assert {c.nguon_so for c in ra} == {ng["nhan"]}
+    assert ng["nhan"] == ("kết quả chạy chuỗi lưu ở kho: lần lan-k lúc 2026-11-30 10:00:00 (giờ VN) · đầu vào của số: "
+                          "ảnh đóng băng + config kho, ⛔ sổ ITL đã nạp · sổ ITL trong kho: 0 dòng (RỖNG)"), ng["nhan"]
     ma = {c.ma: c for c in ra}
     assert ma["FINAL"].dat is True and ma["HD1_THANG"].dat is False and ma["HD2_WP_C3"].dat is True
+
+
+def _chen_itl(dsn, n):
+    """`n` dòng `fls_itl` THẬT (⛔ đếm chữ — Đ2/Đ3: mẫu số ≠ 0 để phép đếm có răng)."""
+    import uuid
+    run = f"NAP-2000-01-01-CK{uuid.uuid4().hex[:6].upper()}"
+    with psycopg.connect(dsn, autocommit=True) as c:
+        c.execute("INSERT INTO fls_run (run_id, contract_version, canon_version, mapping_version)"
+                  " VALUES (%s,'v1.0','v1.0','v1.0')", (run,))
+        for i in range(n):
+            c.execute("INSERT INTO fls_itl (content_key, source_system, source_sheet, source_row, run_id, contract_version,"
+                      " canon_version, mapping_version, raw_frozen, canon, doc_no, curr, ps_co, work_status, doc_date)"
+                      " VALUES (%s,'RAW','L1',%s,%s,'v1.0','v1.0','v1.0',false,'[]'::jsonb,'FT-CK','VND',1,'UNMAPPED','2026-08-01')",
+                      (uuid.uuid4().hex, i + 1, run))
+
+
+def test_nhan_kho_DEM_so_dong_itl_tu_KHO__co_so_thi_khong_RONG_nhung_dau_vao_van_la_anh__CHUOI_R1_02(kho):
+    """Đ3 hai chiều: sổ rỗng ⇒ `so_dong_itl = 0` + "(RỖNG)"; sổ có 3 dòng ⇒ `3` đếm TỪ KHO (⛔ hằng) + ⛔ "(RỖNG)" — nhưng
+    đầu vào của số VẪN là ảnh + config (HD2 ⛔ đọc `fls_itl`, R1 đo 0/11 tệp `tools/do_hd2*.py`) ⇒ ⛔ nhãn nói "từ sổ"."""
+    _ghi(kho, "lan-itl", T0)
+    with noi_chi_doc(kho) as c:
+        ng0 = bc.cong_hd(c, None, None)[1]
+    _chen_itl(kho, 3)
+    with noi_chi_doc(kho) as c:
+        ng3 = bc.cong_hd(c, None, None)[1]
+    assert ng0["so_dong_itl"] == 0 and "(RỖNG)" in ng0["nhan"] and "sổ ITL trong kho: 0 dòng" in ng0["nhan"]
+    assert ng3["so_dong_itl"] == 3 and "sổ ITL trong kho: 3 dòng" in ng3["nhan"] and "RỖNG" not in ng3["nhan"], ng3["nhan"]
+    for ng in (ng0, ng3):
+        assert ng["dau_vao"] == "ảnh đóng băng + config kho, ⛔ sổ ITL đã nạp" and "đầu vào của số: ảnh đóng băng" in ng["nhan"]
+        assert not ng["nhan"].startswith("kho lần"), ng["nhan"]
 
 
 def test_lan_THIEU_HD1_thi_HD1_None_CO_TEN__khong_lang_le_lay_tep(kho):
@@ -241,6 +274,8 @@ def test_tuyen_gates_HAI_NHANH_nhan_nguon_va_hop_dong_cu_GIU(kho):
     assert b["nguon_so"]["loai"] == "kho" and b["nguon_so"]["ma_lan_chay"] == "fls-staging-chuoi-ab12c"
     hd = {c["ma"]: c for c in b["cong"] if c["ma"].startswith(("HD2", "HD1", "FINAL"))}
     assert hd["HD2_WP_C3A"]["dat"] is False and "FX_CHAN 202510" in hd["HD2_WP_C3A"]["ly_do"]
-    assert all(c["nguon_so"].startswith("kho lần fls-staging-chuoi-ab12c") for c in hd.values())
+    assert all(c["nguon_so"].startswith("kết quả chạy chuỗi lưu ở kho: lần fls-staging-chuoi-ab12c") and
+               "đầu vào của số: ảnh đóng băng + config kho" in c["nguon_so"] for c in hd.values())
+    assert b["nguon_so"]["dau_vao"] == "ảnh đóng băng + config kho, ⛔ sổ ITL đã nạp" and b["nguon_so"]["so_dong_itl"] == 0
     assert {c["ma"] for c in a["cong"]} == {c["ma"] for c in b["cong"]}                     # cùng tập cổng
     assert all(c["nguon_so"] == "" for c in b["cong"] if c["ma"] not in hd)                 # cổng kho đang mở: ⛔ nhãn

@@ -20,10 +20,13 @@
 #   vào kho (`fls_chuoi_lan`/`fls_chuoi_cong`, chỉ-thêm) ⇒ F03 đọc LẦN MỚI NHẤT ngay ở yêu cầu kế (⛔ deploy lại web).
 #
 #  LÀM GÌ (mỗi việc: có rồi ⇒ cập nhật, ⛔ phá gì đã có):
-#   ① bật API run · logging
+#   ① bật API run · logging · cloudresourcemanager (⭐ `CHUOI-R1-03`: ③ và BÁO CÁO gọi `projects add-iam-policy-binding`
+#      / `projects get-iam-policy` — cả hai đi qua Cloud Resource Manager; project MỚI để API ấy TẮT ⇒ `SERVICE_DISABLED`;
+#      cùng lỗi THẬT 30/11 lần 2 của 07)
 #   ② ẢNH = ảnh service web `--service` đang chạy (tag = git HEAD ngắn ⇒ `FLS_NGON_MA`); ⛔ có service ⇒ DỪNG (chạy 07 trước)
 #   ③ SA `fls-staging-app` có `cloudsql.client` mức project — gán lại `--condition=None` (project có binding ĐIỀU KIỆN:
-#      gcloud ⛔ tương tác từ chối binding thiếu `--condition` — `STG-WEB-R1-03`). Bí mật fls_doc/fls_ghi: CHỈ ĐO (01 cấp).
+#      gcloud ⛔ tương tác từ chối binding thiếu `--condition` — `STG-WEB-R1-03`). API vừa bật CHƯA lan truyền ⇒ thử lại
+#      ≤ 4 lần (như 07). Bí mật fls_doc/fls_ghi: CHỈ ĐO (01 cấp).
 #   ④ `gcloud run jobs deploy` (GA) — `--command=bash --args=…/chuoi_job.sh` · `--max-retries=0` (chạy lại = lần MỚI do
 #      NGƯỜI bấm, ⛔ máy tự nhân đôi) · `--tasks=1` · `--task-timeout=1800s` · `--memory=2Gi` · biến: project · conn ·
 #      người chạy · ngọn mã. ⛔ mật khẩu nào trong biến (job đọc Secret Manager LÚC CHẠY).
@@ -76,7 +79,19 @@ DIEM_VAO="/app/tools/staging/app/chuoi_job.sh"
 MONG_GOI=11
 CHO_GIAY="${FLS_STG_CHO_GIAY:-15}" ; LAN_DOC_NK="${FLS_STG_LAN_DOC_NK:-8}"
 G=(gcloud --project="$PROJECT" --quiet)
+#: ⭐ `CHUOI-R1-03` — API mà MỌI lệnh gcloud của script dùng cần: run (jobs) · logging (đọc nhật ký) ·
+#: cloudresourcemanager (`projects add-iam-policy-binding` / `get-iam-policy`). Đổi họ lệnh ⇒ đổi ở ĐÂY + mục API đếm.
+APIS_12=(run.googleapis.com logging.googleapis.com cloudresourcemanager.googleapis.com)
 buoc() { printf '\n── %s\n' "$*"; }
+iam_thu_lai() {   # chạy lệnh gcloud; API vừa bật CHƯA lan truyền (SERVICE_DISABLED) ⇒ chờ rồi thử lại (≤ 4 lần); lỗi khác ⇒ trả ngay
+  local out i
+  for i in 1 2 3 4; do
+    if out="$("$@" 2>&1 >/dev/null)"; then return 0; fi
+    case "$out" in *SERVICE_DISABLED*|*"has not been used"*) [ "$i" -lt 4 ] && { echo "   (API vừa bật chưa lan truyền — chờ ${CHO_GIAY}s, lần $i/4)"; sleep "$CHO_GIAY"; continue; } ;; esac
+    printf '%s\n' "$out" >&2; return 1
+  done
+  printf '%s\n' "$out" >&2; return 1
+}
 js_get() {   # $1 = biểu thức python trên `o` (JSON stdin) — in "" khi JSON hỏng/vắng
   python3 -c 'import json,sys
 try: o=json.load(sys.stdin)
@@ -93,17 +108,17 @@ NGON_MA="${IMAGE##*:}"; [ "$NGON_MA" != "$IMAGE" ] || NGON_MA=""
 if [ "$KIEM" -eq 0 ]; then
   [ -n "$IMAGE" ] && [ -n "$NGON_MA" ] || { echo "⛔ CHUA_CO_WEB: ⛔ đọc được ảnh của service $SVC ($REGION) — chạy 07 trước (job dùng CÙNG ảnh với web)" >&2; exit 2; }
 
-  buoc "① bật API run · logging"
-  "${G[@]}" services enable run.googleapis.com logging.googleapis.com
+  buoc "① bật API run · logging · cloudresourcemanager"
+  "${G[@]}" services enable "${APIS_12[@]}"
 
   buoc "② ảnh = ảnh web $SVC: $IMAGE (ngọn mã $NGON_MA)"
   CONN="$("${G[@]}" sql instances describe "$INSTANCE" --format='value(connectionName)')"
   [ -n "$CONN" ] || { echo "⛔ không đọc được connectionName của $INSTANCE — bước 01 chưa chạy?" >&2; exit 2; }
 
   buoc "③ SA $SA_EMAIL: cloudsql.client (mức project, --condition=None)"
-  "${G[@]}" projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA_EMAIL" \
-      --role=roles/cloudsql.client --condition=None >/dev/null \
-    || { echo "⛔ IAM_LOI: không gán được cloudsql.client cho SA — sang BÁO CÁO" >&2; }
+  iam_thu_lai "${G[@]}" projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$SA_EMAIL" \
+      --role=roles/cloudsql.client --condition=None \
+    || { echo "⛔ IAM_LOI: không gán được cloudsql.client cho SA (lời gcloud ở trên) — sang BÁO CÁO" >&2; }
 
   buoc "④ Cloud Run Job $JOB ($REGION) — tạo/cập nhật"
   R_DEPLOY_RC=0
@@ -127,7 +142,9 @@ export PROJECT REGION JOB SVC SA_EMAIL DIEM_VAO KIEM NGUOI_CHAY IMAGE NGON_MA MO
 export R_DEPLOY_RC="${R_DEPLOY_RC:-}" R_EXEC_RC="${R_EXEC_RC:-}"
 export R_APIS="$("${G[@]}" services list --enabled --format='value(config.name)' 2>/dev/null | tr '\n' ' ' || true)"
 export R_JOB="$("${G[@]}" run jobs describe "$JOB" --region="$REGION" --format=json 2>/dev/null || echo '')"
-export R_PIAM="$("${G[@]}" projects get-iam-policy "$PROJECT" --format=json 2>/dev/null || echo '')"
+PIAM_LOI="$(mktemp)"                                  # ⛔ nuốt lỗi: `SERVICE_DISABLED` ⇒ mục SA ĐỎ phải NÊU nguyên nhân (⛔ "None")
+export R_PIAM="$("${G[@]}" projects get-iam-policy "$PROJECT" --format=json 2>"$PIAM_LOI" || echo '')"
+export R_PIAM_LOI="$(tr '\n' ' ' < "$PIAM_LOI" | cut -c1-1500)"; rm -f "$PIAM_LOI"
 export R_SDOC="$("${G[@]}" secrets get-iam-policy fls-staging-pg-fls_doc --format=json 2>/dev/null || echo '')"
 export R_SGHI="$("${G[@]}" secrets get-iam-policy fls-staging-pg-fls_ghi --format=json 2>/dev/null || echo '')"
 export R_EXECS="$("${G[@]}" run jobs executions list --job="$JOB" --region="$REGION" --format=json 2>/dev/null || echo '')"
@@ -145,7 +162,7 @@ fi
 export R_NK
 
 python3 - <<'PY'
-import json, os
+import json, os, re
 e = os.environ
 def js(k):
     try: return json.loads(e[k]) if e[k].strip() else None
@@ -169,6 +186,11 @@ def thanh_vien(pol, vai, dieu_kien_ok=True):
     return {m for b in pol.get("bindings", []) or [] if b.get("role") == vai and (dieu_kien_ok or not b.get("condition"))
             for m in b.get("members", [])}
 sa = f'serviceAccount:{e["SA_EMAIL"]}'
+# ⭐ `CHUOI-R1-03`: ⛔ nuốt lỗi (`2>/dev/null` cũ ⇒ "None (mong True)" ⛔ nói gì). Nêu NGUYÊN NHÂN: `reason` + `service` của
+#   ErrorInfo (vd `SERVICE_DISABLED cloudresourcemanager.googleapis.com`), ⛔ có ⇒ 200 ký tự đầu của lời gcloud.
+_loi_piam = " ".join(e.get("R_PIAM_LOI", "").split())
+_m_ly, _m_dv = re.search(r"reason: (\S+)", _loi_piam), re.search(r"service: (\S+)", _loi_piam)
+nguyen_nhan_piam = f"{_m_ly.group(1)} {_m_dv.group(1)}" if _m_ly and _m_dv else (_loi_piam[:200] or "gcloud ⛔ trả JSON (⛔ lời lỗi)")
 sql_cl = thanh_vien(js("R_PIAM"), "roles/cloudsql.client", dieu_kien_ok=False)
 s_doc = thanh_vien(js("R_SDOC"), "roles/secretmanager.secretAccessor")
 s_ghi = thanh_vien(js("R_SGHI"), "roles/secretmanager.secretAccessor")
@@ -189,7 +211,8 @@ goi_chay = so((kq.get("goi_hd2") or "").split("/")[0]) if kq else None
 hang = [
   ("project · vùng · job", f'{e["PROJECT"]} · {e["REGION"]} · {e["JOB"]}', None),
   ("ảnh của web (nguồn ảnh job)", e["IMAGE"] or "— (⛔ đọc được service web)", None),
-  ("API bật: run · logging (đếm / 2)", len({"run.googleapis.com", "logging.googleapis.com"} & set(e["R_APIS"].split())), 2),
+  ("API bật: run · logging · cloudresourcemanager (đếm / 3)",
+   len({"run.googleapis.com", "logging.googleapis.com", "cloudresourcemanager.googleapis.com"} & set(e["R_APIS"].split())), 3),
   ("job tồn tại", bool(job), True),
   ("job chạy ĐÚNG ảnh của web (cùng ảnh)", ct.get("image") if job else None, e["IMAGE"] or "(ảnh web)"),
   ("job chạy bằng SA", tim(job, "serviceAccountName") if job else None, e["SA_EMAIL"]),
@@ -199,7 +222,8 @@ hang = [
   ("job · ngọn mã (FLS_NGON_MA) = tag ảnh web", env.get("FLS_NGON_MA"), e["NGON_MA"] or "(tag ảnh web)"),
   ("job · người chạy (FLS_STG_NGUOI_CHAY)" + (" (thông tin)" if e["KIEM"] == "1" else ""), env.get("FLS_STG_NGUOI_CHAY"),
    None if e["KIEM"] == "1" else e["NGUOI_CHAY"]),
-  ("SA có cloudsql.client mức project (binding ⛔ điều kiện)", None if sql_cl is None else sa in sql_cl, True),
+  ("SA có cloudsql.client mức project (binding ⛔ điều kiện)",
+   ("⛔ đọc được chính sách IAM project — " + nguyen_nhan_piam) if sql_cl is None else sa in sql_cl, True),
   ("SA đọc được bí mật fls-staging-pg-fls_doc", None if s_doc is None else sa in s_doc, True),
   ("SA đọc được bí mật fls-staging-pg-fls_ghi", None if s_ghi is None else sa in s_ghi, True),
   ("lần chạy mới nhất (execution — thông tin)", e["EXEC"] or "— (chưa chạy lần nào)", None),

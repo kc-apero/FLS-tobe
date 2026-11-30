@@ -44,11 +44,20 @@ const F03 = (function () {
     const d = TP.el('div', 'hint');
     d.id = 'f03-nguon';
     if (ng.loai === 'kho') {
-      d.innerHTML = 'Nguồn số HD1 · HD2: ' + TP.chip('ok', 'kho') +
+      /* ⭐ CHUOI-R1-02 (KQ-389, Đ4·Đ3): "kho" ở đây là NƠI LƯU kết quả — ĐẦU VÀO của số là ảnh đóng băng + config, ⛔ sổ
+         ITL đã nạp (HD2 ⛔ đọc `fls_itl`) ⇒ chip VÀNG `warn`, ⛔ xanh `ok` (xanh = khẳng định đã đo). Sổ ITL RỖNG là
+         KẾT QUẢ phải hiện (chip `crit`), ⛔ lặng; có dòng ⇒ vẫn nói HD2 ⛔ đọc sổ. */
+      const n = ng.so_dong_itl;
+      const so = (n === null || n === undefined)
+        ? ' · ⛔ đọc được sổ ITL'
+        : (n === 0 ? ' ' + TP.chip('crit', 'sổ ITL RỖNG · 0 dòng')
+                   : ' · sổ ITL hiện ' + TP.chu(String(n)) + ' dòng (HD2 ⛔ đọc sổ)');
+      d.innerHTML = 'Nguồn số HD1 · HD2: ' + TP.chip('warn', 'kết quả lưu ở kho') +
         ' <b>lần ' + TP.chu(ng.ma_lan_chay) + '</b> lúc ' + TP.chu(ng.xong) +
         ' <span class="muted">· mã ' + TP.chu(ng.ngon_ma) + ' · người chạy ' +
         TP.chu(ng.nguoi_chay) + ' · ' + TP.chu(String(ng.so_goi_dat)) + '/' +
-        TP.chu(String(ng.so_goi)) + ' khối đạt</span>';
+        TP.chu(String(ng.so_goi)) + ' khối đạt</span>' +
+        '<div class="muted">đầu vào của số: ' + TP.chu(ng.dau_vao || '') + so + '</div>';
     } else {
       d.innerHTML = 'Nguồn số HD1 · HD2: ' + TP.chip('lock', 'số đóng băng repo') +
         ' <span class="muted">' + TP.chu(ng.nhan || '') +

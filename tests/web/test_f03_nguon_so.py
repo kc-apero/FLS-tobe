@@ -83,6 +83,7 @@ def _ve(data: dict) -> dict:
           "return {nguon: n ? n.textContent : null, so_the: document.querySelectorAll('.gate').length};"
           % json.dumps(data, ensure_ascii=False))
     ra = kn._chay(kb, tep=TEP_F03, vo="")
+    ra["html"] = ra["nguon"]                          # HTML thô — để canh LỚP chip (xanh `ok` = khẳng định đã đo)
     if ra["nguon"] is not None:                       # `dom_gia.js`: textContent = HTML thô ⇒ bóc thẻ
         ra["nguon"] = " ".join(re.sub(r"<[^>]+>", "", ra["nguon"]).split())
     return ra
@@ -97,10 +98,30 @@ def test_F03_vm_nhanh_KHO_hien_ma_lan_gio_nguoi_chay(hai_kho):
     ve = _ve(env["data"])
     assert ve["so_the"] == len(env["data"]["cong"]) > 0                     # tập ⛔ rỗng (Đ3)
     n = ve["nguon"]
-    assert n is not None and n.startswith("Nguồn số HD1 · HD2: kho"), n
+    assert n is not None and n.startswith("Nguồn số HD1 · HD2: kết quả lưu ở kho"), n
     for chu in (f"lần {MA_LAN}", "lúc 2026-11-30 15:15:42 (giờ VN)", "mã abc1234", "người chạy chu.du.an",
-                f"{ng['so_goi_dat']}/12 khối đạt"):
+                f"{ng['so_goi_dat']}/12 khối đạt",
+                # ⭐ CHUOI-R1-02 (Đ4): nói NGUỒN ĐẦU VÀO + (Đ3) sổ ITL rỗng là KẾT QUẢ, ⛔ lặng
+                "đầu vào của số: ảnh đóng băng + config kho, ⛔ sổ ITL đã nạp", "sổ ITL RỖNG · 0 dòng"):
         assert chu in n, (chu, n)
+    # chip XANH `ok` = "đã đo" — ⛔ dán cho nơi LƯU kết quả (đầu vào ⛔ phải sổ); sổ rỗng ⇒ chip crit
+    assert 'class="chip ok"' not in ve["html"] and 'class="chip warn"' in ve["html"] and 'class="chip crit"' in ve["html"], ve["html"]
+
+
+@kn.can_node
+@pytest.mark.parametrize("so_dong,mong", [
+    (8387, ["sổ ITL hiện 8387 dòng", "HD2 ⛔ đọc sổ"]),
+    (None, ["⛔ đọc được sổ ITL"]),
+], ids=["so_co_dong", "so_khong_doc_duoc"])
+def test_F03_nhan_kho_so_ITL_khac_0_va_None__khong_chip_xanh_khong_RONG__CHUOI_R1_02(hai_kho, so_dong, mong):
+    """Ba trạng thái của sổ ITL đều NÓI (Đ3): 0 (bài trên) · N > 0 · ⛔ đọc được — ⛔ trạng thái nào tô xanh `ok`,
+    ⛔ trạng thái nào lặng. Có dòng ⇒ ⛔ chip "RỖNG" nhưng vẫn nói HD2 ⛔ đọc sổ (nhãn ⛔ ám chỉ số tính TỪ sổ)."""
+    with _may(hai_kho["co"]) as (m, tok):
+        d = dict(_gates(m, tok)["data"])
+    d["nguon_so"] = {**d["nguon_so"], "so_dong_itl": so_dong}
+    ve = _ve(d)
+    assert ve["nguon"] and all(chu in ve["nguon"] for chu in mong), (mong, ve["nguon"])
+    assert "RỖNG" not in ve["nguon"] and 'class="chip ok"' not in ve["html"], ve["html"]
 
 
 @kn.can_node
@@ -146,5 +167,7 @@ def test_F03_CHROMIUM_that_hien_nguon_kho_lan_khong_tran_390px(hai_kho):
         env = _gates(m, tok)
         res = _chromium_nguon(url, 390)
     assert res["gates"] == len(env["data"]["cong"]) > 0
-    assert f"kho lần {MA_LAN} lúc {env['data']['nguon_so']['xong']}" in " ".join(res["txt"].split()), res["txt"]
+    txt = " ".join(res["txt"].split())
+    assert f"kết quả lưu ở kho lần {MA_LAN} lúc {env['data']['nguon_so']['xong']}" in txt, txt
+    assert "đầu vào của số: ảnh đóng băng + config kho" in txt and "sổ ITL RỖNG · 0 dòng" in txt, txt
     assert res["over"] is False and res["r"] <= res["iw"] and res["l"] >= 0, res

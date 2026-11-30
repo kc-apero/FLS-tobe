@@ -847,9 +847,11 @@ class Cong:
     # ⭐ ITE-R1-01 (`KQ-231`, Đ4) — chỉ cổng HD2: số Ô lệch CÓ CHỦ ĐÍCH đã khai mong (⛔ cộng vào tử số `khop`).
     #   Cổng lá đọc từ khối gói (`lech_co_chu_dich`, vắng ⇒ 0); cổng cha = Σ con. Trường THÊM — hợp đồng cũ giữ.
     lech_co_chu_dich: int = 0
-    # ⭐ `WO-387` (AC-1) — chỉ cổng HD1/HD2: số này đến từ ĐÂU. `"kho lần <mã> lúc <giờ>"` = lần chạy chuỗi mới nhất
-    #   trong kho (`fls_chuoi_lan`) · `"tệp <tên> — số đóng băng repo"` = tệp đóng trong ảnh/repo · `""` = cổng khác
-    #   (đo trên kho đang mở). Trường THÊM — hợp đồng `/gates` cũ giữ (tiền lệ `lat_bo_nguon`).
+    # ⭐ `WO-387` (AC-1) — chỉ cổng HD1/HD2: số này đến từ ĐÂU. `"kết quả chạy chuỗi lưu ở kho: lần <mã> lúc <giờ> · đầu
+    #   vào của số: ảnh đóng băng + config kho, ⛔ sổ ITL đã nạp · sổ ITL trong kho: <n> dòng"` = lần chạy chuỗi mới nhất
+    #   trong kho (`fls_chuoi_lan`) — ⛔ "kho lần X" trần: "kho" là nơi LƯU kết quả, ĐẦU VÀO là ảnh + config (`CHUOI-R1-02`,
+    #   Đ4) · `"tệp <tên> — số đóng băng repo"` = tệp đóng trong ảnh/repo · `""` = cổng khác (đo trên kho đang mở).
+    #   Trường THÊM — hợp đồng `/gates` cũ giữ (tiền lệ `lat_bo_nguon`).
     nguon_so: str = ""
 
     def __post_init__(self) -> None:
@@ -1364,13 +1366,30 @@ def doc_cong_hd2_dict(d: dict | None, ten: str, ly: str = "") -> list[Cong]:
 def nguon_cong_hd(conn, tep_do, tep_hd2) -> dict[str, Any]:
     """Nguồn số của các cổng HD1/HD2 *(`WO-387` · AC-1)* — khối `nguon_so` của `GET /gates` (THÊM, hợp đồng cũ giữ).
 
-    `{"loai": "kho", "ma_lan_chay", "xong", "ngon_ma", "nguoi_chay", "noi_chay", "so_goi", "so_goi_dat", "nhan"}` khi
-    kho có ≥ 1 lần chạy chuỗi; ⛔ thì `{"loai": "tep", "tep_do", "tep_hd2", "nhan": "… số đóng băng repo"}`."""
+    `{"loai": "kho", "ma_lan_chay", "xong", "ngon_ma", "nguoi_chay", "noi_chay", "so_goi", "so_goi_dat", "dau_vao",
+    "so_dong_itl", "nhan"}` khi kho có ≥ 1 lần chạy chuỗi *(`dau_vao` = nguồn ĐẦU VÀO của số, ⛔ phải sổ · `so_dong_itl` =
+    số dòng `fls_itl` lúc đọc, `None` khi bảng vắng — `CHUOI-R1-02`)*; ⛔ thì `{"loai": "tep", "tep_do", "tep_hd2", "nhan": "… số đóng băng repo"}`."""
     return cong_hd(conn, tep_do, tep_hd2)[1]
 
 
 def _ten_tep(t) -> str:
     return Path(os.fspath(t)).name if t is not None else "(⛔ truyền)"
+
+
+#: ⭐ `CHUOI-R1-02` (KQ-389, Đ4) — ĐẦU VÀO thật của số HD1/HD2/DR3 mà chuỗi tính: ảnh đóng băng `tests/fixture/**` + config
+#: `IX.*` trong kho. R1 đo (Đ1, `tools/`): **0/11** tệp `tools/do_hd2*.py` nhắc `fls_itl`; `do_voi_so_luong.py` ⛔ đọc kho ⇒
+#: nạp sổ ở bước 05 ⛔ đổi số HD2. "Kho" ở nhãn chỉ là nơi LƯU kết quả. Khi BA nối engine với kho sống (`CHUOI-D-08`) ⇒ đổi.
+DAU_VAO_KHO = "ảnh đóng băng + config kho, ⛔ sổ ITL đã nạp"
+
+
+def _dem_so_itl(conn) -> int | None:
+    """Số dòng `fls_itl` trong kho lúc đọc; bảng vắng ⇒ `None` (⛔ đoán 0 — Đ3: mẫu số 0 là KẾT QUẢ, ⛔ nền)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('fls_itl') IS NOT NULL")
+        if not cur.fetchone()[0]:
+            return None
+        cur.execute("SELECT count(*) FROM fls_itl")
+        return int(cur.fetchone()[0])
 
 
 def cong_hd(conn, tep_do, tep_hd2) -> tuple[list[Cong], dict[str, Any]]:
@@ -1385,13 +1404,16 @@ def cong_hd(conn, tep_do, tep_hd2) -> tuple[list[Cong], dict[str, Any]]:
         ra = doc_cong_tep_do(tep_do) + doc_cong_hd2(tep_hd2)
         ng = {"loai": "tep", "tep_do": _ten_tep(tep_do), "tep_hd2": _ten_tep(tep_hd2), "nhan": nhan}
     else:
-        nhan = f"kho lần {lan.ma_lan_chay} lúc {lan.xong_chu}"
+        n_itl = _dem_so_itl(conn)                        # Đ3: sổ rỗng là KẾT QUẢ in ra, ⛔ lặng
+        so_itl = "⛔ đọc được" if n_itl is None else f"{n_itl} dòng" + (" (RỖNG)" if n_itl == 0 else "")
+        nhan = (f"kết quả chạy chuỗi lưu ở kho: lần {lan.ma_lan_chay} lúc {lan.xong_chu} · đầu vào của số: {DAU_VAO_KHO}"
+                f" · sổ ITL trong kho: {so_itl}")
         ten = f"kho lần {lan.ma_lan_chay}"
         ra = (doc_cong_tep_do_dict(lan.hd1, f"lần {lan.ma_lan_chay} ⛔ có khối HD1 ⇒ ⛔ đo được gì")
               + doc_cong_hd2_dict(lan.hd2, ten, f"lần {lan.ma_lan_chay} ⛔ có khối HD2 nào ⇒ ⛔ đo được gì"))
         ng = {"loai": "kho", "ma_lan_chay": lan.ma_lan_chay, "xong": lan.xong_chu, "ngon_ma": lan.ngon_ma,
               "nguoi_chay": lan.nguoi_chay, "noi_chay": lan.noi_chay, "so_goi": lan.so_goi,
-              "so_goi_dat": lan.so_goi_dat, "nhan": nhan}
+              "so_goi_dat": lan.so_goi_dat, "dau_vao": DAU_VAO_KHO, "so_dong_itl": n_itl, "nhan": nhan}
     return [replace(c, nguon_so=nhan) for c in ra], ng
 
 

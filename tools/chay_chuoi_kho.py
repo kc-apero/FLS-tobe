@@ -8,10 +8,20 @@
    (`tools/staging/app/chuoi_job.sh` gọi nó): đọc kho bằng vai CHỈ-ĐỌC, GHI kết quả bằng vai ghi CHỈ vào hai bảng
    chỉ-thêm, rồi ĐỌC LẠI lần vừa ghi bằng CHÍNH hàm cửa dùng (`ket_qua_chuoi.doc_lan_moi_nhat`, vai đọc).
 
-── Ba vai kết nối (⛔ trộn) ─────────────────────────────────────────────────────────────────────────────────
+── Hai vai kết nối (⛔ trộn) ─────────────────────────────────────────────────────────────────────────────────
   · `PG_DSN`      (vai `fls_doc`) — gói đọc config/tỷ giá (`do_hd2.chay_goi(fx="kho")`, kết nối `noi_chi_doc`) + đọc lại.
-  · `PG_DSN_GHI`  (vai `fls_ghi`) — CHỈ `ket_qua_chuoi.ghi_lan` (INSERT hai bảng kết quả).
+  · `PG_DSN_GHI`  (vai `fls_ghi`) — CHỈ `ket_qua_chuoi.ghi_lan` + `dua_dr3` (INSERT hai bảng kết quả + IX.TMP).
   ⛔ `PG_DSN_GHI` vắng ⇒ exit 2 TRƯỚC khi chạy gói nào (⛔ 45 giây CPU rồi mới biết ⛔ ghi được).
+
+── ⭐ `CHUOI-R1-01` (KQ-389): tiến trình con của gói CHỈ được vai ĐỌC — ⛔ MỌI đường tới mật khẩu `fls_ghi` ──────────
+  R1 đo: `PGPASSFILE` (MỘT tệp chứa CẢ HAI mật khẩu) lọt vào 13/13 tiến trình con ⇒ libpq tự tra `fls_ghi` ⇒ con nối được
+  và INSERT `fls_itl` (INV-I08). Bài cũ chỉ canh biến `PG_DSN_GHI` ⇒ xanh trên khai SAI. Nay HAI lớp:
+  ⓐ `chuoi_job.sh` tách tệp: `PGPASSFILE` = tệp CHỈ dòng `fls_doc`; mật khẩu ghi nằm ở tệp riêng `FLS_PGPASSFILE_GHI`.
+  ⓑ ở ĐÂY: cha ĐỌC mật khẩu ghi vào bộ nhớ rồi XOÁ tệp (con ⛔ lục được trong thư mục tạm) — chỉ cha nối ghi, bằng
+     `password=` (⛔ biến môi trường, ⛔ DSN); môi trường con = môi trường cha TRỪ họ biến mật khẩu/dịch vụ của libpq
+     (`BIEN_CHAN_CON`), `PGPASSFILE` của con = bản LỌC chỉ dòng của vai đọc (⛔ dòng `*`) — kể cả khi người gọi vẫn truyền
+     tệp hai vai. Bài: `test_12_chay_chuoi` — nối THẬT bằng `fls_ghi` từ mọi con (`…THAT_BAI__CHUOI_R1_01`).
+  ⚠ Còn lại (⛔ che được ở cùng uid): con cố tình đọc bộ nhớ cha / gọi Secret Manager — cần ảnh/danh tính riêng (J1, AC23).
 
 ── Mỗi gói một TIẾN TRÌNH con (y `chay_chuoi.sh`) ─────────────────────────────────────────────────────────
   ⓐ đỉnh ~800 MB là của MỘT gói — chạy chung một tiến trình thì bộ nhớ cộng dồn; ⓑ gọi `main` qua `import tools.do_hd2`
@@ -56,8 +66,89 @@ FS_DR3 = "FS1_FS2_gop"
 THOI_HAN_GOI = int(os.environ.get("FLS_CHUOI_THOI_HAN_GOI", "900"))
 
 
+#: ⭐ `CHUOI-R1-01` — tiền tố tên biến môi trường mà con ⛔ được thừa hưởng: MỌI đường libpq tìm mật khẩu/định danh
+#: (`PGPASSWORD` · `PGPASSFILE` · `PGSERVICE(FILE)` · `PGSYSCONFDIR` · chứng chỉ/khoá SSL · Kerberos/GSS) + hai biến của FLS.
+#: `PGPASSFILE` bị THAY bằng bản lọc (xem `env_con`).
+BIEN_CHAN_CON = ("PGPASS", "PGSERVICE", "PGSYSCONFDIR", "PGSSLCERT", "PGSSLKEY", "PGSSLPASSWORD", "PGKRB", "PGGSS",
+                 "PG_DSN_GHI", "FLS_PGPASSFILE_GHI")
+
+
 def _mot_dong(s: str) -> str:
     return " ".join(str(s).split())[:240]
+
+
+def _tach_pgpass(dong: str) -> list[str] | None:
+    """5 trường `host:port:db:user:mật khẩu` của một dòng tệp mật khẩu libpq (`\\:` · `\\\\` là ký tự thoát, ⛔ phân cách);
+    dòng rỗng / chú thích `#` / thiếu trường ⇒ `None`."""
+    d = dong.rstrip("\r\n")
+    if not d.strip() or d.lstrip().startswith("#"):
+        return None
+    truong, cur, i = [], [], 0
+    while i < len(d):
+        c = d[i]
+        if c == "\\" and i + 1 < len(d):
+            cur.append(d[i + 1])
+            i += 2
+            continue
+        if c == ":" and len(truong) < 4:
+            truong.append("".join(cur))
+            cur = []
+        else:
+            cur.append(c)
+        i += 1
+    truong.append("".join(cur))
+    return truong if len(truong) == 5 else None
+
+
+def _vai_cua_dsn(dsn: str) -> str | None:
+    from psycopg.conninfo import conninfo_to_dict
+    return (conninfo_to_dict(dsn) or {}).get("user") or None
+
+
+def nap_mat_khau_ghi(dsn_ghi: str, bien: str = "FLS_PGPASSFILE_GHI") -> tuple[str | None, str]:
+    """`(mật khẩu | None, lỗi)` — mật khẩu của vai trong `dsn_ghi`, đọc từ tệp `$bien` rồi **XOÁ tệp** (⛔ để con lục được);
+    `$bien` vắng ⇒ `(None, "")` (DSN tự mang mật khẩu — bài thử). Tệp có mà ⛔ đọc được / ⛔ dòng của vai ⇒ `lỗi` (exit 2)."""
+    dg = os.environ.pop(bien, "")
+    if not dg:
+        return None, ""
+    tep = Path(dg)
+    try:
+        vai = _vai_cua_dsn(dsn_ghi)
+        mk = next((f[4] for f in (_tach_pgpass(d) for d in tep.read_text(encoding="utf-8").splitlines())
+                   if f and vai and f[3] == vai), None)
+    except OSError as e:
+        return None, f"⛔ {bien} ⛔ đọc được: {type(e).__name__}"
+    finally:
+        try:
+            tep.unlink()
+        except OSError:
+            pass
+    return (mk, "") if mk else (None, f"⛔ {bien} ⛔ có dòng của vai ghi")
+
+
+def env_con(goc_env: dict, dsn_doc: str, tam: Path) -> dict:
+    """Môi trường của MỌI tiến trình con: bỏ họ biến mật khẩu/dịch vụ (`BIEN_CHAN_CON`); `PGPASSFILE` = bản lọc CHỈ dòng
+    của vai đọc (⛔ dòng `*`; ⛔ đọc được nguồn ⇒ tệp rỗng — đóng thay vì mở). `PG_DSN` = DSN vai đọc."""
+    env = {k: v for k, v in goc_env.items() if not k.startswith(BIEN_CHAN_CON)}
+    try:
+        nguon = Path(goc_env.get("PGPASSFILE") or (Path.home() / ".pgpass"))
+        dong = nguon.read_text(encoding="utf-8").splitlines() if nguon.is_file() else []
+    except (OSError, RuntimeError):
+        dong = []
+    vai = _vai_cua_dsn(dsn_doc)
+    giu = [d for d in dong if (f := _tach_pgpass(d)) and vai and f[3] == vai]
+    ra = tam / "pgpass_con"
+    fd = os.open(ra, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)      # libpq BỎ tệp mật khẩu có quyền nhóm/khác
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("".join(d + "\n" for d in giu))
+    env.update(PGPASSFILE=str(ra), PG_DSN=dsn_doc, PYTHONUTF8="1")
+    return env
+
+
+def noi_ghi(dsn_ghi: str, mk_ghi: str | None, **k):
+    """Kết nối vai GHI — mật khẩu (nếu có) đi `password=` của libpq, ⛔ biến môi trường, ⛔ tệp con thấy được."""
+    import psycopg
+    return psycopg.connect(dsn_ghi, password=mk_ghi, **k) if mk_ghi else psycopg.connect(dsn_ghi, **k)
 
 
 def _chay_con(than: str, args: list[str], ra: Path, env: dict) -> tuple[int, str, float]:
@@ -135,11 +226,10 @@ def dung_dr3_ra_tep(ra: str) -> None:
                         encoding="utf-8")
 
 
-def dua_dr3(khoi: dict, ma: str, env: dict, tam: Path, dsn_ghi: str) -> dict:
+def dua_dr3(khoi: dict, ma: str, env: dict, tam: Path, dsn_ghi: str, mk_ghi: str | None = None) -> dict:
     """Đưa bản DR3 mỗi kỳ có dữ liệu vào IX.TMP ⇒ `{ky, moi, khong_doi, ly_do}`. CHỈ khi gói WP-C5c ĐẠT (⛔ đưa số của
     một engine mà cổng chính nó đang ĐỎ). `actor` = `engine-chuoi:<mã lần>`; trùng checksum bản mới nhất ⇒ `khong_doi`."""
     from fls.repo import cau_hinh_repo as chc
-    import psycopg
     if (khoi.get("WP-C5c") or {}).get("dat") is not True:
         return {"ky": 0, "moi": 0, "khong_doi": 0, "ly_do": "WP-C5c ⛔ đạt (hay ⛔ chạy) ⇒ ⛔ đưa bản"}
     ra = tam / "DR3.json"
@@ -148,7 +238,7 @@ def dua_dr3(khoi: dict, ma: str, env: dict, tam: Path, dsn_ghi: str) -> dict:
         return {"ky": 0, "moi": 0, "khong_doi": 0, "ly_do": f"DR3_NO: exit {rc} — {_mot_dong(duoi)}"}
     d = json.loads(ra.read_text(encoding="utf-8"))
     moi = kd = 0
-    with psycopg.connect(dsn_ghi, autocommit=True) as cg:
+    with noi_ghi(dsn_ghi, mk_ghi, autocommit=True) as cg:
         for k in sorted(d["bao"], key=int):
             b = chc.dua_ban_ky(cg, int(k), d["bao"][k], actor=f"engine-chuoi:{ma}")
             moi += not b.khong_doi
@@ -198,11 +288,14 @@ def main(argv: list[str] | None = None) -> int:
 
     from fls.db.kho import noi_chi_doc
     from fls.repo import ket_qua_chuoi as kqc
-    import psycopg
 
     dsn_doc, dsn_ghi = os.environ.get("PG_DSN", ""), os.environ.get("PG_DSN_GHI", "")
     if not dsn_doc or not dsn_ghi:
         print("⛔ thiếu PG_DSN (vai đọc) hoặc PG_DSN_GHI (vai ghi bảng kết quả) — ⛔ chạy gói nào", file=sys.stderr)
+        return 2
+    mk_ghi, loi_mk = nap_mat_khau_ghi(dsn_ghi)            # CHUOI-R1-01: đọc vào bộ nhớ cha rồi XOÁ tệp — TRƯỚC mọi tiến trình con
+    if loi_mk:
+        print(loi_mk + " — ⛔ chạy gói nào", file=sys.stderr)
         return 2
     ngon = _ngon_ma(a)
     if not ngon:
@@ -210,12 +303,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     bat_dau = dt.datetime.now(dt.timezone.utc)
     ma = a.ma_lan or ("lan-" + bat_dau.strftime("%Y%m%dT%H%M%SZ"))
-    # Tiến trình con: CHỈ vai đọc (⛔ PG_DSN_GHI) — một gói ⛔ có đường nào ghi kho.
-    env = {k: v for k, v in os.environ.items() if k not in ("PG_DSN_GHI",)}
-    env.update(PG_DSN=dsn_doc, PYTHONUTF8="1")
     khoi: dict[str, dict] = {}
     with tempfile.TemporaryDirectory(prefix="chuoi_") as t:
         tam = Path(t)
+        # Tiến trình con: CHỈ vai đọc — một gói ⛔ có đường nào tới mật khẩu ghi (biến · tệp mật khẩu · tệp dịch vụ).
+        env = env_con(os.environ, dsn_doc, tam)
         for g in a.goi:
             b, giay = chay_goi_hd2(g, env, tam)
             khoi[g] = b
@@ -228,12 +320,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"CHUOI_GOI HD1 co={'co' if hd1 is not None else 'khong'} giay={giay:.1f} ly_do={loi1 or '-'}",
               flush=True)
         xong = dt.datetime.now(dt.timezone.utc)
-        with psycopg.connect(dsn_ghi) as cg:
+        with noi_ghi(dsn_ghi, mk_ghi) as cg:
             lan_id = kqc.ghi_lan(cg, ma_lan_chay=ma, bat_dau=bat_dau, xong=xong, ngon_ma=ngon,
                                  nguoi_chay=a.nguoi_chay, noi_chay=a.noi_chay, khoi=khoi)
             cg.commit()
         try:                                              # AC-6 — SAU khi lần đã ghi (lỗi đưa bản ⛔ xoá lần)
-            dr3 = dua_dr3(khoi, ma, env, tam, dsn_ghi)
+            dr3 = dua_dr3(khoi, ma, env, tam, dsn_ghi, mk_ghi)
         except Exception as e:  # noqa: BLE001 — Đ5: ⛔ đo được ⇒ CÓ TÊN trong CHUOI_KQ, ⛔ nổ mất dòng KQ
             dr3 = {"ky": 0, "moi": 0, "khong_doi": 0, "ly_do": f"DR3_LOI: {type(e).__name__}: {_mot_dong(e)}"}
     c = noi_chi_doc(dsn_doc)                              # ĐỌC LẠI bằng vai đọc + CHÍNH hàm cửa dùng

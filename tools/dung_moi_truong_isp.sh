@@ -429,8 +429,9 @@ MONG_HD1_CHAY=9845
 # WO-387 (chạy chuỗi bằng Cloud Run Job, kết quả trong kho, F03 nói nguồn): nền `isp/CHUOI` = nhánh làm việc ⊕ ngọn STG-WEB (5.490) + 51 bài (tests/repo/test_ket_qua_chuoi 17 · tests/staging/test_12_chay_chuoi 27 · test_02 +3 phép phá · tests/web/test_f03_nguon_so 4): `pytest --collect-only` đo 30/11 = 5.541 (sàn = thu thập THẬT, ⛔ cộng tay); tests/web 694.
 # WO-387 AC-6 (orchestrator 30/11: chuỗi ĐƯA bản Daily Report 3 vào IX.TMP): + 5 bài test_12 (DR3 THẬT · tuyến snapshot · 2 phép phá · hàm thuần kỳ có dữ liệu): đo 30/11 = 5.546; web 694.
 # Gộp origin/claude/bold-galileo-zukpaf (… + `isp/OR` 5594 + `isp/THANG` 5647; web 690) ⊕ `isp/CHUOI` (xung đột sàn script + bài ghim ⇒ giữ CẢ HAI changelog, sàn = thu thập THẬT cây gộp, ⛔ cộng tay) ⇒ `pytest --collect-only` đo 30/11 = 5.708 (5.647 nhánh làm việc + 5 bài test_07 + 56 bài WO-387); tests/web 694 (690 + 4).
-MONG_PYTEST_TOAN_BO=5708
-MONG_PYTEST_WEB=694
+# WO-387 vòng sửa sau R1 `KQ-389` (CHUOI-R1-01/02/03): + 10 bài (test_12 +7: 2 cách ly vai ghi · 5 CRM; test_ket_qua_chuoi +1; test_f03_nguon_so +2): `pytest --collect-only` đo 30/11 = 5.718 (sàn = thu thập THẬT, ⛔ cộng tay); tests/web 696.
+MONG_PYTEST_TOAN_BO=5718
+MONG_PYTEST_WEB=696
 
 echo
 echo "══ KIỂM"

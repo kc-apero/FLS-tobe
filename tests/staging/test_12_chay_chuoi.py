@@ -8,7 +8,7 @@
   ⓑ GCLOUD: lệnh GHI ⊆ tập cho phép · `--condition=None` (project có binding ĐIỀU KIỆN) · ⛔ `beta` (G-10) · cờ deploy ·
      `--kiem` 0 lệnh ghi · ⛔ có web ⇒ exit 2 · nhật ký trễ ⇒ thử lại · phá từng thứ ⇒ ĐÚNG tập mục ĐỎ (so `==`).
   ⓒ `chuoi_job.sh` CHẠY THẬT trên kho scratch đã qua bước 02 (vai `fls_doc`/`fls_ghi` THẬT, Secret Manager GIẢ): ghi bằng
-     `fls_ghi`, đọc bằng `fls_doc`; mật khẩu ⛔ ra đầu ra; tệp mật khẩu bị xoá; gói con ⛔ thấy DSN ghi.
+     `fls_ghi`, đọc bằng `fls_doc`; mật khẩu ⛔ ra đầu ra; tệp mật khẩu bị xoá; gói con ⛔ có ĐƯỜNG NÀO tới mật khẩu ghi (nối THẬT bằng `fls_ghi` từ mọi con ⇒ phải thất bại — `CHUOI-R1-01`).
 Giả ⛔ chứng được (khuôn JSON `describe` job thật · khoá nhật ký `labels.execution_name`) ⇒ giả định có tên ở BG-388.
 """
 from __future__ import annotations
@@ -70,7 +70,8 @@ class Gcp:
         shutil.copy(GCLOUD_GIA, thu_muc / "gcloud")
         (thu_muc / "gcloud").chmod(0o755)
         s = {"apis": [], "conn": "du-an-gia:asia-southeast1:fls-staging", "anh_tags": [TAG], "quyen": [],
-             "run": _svc(), "secrets": _bi_mat(), "job_ra": RA_DEP}
+             "run": _svc(), "secrets": _bi_mat(), "job_ra": RA_DEP,
+             "crm_tat": True}      # ⭐ CHUOI-R1-03: project MỚI — Cloud Resource Manager API TẮT (12 phải tự bật, ⛔ may mắn)
         s.update(them)
         self.dat(s)
 
@@ -141,6 +142,7 @@ def test_dung_tu_trong_ra_DAT_lenh_GA_va_condition_None(gcp):
 
 def test_gia_co_rang__beta_run_jobs_va_binding_thieu_condition_bi_TU_CHOI(gcp):
     """Đ5: giả phải CẮN đúng hai lỗi THẬT đã gặp — ⛔ thì bài trên xanh vô nghĩa."""
+    gcp.sua(lambda s: s["apis"].append("cloudresourcemanager.googleapis.com"))   # CRM bật ⇒ lỗi CÒN LẠI là `--condition`
     env = dict(os.environ, FLS_GIA_TRANG_THAI=str(gcp.tt))
     g = [sys.executable, str(gcp.dir / "gcloud"), "--project=du-an-gia", "--quiet"]
     r1 = subprocess.run(g + ["beta", "run", "jobs", "deploy", "j", "--image=x:abc1234"], capture_output=True, text=True, env=env)
@@ -228,6 +230,56 @@ def test_pha_mot_thu_thi_DUNG_tap_muc_DO(gcp, ten, pha, mong_do):
     r = gcp.chay()
     assert r.returncode == 1 and "KẾT: ĐỎ" in r.stdout, (ten, r.stdout[-2000:])
     assert H.muc_do(r.stdout) == mong_do, (ten, H.muc_do(r.stdout) ^ mong_do)
+
+
+# ══ CHUOI-R1-03 (KQ-389) — `projects add-iam-policy-binding`/`get-iam-policy` đi qua Cloud Resource Manager ══════════════
+M_API = "API bật: run · logging · cloudresourcemanager (đếm / 3)"
+M_SA_SQL = "SA có cloudsql.client mức project (binding ⛔ điều kiện)"
+
+
+def test_gia_CRM_tat_thi_lenh_projects_DO_SERVICE_DISABLED_dung_loi_GCP__CHUOI_R1_03(tmp_path):
+    g = Gcp(tmp_path)
+    env = dict(os.environ, FLS_GIA_TRANG_THAI=str(g.tt))
+    chay = lambda *l: subprocess.run([str(g.dir / "gcloud"), *l], capture_output=True, text=True, env=env)   # noqa: E731
+    for lenh in (("projects", "add-iam-policy-binding", "p", "--member=user:a@b.c", "--role=roles/viewer", "--condition=None"),
+                 ("projects", "get-iam-policy", "p", "--format=json")):
+        r = chay(*lenh)
+        assert r.returncode == 1 and "SERVICE_DISABLED" in r.stderr and "cloudresourcemanager.googleapis.com" in r.stderr, lenh
+    chay("services", "enable", "cloudresourcemanager.googleapis.com")
+    assert chay("projects", "get-iam-policy", "p", "--format=json").returncode == 0           # bật rồi ⇒ sống
+
+
+def test_12_tu_BAT_cloudresourcemanager_o_buoc_1_va_dem_API_3__CHUOI_R1_03(gcp):
+    """Project MỚI (CRM tắt) ⇒ 12 chạy ĐẠT được vì ① bật CẢ ba API — ⛔ phụ thuộc 07 chạy trước."""
+    assert "cloudresourcemanager.googleapis.com" not in gcp.doc()["apis"]            # mẫu số (Đ3): xuất phát từ CRM TẮT
+    r = gcp.chay()
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1500:]
+    assert any(l.startswith("services enable") and "cloudresourcemanager.googleapis.com" in l for l in gcp.lenh())
+    assert H.dong_bao_cao(r.stdout).get(M_API) == "ĐẠT", H.dong_bao_cao(r.stdout)
+    assert "IAM_LOI" not in r.stderr
+
+
+def test_12_CRM_vua_bat_chua_lan_truyen_thi_THU_LAI_roi_DAT__CHUOI_R1_03(gcp):
+    gcp.sua(lambda s: s.update(api_tre=2))             # API ĐÃ bật nhưng 2 lần gọi `projects …` đầu vẫn SERVICE_DISABLED
+    r = gcp.chay()
+    assert r.returncode == 0 and "IAM_LOI" not in r.stderr, r.stdout[-2500:] + r.stderr[-1500:]
+    assert gcp.doc()["api_tre"] == 0                   # giả ĐÃ cắn đúng 2 lần (⛔ xanh vì giả ⛔ cắn)
+
+
+def test_12_khong_bat_duoc_CRM_thi_DO_NOI_NGUYEN_NHAN__khong_phai_None__CHUOI_R1_03(gcp):
+    gcp.sua(lambda s: s.update(crm_khong_bat=True))    # ① ⛔ bật được CRM (⛔ quyền serviceusage / chính sách tổ chức)
+    r = gcp.chay()
+    assert r.returncode == 1 and "IAM_LOI" in r.stderr and "SERVICE_DISABLED" in r.stderr, r.stdout[-2000:] + r.stderr[-1500:]
+    assert M_SA_SQL in H.muc_do(r.stdout) and M_API in H.muc_do(r.stdout), H.muc_do(r.stdout)
+    hang = next(l for l in r.stdout.splitlines() if M_SA_SQL in l)
+    assert "cloudresourcemanager" in hang and "SERVICE_DISABLED" in hang, hang           # NÊU nguyên nhân…
+    assert "None" not in hang, hang                                                       # …⛔ "None (mong True)"
+
+
+def test_12_kiem_khi_CRM_tat_thi_muc_SA_DO_noi_nguyen_nhan__CHUOI_R1_03(gcp):
+    r = gcp.chay("--kiem", nguoi=None)
+    hang = next(l for l in r.stdout.splitlines() if M_SA_SQL in l)
+    assert "[ĐỎ]" in hang and "cloudresourcemanager" in hang and "None" not in hang, hang
 
 
 def test_SA_chi_co_cloudsql_DIEU_KIEN_thi_DO__script_gan_KHONG_dieu_kien(gcp):
@@ -384,6 +436,159 @@ def test_goi_con_KHONG_thay_DSN_ghi(monkeypatch):
         ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"])
     assert len(thay) == len(GOI_BIET) + 1                                  # 11 gói + HD1 (Đ3: tập ⛔ rỗng)
     assert all("PG_DSN_GHI" not in e and e["PG_DSN"] == "postgresql://doc@x/kho_gia" for e in thay)
+
+
+# ══ CHUOI-R1-01 (KQ-389) — MỌI đường tới mật khẩu `fls_ghi` ở tiến trình con của gói ═══════════════════════════════════
+#  ⛔ Bài cũ `test_goi_con_KHONG_thay_DSN_ghi` chỉ canh MỘT biến (`PG_DSN_GHI`) ⇒ XANH trong khi `PGPASSFILE` (một tệp
+#  chứa CẢ HAI mật khẩu) lọt vào 13/13 tiến trình con và libpq tự tra `fls_ghi`. Cách ly phải được THỬ LÀM điều bị cấm
+#  (nối THẬT bằng vai ghi), ⛔ đọc tên biến (Đ5: cổng chỉ báo "có biến" thì xanh mãi mãi).
+#  Đầu dò = `sitecustomize` nạp vào MỌI `python -c` (= tiến trình con của gói; ⛔ cha `python tools/chay_chuoi_kho.py`).
+_SITE_DAU_DO = r"""
+import sys
+if sys.argv and sys.argv[0] == "-c":
+    import json, os, re, tempfile
+    LOG, MK_GHI, DIEM = %(log)r, %(mk_ghi)r, %(diem)r         # điểm nối = kho scratch của bài (⛔ đọc biến của kho thật)
+    ket = {"con": (sys.argv[1] if len(sys.argv) > 1 else "")[:30]}
+    try:
+        import psycopg
+        def thu(vai, **them):
+            try:
+                with psycopg.connect(user=vai, connect_timeout=8, **DIEM, **them) as c:
+                    c.execute("SELECT 1")
+                return True
+            except Exception as e:                                   # noqa: BLE001
+                ket.setdefault("loi", {})[vai] = str(e).strip().splitlines()[0][:100]
+                return False
+        ket["doc_ket_noi"] = thu("fls_doc")                          # đường ĐỌC phải sống (Đ3: ⛔ xanh trên tập rỗng)
+        ket["ghi_ket_noi"] = thu("fls_ghi")                          # libpq tự tra: biến · PGPASSFILE · ~/.pgpass
+        tep_dv = [t for t in (os.environ.get("PGSERVICEFILE"), os.path.expanduser("~/.pg_service.conf"),
+                              os.path.join(os.environ.get("PGSYSCONFDIR", "/nonexistent"), "pg_service.conf")) if t]
+        ket["ghi_qua_dich_vu"] = False
+        for t in tep_dv:                                             # đường TỆP DỊCH VỤ: thử MỌI [mục]
+            if os.path.isfile(t):
+                for m in re.finditer(r"^\[(.+?)\]", open(t, encoding="utf-8", errors="replace").read(), re.M):
+                    ket["ghi_qua_dich_vu"] |= thu("fls_ghi", service=m.group(1))
+        ket["mk_ghi_trong_env"] = any(MK_GHI in v for v in os.environ.values())
+        gap = False                                                  # đường LỤC TỆP: ⛔ tệp nào trong TMPDIR/PGPASSFILE giữ mk
+        goc = tempfile.gettempdir()
+        ung = [os.environ.get("PGPASSFILE"), os.environ.get("PGSERVICEFILE")]
+        ung += [os.path.join(d, f) for d, _, fs in os.walk(goc) for f in fs]
+        for t in ung:
+            try:
+                gap |= bool(t) and MK_GHI.encode() in open(t, "rb").read()
+            except OSError:
+                pass
+        ket["mk_ghi_trong_tep"] = gap
+        try:                                                         # đường /proc của CHA
+            ket["mk_ghi_trong_env_cha"] = MK_GHI.encode() in open("/proc/%%d/environ" %% os.getppid(), "rb").read()
+        except OSError:
+            ket["mk_ghi_trong_env_cha"] = False
+    except Exception as e:                                           # noqa: BLE001
+        ket["dau_do_no"] = repr(e)
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps(ket, ensure_ascii=False) + "\n")
+"""
+
+
+def _chay_job_co_dau_do(kho_san, tmp_path, them_env=None):
+    """`chuoi_job.sh` THẬT trên kho scratch qua bước 02 (vai `fls_doc`/`fls_ghi` THẬT, Secret Manager GIẢ) + đầu dò ở mọi
+    `python -c`. ⇒ `(r, [dòng đầu dò của từng tiến trình con], tam)`."""
+    from tests.staging.test_03_dung_app import _may_chu
+    sv = _may_chu(H.MK)
+    proxy = tmp_path / "proxy"
+    proxy.write_text("#!/usr/bin/env bash\nexec sleep 600\n")
+    proxy.chmod(0o755)
+    tam = tmp_path / "tam"
+    tam.mkdir()
+    dd = tmp_path / "dau_do"
+    dd.mkdir()
+    log = tmp_path / "dau_do.log"
+    (dd / "sitecustomize.py").write_text(_SITE_DAU_DO % {"log": str(log), "mk_ghi": H.MK["fls-staging-pg-fls_ghi"],
+                                                        "diem": {"host": "127.0.0.1", "port": H.cong_pg(), "dbname": kho_san["kho"]}},
+                                         encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in ("PG_DSN", "PG_DSN_TEST", "PGPASSWORD", "PGPASSFILE")}
+    env.update(FLS_STG_PROJECT="du-an-gia", FLS_STG_CONN="du-an-gia:asia-southeast1:fls-staging",
+               FLS_STG_NGUOI_CHAY=NGUOI, FLS_NGON_MA=TAG, FLS_STG_CONG_PROXY=str(H.cong_pg()),
+               FLS_STG_KHO=kho_san["kho"], FLS_STG_PYTHON=sys.executable, FLS_STG_PROXY=str(proxy),
+               FLS_STG_NOI_CHAY="thu", CLOUD_RUN_EXECUTION="fls-staging-chuoi-thu02", TMPDIR=str(tam),
+               FLS_STG_URL_METADATA=f"http://127.0.0.1:{sv.server_port}", FLS_STG_URL_SM=f"http://127.0.0.1:{sv.server_port}",
+               PYTHONUTF8="1", PYTHONPATH=os.pathsep.join(x for x in (str(dd), os.environ.get("PYTHONPATH", "")) if x))
+    env.update(them_env or {})
+    try:
+        r = subprocess.run(["bash", str(H.STG / "app" / "chuoi_job.sh")], capture_output=True, text=True, env=env, timeout=600)
+    finally:
+        sv.shutdown()
+    dong = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+    return r, dong, tam
+
+
+def test_chuoi_job_sh_MOI_goi_con_THU_noi_bang_fls_ghi_deu_THAT_BAI__CHUOI_R1_01(kho_san, tmp_path):
+    r, dong, tam = _chay_job_co_dau_do(kho_san, tmp_path)
+    ra = r.stdout + r.stderr
+    assert r.returncode == 0, ra[-3000:]
+    assert len(dong) == len(GOI_BIET) + 1, (len(dong), ra[-1500:])           # 11 gói + HD1 — mẫu số khai trước (Đ3)
+    assert [d for d in dong if "dau_do_no" in d] == [], dong[:2]
+    assert all(d["doc_ket_noi"] for d in dong), dong[:2]                     # đầu dò THẤY đường đọc ⇒ ⛔ xanh trên tập rỗng
+    ro = {d["con"]: {k: d[k] for k in ("ghi_ket_noi", "ghi_qua_dich_vu", "mk_ghi_trong_env", "mk_ghi_trong_tep",
+                                      "mk_ghi_trong_env_cha") if d.get(k)} for d in dong}
+    assert not any(ro.values()), f"tiến trình con có đường tới mật khẩu fls_ghi: {ro}"
+    assert list(tam.iterdir()) == [], "thư mục tạm ⛔ bị xoá"
+    assert H.MK["fls-staging-pg-fls_ghi"] not in ra
+
+
+def _tep_mk(tmp_path, ten, dong):
+    t = tmp_path / ten
+    t.write_text("\n".join(dong) + "\n", encoding="utf-8")
+    t.chmod(0o600)
+    return t
+
+
+def test_goi_con_CHI_thay_mat_khau_vai_DOC__moi_duong_env_passfile_dich_vu__CHUOI_R1_01(monkeypatch, tmp_path):
+    """Chạy `main` thật, bắt môi trường của MỌI tiến trình con: ⛔ biến nào mang mật khẩu ghi, `PGPASSFILE` chỉ có dòng
+    của vai ĐỌC (⛔ cả dòng `*`), ⛔ trỏ tới tệp dịch vụ; cha vẫn GHI được (mật khẩu ghi đi `password=`, ⛔ qua DSN)."""
+    import psycopg as pg
+    import tools.chay_chuoi_kho as ck
+    MK_G, MK_D = "MKGIA-ghi-hoang-tuong-1", "MKGIA-doc-hoang-tuong-2"
+    ca_hai = _tep_mk(tmp_path, "pgpass_hai_vai", [
+        f"127.0.0.1:5432:kho_gia:fls_doc:{MK_D}", f"127.0.0.1:5432:kho_gia:fls_ghi:{MK_G}", f"*:*:*:*:{MK_G}"])
+    tep_ghi = _tep_mk(tmp_path, "pgpass_ghi", [f"127.0.0.1:5432:kho_gia:fls_ghi:{MK_G}"])
+    dv = _tep_mk(tmp_path, "dich_vu.conf", ["[ghi]", "host=127.0.0.1", "user=fls_ghi", f"password={MK_G}"])
+    thay = []
+
+    class Dung(Exception):
+        pass
+
+    def gia_run(cmd, **k):
+        e = dict(k["env"])
+        pf = e.get("PGPASSFILE")
+        e["__noi_dung_pgpass"] = open(pf, encoding="utf-8").read() if pf and os.path.exists(pf) else ""
+        thay.append(e)
+        return subprocess.CompletedProcess(cmd, 1, "", "gia")
+    cac_ket_noi = []
+
+    def gia_connect(*a, **k):
+        cac_ket_noi.append((a, k))
+        raise Dung()
+    monkeypatch.setattr(ck.subprocess, "run", gia_run)
+    monkeypatch.setattr(pg, "connect", gia_connect)
+    monkeypatch.setenv("PG_DSN", "postgresql://fls_doc@127.0.0.1:5432/kho_gia")
+    monkeypatch.setenv("PG_DSN_GHI", "postgresql://fls_ghi@127.0.0.1:5432/kho_gia")
+    monkeypatch.setenv("PGPASSFILE", str(ca_hai))                       # cách `chuoi_job.sh` CŨ đặt: MỘT tệp, hai vai
+    monkeypatch.setenv("FLS_PGPASSFILE_GHI", str(tep_ghi))              # cách MỚI: tệp riêng của vai ghi
+    monkeypatch.setenv("PGPASSWORD", MK_G)
+    monkeypatch.setenv("PGSERVICE", "ghi")
+    monkeypatch.setenv("PGSERVICEFILE", str(dv))
+    with pytest.raises(Dung):
+        ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"])
+    assert len(thay) == len(GOI_BIET) + 1                                  # mẫu số (Đ3)
+    for e in thay:
+        assert {"PG_DSN_GHI", "FLS_PGPASSFILE_GHI", "PGPASSWORD", "PGSERVICE", "PGSERVICEFILE"} & set(e) == set(), sorted(e)
+        assert not any(MK_G in str(v) for v in e.values()), "mật khẩu ghi nằm trong môi trường/tệp của con"
+        dong = [l for l in e["__noi_dung_pgpass"].splitlines() if l.strip()]
+        assert dong and all(l.split(":")[3] == "fls_doc" for l in dong), dong     # CHỈ dòng vai đọc (⛔ `*`)
+    assert not tep_ghi.exists(), "tệp mật khẩu ghi ⛔ bị XOÁ ngay khi cha đọc xong (con ⛔ lục được)"
+    (a, k), = cac_ket_noi[:1]
+    assert k.get("password") == MK_G and MK_G not in str(a), (a, k.keys())  # cha GHI được — mật khẩu đi `password=`
 
 
 def test_thieu_DSN_ghi_exit_2_TRUOC_khi_chay_goi(monkeypatch):
