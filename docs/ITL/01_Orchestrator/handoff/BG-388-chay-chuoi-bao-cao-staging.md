@@ -162,3 +162,45 @@ M1 đọc lần theo `lan_id` (⛔ `xong`) ⇒ 1 · M2 cửa bỏ qua kho ⇒ 5 
 - **Giới hạn còn lại của `-01` *(thêm — Đ1: đo bằng `grep` mã, ⛔ phủ định suông)***: hôm nay con của gói là MÃ REPO ⇒ ⛔ khai thác được. Nhưng cách ly ở đây chặn đường **thừa hưởng** *(biến · `PGPASSFILE` · tệp dịch vụ · tệp trong `TMPDIR` · `/proc/<cha>/environ`)* — ⛔ chặn **đường chủ động cùng uid**: con vẫn gọi được `lay_bi_mat.py fls-staging-pg-fls_ghi` *(SA `fls-staging-app` có `secretAccessor` trên CẢ HAI bí mật — bước 01 — và token SA có sẵn ở metadata server của Cloud Run)* hoặc đọc bộ nhớ cha. Với J1 *(bước agent do MÔ HÌNH điều khiển trong cùng khuôn)* ⇒ **danh tính/ảnh riêng cho tiến trình agent** *(SA không có `secretAccessor` trên `fls_ghi`)*, ⛔ chỉ lọc môi trường.
 - **`-09` J1** *(R1 đối chiếu; vòng này: `-01` + `-03` đã sửa ⇒ điều kiện (f) đủ — chờ R2 xác nhận)*: **(a)** `ghi_lan` ghi MỘT lần SAU khi xong ⇒ ⛔ trạng thái `CHO→CHAY→XONG|LOI` khi bị kill/OOM/`task-timeout`; `fls_ghi` bị thu UPDATE ⇒ `0030` cần bảng **SỰ KIỆN chỉ-thêm** *(mỗi chuyển trạng thái một dòng)*, ⛔ chép `0028` y nguyên. **(b)** AC23: ảnh job = ảnh web có `COPY tests/fixture` *(`Dockerfile:51` — ảnh ĐÁP ÁN)* + uid chung *(giới hạn trên)* ⇒ J1-5 *"mở `tests/fixture/**`/đáp án ⇒ ĐỎ"* ⛔ thoả với ảnh này ⇒ cần ảnh riêng hoặc tiến trình ⛔ chung hệ tệp. **(c)** "lần mới nhất" **toàn cục** *(`doc_lan_moi_nhat` · `executions list` theo `creationTimestamp`)* ⇒ hai lô cùng lúc nhận nhầm lần ⇒ mã lần theo `lo_id` + đọc theo lô. **(d)** `--task-timeout=1800s`/`--memory=2Gi` đo cho 11 gói ~45 s CPU, ⛔ đo cho A1→A4 gọi mô hình; SA cần `aiplatform.user` *(06)* — BÁO CÁO 12 ⛔ đo vai ấy; thời gian/bộ nhớ ⛔ đo ở GCP *(G-16)*. **(e)** `0030` kế `0029` ⇒ `CHUOI-D-01` *(đánh lại số `WO-383`/`WO-387`)* phải xong TRƯỚC. **(f)** `12_chay_chuoi.sh --lo` sửa CHÍNH script này ⇒ `-03` xong trước — **đã xong ở vòng này**; ⚠ `iam_thu_lai`/`APIS_12`/`PIAM_LOI` là chỗ nối khi thêm cờ.
 - `-04` *(`ghi_lan` ⛔ bài ép lỗi giữa giao dịch)* · `-05` *(Z11/Z15)* · `-06` *(Z3/Z7/Z14)* · `-07` *(changelog `23/21`)* · `-08` *(`--nguoi-chay` nhận `@`)*: **giữ `GHI NHẬN`** — ⛔ chạm vòng này *(R2 là cuối; ⛔ mở rộng phạm vi)*.
+
+## 8 · Sửa tích hợp sau R2 `KQ-390` — gộp `RI9` + `KQWEB` vào `isp/CHUOI` *(orchestrator 30/11 — R2 cuối ĐẠT 0 · 0 trên `8c53b83`; nhánh làm việc đã đi tiếp tới `ad55a29`)*
+
+| | |
+|---|---|
+| **Phạm vi** | **HẸP** — chỉ tích hợp; ⛔ đổi hành vi WO-387. Chủ trì: orchestrator xác minh bằng cổng đầy đủ trên cây gộp THẬT |
+| **Làm** | `git merge --ff-only origin/…/CHUOI` ⇒ `8c53b83` · `git merge origin/claude/bold-galileo-zukpaf` *(`ad55a29` = nhánh làm việc + `isp/RI9` R0 + `isp/KQWEB`)* ⇒ **16 tệp xung đột** *(đúng số orchestrator báo)* ⇒ merge commit **`a15c15a`** |
+| **Đánh lại số di trú** | `0028_ket_qua_chuoi.sql` ⇒ **`0029_ket_qua_chuoi.sql`** *(`git mv`; nội dung SQL ⛔ đổi — chỉ lời chú thích đầu tệp nói "đã đánh lại số"; chưa kho nào áp)*. `0028_ket_qua_agent.sql` của KQWEB **giữ nguyên**, cùng mọi chỗ nhắc nó. Nơi nhắc `0028` của CHUOI đã đổi: `schema.py` ×2 · `bang_tuyen.py` · `ket_qua_chuoi.py` ×2 · `test_ket_qua_chuoi.py` ×2 · `12_chay_chuoi.sh` · `02_di_tru_phan_quyen.sh` · `02b_phan_quyen.sql` · `tools/staging/README.md` · changelog 08 *(hàng WO-387)* · lời chú thích `test_ban_do_*` · tiêu đề `CHUOI-D-01` giải quyết *(đánh số lại lúc gộp)* |
+| **Cổng cuối** | `--duong-nen --cong 5444` **MỘT lần, một mình**: **`KẾT: ĐẠT`** *(chi tiết §8.4)* |
+
+### 8.1 · 16 tệp xung đột — cách giải *(luật: giữ CẢ HAI phía; ⛔ nuốt bảng/tuyến/quyền của bên nào)*
+| Tệp | Giải |
+|---|---|
+| `fls/db/schema.py` *(3 khối)* | giữ **cả hai** cụm bảng — `fls_agent_vong`/`fls_agent_goi` *(KQWEB, `0028`)* rồi `fls_chuoi_lan`/`fls_chuoi_cong` *(CHUOI, `0029`)* — ở khai bảng · `TABLES` · danh sách BẢNG; dòng đầu **22 ⇒ 24** bảng *(+ 7 view; có cổng canh ở `test_ban_do_tang`)* |
+| `fls/db/erd_policy.py` · `fls/api/bang_tuyen.py` | giữ cả hai nhóm *(đảo/đảo: `soi_bang_tuyen` **51/51** = 49 của CHUOI + 2 tuyến `agent` của KQWEB)* |
+| `tools/sinh_ban_do_tang.py` | giữ cả bốn bảng ở bảng khai tầng 7 hạ tầng |
+| `tools/staging/02_di_tru_phan_quyen.sh` *(5 khối)* · `sql/02b_phan_quyen.sql` | **loại trừ `R_GHI_THIEU_DML` = CẢ hai cụm** *(`$CHI_THEM_SQL,$CHUOI_SQL`)* · vòng kiểm quyền/UPDATE/DELETE lặp trên **cả bốn bảng** · BÁO CÁO 12 mục mới *(4 bảng × 3)* · nhãn *"trừ fls_itl, fls_migration, 2 sổ agent, 2 sổ kết quả chuỗi"* · 02b: hai `REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER` *(2c' agent · 2c'' chuỗi)* — ⛔ một câu `REVOKE` nào của KQWEB mất |
+| `tests/staging/test_02_di_tru_phan_quyen.py` | giữ cả sáu phép phá *(3 của agent + 3 của chuỗi)* · nhãn khớp bản mới |
+| `tests/test_ban_do_khau.py` · `tests/test_ban_do_tang.py` | số đếm đặt **bằng đo**: thực thể **31** *(27 nền + 2 + 2)* · FK **27** *(25 + 1 KQWEB `fls_agent_goi.vong_id` + 1 CHUOI `fls_chuoi_cong.lan_id`)* |
+| `tools/staging/README.md` | giữ cả hàng **11** *(đẩy kết quả agent — KQWEB)* lẫn hàng **12** *(chạy chuỗi — CHUOI)* |
+| `docs/ITL/03_Dev/08_CHANGELOG_RELEASE.md` | giữ cả hai nhóm hàng; hàng WO-387 sửa `0028_ket_qua_chuoi` ⇒ `0029` |
+| `tools/dung_moi_truong_isp.sh` · `tests/test_dung_moi_truong_isp.py` *(sàn)* | giữ **cả hai** changelog; sàn = thu thập THẬT *(§8.3)* |
+| `docs/ITL/02_BA/05_DATA_DICTIONARY_ERD.md` · `…/Ban-do-Kien-truc-7-Tang.html` · `tests/golden/ddl.sql` | ⛔ **gộp tay** — lấy một phía cho hết dấu xung đột rồi **sinh lại bằng công cụ** *(§8.2)* |
+
+### 8.2 · Hiện vật sinh lại bằng công cụ *(⛔ gộp tay)*
+`python -m fls.db.erd_export --write` · `python tools/sync_erd_doc.py docs/ITL/02_BA/05_DATA_DICTIONARY_ERD.md` · `python tools/sinh_ban_do_tang.py` · `pytest tests/db/test_schema_fls_itl.py --update-golden` *(golden DDL +45 dòng: 4 bảng + trigger)*. **Chạy lại cả bốn lần nữa SAU commit ⇒ `git status` = 0 dòng** *(hiện vật ổn định, ⛔ trôi)*. Đo kho scratch: **29/29** di trú áp trên kho SẠCH *(kho cũ đã áp `0028`-chuỗi bị `DROP`/`CREATE` lại — kho riêng cụm 5444, `fls_itl` = 0)* · `python -m fls.db.pg_migrate` ⇒ `da ap 29 migration: [1…29]` · `pg_verify: khop` **0 lệch** · chạy lại ⇒ `khong co gi de ap` · `pg_verify` **31 bảng/view** *(24 + 7)*.
+
+### 8.3 · Sàn *(thu thập THẬT cây gộp, ⛔ cộng tay)*
+`ad55a29` = **5873** *(web 693)* ⇒ cây gộp `pytest --collect-only` = **`5944`** *(web **`699`**)*. So **tập node id** ba cây *(`ad55a29` · `8c53b83` · cây gộp, `-o addopts= --collect-only -q`)*: ⛔ bài nào của CHUOI bị mất; chênh với hợp hai nhánh chỉ gồm **3** bài `test_mo_hinh_that::test_doc_json_tra_loi__chu_thua__DO` *(nhánh làm việc đã thay ở `WO-379` A204-07 — ⛔ do CHUOI)* và id tham số mang **đường dẫn tuyệt đối** *(đổi theo thư mục, cùng số bài)*. Sàn + bài ghim `test_S0_R2_03_hang_mau_so_khai_MOT_cho` đổi cùng commit.
+
+### 8.4 · Cổng *(cụm 5444)*
+| Lệnh | Kết quả |
+|---|---|
+| bài cách ly `CHUOI-R1-01` sau gộp *(`test_12_chay_chuoi` + `test_f03_nguon_so` + `test_02_di_tru_phan_quyen` + `test_11_day_ket_qua_agent`)* | **157 passed** — gồm `test_chuoi_job_sh_MOI_goi_con_THU_noi_bang_fls_ghi_deu_THAT_BAI` *(**12/12** con = 11 gói + HD1 ⛔ nối được `fls_ghi`; con DR3 dùng CHÍNH `env_con` ⇒ cùng luật)* + 02 phủ **cả bốn** sổ chỉ-thêm *(`test_02` 6 phép phá: UPDATE/DELETE lọt ⇒ ĐÚNG mục ĐỎ; mất INSERT ⇒ ĐỎ)* |
+| **`--duong-nen --cong 5444`** @ `a15c15a` *(MỘT lần, một mình)* | **`KẾT: ĐẠT`** — toàn bộ `12 failed, 5916 passed, 2 xfailed, 14 errors in 2321.82s` ⇒ **28 = 28** node id *(XFAIL 2 = 2 · thêm **0** · bớt **0** · chạy **5944** ≥ 5944 · skipped 0 · deselected 0)* · `tests/web` `3 failed, 696 passed` ⇒ **3 = 3** *(chạy **699** ≥ 699)* · 7 phép môi trường ĐẠT *(**29/29** di trú · `pg_verify` **31** bảng/view · lint 11 kept · HD1 `chay 9845 / co 9967` · `fls_itl` = 0)* |
+| `python -m fls.db.pg_migrate` | `da ap 29 migration` rồi `khong co gi de ap` · `pg_verify: khop` *(0 lệch)* |
+| `lint-imports` | `Contracts: 11 kept, 0 broken.` |
+| `soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 51 tuyen` |
+| `quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| `kiem_thuyet_minh.py` | `35` nút đọc được từ mã *(cổng ĐẠT)* |
+| `kiem_tai_lieu.py` | `✅ cong tai lieu DAT — … (590 file, 3386 bang, 1030 o ngay, 107 ma QD)` *(trên bản có đủ §8)* |
+| lưu ý | một lượt chạy HỖN HỢP *(7 tệp, trước cổng)* có 1 `ERROR` ở fixture `test_KHOI_KHO_doc_ra_DUNG_cong_HD2_cua_TEP` — **⛔ tái hiện** khi chạy riêng *(18 passed)* · cùng `tests/db` *(139 passed)* · ⛔ có trong cổng đầy đủ *(thêm 0)*; ghi lại, ⛔ coi là xong |
