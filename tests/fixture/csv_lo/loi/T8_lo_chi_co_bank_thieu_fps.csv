@@ -1,0 +1,15 @@
+Báo cáo giả dòng 1,,,
+Báo cáo giả dòng 2,,,
+Ngày chứng từ,Số chứng từ,Diễn giải,Đơn vị tiền tệ,PS Nợ,PS Có,Tài khoản,Loại giao dịch (Payment Type),ID PELine - Nội dung PE (Advance),ID PELine - Nội dung PE (Urgent),ID PILine - Nội dung PI,Pháp nhân thanh toán,ID PMSlip,ID PMLine,ID PESlip,ID PELine,ID PISlip,ID PILine,Budget Code (HDCode),Chủ dự toán (CDT1),Chủ dự toán *,Status_Final,Thời điểm bắt đầu sử dụng dịch vụ,Thời điểm kết thúc sử dụng dịch vụ,Mã đối tác (ID Payee),,,Thời điểm bắt đầu sử dụng dịch vụ,Thời điểm kết thúc sử dụng dịch vụ,File đính kèm: Hóa đơn,File đính kèm: Khác,Ghi chú (nếu có),LE,MID I DoubleCheck LE,MID I DoubleCheck LE,MID I DoubleCheck LE,MID I DoubleCheck LE,No
+2026-09-07,FAKE-0001,giao dịch giả 0001,VND,,73000,1121.01,,,,,,,,,,,,hd_gia_01,cdt_gia_1,,,,,PAYEE-001,,,2026-09-07,2026-09-07,,,,LE_B,,,,,1
+2026-09-08,FAKE-0002,giao dịch giả 0002,VND,763000,,1121.01,PM,,,,,,PML-0002,,,,,hd_gia_02,cdt_gia_2,,,,,PAYEE-002,,,2026-09-08,2026-09-08,,,,LE_A,,,,,2
+2026-09-08,FAKE-0003,giao dịch giả 0003,VND,,858000,1121.01,,,,,,,,,,,,,,,,,,PAYEE-003,,,2026-09-08,2026-09-08,,,,LE_B,,,,,3
+2026-09-10,FAKE-0004,giao dịch giả 0004,VND,,283000,1121.01,PM,,,,,,PML-0004,,,,,hd_gia_04,cdt_gia_0,,,,,PAYEE-004,,,2026-09-10,2026-09-10,,,,LE_A,,,,,4
+2026-09-10,FAKE-0005,giao dịch giả 0005,VND,847000,,1121.02,,,,,,,,,,,,hd_gia_00,cdt_gia_1,,,,,PAYEE-005,,,2026-09-10,2026-09-10,,,,LE_B,,,,,5
+2026-09-11,FAKE-0006,giao dịch giả 0006,VND,,143000,1121.02,PM,,,,,,PML-0006,,,,,,,,,,,PAYEE-006,,,2026-09-11,2026-09-11,,,,LE_A,,,,,6
+2026-09-14,FAKE-0007,giao dịch giả 0007,VND,871000,,1121.02,,,,,,,,,,,,hd_gia_02,cdt_gia_3,,,,,PAYEE-000,,,2026-09-14,2026-09-14,,,,LE_B,,,,,7
+2026-09-29,FAKE-0008,giao dịch giả 0008,USD,,5780,1122.01,PM,,,,,,PML-0008,,,,,hd_gia_03,cdt_gia_0,,,,,PAYEE-001,,,2026-09-29,2026-09-29,,,,LE_A,,,,,8
+2026-09-29,FAKE-0009,giao dịch giả 0009,VND,,441000,1121.02,,,,,,,,,,,,,,,,,,PAYEE-002,,,2026-09-29,2026-09-29,,,,LE_B,,,,,9
+2026-09-30,FAKE-0010,giao dịch giả 0010,USD,1210,,1122.01,PM,,,,,,PML-0010,,,,,hd_gia_00,cdt_gia_2,,,,,PAYEE-003,,,2026-09-30,2026-09-30,,,,LE_A,,,,,10
+2026-09-30,FAKE-0011,giao dịch giả 0011,USD,,2700,1122.01,,,,,,,,,,,,hd_gia_01,cdt_gia_3,,,,,PAYEE-004,,,2026-09-30,2026-09-30,,,,LE_B,,,,,11
+2026-09-30,FAKE-0012,giao dịch giả 0012,USD,,6260,1122.01,PM,,,,,,PML-0012,,,,,,,,,,,PAYEE-005,,,2026-09-30,2026-09-30,,,,LE_A,,,,,12

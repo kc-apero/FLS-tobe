@@ -1,0 +1,17 @@
+PLT giả 1
+PLT giả 2
+PLT giả 3
+PLT giả 4
+PLT giả 5
+PLT giả 6
+Số chứng từ,Diễn giải,Tài khoản,Budget Code (HDCode),Chủ dự toán CFA1 (CDT1),Thời điểm bắt đầu sử dụng dịch vụ,Thời điểm kết thúc sử dụng dịch vụ,Mã đối tác (ID Payee),File đính kèm: Hóa đơn,File đính kèm: Khác,LE,No Transactions Per Vendor,ITL ID,Đơn vị tiền tệ,PE Amount,PM Amount,PE Cash Date,PM Cash Date,CVL PE,CVL PM,COR PE,COR PM,SHQ1 PE,SHQ1 PM,CSM PE,CSM PM,CAH PE,CAH PM,ASA PE,ASA PM
+P-FAKE-000,nền tảng giả 0,1311,,,2026-09-14,,PAYEE-000,,,LE_A,1,ITL-GIA-0,USD,100,100,,,,,,,,,,,,,,
+P-FAKE-001,nền tảng giả 1,1311,,,2026-09-26,,PAYEE-001,,,LE_A,2,ITL-GIA-1,USD,101,101,,,,,,,,,,,,,,
+P-FAKE-002,nền tảng giả 2,1311,,,2026-09-21,,PAYEE-002,,,LE_A,3,ITL-GIA-2,USD,102,102,,,,,,,,,,,,,,
+P-FAKE-003,nền tảng giả 3,1311,,,2026-09-11,,PAYEE-003,,,LE_A,4,ITL-GIA-3,USD,103,103,,,,,,,,,,,,,,
+P-FAKE-004,nền tảng giả 4,1311,,,2026-09-03,,PAYEE-004,,,LE_A,5,ITL-GIA-4,USD,104,104,,,,,,,,,,,,,,
+P-FAKE-005,nền tảng giả 5,1311,,,2026-09-26,,PAYEE-005,,,LE_A,6,ITL-GIA-5,USD,105,105,,,,,,,,,,,,,,
+P-FAKE-006,nền tảng giả 6,1311,,,2026-09-24,,PAYEE-006,,,LE_A,7,ITL-GIA-6,USD,106,106,,,,,,,,,,,,,,
+P-FAKE-007,nền tảng giả 7,1311,,,2026-09-13,,PAYEE-000,,,LE_A,8,ITL-GIA-7,USD,107,107,,,,,,,,,,,,,,
+P-FAKE-008,nền tảng giả 8,1311,,,2026-09-15,,PAYEE-001,,,LE_A,9,ITL-GIA-8,USD,108,108,,,,,,,,,,,,,,
+P-FAKE-009,nền tảng giả 9,1311,,,2026-09-13,,PAYEE-002,,,LE_A,10,ITL-GIA-9,USD,109,109,,,,,,,,,,,,,,

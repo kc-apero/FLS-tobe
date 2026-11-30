@@ -1,0 +1,15 @@
+Sổ giả 1
+Sổ giả 2
+Ngày chứng từ,Số chứng từ,Diễn giải,Đơn vị tiền tệ,PS Nợ,PS Có,Tài khoản,Loại giao dịch (Payment Type),ID PELine - Nội dung PE (Advance),ID PELine - Nội dung PE (Urgent),ID PILine - Nội dung PI,Pháp nhân thanh toán,ID PMSlip,ID PMLine,ID PESlip,ID PELine,ID PISlip,ID PILine,Budget Code (HDCode),Chủ dự toán (CDT1),Chủ dự toán *,Status_Final,Thời điểm bắt đầu sử dụng dịch vụ,Thời điểm kết thúc sử dụng dịch vụ,File đính kèm: Hóa đơn,File đính kèm: Khác,Ghi chú (nếu có),Thời điểm bắt đầu sử dụng dịch vụ,Thời điểm kết thúc sử dụng dịch vụ,File đính kèm: Hóa đơn,File đính kèm: Khác,Ghi chú (nếu có),LE,MID I DoubleCheck LE,MID I DoubleCheck LE,MID I DoubleCheck LE,MID I DoubleCheck LE
+2026-09-03,H-FAKE-000,sổ lương giả 0,VND,29000,,3341,,,,,,,,,,,,hd_gia_00,cdt_gia_0,,,,,,,,,,,,,LE_A,,,,
+2026-09-04,H-FAKE-001,sổ lương giả 1,VND,30000,,3341,,,,,,,,,,,,hd_gia_01,cdt_gia_1,,,,,,,,,,,,,LE_A,,,,
+2026-09-16,H-FAKE-002,sổ lương giả 2,VND,26000,,3341,,,,,,,,,,,,hd_gia_02,cdt_gia_2,,,,,,,,,,,,,LE_A,,,,
+2026-09-11,H-FAKE-003,sổ lương giả 3,VND,27000,,3341,,,,,,,,,,,,hd_gia_03,cdt_gia_3,,,,,,,,,,,,,LE_A,,,,
+2026-09-16,H-FAKE-004,sổ lương giả 4,VND,80000,,3341,,,,,,,,,,,,hd_gia_04,cdt_gia_0,,,,,,,,,,,,,LE_A,,,,
+2026-09-20,H-FAKE-005,sổ lương giả 5,VND,1000,,3341,,,,,,,,,,,,hd_gia_00,cdt_gia_1,,,,,,,,,,,,,LE_A,,,,
+2026-09-16,H-FAKE-006,sổ lương giả 6,VND,84000,,3341,,,,,,,,,,,,hd_gia_01,cdt_gia_2,,,,,,,,,,,,,LE_A,,,,
+2026-09-12,H-FAKE-007,sổ lương giả 7,VND,83000,,3341,,,,,,,,,,,,hd_gia_02,cdt_gia_3,,,,,,,,,,,,,LE_A,,,,
+2026-09-03,H-FAKE-008,sổ lương giả 8,VND,85000,,3341,,,,,,,,,,,,hd_gia_03,cdt_gia_0,,,,,,,,,,,,,LE_A,,,,
+2026-09-04,H-FAKE-009,sổ lương giả 9,VND,50000,,3341,,,,,,,,,,,,hd_gia_04,cdt_gia_1,,,,,,,,,,,,,LE_A,,,,
+2026-09-26,H-FAKE-010,sổ lương giả 10,VND,26000,,3341,,,,,,,,,,,,hd_gia_00,cdt_gia_2,,,,,,,,,,,,,LE_A,,,,
+2026-09-16,H-FAKE-011,sổ lương giả 11,VND,23000,,3341,,,,,,,,,,,,hd_gia_01,cdt_gia_3,,,,,,,,,,,,,LE_A,,,,

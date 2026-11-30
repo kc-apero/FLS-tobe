@@ -25,31 +25,9 @@ sys.path.insert(0, str(GOC / "tools"))
 
 import ri_thang as rt  # noqa: E402
 
-KEY7 = list(rt.KEY7)
-MID4 = ["MID I DoubleCheck LE"] * 4
-TD_L1 = (KEY7 + ["Loại giao dịch (Payment Type)", "ID PELine - Nội dung PE (Advance)", "ID PELine - Nội dung PE (Urgent)",
-                 "ID PILine - Nội dung PI", "Pháp nhân thanh toán", "ID PMSlip", "ID PMLine", "ID PESlip", "ID PELine",
-                 "ID PISlip", "ID PILine", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Chủ dự toán *", "Status_Final",
-                 "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Mã đối tác (ID Payee)", "", "",
-                 "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "File đính kèm: Hóa đơn",
-                 "File đính kèm: Khác", "Ghi chú (nếu có)", "LE"] + MID4 + ["No"])
-TD_H1000 = (TD_L1[:24] + ["File đính kèm: Hóa đơn", "File đính kèm: Khác", "Ghi chú (nếu có)",
-                          "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
-                          "File đính kèm: Hóa đơn", "File đính kèm: Khác", "Ghi chú (nếu có)", "LE"] + MID4)
-TD_PM = ["Timestamp", "Email Address", "Loại giao dịch (Payment Type)", "ID PELine - Nội dung PE (Advance)",
-         "ID PELine - Nội dung PE (Urgent)", "ID PILine - Nội dung PI", "Pháp nhân thanh toán",
-         "Nội dung giao dịch nhập khi lập lệnh ở bank", "Đơn vị tiền tệ (Currency)",
-         "Tổng số tiền thanh toán (Transaction Amount)", "Ngân hàng", "Chi nhánh", "Số tài khoản", "Tên tài khoản",
-         "Ghi chú (nếu có)", "ID PMSlip", "ID PMLine", "ID PESlip", "ID PELine", "ID PISlip", "ID PILine",
-         "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Chủ dự toán *", "Status_Final", "Reference number", "Status_Log",
-         "Check trùng ID PMLine"]
-TD_PLT = (["Số chứng từ", "Diễn giải", "Tài khoản", "Budget Code (HDCode)", "Chủ dự toán CFA1 (CDT1)",
-           "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Mã đối tác (ID Payee)",
-           "File đính kèm: Hóa đơn", "File đính kèm: Khác", "LE", "No Transactions Per Vendor", "ITL ID",
-           "Đơn vị tiền tệ", "PE Amount", "PM Amount", "PE Cash Date", "PM Cash Date"]
-          + [f"{p} {k}" for p in ("CVL", "COR", "SHQ1", "CSM", "CAH", "ASA") for k in ("PE", "PM")])
-SO_HANG_TREN = {"bank": 2, "p100": 1, "h1000": 2, "plt": 6}
-TIEU_DE = {"bank": TD_L1, "p100": TD_PM, "h1000": TD_H1000, "plt": TD_PLT}
+# ⭐ Tiêu đề + số hàng đệm lấy từ BẢN KHAI MỘT CHỖ `fls/nap_csv/khai_ho.py` (WO-407) — ⛔ khai lại ở đây (bài `test_CHI_MOT_BAN_KHAI_HO_…`).
+from fls.nap_csv.khai_ho import KEY7, MID4, SO_HANG_TREN, TD_H1000, TD_L1, TD_PLT, TD_PM, TIEU_DE_DANG  # noqa: E402,F401
+
 TK = [("1121.01", "VND"), ("1121.02", "VND"), ("1122.01", "USD")]
 
 
@@ -71,8 +49,10 @@ def _hang(td: list[str], gan: dict[str, str]) -> list[str]:
 
 
 def sinh_cac_ho(ky: str, hat: int = 7, so_bank: int = 60, thang_h1000: str | None = None,
-                thang_plt: str | None = None) -> dict[str, list[list[str]]]:
-    """→ {họ: [các hàng gồm hàng đệm phía trên + tiêu đề + dữ liệu]}. Tất định theo `hat`."""
+                thang_plt: str | None = None, cot_email_quan_ly: bool = True) -> dict[str, list[list[str]]]:
+    """→ {họ: [các hàng gồm hàng đệm phía trên + tiêu đề + dữ liệu]}. Tất định theo `hat`.
+    `cot_email_quan_ly` (mặc định True = như R0): tệp FPS có THÊM cột `Email cấp quản lý/ liên quan PI` ở vị trí 2 (29 cột) — để lượt
+    chạy chứng minh cột cấm thứ hai bị bỏ. `False` (N0 · `tools/sinh_csv_mau.py`): FPS đúng 28 cột đã đo, ⛔ cột ấy."""
     rng = random.Random(hat)
     out: dict[str, list[list[str]]] = {}
     ngay_bank = _ngay_lam_viec(ky, rng, so_bank)
@@ -105,9 +85,11 @@ def sinh_cac_ho(ky: str, hat: int = 7, so_bank: int = 60, thang_h1000: str | Non
                 "Đơn vị tiền tệ (Currency)": cur, "Tổng số tiền thanh toán (Transaction Amount)": str(tien),
                 "ID PMSlip": f"PMS-X{i:04d}", "ID PMLine": f"PML-X{i:04d}", "Budget Code (HDCode)": f"hd_gia_x{i % 5:02d}",
                 "Chủ dự toán (CDT1)": f"cdt_gia_x{i % 4}", "Status_Final": "Paid", "Reference number": ""}))
-    td_pm = TD_PM[:2] + ["Email cấp quản lý/ liên quan PI"] + TD_PM[2:]
-    pm = [r[:2] + [f"fake.manager{j}@example.invalid"] + r[2:] for j, r in enumerate(pm)]
-    out["bank"] = [[f"Báo cáo giả dòng {k + 1}"] + [""] * 3 for k in range(SO_HANG_TREN["bank"])] + [TD_L1] + bank
+    td_pm = list(TD_PM)
+    if cot_email_quan_ly:
+        td_pm = list(TD_PM[:2]) + ["Email cấp quản lý/ liên quan PI"] + list(TD_PM[2:])
+        pm = [r[:2] + [f"fake.manager{j}@example.invalid"] + r[2:] for j, r in enumerate(pm)]
+    out["bank"] = [[f"Báo cáo giả dòng {k + 1}"] + [""] * 3 for k in range(SO_HANG_TREN["bank"])] + [list(TD_L1)] + bank
     out["p100"] = [[f"Báo cáo giả dòng {k + 1}"] for k in range(SO_HANG_TREN["p100"])] + [td_pm] + pm
     m_h = thang_h1000 or ky
     h1000 = []
@@ -118,7 +100,7 @@ def sinh_cac_ho(ky: str, hat: int = 7, so_bank: int = 60, thang_h1000: str | Non
                                       "Diễn giải": f"sổ lương giả {i}", "Đơn vị tiền tệ": "VND", "PS Nợ": str(t),
                                       "PS Có": "", "Tài khoản": "3341", "Budget Code (HDCode)": f"hd_gia_{i % 5:02d}",
                                       "Chủ dự toán (CDT1)": f"cdt_gia_{i % 4}", "ID PMLine": "", "LE": "LE_A"}))
-    out["h1000"] = [[f"Sổ giả {k + 1}"] for k in range(SO_HANG_TREN["h1000"])] + [TD_H1000] + h1000
+    out["h1000"] = [[f"Sổ giả {k + 1}"] for k in range(SO_HANG_TREN["h1000"])] + [list(TD_H1000)] + h1000
     m_p = thang_plt or ky
     plt = []
     for i in range(10):
@@ -128,7 +110,7 @@ def sinh_cac_ho(ky: str, hat: int = 7, so_bank: int = 60, thang_h1000: str | Non
                                   "Mã đối tác (ID Payee)": f"PAYEE-{i % 7:03d}", "LE": "LE_A",
                                   "No Transactions Per Vendor": str(i + 1), "ITL ID": f"ITL-GIA-{i}",
                                   "Đơn vị tiền tệ": "USD", "PE Amount": str(100 + i), "PM Amount": str(100 + i)}))
-    out["plt"] = [[f"PLT giả {k + 1}"] for k in range(SO_HANG_TREN["plt"])] + [TD_PLT] + plt
+    out["plt"] = [[f"PLT giả {k + 1}"] for k in range(SO_HANG_TREN["plt"])] + [list(TD_PLT)] + plt
     return out
 
 
