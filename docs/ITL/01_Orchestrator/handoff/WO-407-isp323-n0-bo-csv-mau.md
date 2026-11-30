@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | `MO` — 30/11 |
+| **Trạng thái** | `CHO_TEST` — 30/11 *(Dev bàn giao [`BG-408`](BG-408-ban-giao-wo-407.md); R1 → `KQ-409`)* |
 | **Phát bởi** | orchestrator · 2026-11-30 *(chủ duyệt AP v3.2.3 + ISP v3.2.3: "duyệt AP và bắt đầu triển khai, đồng ý khuyến nghị")* |
 | **Nhận** | `fls-dev` làn DATA — phiên cloud Sonnet 5.5 · effort xhigh · nhánh `claude/bold-galileo-zukpaf-isp/N0` (nền = nhánh làm việc `ad55a29` trở đi — đã có R0) |
 | **Dải phiếu** | `BG-408` · `KQ-409` (R1) · `KQ-410` (R2 cuối). Số trống kế tiếp: **411** |
