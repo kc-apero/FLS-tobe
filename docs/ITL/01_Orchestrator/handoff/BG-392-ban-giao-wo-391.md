@@ -119,3 +119,27 @@
 | `<pre>` trong §4.5 | **0** (3 `<pre>` còn lại là công thức NOW ở §4.3, của v3.1.2) |
 
 C1–C8 vẫn MỞ — hình F10 › Duyệt vẽ theo khuyến nghị A của C4 và ghi rõ *chủ chưa chốt*.
+
+---
+
+## Vòng 3 — gấp quyết định chủ 30/11 (C1–C8) vào AP v3.2.1 + ISP v3.2.1 *(sinh lại tại chỗ — v3.2.1 `d299474` chưa ai review; R1 đọc ngọn nhánh)*
+
+Sổ: **`QĐ-ITL-152`** (master index). Câu chủ C1–C8 nay **ĐÃ CHỐT** — AP §4.5.1.1 (bảng 10 quyết định, lời chủ nguyên văn) · §4.5.5.4 (phán = `DECIDED · 2026-11-30`, phương án bị bác giữ lại).
+
+| Quyết định chủ | Vào AP / màn | Vào ISP |
+|---|---|---|
+| P100 = FPS một họ | §4.5.2.1 · màn (a)(b) họ `FPS` | T1 · N0 |
+| đầu ra **CCR tháng** (cột theo ngày) | §4.5.4.5 · Figure 4.5.4.5 (01/09 … 30/09) · AC20 | O2a `ccr_thang` · O2b `IX.CCR` theo tháng · O3 |
+| chủ chạy agent · $1,50/lô | §4.5.3.1 DECIDED | J1 · J2 |
+| A1 nhận họ (vân tay trước, mô hình khi mơ hồ) | §4.5.2.2 bảng phương án mới (★A RECOMMENDED cách làm) · cột *nhận bởi* ở màn (a) | **T1b** (mới) |
+| **luật mượn kỳ liền trước** | §4.5.2.4 · **AC24** · **UF-3.10** · trạng thái màn (a)(b)(f) · cột cờ MƯỢN | **B1** (mới) · T4b-5 · O1-5 · I1-7 |
+| vòng test 2 mô hình (Sonnet 5.5 · Opus 5.5) · fleet eval sau | §4.5.3.1 · AC21 (fleet eval = PROPOSED) · màn (c) có ô chọn mô hình | R0 · A2 `--mo-hinh` |
+| 95 %/50 % · G1 · email PI cấm · **≤ 5 phút / một ngày** | AC21 · §4.5.3.4 DECIDED · T2 · **AC22 = 5 phút** | **NF1** (mới, cổng NFR có chứng minh ĐỎ) · T1-3 |
+| **một tài khoản chung** HondurasGesha · SSO + vai sau | §4.5.4.4 bảng quyền (★A DECIDED, mất: ⛔ biết ai làm gì · B SSO = PROPOSED) · mọi màn hiện `HondurasGesha · tài khoản chung` | Q1 viết lại (actor = phiên `/login`, 1–2 h) · K1 bỏ kiểm vai |
+| ⛔ tệp thứ 5 ⇒ EBT/EBA/DIF *chưa đo được* | Figure 4.5.4.5 · AC20 | O2a-2 · O3-3 |
+| PLT = tệp chủ tải (⛔ MID 3) | §4.5.2.4 · màn (a)(b) | P1 viết lại (nạp, có bài chặn MID 3) |
+| bỏ 2024-10..12 · MCP sau · GCP vào tổ chức Apero trước go-live · PR #2 sau duyệt | §4.5.1.1 dòng 9 | ISP §1 dòng *Chủ chốt 30/11* |
+
+**Số mới:** ISP v3.2.1 = **29 bước** · 14 wave · 79–108 giờ-agent (BE 18 · DATA 5 · FE 5 · HẠ TẦNG 1); găng không đổi R0→N0→T1→T2→T5→J1→R1a→R1b→R2→K1→O2a→O2b→O3→I1. `AP32_luong_co_ban.md` thêm §0 *Chủ chốt 30/11* + X6 (≤ 5 phút) · X7 (luật mượn), X5 = PROPOSED.
+
+**Cổng vòng 3:** bộ sinh AP lần đầu ĐỎ đúng 10 mục đổi do quyết định chủ (khai lại `MONG_DOI_V320` có lý do từng mục) rồi XANH · ap-status / toc / figure / ap-isp-version 0 lỗi · `kiem_tai_lieu` ĐẠT · `quet_pii_repo` 0 · 7 màn chụp lại, getBBox tràn = 0 (số ở dòng tin nhắn cuối).
