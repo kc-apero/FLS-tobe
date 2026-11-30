@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
 from fls.agent import chan_phai_nguoi as cpn
@@ -32,6 +33,7 @@ from fls.agent import che as che_mod
 from fls.agent import doi_chieu as dc
 from fls.agent.cong_skill import chay_cong
 from fls.agent.mo_hinh import OPUS_5_5, SONNET_5_5, MoHinh, NhaCungCap
+from fls.agent.skill import THU_MUC as THU_MUC_SKILL
 from fls.agent.skill import Skill, checksum_prompt, he_thong, nap_bo
 
 SO_LUOT_TOI_DA = 4
@@ -280,15 +282,20 @@ def chay_skill_ma(s: Skill, cong_cu: dict[str, Callable[[], dict]]) -> KqSkill:
 
 def chay_chuoi(ncc_theo_agent: dict[str, NhaCungCap], cong_cu: dict[str, Callable[[], dict]],
                may: dict[str, Any], dap_an: dict[str, Any] | None = None, che_do: str | None = None,
-               agent: tuple[DinhNghiaAgent, ...] = AGENT) -> KqChuoi:
-    """Chạy chuỗi. `may` = số máy đã đo theo nguồn ô (`voi` · `hd2` · `nguon` · `cong`); `dap_an` = `{"noi": …}`."""
+               agent: tuple[DinhNghiaAgent, ...] = AGENT, goc_skill: dict[str, Path] | None = None) -> KqChuoi:
+    """Chạy chuỗi. `may` = số máy đã đo theo nguồn ô (`voi` · `hd2` · `nguon` · `cong`); `dap_an` = `{"noi": …}`.
+
+    ⭐ `WO-395`: `goc_skill` = `{mã agent: thư mục GỐC bộ skill}` — agent vắng ⇒ bộ mặc định `fls/agent/skill/`. Chế độ
+       THÁNG-TỪ-CSV (`tools/chay_ri_thang.py`) thay bộ A1 · A3 · A4 bằng `fls/agent/skill_ri_thang/` (đọc CSV tháng,
+       ⛔ khai toàn cục); A2 giữ bộ mặc định ⇒ checksum A2 ⛔ đổi."""
     kiem_a4_khac_mo_hinh(agent)
     kc = KqChuoi()
     for dn in agent:
-        bo = nap_bo(dn.ma)
-        ka = KqAgent(dn=dn, checksum=checksum_prompt(dn.ma))
+        goc = (goc_skill or {}).get(dn.ma, THU_MUC_SKILL)
+        bo = nap_bo(dn.ma, goc)
+        ka = KqAgent(dn=dn, checksum=checksum_prompt(dn.ma, goc))
         kc.agents.append(ka)
-        he = he_thong(dn.ma)
+        he = he_thong(dn.ma, goc)
         for s in bo:
             if kc.dung_o is not None:
                 ka.skills.append(KqSkill(skill=s))
