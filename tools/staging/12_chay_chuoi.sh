@@ -263,7 +263,7 @@ for ten, gt, mong in hang:
         ok = gt == mong
         do += not ok
         print(f"   [{'ĐẠT' if ok else 'ĐỎ'}] {ten:70}  {gt!r}  (mong {mong!r})")
-print(f"\n   ⭐ XEM: mở link web (07) ⇒ F03 'Cổng hôm nay' ⇒ dòng 'Nguồn số HD1 · HD2: kho lần {e['EXEC'] or '…'}'")
+print(f"\n   ⭐ XEM: mở link web (07) ⇒ F03 'Cổng hôm nay' ⇒ dòng 'Nguồn số HD1 · HD2: kết quả lưu ở kho lần {e['EXEC'] or '…'}' (⛔ 'kho' ⇒ số tính từ sổ: đầu vào là ảnh đóng băng + config)")
 print(f"\n══ chế độ: {'--kiem (chỉ đọc)' if e['KIEM'] == '1' else 'chạy'} · KẾT: {'ĐẠT' if do == 0 else f'ĐỎ — {do} mục khác mong'}")
 raise SystemExit(1 if do else 0)
 PY

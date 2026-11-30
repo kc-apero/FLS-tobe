@@ -118,6 +118,8 @@ def test_dung_tu_trong_ra_DAT_lenh_GA_va_condition_None(gcp):
     r = gcp.chay()
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
     assert "KẾT: ĐẠT" in r.stdout and not H.muc_do(r.stdout)
+    # Đ2 (doc ↔ mã): dòng ⭐ XEM chủ đọc cuối BÁO CÁO nói ĐÚNG chữ F03 hiện (`CHUOI-R1-02`), ⛔ nhãn cũ "kho lần"
+    assert "Nguồn số HD1 · HD2: kết quả lưu ở kho lần" in r.stdout and "HD2: kho lần" not in r.stdout, r.stdout[-700:]
     n_dat = len([k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"])
     assert n_dat == 24, f"số mục có `mong` = {n_dat} (mong 24: 22 mục + deploy + execute) — đổi thì ghi lại bản khai"
     lenh = gcp.lenh()
