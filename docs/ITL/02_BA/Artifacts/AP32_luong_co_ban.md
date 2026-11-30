@@ -1,5 +1,6 @@
 # AP32 · Luồng cơ bản — tải 4 CSV RI → agent → kế toán duyệt → ITL adjust + CCR tháng
 
+> ⚠ **v3.2.3 (30/11, `QĐ-ITL-154`, `WO-403`): chủ tải tệp GỐC, ⛔ tệp RI tự chuẩn bị.** A1 đề xuất bản ánh xạ → người duyệt → MÃ chuẩn hoá về dạng RI → A4 đối chiếu Σ. Lược đồ RI ở §1 dưới đây vẫn là **ĐÍCH** của bản ánh xạ (cột RI), ⛔ còn là điều kiện đầu vào. Dòng 2 của bảng §0 *("Chủ tự chuẩn bị 4 tệp RI")* được thay: xem `AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html` §4.5.1.4.
 > **Giai đoạn 1 của `WO-391`** *(orchestrator 30/11: "trong chiều nay phải xong được luồng cơ bản")*. Tệp ngắn này là **nguồn duy nhất cho lược đồ 4 CSV và khuôn đầu ra**. `WO-395` (`isp/RI9`) đọc nó để khớp lược đồ.
 > Bản đầy đủ: `AP_FLS-Voi_v3.2.2_Quyet-chu-Vong-hoc_2026-11-30.html` §4.5.1–§4.5.5 (7 hình màn — chủ duyệt layout 30/11; vòng học §4.5.3.5) + `IncrementalStepPlan-FLS-Voi_v3.2.2.md`. *(v3.2.1 = bản chủ đã xem màn, đóng băng.)*
 > ⭐ **Đã gấp quyết định chủ 30/11** (C1–C8, `QĐ-ITL-152`) — xem §0 ngay dưới. Hai tệp trên và tệp này nói cùng một lược đồ, cùng số đo.

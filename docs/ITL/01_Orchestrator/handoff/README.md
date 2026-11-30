@@ -19,6 +19,8 @@ Luật đầy đủ: [`../10_HOP_DONG_AGENT.md`](../10_HOP_DONG_AGENT.md).
 
 | Phiếu | Việc | Trạng thái | Đang ở ai |
 |---|---|---|---|
+| [`BG-404`](BG-404-ban-giao-wo-403.md) | Bàn giao `WO-403` — AP + ISP **v3.2.3**: A1 nhận **tệp gốc** → bản ánh xạ (mô hình đề xuất · người duyệt · mã áp) → A4 đối chiếu Σ; `QĐ-ITL-154` thay MỘT PHẦN `QĐ-ITL-109`; 4 đơn vị AP mới · Figure 4.5.4.2-c/-d · AC26–AC31 · ISP 45 bước; 3 câu chủ | `CHO_TEST` *(R1 `KQ-405`)* | `fls-test` |
+| [`WO-403`](WO-403-ap-isp-v323-a1-chuan-hoa-tep-goc.md) | AP v3.2.3 + ISP v3.2.3 — A1 chuẩn hoá tệp gốc qua bản ánh xạ | `CHO_TEST` | `fls-test` |
 | [`KQ-327`](KQ-327-kiem-staging-r1.md) | R1 `WO-325` — **TRƯỢT**: 2 CHẶN *(SA `secretAccessor` 5/5 bí mật kể cả `postgres`/`fls_admin` · 2 bài `tests/staging` đỏ sau gộp H14: 10 gói ≠ 11)* · 6 NÊN SỬA · 5 GHI NHẬN *(Dev đã đóng 2 ở `d04557a` ⇒ mở 2 · 5 · 4)*; tường quyền PG THẬT đúng, ảnh sạch, khởi động 1,69 s tái lập; sổ `SO_PHAT_HIEN_ISP-3.1_STG.md` | `TRUOT` | `fls-dev` |
 | [`BG-326`](BG-326-staging-02-04-app-nap-uat.md) | Bàn giao `WO-325` — staging bước 02 · 03 · 04 + `Dockerfile` + UAT: 93 bài mới, sàn 4772 → 4865; khuyến nghị **VM + IAP** *(cửa từ chối loopback — `GAP-WEB-01`)*; 4 câu chủ; ⛔ chưa chạy ở GCP | `CHO_TEST` | `fls-test` *(R1 `KQ-327`)* + **chủ** *(câu §4)* |
 | [`BG-335`](BG-335-staging-nap-du-lieu-that.md) | Bàn giao `WO-334` — staging bước 05 nạp **dữ liệu THẬT**: `05_nap_nguon_that.sh` + điều phối 4 bước + `cred_sheets` (token một chỗ) + 18 bài; live bằng SA chỉ-đọc ⇒ **ĐỎ có tên**: SA **403** workbook Bank/Quỹ · cổng đọc-đủ `CDT1` 3.056 < 3.300 · PM `hd`/`cdt1` bị sửa sau chốt; sàn 4868 → 4886 | `CHO_TEST` | `claude/bold-galileo-zukpaf-isp/STG-NAP` |
