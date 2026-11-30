@@ -855,3 +855,152 @@ def test_R1_08_kho_tien_THAT_khac_UOC_tong_3_thang_va_thu_tu_API(kho_nhieu, da_d
         c.close()
     ts = [v["thoi_diem"] for v in d]
     assert len(d) == 5 and len(set(ts)) == 5 and ts == sorted(ts, reverse=True), ts
+
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ══ SỬA TÍCH HỢP SAU R2 `KQ-386` ═════════════════════════════════════════════════════════════════════════════════
+# R2 (fls-test, KHÔNG sửa mã): vòng sửa R1 đóng 4/4, nhưng ⓐ gộp nhánh làm việc ⇒ bản khai khoá của bộ đẩy TỪ CHỐI chính
+# báo cáo mà công cụ của nhánh làm việc sinh ra (`KQWEB-R2-01` CHẶN) ⓑ SỐ TIỀN trên màn ⛔ có bài so CHỮ (`R2-02`, 9/9 đột biến
+# sống sót) ⓒ báo cáo không-UTF-8 / số nguyên khổng lồ nổ traceback (`R2-06`).
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+def test_R2_01_KHAI_THANG_phu_MOI_khoa_cap1_cua_sinh_report_THAT__khoa_moi_cua_cong_cu_thi_DO(mau):
+    """Bản khai dựng TỪ đầu ra THẬT của `chay_thang_voi.sinh_report` (⛔ chép tay danh sách khoá): khoá cấp 1 của công cụ phải
+    BẰNG khoá cấp 1 của `KHAI_THANG` hai chiều — công cụ thêm khoá mà bộ đẩy ⛔ khai ⇒ ĐỎ ở ĐÂY (có tên), ⛔ im lặng từ chối."""
+    import chay_thang_voi as t
+    ms = json.loads((mau / D.TEP_BAO_CAO["thang"]).read_text(encoding="utf-8"))["thang"]
+    assert len(ms) >= 1, "Đ3: mẫu số 0 tháng — ⛔ có gì để dựng báo cáo"
+    _md, js = t.sinh_report(ms, "gia", "2026-11-30")
+    assert set(js) == set(D.KHAI_THANG), (sorted(set(js) - set(D.KHAI_THANG)), sorted(set(D.KHAI_THANG) - set(js)))
+    assert set(js["ket_chep"]) == set(D.KHAI_THANG["ket_chep"]), js["ket_chep"]
+    D.kiem_khai(json.loads(json.dumps(js, ensure_ascii=False)), D.KHAI_THANG)           # cả cây, ⛔ chỉ cấp 1
+    thang_that = json.loads((GOC / D.TEP_BAO_CAO["thang"]).read_text(encoding="utf-8"))
+    assert len(thang_that["thang"]) >= 1 and set(thang_that) <= set(D.KHAI_THANG), sorted(set(thang_that) - set(D.KHAI_THANG))
+    for m in ms + thang_that["thang"]:                                                  # khoá cấp THÁNG: mẫu + báo cáo THẬT đã commit
+        assert set(m) <= set(D.KHAI_MOT_THANG), sorted(set(m) - set(D.KHAI_MOT_THANG))
+
+
+def test_R2_01_ba_cong_cu_THAT_sinh_mau_qua_ban_khai_0_tu_choi_co_ten(mau):
+    kh = D.doc_tat_ca(mau)
+    assert kh["tim_thay"] == 5 and kh["tu_choi"] == [], kh["tu_choi"]      # khoá mới của bất kỳ công cụ nào ⇒ ĐỎ + TÊN đường khoá
+
+
+def test_R2_01_vong_that_CO_be_giu_rieng_qua_ban_khai__chan_co_hinh_nhom_ca_dong(tmp_path, monkeypatch):
+    """`vong_that_voi` CÓ bể giữ riêng (mẫu `mau` ⛔ có bể ⇒ vòng sửa R1 ⛔ thấy): A204 thêm `chan` · `chan_so_ca` ·
+    `bo_dau_ra_mo_hinh` (bể) · `co_hinh` + nhóm ca ĐỘNG `theo_nhom` (tập nhỏ). Dựng bể giả bằng CHÍNH `dung_be_giu_rieng`."""
+    import chay_agent_voi as cav
+    import dung_be_giu_rieng as dbg
+    import vong_that_voi as vt
+    from tests.agent.test_be_giu_rieng import CHOT_GIA, KY_MO, nguon_gia
+    ng = nguon_gia()
+    for ten in ("a", "b"):
+        dbg.ghi_be(tmp_path, dbg.dung_be(ng, ten=ten, ky_chot_dong_bang=CHOT_GIA, ky_mo_ngay_chay=KY_MO))
+    monkeypatch.setenv(cav.BIEN_HELDOUT, str(tmp_path))
+    kq = vt.chay(co_that=False)
+    kq.pop("_ncc", None)
+    rep = json.loads(json.dumps(kq, ensure_ascii=False, default=str))
+    assert sorted(rep["gia"]["be"]) == ["a", "b"] and "chan" in rep["gia"]["be"]["a"], "Đ3: bể ⛔ có — bài vô nghĩa"
+    assert {"chua_chot", "l3"} <= set(rep["tap_nho"]["theo_nhom"]) and rep["tap_nho"]["co_hinh"] > 0
+    D.kiem_khai(rep, D.KHAI_VONG_THAT)
+
+
+@pytest.mark.parametrize("ten,noi_dung", [
+    ("khong_UTF8", b'{"ngay": "2026-01-01", "che_do": "gia", "thang": []}\xff\xfe'),
+    ("so_nguyen_5000_chu_so", b'{"ngay": "2026-01-01", "che_do": "gia", "thang": [], "x": ' + b"9" * 5000 + b"}"),
+])
+def test_R2_06_bao_cao_khong_UTF8_hay_so_khong_lo_la_TU_CHOI_co_ten_khong_traceback(mau, tmp_path, ten, noi_dung):
+    moi = _ban_sao_sach(mau, tmp_path, ten)
+    (moi / D.TEP_BAO_CAO["thang"]).write_bytes(noi_dung)
+    tc = D.doc_tat_ca(moi)["tu_choi"]                         # ⛔ ném ngoại lệ (R2: traceback ở `11.sh`)
+    assert len(tc) == 1 and ("UnicodeDecodeError" in tc[0] or "ValueError" in tc[0]), tc
+
+
+# ── R2-02 · SỐ TIỀN trên màn: so CHỮ trên màn với số ở KHO, từng nơi tiền hiện ────────────────────────────────────────
+def _gan(a: float, b: float) -> bool:
+    return abs(a - b) <= 1e-9 + 1e-9 * abs(b)
+
+
+def _kho_goi(kho: str) -> dict:
+    """Từng lời gọi THÔ trong kho (⛔ qua `tong_goi` của cửa) gom theo `tep_nguon` của vòng."""
+    q = ("SELECT v.tep_nguon, g.tep_nhat_ky, g.thu_tu, g.mo_hinh, coalesce(g.agent, '—'), coalesce(g.skill, '—'), g.nguon_usd,"
+         " g.token_vao, g.token_ra, g.giay::float8, g.usd::float8 FROM fls_agent_goi g JOIN fls_agent_vong v USING (vong_id)"
+         " ORDER BY v.tep_nguon, g.tep_nhat_ky, g.thu_tu")
+    kq: dict[str, list] = {}
+    for dong in H.chay_quan_tri(q, kho).splitlines():
+        c = dong.split("|")
+        kq.setdefault(c[0], []).append({"tep": c[1], "thu_tu": int(c[2]), "mo_hinh": c[3], "agent": c[4], "skill": c[5],
+                                        "nguon": c[6], "tv": int(c[7]), "tr": int(c[8]), "giay": float(c[9]), "usd": float(c[10])})
+    return kq
+
+
+def _gom(ds: list, khoa: str) -> dict:
+    kq: dict[str, list] = {}
+    for g in ds:
+        kq.setdefault(g[khoa], []).append(g)
+    return {k: (len(v), sum(x["tv"] for x in v), sum(x["tr"] for x in v), sum(x["giay"] for x in v), sum(x["usd"] for x in v))
+            for k, v in kq.items()}
+
+
+@can_node
+def test_R2_02_SO_TIEN_tren_man_khop_kho__danh_sach_khoi_dau_4_bang_tong_bang_loi_o_ma_tran_o_thang(
+        kho_nhieu, da_day_nhieu, man_nhieu):
+    """Từng nơi TIỀN hiện trên màn (R2 `Y22 Y41 Y42 Y43 Y44 Y45` ở màn · `Y23 Y46 Y47` ở kho) phải KHỚP số ở kho / báo cáo.
+    Mẫu 2 có: THẬT 0,6875 ≠ ƯỚC 0,34375 ≠ 0 · nhóm ≥ 2 lời khác USD (⇒ sum ≠ max) · nhóm ≥ 2 lời CÙNG USD (⇒ count ≠ count
+    distinct) · token vào ≠ token ra · giây ≠ USD (⇒ hoán cột ⛔ lọt)."""
+    kho, man = kho_nhieu["kho"], man_nhieu
+    vong = {r.split("|")[0]: r.split("|") for r in H.chay_quan_tri(
+        "SELECT tep_nguon, che_do, usd_that::float8, usd_uoc::float8, so_goi FROM fls_agent_vong", kho).splitlines()}
+    goi = _kho_goi(kho)
+    # ── Đ3: mẫu số KHÔNG rỗng — nếu không, "khớp" là xanh trên tập rỗng ────────────────────────────────────────────
+    assert len(vong) == 5 and sum(len(v) for v in goi.values()) == 10, (len(vong), {k: len(v) for k, v in goi.items()})
+    that = [v for v in vong.values() if v[1] == "that" and float(v[2]) > 0 and float(v[3]) > 0 and float(v[2]) != float(v[3])]
+    assert that, "cần ≥ 1 vòng THẬT có USD THẬT ≠ USD ƯỚC ≠ 0"
+    grp = [gs for ds in goi.values() for gs in ([g for g in ds if g["mo_hinh"] == m] for m in {g["mo_hinh"] for g in ds})]
+    assert any(len({g["usd"] for g in gs}) >= 2 for gs in grp), "cần ≥ 1 nhóm ≥ 2 lời KHÁC USD (sum ≠ max)"
+    assert any(len(gs) > len({g["usd"] for g in gs}) for gs in grp), "cần ≥ 1 nhóm ≥ 2 lời CÙNG USD (count ≠ count distinct)"
+    assert any(sum(g["tv"] for g in gs) != sum(g["tr"] for g in gs) for gs in grp), "cần token vào ≠ token ra"
+    assert any(not _gan(g["giay"], g["usd"]) for gs in grp for g in gs), "cần giây ≠ USD (hoán cột)"
+    bao_cao = {k: json.loads((da_day_nhieu / rel).read_text(encoding="utf-8"))
+               for k, rel in (("ma_tran", D.TEP_BAO_CAO["ma_tran"]), ("thang", D.TEP_BAO_CAO["thang"]))}
+    for i, hang in enumerate(man["ds"]):
+        tep = hang["td"][7]
+        ct = man["ct"][i]
+        v = vong[tep]
+        ngu = f"[{tep}]"
+        # ① DANH SÁCH: USD THẬT / USD ƯỚC (Y41 hoán hai cột) · ② KHỐI ĐẦU chi tiết (Y22)
+        dau = next(b for b in ct["bang"] if b["th"][:1] == ["Thời điểm chạy (UTC)"])
+        if v[1] == "that":
+            for nhan, cot in (("danh sách", hang["td"]), ("khối đầu", dau["td"][0])):
+                assert _gan(float(cot[4]), float(v[2])) and _gan(float(cot[5]), float(v[3])), (ngu, nhan, cot[4:6], v[2:4])
+        else:
+            assert hang["td"][4] == hang["td"][5] == "GIẢ — ⛔ tiền" and dau["td"][0][4] == dau["td"][0][5] == "GIẢ — ⛔ tiền", ngu
+        # ③ 4 BẢNG TỔNG (Y42 hoán Giây↔USD · Y23 sum→max · Y46 token · Y47 count) + ④ BẢNG TỪNG LỜI (Y43)
+        ds = goi.get(tep, [])
+        tong = [b for b in ct["bang"] if b["th"] == ["Khoá", "Lời", "Token vào", "Token ra", "Giây", "USD"]]
+        loi = [b for b in ct["bang"] if b["th"][:1] == ["#"]]
+        if not ds:
+            assert tong == [] and loi == [], ngu
+        else:
+            assert len(tong) == 4 and len(loi) == 1, ngu
+            for b, khoa in zip(tong, ("mo_hinh", "agent", "skill", "nguon")):
+                hien = {r[0]: (int(r[1]), int(r[2]), int(r[3]), float(r[4]), float(r[5])) for r in b["td"]}
+                mong = _gom(ds, khoa)
+                assert set(hien) == set(mong), (ngu, khoa, hien, mong)
+                for k, m in mong.items():
+                    h = hien[k]
+                    assert h[:3] == m[:3] and _gan(h[3], m[3]) and _gan(h[4], m[4]), (ngu, khoa, k, h, m)
+            assert len(loi[0]["td"]) == len(ds), ngu
+            for r, g in zip(loi[0]["td"], ds):
+                assert (int(r[0]), r[1], r[2], r[5], r[8]) == (g["thu_tu"], g["tep"], g["mo_hinh"], f"{g['tv']}/{g['tr']}", g["nguon"]), (ngu, r)
+                assert _gan(float(r[6]), g["giay"]) and _gan(float(r[7]), g["usd"]), (ngu, "lời", r[6:8], g["giay"], g["usd"])
+        # ⑤ Ô MA TRẬN (Y44 USD lấy từ cột giay) · ⑥ Ô THÁNG (Y45 USD lấy từ so_goi)
+        mt = next((b for b in ct["bang"] if "USD + nguồn" in b["th"]), None)
+        if tep == "MA_TRAN_OPENROUTER.json":
+            assert mt and len(mt["td"]) == 2, ngu
+            for r in mt["td"]:
+                x = bao_cao["ma_tran"]["o"][r[0]][r[1]]
+                assert int(r[9]) == x["so_goi"] and _gan(float(r[10].split(" · ")[0]), x["usd"]), (ngu, r[9:], x["so_goi"], x["usd"])
+        th = next((b for b in ct["bang"] if "Ô KHỚP/ô so" in b["th"]), None)
+        if tep == "REPORT_THANG.json":
+            assert th and len(th["td"]) == 3, ngu
+            for r, m in zip(th["td"], bao_cao["thang"]["thang"]):
+                assert int(r[-2]) == m["chi_phi"]["so_goi"] and _gan(float(r[-1]), m["chi_phi"]["chi_phi_usd"]), (ngu, r[-2:], m["chi_phi"])

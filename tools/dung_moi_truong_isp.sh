@@ -429,7 +429,8 @@ MONG_HD1_CHAY=9845
 # WO-383 gộp lại nhánh làm việc @ 454a8e3 (vòng sửa sau R1 `KQ-385`; xung đột CHỈ sàn script + bài ghim ⇒ giữ CẢ HAI changelog, sàn = thu thập THẬT cây gộp): ngọn nhánh làm việc mang tài liệu AP v3.2.x · WO-387/399 · BG-392 (0 bài mới) ⇒ `pytest --collect-only` đo 30/11 = 5.670 (web 693) — không đổi so với trước gộp.
 # WO-383 vòng sửa sau R1 `KQ-385`: + 47 bài ở tests/staging/test_11_day_ket_qua_agent.py (23 → 70: R1-01 ×3 · R1-02 ×24 · R1-03 ×1 · R1-08 ×19); không đổi tệp tests/web: `pytest --collect-only` đo 30/11 = 5.717 (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web 693.
 # WO-383 sửa tích hợp sau R2 `KQ-386`: gộp lại nhánh làm việc @ b37e9fd (mang `isp/THANG` sau vòng sửa R1 `KQ-377` + `isp/A204`; nhánh làm việc khai 5.710 · web 690); xung đột CHỈ sàn script + bài ghim ⇒ giữ CẢ HAI changelog, sàn = thu thập THẬT cây gộp: `pytest --collect-only` đo 30/11 = 5.787 (web 693) — trước khi thêm bài của vòng sửa tích hợp.
-MONG_PYTEST_TOAN_BO=5787
+# WO-383 sửa tích hợp sau R2 `KQ-386`: + 6 bài ở tests/staging/test_11_day_ket_qua_agent.py (70 → 76: R2-01 ×3 · R2-06 ×2 · R2-02 ×1); không đổi tệp tests/web: `pytest --collect-only` đo 30/11 = 5.793 (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web 693.
+MONG_PYTEST_TOAN_BO=5793
 MONG_PYTEST_WEB=693
 
 echo

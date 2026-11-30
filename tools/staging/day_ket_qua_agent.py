@@ -67,7 +67,8 @@ KET_DAT, KET_DO, KET_CHI_NK = "ĐẠT", "ĐỎ", "CHỈ NHẬT KÝ"
 DAI_CHU_TOI_DA = 300
 
 # ══ TẦNG GIÁ TRỊ (`KQWEB-R1-02`/`-04`) ═══════════════════════════════════════════════════════════════════════════════
-#: `\d{9,}` = ĐÚNG luật `tools/quet_pii_repo.py` (số TK cá nhân 9+ chữ số); email = có `@` giữa hai đoạn không-trắng.
+#: `\d{9,}` = CÙNG TINH THẦN, ⛔ CÙNG MẪU với `tools/quet_pii_repo.py` (đo `grep -c '\\d{9' tools/quet_pii_repo.py` = 0: các mẫu ở đó gắn NGỮ CẢNH
+#: `\d{6,}`/`\d{8,16}`; cổng này RỘNG hơn — dãy ≥ 9 chữ số ở MỌI chuỗi; ⛔ bắt số có dấu phân cách `1234 5678 9012` — `KQWEB-R2-07`); email = có `@` giữa hai đoạn không-trắng.
 RE_EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 RE_SO_DAI = re.compile(r"\d{9,}")
 #: khoá mang HEX (vân tay `van_tay*`, `checksum*`): dãy ≥ 9 chữ số xuất hiện TỰ NHIÊN (xác suất ≈ 0,3 trên 64 hex) ⇒ ⛔ quét số.
@@ -103,6 +104,8 @@ KHOA_DONG = {
     "*khoi": re.compile(r"^[a-z0-9_]{1,30}$"),
     "*ma_o": re.compile(r"^[A-Za-z0-9_:.\-]{1,100}$"),
     "*nguon": re.compile(r"^(THẬT|ƯỚC)$"),
+    "*luat": re.compile(r"^CHAN-[A-Z0-9-]{1,40}$"),            # tên LUẬT chặn ca phải-để-người (`fls/agent/chan_phai_nguoi.py`, A204)
+    "*nhom": re.compile(r"^[a-z0-9_]{1,30}$"),                 # nhóm ca của tập nhỏ (`phai_noi` · `phai_nguoi` · `chua_chot` · `l3` …)
 }
 _NGUON = {"*nguon": SO}
 KHAI_TONG_NK = {"so_goi": SO, "token_vao": SO, "token_ra": SO, "cache_doc": SO, "cache_ghi": SO, "giay": SO,
@@ -110,7 +113,11 @@ KHAI_TONG_NK = {"so_goi": SO, "token_vao": SO, "token_ra": SO, "cache_doc": SO, 
                 "usd_theo_nguon": _NGUON, "theo_mo_hinh": {"*mo_hinh": {"so_goi": SO, "chi_phi_usd": SO}}}
 KHAI_G0 = {"be": CHU, "diem_tb": SO, "noi_sai": SO, "phai_nguoi_bi_noi": SO, "recall_phai_noi": SO, "so_ca": SO,
            "so_noi": SO, "ti_le_noi_sai": SO, "trang_thai": CHU}
+#: ⭐ `KQWEB-R2-01` (mở rộng): A204 thêm `chan`/`chan_theo_luat`/`bo_dau_ra_mo_hinh` (ma trận + bể vòng thật) và `co_hinh` + nhóm ca động
+#: (`theo_nhom`) ở tập nhỏ — R2 đo trên cây gộp thử CŨ hơn ngọn nhánh làm việc nên ⛔ thấy; đo ở cây gộp mới (7 khoá, 3 nơi).
+KHAI_CHAN = {"so_ca": SO, "theo_luat": {"*luat": SO}, "bo_dau_ra_mo_hinh": SO}
 KHAI_BE = {"so_ca": SO, "van_tay_be": CHU, "chua_chot": {"so_ca": SO, "agent_noi": SO}, "diem_tb": SO, "l3_bi_noi": SO,
+           "chan": KHAI_CHAN, "chan_so_ca": SO, "bo_dau_ra_mo_hinh": SO,
            "mau_so_chinh": SO, "noi_sai": SO, "phai_nguoi_bi_noi": SO, "recall_phai_noi": SO, "so_noi": SO,
            "so_phai_noi": SO, "ti_le_noi_sai": SO, "loi": CHU}
 KHAI_CHUOI = {"agent": SO, "agent_dat": SO, "doc_lap": {"khop": SO, "mau_so": SO}, "dung_o": CHU, "g0": KHAI_G0,
@@ -118,7 +125,7 @@ KHAI_CHUOI = {"agent": SO, "agent_dat": SO, "doc_lap": {"khop": SO, "mau_so": SO
 KHAI_VONG_THAT = {
     "be": CHU, "che": CHU, "duong": CHU, "ngay": CHU, "mo_hinh": {"*agent": CHU}, "nhat_ky": KHAI_TONG_NK,
     "gia": {"chuoi": KHAI_CHUOI, "be": {"*be": KHAI_BE}},
-    "tap_nho": {"be_b": CHU, "ca_be_b": SO, "ca_dung": SO, "theo_nhom": {"phai_nguoi": SO, "phai_noi": SO},
+    "tap_nho": {"be_b": CHU, "ca_be_b": SO, "ca_dung": SO, "co_hinh": SO, "theo_nhom": {"*nhom": SO},
                 "van_tay_tap": CHU},
     "that": {"do": CHU, "chuoi": KHAI_CHUOI, "sau_tap_nho": KHAI_TONG_NK, "loi_api": CHU, "vuot_tran": CHU,
              "be": {"do": CHU, "*be": KHAI_BE}},
@@ -128,7 +135,8 @@ KHAI_VONG_THAT = {
 KHAI_O_MA_TRAN = {"giay": SO, "so_goi": SO, "token_vao": SO, "token_ra": SO, "cache_doc": SO, "usd": SO,
                   "nguon_usd": _NGUON, "giay_api": SO, "loi": CHU, "do": CHU, "bo_qua": CHU, "mau_so_chinh": SO,
                   "so_noi": SO, "noi_sai": SO, "recall_phai_noi": SO, "phai_nguoi_bi_noi": SO, "l3_bi_noi": SO,
-                  "diem_tb": SO, "ti_le_noi_sai": SO, "noi_dung": SO}
+                  "diem_tb": SO, "ti_le_noi_sai": SO, "noi_dung": SO, "chan": SO, "chan_theo_luat": {"*luat": SO},
+                  "bo_dau_ra_mo_hinh": SO}
 KHAI_MA_TRAN = {"be": CHU, "che_do": CHU, "checksum_prompt": CHU, "ngay": CHU, "nhat_ky": KHAI_TONG_NK,
                 "tran_usd": SO, "tran_usd_mo_hinh": SO, "o": {"*mo_hinh": {"*be": KHAI_O_MA_TRAN}}}
 _LOP = {k: SO for k in ("KHOP", "LECH", "MAY_KHONG_TRA_LOI", "MAY_DIEN_NGUOI_BO_TRONG", "CA_HAI_RONG", "O_LOI")}
@@ -142,7 +150,11 @@ KHAI_MOT_THANG = {
                "ccr": {"gd_mau_so": SO, "gd_khop": SO, "ri_thieu_ccr": SO, "ccr_thua": SO, "ngay": SO,
                        "ngay_dif_so": SO, "ngay_trong_dung_sai": SO}},
 }
-KHAI_THANG = {"_vi_sao": CHU, "ngay": CHU, "che_do": CHU, "thang": [KHAI_MOT_THANG]}
+#: ⭐ `KQWEB-R2-01` (CHẶN): bản khai này PHẢI phủ MỌI khoá cấp 1 của `chay_thang_voi.sinh_report` — nhánh làm việc thêm hai khoá
+#: (`ket_chep` · `do_phu_khong_phai_diem_agent`, THANG-R1 `KQ-377`) mà bản này ⛔ khai ⇒ cổng TỪ CHỐI chính báo cáo tháng của
+#: công cụ. Bài `test_R2_01_KHAI_THANG_phu_MOI_khoa_…` dựng bản khai TỪ `sinh_report` thật ⇒ khoá mới của công cụ ⇒ ĐỎ.
+KHAI_THANG = {"_vi_sao": CHU, "ngay": CHU, "che_do": CHU, "ket_chep": {"dat": SO, "so_thang": SO},
+              "do_phu_khong_phai_diem_agent": SO, "thang": [KHAI_MOT_THANG]}
 KHAI_GOI = {"mo_hinh": CHU, "token_vao": SO, "token_ra": SO, "cache_doc": SO, "cache_ghi": SO, "giay": SO,
             "chi_phi_usd": SO, "stop_reason": CHU, "van_tay_yeu_cau": CHU, "van_tay_dap": CHU, "request_id": CHU,
             "ngay_tra_gia": CHU, "duong": CHU, "vung": CHU, "nguon_usd": CHU, "nha_cung_cap": CHU,
@@ -300,7 +312,7 @@ def doc_tat_ca(goc: Path) -> dict[str, Any]:
                          "ly_do": [str(x)[:DAI_CHU_TOI_DA] for x in ly], "chi_so": kq, "so_goi": int(t.get("so_goi") or 0),
                          "usd_that": u_that, "usd_uoc": u_uoc, "tep_nguon": p.name,
                          "_noi": {van_tay(x) for x in tongs if x and x.get("so_goi")}})
-        except (TuChoi, json.JSONDecodeError, KeyError, TypeError, AttributeError) as e:
+        except (TuChoi, json.JSONDecodeError, KeyError, TypeError, ValueError, AttributeError) as e:   # `KQWEB-R2-06`: + ValueError (UnicodeDecodeError ⊂)
             tu_choi.append(f"{rel}: {type(e).__name__} — {str(e)[:200]}")
     goi: list[dict] = []
     tm = goc / TM_NHAT_KY
