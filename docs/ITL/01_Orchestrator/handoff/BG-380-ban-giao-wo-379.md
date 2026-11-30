@@ -163,4 +163,12 @@ Script ngoài repo (scratchpad `dot_bien.py`): mỗi phép thay ĐÚNG 1 chỗ (
 
 ## H · Cổng sau vòng sửa R1
 
-_Điền sau lượt `--duong-nen` (commit tài liệu kế)._
+Đo trên commit mã **`2323603`** (commit sau chỉ điền §H — tài liệu).
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5435` (MỘT lần, một mình) | **ĐẠT** | toàn bộ `12 failed, 5533 passed, 2 xfailed, 14 errors in 1858.16s` · `[ĐẠT] … 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5561 bài (mong ≥ 5561) · skipped 0 · deselected 0` · web `3 failed, 687 passed in 206.37s` · `[ĐẠT] … 3 = 3 … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT — mọi phép kiểm khớp mong` |
+| sàn | **5561 / 690** | thu thập thật, ghim cùng commit `2323603` |
+| `git status --porcelain` NGAY sau đường nền | **0** dòng | |
+| `lint-imports` · `quet_pii_repo` | **ĐẠT** | `Contracts: 11 kept, 0 broken.` · `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| `kiem_tai_lieu` | ĐỎ **có sẵn** | 1 lỗi K1 `SO_PHAT_HIEN_ISP-3.1_OR.md` (`A204-R1-06`, ⛔ do A204); K2–K6 OK |
