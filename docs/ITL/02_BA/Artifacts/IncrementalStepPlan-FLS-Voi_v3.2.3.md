@@ -9,7 +9,7 @@
 |---|---|
 | Project | FLS — sổ cái ITL code hoá · luồng vận hành đầu tiên của kế toán, nay nhận **TỆP GỐC**: A1 đề xuất bản ánh xạ → người duyệt → MÃ chuẩn hoá về RI → A4 đối chiếu Σ |
 | Ngày lập | 2026-11-30 |
-| AP baseline | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html` · v3.2.3 · sha256 `9ccd60f5a6fd38b3ff3c9f6d2dd366c79fd1b33b55085626bb5cdc475e8d1b03` · thêm §4.5.1.4 · §4.5.1.5 · §4.5.2.5 · §4.5.5.5 · Figure 4.5.4.2-c / -d / -e · UF-3.11–3.16 · AC26–AC35 · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check |
+| AP baseline | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html` · v3.2.3 · sha256 `cda75a174522d037d1581c8a4973f936b6d7770696166ab9b02944aba52ba23c` · thêm §4.5.1.4 · §4.5.1.5 · §4.5.2.5 · §4.5.5.5 · Figure 4.5.4.2-c / -d / -e · UF-3.11–3.16 · AC26–AC35 · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check |
 | Phiên bản ISP | 3.2.3 (= AP 3.2.3). ISP 3.2.2 đóng băng. Trước đó: 3.2.2 = quyết định chủ C1–C8 + vòng học; 3.2.1 = 3 bước FE theo màn; 3.2.0 = luồng tải CSV. ISP 3.1.2 vẫn là kế hoạch HD1/HD2 |
 | Lời chủ 30/11 (WO-403) | *"agent 1 xử lý việc này, tôi sẽ đưa lên các file như vậy và agents phải xử lý, duỗi và đưa về đúng định dạng. Đó là mục đích của agents 1."* ⇒ phương án A: *"Đồng ý phương án A"* (B · C bị bác — AP §4.5.1.4). **Bổ sung cùng ngày (qua orchestrator):** *"kế toán vẫn upload lên các file mà họ có, thiếu hay cần bổ sung file gì để đạt được RI thì agents trả kết quả và họ sẽ bổ sung"* ⇒ báo cáo đủ/thiếu + vòng bổ sung tệp (AP §4.5.1.5 · AX11–AX15) |
 | `QĐ-ITL-154` | thay MỘT PHẦN `QĐ-ITL-109`: đổi — FLS chở phép chuẩn hoá cho đường TẢI TỆP dưới dạng bản ánh xạ đã duyệt + mã tất định, ⛔ mô hình chạm tiền; còn — đường Đọc sheet `R \|` (vùng CHUẨN) · F04 ⛔ màn dán · `GAP-SCR-11` đóng · `fls_khai_cot` (AP §4.5.1.4) |
@@ -66,7 +66,7 @@
 | D11 | Ngưỡng giống S và heuristic hàng tiêu đề | tham số BẮT BUỘC (không đặt ⇒ ĐỎ); đo bằng SA trên 72 tab `R \|` (AX0) — đề xuất khởi đầu 0,6 (Jaccard), ⛔ coi là đã đo | AX5 |
 | D12 | Danh mục nguồn đã đo (lời nhắc + gợi ý) lấy ở đâu — chép tay hay sinh từ AP/BA-05 | dữ liệu (`nguon_da_do`) KÈM bài đối chiếu với bảng AP §4.5.2.1 (đếm cột); ⛔ chép tên cột lần hai ngoài khai sẵn có | AX11 |
 
-Quyết định **chủ 30/11** *("đồng ý các đề xuất", qua orchestrator — `QĐ-ITL-155`)*: **C9** A1 đọc TÊN CỘT + hồ sơ + vài dòng mẫu đã che tiền (B · C bác) → T1b · AX10 · **Q1** `so-chi-pm` = tệp THỬ khuôn, ⛔ FPS thật, ⛔ tập giữ riêng → AX10 · **Q2** màn Duyệt ánh xạ = phân đoạn thứ ba của tab ④ → AX9 · **Q3** tệp lương: đổi tên/duỗi, bảng hạch toán do kế toán khai, ⛔ mô hình đề xuất TK → AX1. **Còn mở:** **Q4** cột nào BẮT BUỘC để một họ ĐỦ RI (khuyến nghị: chỉ khoá giao dịch) → AX11. C1–C8 đã chốt trước (AP §4.5.1.1 · §4.5.5.4).
+Quyết định **chủ 30/11** *("đồng ý các đề xuất", qua orchestrator — `QĐ-ITL-155`)*: **C9** A1 đọc TÊN CỘT + hồ sơ + vài dòng mẫu đã che tiền (B · C bác) → T1b · AX10 · **Q1** `so-chi-pm` = tệp THỬ khuôn, ⛔ FPS thật, ⛔ tập giữ riêng → AX10 · **Q2** màn Duyệt ánh xạ = phân đoạn thứ ba của tab ④ → AX9 · **Q3** tệp lương: đổi tên/duỗi, bảng hạch toán do kế toán khai, ⛔ mô hình đề xuất TK → AX1. **Q4** cột nào BẮT BUỘC để một họ ĐỦ RI: **A** chỉ khoá giao dịch (bank 6 · FPS 2 · H1000 KEY7; PLT chờ chủ khai) *(chủ 30/11: "đồng ý khuyến nghị")* → AX11. C1–C8 đã chốt trước (AP §4.5.1.1 · §4.5.5.4).
 
 ## 2. Dependency và lịch thực hiện
 
@@ -3110,7 +3110,7 @@ BE: `fls/nap_csv/ri_can.py` · `fls/nap_csv/du_thieu.py` (thuần, ⛔ import `f
 
 ### 5. Preconditions
 
-AX1 · AX4 done · Q4 (BẮT BUỘC gồm cột nào) hoặc dùng khuyến nghị: chỉ khoá. Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
+AX1 · AX4 done · Q4 đã chốt A (BẮT BUỘC = chỉ khoá giao dịch; PLT chờ chủ khai). Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.
 
 ### 6. Test cases
 
@@ -3419,7 +3419,7 @@ Gắn với Step 49 · AX15 và các test ID ở mục 6: thiết kế test → 
 - **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.16 + các nhánh lỗi (cột cấm · job LỖI · sửa sau ký · khuôn mới chờ duyệt · tiêu đề đổi ĐỎ · Σ lệch ĐỎ · lô thiếu ⇒ Bổ sung tệp); phủ AC12–AC20 · AC23 · AC24 · AC26–AC29 · AC31–AC35 bằng bài. AC21 · AC22 · **AC30** (độ đúng đề xuất ánh xạ trên khuôn giữ riêng) đo bằng **vòng thật do chủ chạy** (A2 `--that` · một ngày thật trên staging · AX10 `--that`) — biên còn mô phỏng: mô hình, Cloud Run Job, IAP.
 - **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật). **Chưa đo được:** phủ 7 dạng ngày / 4 dạng số trên các tab `R |` bóc ngày bằng công thức · tách tab `*(-1)` thành SD-2/3/4 · ngưỡng S — đều đo bằng SA ở AX0 · AX5, ⛔ chờ chủ · `H1350.Payroll` (AP §4.5.5.5).
 - **Rủi ro còn lại (nói thẳng):** Σ chứng minh MÃ áp đúng quy tắc đã duyệt, ⛔ chứng minh quy tắc ĐÚNG — một hoán vế sai nhưng áp nhất quán vẫn khớp Σ; vòng này ⛔ tệp thứ 5 nên ⛔ có DIF CCR đứng sau. Chốt cuối của dấu là NGƯỜI duyệt (tick riêng từng quy tắc + 3 dòng mẫu).
-- **Chặn bởi chủ:** chỉ **Q4** → AX11 (AX0 · AX10 không còn chặn chờ tiêu đề); C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).
+- **Chặn bởi chủ:** v3.2.3 ⛔ còn câu mở (Q4 chốt A 30/11); chờ chủ **ký khai PLT** → phần PLT của AX11 (AX0 · AX10 không còn chặn chờ tiêu đề); C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).
 - **Vòng học (sau I1, QĐ-ITL-153):** VH1 lịch sử chỉ-thêm → VH2 truy hồi làm bằng chứng · VH3 chấm tách theo thời gian → LN2 vòng test; LN1 **blocked** chờ bộ luật nối. Rủi ro recall A2.04 (0–0,033) chủ CHẤP NHẬN ⇒ ⛔ bước sửa recall trên găng.
 - **Chặn bởi gộp nhánh ngoài ISP:** WO-383 · WO-387 → J1 · WO-379 → A1 · WO-375 → A2.
 - ⛔ Chưa chạy bước nào. Xin xác nhận breakdown trước khi orchestrator phát WO đầu (AX1 hoặc N0).

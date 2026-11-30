@@ -160,7 +160,7 @@ NEW += [
          goal="`tinh_du_thieu(tep_da_tai[], ky) → BaoCaoDuThieu` thuần: mỗi (họ × cột RI) hoặc (họ × kỳ) ∈ {ĐỦ, THIẾU, THIẾU NÊN CÓ, CHỜ DUYỆT, ĐỦ-NHỜ-MƯỢN, KHÔNG ĐO ĐƯỢC}; họ có 0 dòng trong kỳ ⇒ THIẾU kỳ (Đ3, ⛔ ĐỦ); bản khai RI-cần (BẮT BUỘC = khoá T3 + KEY7; còn lại NÊN CÓ; PLT chưa khai ⇒ KHÔNG ĐO ĐƯỢC, ĐỎ R-DU-06) là DỮ LIỆU sinh từ khai sẵn có; dòng THIẾU có lời nhắc theo khuôn mã: họ · cột · cần tệp/tab · ví dụ.",
          gom="`ri_can.py` (bản khai RI-cần, sinh từ khai sẵn có — ⛔ chép tên cột lần hai) · `du_thieu.py` (luật R-DU-01…06) · danh mục nguồn đã đo (dữ liệu, sinh từ AP §4.5.2.1 + BA-05 DD-I06, có bài đối chiếu) · lời nhắc tra danh mục khi cột có đúng MỘT nguồn",
          ngoai="lưu báo cáo (AX12) · gợi ý nguồn bằng mô hình (AX13) · API + khoá chạy (AX14) · màn (AX15)", moi="báo cáo đủ/thiếu so với RI (tính bằng mã)",
-         comp="BE: `fls/nap_csv/ri_can.py` · `fls/nap_csv/du_thieu.py` (thuần, ⛔ import `fls.db`). DB/FE: N/A.", pre="AX1 · AX4 done · Q4 (BẮT BUỘC gồm cột nào) hoặc dùng khuyến nghị: chỉ khoá",
+         comp="BE: `fls/nap_csv/ri_can.py` · `fls/nap_csv/du_thieu.py` (thuần, ⛔ import `fls.db`). DB/FE: N/A.", pre="AX1 · AX4 done · Q4 đã chốt A (BẮT BUỘC = chỉ khoá giao dịch; PLT chờ chủ khai)",
          be=["AX11-1 · 4 tệp đủ khoá ⇒ mọi dòng BẮT BUỘC ĐỦ", "AX11-2 · bỏ cột khoá `PS Có` khỏi ánh xạ ⇒ THIẾU nêu họ bank + cột `PS Có` (R-DU-01)", "AX11-3 · H1000 không có dòng nào trong kỳ ⇒ THIẾU kỳ (R-DU-02), mẫu số in rõ, ⛔ ĐỦ (Đ3)",
              "AX11-4 · ánh xạ DE_XUAT chưa duyệt ⇒ CHỜ DUYỆT (R-DU-04), ⛔ ĐỦ", "AX11-5 · H1000 kỳ trước có ⇒ ĐỦ-NHỜ-MƯỢN + cờ MƯỢN (R-DU-05); ⛔ có bản trước ⇒ THIẾU (R-MUON-01)",
              "AX11-6 · PLT chưa có bản khai RI-cần ⇒ KHÔNG ĐO ĐƯỢC, ĐỎ R-DU-06 (Đ5), ⛔ ĐỦ", "AX11-7 · bài canh: tên cột RI lấy từ khai sẵn có — `test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` xanh",
@@ -332,7 +332,7 @@ def md(k: dict) -> str:
         a(f"| {esc(r[0])} | {esc(r[1])} | {esc(r[2])} | {esc(r[3])} |")
     a("\nQuyết định **chủ 30/11** *(\"đồng ý các đề xuất\", qua orchestrator — `QĐ-ITL-155`)*: **C9** A1 đọc TÊN CỘT + hồ sơ + vài dòng mẫu đã che tiền (B · C bác) → T1b · AX10 · **Q1** `so-chi-pm` = tệp THỬ khuôn, ⛔ FPS thật, ⛔ tập giữ riêng → AX10 · "
       "**Q2** màn Duyệt ánh xạ = phân đoạn thứ ba của tab ④ → AX9 · **Q3** tệp lương: đổi tên/duỗi, bảng hạch toán do kế toán khai, ⛔ mô hình đề xuất TK → AX1. "
-      "**Còn mở:** **Q4** cột nào BẮT BUỘC để một họ ĐỦ RI (khuyến nghị: chỉ khoá giao dịch) → AX11. C1–C8 đã chốt trước (AP §4.5.1.1 · §4.5.5.4).\n")
+      "**Q4** cột nào BẮT BUỘC để một họ ĐỦ RI: **A** chỉ khoá giao dịch (bank 6 · FPS 2 · H1000 KEY7; PLT chờ chủ khai) *(chủ 30/11: \"đồng ý khuyến nghị\")* → AX11. C1–C8 đã chốt trước (AP §4.5.1.1 · §4.5.5.4).\n")
     a("## 2. Dependency và lịch thực hiện\n")
     a("### 2.1 Cạnh phụ thuộc và wave\n")
     a("```")
@@ -379,7 +379,7 @@ def md(k: dict) -> str:
       "AC21 · AC22 · **AC30** (độ đúng đề xuất ánh xạ trên khuôn giữ riêng) đo bằng **vòng thật do chủ chạy** (A2 `--that` · một ngày thật trên staging · AX10 `--that`) — biên còn mô phỏng: mô hình, Cloud Run Job, IAP.")
     a("- **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật). **Chưa đo được:** phủ 7 dạng ngày / 4 dạng số trên các tab `R |` bóc ngày bằng công thức · tách tab `*(-1)` thành SD-2/3/4 · ngưỡng S — đều đo bằng SA ở AX0 · AX5, ⛔ chờ chủ · `H1350.Payroll` (AP §4.5.5.5).")
     a("- **Rủi ro còn lại (nói thẳng):** Σ chứng minh MÃ áp đúng quy tắc đã duyệt, ⛔ chứng minh quy tắc ĐÚNG — một hoán vế sai nhưng áp nhất quán vẫn khớp Σ; vòng này ⛔ tệp thứ 5 nên ⛔ có DIF CCR đứng sau. Chốt cuối của dấu là NGƯỜI duyệt (tick riêng từng quy tắc + 3 dòng mẫu).")
-    a("- **Chặn bởi chủ:** chỉ **Q4** → AX11 (AX0 · AX10 không còn chặn chờ tiêu đề); C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).")
+    a("- **Chặn bởi chủ:** v3.2.3 ⛔ còn câu mở (Q4 chốt A 30/11); chờ chủ **ký khai PLT** → phần PLT của AX11 (AX0 · AX10 không còn chặn chờ tiêu đề); C1 → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4–5).")
     a("- **Vòng học (sau I1, QĐ-ITL-153):** VH1 lịch sử chỉ-thêm → VH2 truy hồi làm bằng chứng · VH3 chấm tách theo thời gian → LN2 vòng test; LN1 **blocked** chờ bộ luật nối. Rủi ro recall A2.04 (0–0,033) chủ CHẤP NHẬN ⇒ ⛔ bước sửa recall trên găng.")
     a("- **Chặn bởi gộp nhánh ngoài ISP:** WO-383 · WO-387 → J1 · WO-379 → A1 · WO-375 → A2.")
     a("- ⛔ Chưa chạy bước nào. Xin xác nhận breakdown trước khi orchestrator phát WO đầu (AX1 hoặc N0).")

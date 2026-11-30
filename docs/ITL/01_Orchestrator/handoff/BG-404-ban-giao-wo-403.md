@@ -4,9 +4,9 @@
 |---|---|
 | **Thuộc** | `WO-403` *(orchestrator 30/11 · lời chủ 30/11: phương án A)* |
 | **Phát bởi** | `fls-ba` · 2026-11-30 *(phiên cloud · ⛔ viết mã hệ thống — chỉ tài liệu + bộ sinh tài liệu `docs/ITL/_tools/`)* |
-| **Nhận** | `fls-test` *(R1 `KQ-405` · R2 cuối `KQ-406`)* + **chủ** *(3 câu Q1–Q3 · duyệt AP/ISP)* · số trống kế **407** |
+| **Nhận** | `fls-test` *(R1 `KQ-405` · R2 cuối `KQ-406`)* + **orchestrator** *(đóng dấu `approved` + gộp `AP323` — mục «Duyệt AP» bên dưới)* · số trống kế **407** |
 | **Commit** | nhánh `claude/bold-galileo-zukpaf-isp/AP323` *(nền `c34d067`; SHA ở tin nhắn cuối của phiên)* |
-| **Vòng** | **3 lần đẩy**: `d558b89` (lời chủ: phương án A) · `a7b9d8e` (**lời chủ BỔ SUNG**: báo cáo ĐỦ/THIẾU so với RI + vòng Bổ sung tệp) · **vòng 3** (chủ *"tiêu đề thật để làm gì?"* ⇒ bỏ chặn AX0/AX10 + **chủ chốt "đồng ý các đề xuất"**: C9 · Q1–Q3 ⇒ `QĐ-ITL-155` + **số đo SA chỉ-đọc**). Lời chủ nhận qua tin của phiên orchestrator, tôi ⛔ có bản gốc của chủ |
+| **Vòng** | **3 lần đẩy**: `d558b89` (lời chủ: phương án A) · `a7b9d8e` (**lời chủ BỔ SUNG**: báo cáo ĐỦ/THIẾU so với RI + vòng Bổ sung tệp) · **vòng 3** (chủ *"tiêu đề thật để làm gì?"* ⇒ bỏ chặn AX0/AX10 + **chủ chốt "đồng ý các đề xuất"**: C9 · Q1–Q3 ⇒ `QĐ-ITL-155` + **số đo SA chỉ-đọc**). · **vòng 4** (chủ *"duyệt AP và bắt đầu triển khai, đồng ý khuyến nghị"* ⇒ **Q4 = A DECIDED**; ⛔ BA tự đóng dấu `approved`). Lời chủ nhận qua tin của phiên orchestrator, tôi ⛔ có bản gốc của chủ |
 
 ## Đã đổi
 | Tệp | Vì sao |
@@ -41,7 +41,7 @@
 ## Cổng *(kết quả nguyên văn)*
 | Lệnh | Kết quả |
 |---|---|
-| `ap-status-check.py <AP>` | `94 units: approved=63 · review=31` · `0 failure(s).` *(chạy lại sau vòng 3)* |
+| `ap-status-check.py <AP>` | `94 units: approved=63 · review=31` · `0 failure(s).` *(chạy lại sau vòng 4)* |
 | `toc-tree-check.py <AP>` | `99 headings · parts=5 · widest level=5 · 0 failure(s)` |
 | `figure-section-check.py <AP>` | `20 figure captions, 6 diagrams (svg + picture tables) · 0 failure(s).` |
 | `ap-isp-version-check.py <AP> <ISP>` | `ok   AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html <-> IncrementalStepPlan-FLS-Voi_v3.2.3.md` · `0 failure(s)` |
@@ -63,19 +63,37 @@
 
 ⚠ Tên cột trong hình ⛔ bịa: dùng **tiêu đề đã đo** của `P100 ▸ Bank Transactions` *(BA-05 DD-I06 Adapter B, 07/09)* làm ví dụ, nói rõ ở chú thích hình; giá trị (tên tệp, băm, số tiền) là GIẢ. Khi 4 tiêu đề thật về, hình ⛔ phải vẽ lại vì khuôn là **dữ liệu** (`fls_khuon_goc`).
 
-## Quyết định chủ 30/11 (`QĐ-ITL-155`) và câu còn mở *(AP §4.5.5.5 · §4.5.2.5 ②b — bảng được/mất, phương án bị bác giữ kèm lý do)*
-Chủ: *"đồng ý các đề xuất"* (qua orchestrator). Mọi đơn vị AP vẫn `review` — chủ duyệt cả AP sau bản cuối.
+## Quyết định chủ 30/11 (`QĐ-ITL-155`) — C9 · Q1–Q4 đã chốt, ⛔ còn câu mở *(AP §4.5.5.5 · §4.5.2.5 ②b — bảng được/mất, phương án bị bác giữ kèm lý do)*
+Chủ: *"đồng ý các đề xuất"* (C9 · Q1–Q3) rồi, sau khi xem Figure 4.5.4.2-c/-d/-e và AP/ISP ở `6f38f5c`: *"duyệt AP và bắt đầu triển khai, đồng ý khuyến nghị"* (Q4 + duyệt AP) — cả hai **qua orchestrator**. Đơn vị AP trong bản BA đẩy vẫn `review` *(xem «Duyệt AP»)*.
 | | Câu | Chốt |
 |---|---|---|
 | **C9** | A1 đọc gì khi đề xuất ánh xạ? | **A — DECIDED 2026-11-30**: TÊN CỘT + hồ sơ do mã tính + vài dòng mẫu **đã che tiền** *(ô tiền/số → hình dạng; số dạng tiền trong ô chữ → hình dạng; số TK/tên TK → hình dạng; cột cấm bỏ)*; mã làm mọi phép biến đổi và mọi số tiền. **B** *(dòng đầy đủ kể cả tiền)* · **C** *(chỉ tên cột + hồ sơ)* **BỊ BÁC**. AC26 đổi thành *"0 giá trị tiền ở ĐẦU VÀO (đã che) lẫn ĐẦU RA"* + bài canh che |
 | **Q1** | `so-chi-pm-*.csv` dùng làm gì? | **A — DECIDED**: tệp THỬ khuôn; ⛔ FPS thật; ⛔ tập chấm giữ riêng. B *(FPS thật)* bị bác; FPS thật lấy từ `PM_Unpivot` |
 | **Q2** | Màn Duyệt ánh xạ đặt ở đâu? | **A — DECIDED**: phân đoạn thứ ba của tab ④, 7 tab giữ nguyên. B *(tab riêng ⑧)* bị bác |
 | **Q3** | Tệp lương `H1350/H1360` | **A — DECIDED**: đổi tên/duỗi nếu mỗi dòng đã là một bút toán; nếu là bảng rộng theo khoản thì **kế toán khai bảng hạch toán**, ⛔ mô hình đề xuất TK. B · C bị bác |
-| **Q4** | Cột nào **BẮT BUỘC** để một họ ĐỦ RI? | **CHƯA chủ trả lời** — khuyến nghị **A: chỉ KHOÁ giao dịch** *(bank 6 · FPS 2 · H1000 KEY7 7 · PLT khi chủ ký khai — theo T3)*; B *(mọi cột bộ đọc)* chặn oan; C *(kế toán khai từng họ)* đúng nhất nhưng chờ kế toán. Đổi ý khi thiếu một cột NÊN CÓ làm bar AC21 tụt |
+| **Q4** | Cột nào **BẮT BUỘC** để một họ ĐỦ RI? | **A — DECIDED 2026-11-30** *("đồng ý khuyến nghị")*: BẮT BUỘC = chỉ **KHOÁ giao dịch** *(bank 6 · FPS 2 · H1000 KEY7 7)*; **PLT chờ chủ ký khai**; cột khác NÊN CÓ, ⛔ chặn. B *(mọi cột bộ đọc)* bị bác — chặn oan; C *(kế toán khai từng họ)* giữ như bước làm mịn sau, ⛔ trên đường găng. Đổi ý khi thiếu một cột NÊN CÓ làm bar AC21 tụt *(đổi một dòng dữ liệu, ⛔ đổi mã)* |
 
 **Mặc định nếu chủ không nói** *(không phải câu)*: **Bổ sung tệp = CỘNG THÊM** vào cùng lô, **thay tệp là hành động riêng** `Thay tệp…` (mặc định thay ⇒ mất IM LẶNG dữ liệu tài khoản khác — sai tiền) · mô hình lỗi ⇒ báo cáo bằng mã vẫn hiện · ngưỡng chấm khuôn giữ riêng: quy tắc dấu **100 %** (lỗi cứng) · dạng ngày/số **100 %** · vai cột **≥ 95 %** *(theo C1)* · ngưỡng giống khuôn `S` = tham số **bắt buộc, đề xuất 0,6, ⛔ coi là đã đo**.
 
 **⛔ Không còn câu chặn bước nào chờ chủ gửi tiêu đề** *(chủ: "tiêu đề thật để làm gì?")*: AX0 · AX10 `ready` — dùng SA chỉ-đọc; 4 tệp chủ tải lên = lô thật đầu tiên.
+
+## Duyệt AP — dấu `approved` do orchestrator đóng, ⛔ BA tự đóng *(vòng 4)*
+Orchestrator chuyển lời chủ 30/11 *(nguyên văn, sau khi xem 3 ảnh Fig 4.5.4.2-c · -d · -e và AP/ISP v3.2.3 ở `6f38f5c`)*: **"duyệt AP và bắt đầu triển khai, đồng ý khuyến nghị"**, kèm lệnh đóng dấu `approved` `data-st-on=2026-11-30`.
+- **Đã làm:** Q4 = A ghi **DECIDED 2026-11-30** (AP §4.5.5.5 · `QĐ-ITL-155` · `CR#15` · ISP). Hai bộ sinh chạy lại; AP có chữ mới nên **chốt dấu SAU bản này**, ⛔ trước.
+- **Chưa làm — và vì sao:** BA **⛔ tự đóng** `approved` *(ràng buộc của phiếu `WO-403`: "⛔ self-stamp approved")*; dấu `approved` là lời khẳng định *"người đọc đã duyệt"*, mà tôi chỉ có lời chuyển qua một phiên khác, ⛔ có bản gốc. Nên bản đẩy này giữ `approved=63 · review=31`; người nắm lời duyệt thật *(orchestrator, hoặc chủ)* đóng bằng một lệnh.
+- **Công thức đóng dấu — ĐÃ THỬ trên BẢN SAO, tệp thật ⛔ bị đụng** *(94 đơn vị → `approved=94`, `0 failure(s)`, toc-tree 0, figure-section 0)*:
+```bash
+SK=<thư mục references của skill apr-build-ap> ; AP=docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html
+IDS=$(grep -o '<h[2-6][^>]*data-st="review"[^>]*>' $AP | grep -o ' id="[^"]*"' | cut -d'"' -f2 | sed 's/$/=approved/' | paste -sd,)   # 31 đơn vị
+python3 $SK/ap-status-check.py $AP --stamp "$IDS"                       # ghi data-st-on = ngày chạy lệnh (30/11 nếu chạy hôm nay)
+python3 $SK/ap-status-check.py $AP --restamp s1-4-1,s1-4-2              # HAI đơn vị do MÁY sinh (chỉ mục + số đếm) đổi thân khi chỉ mục đổi; --restamp giữ ngày gốc
+python3 $SK/ap-status-check.py $AP                                      # mong: 94 units: approved=94 · 0 failure(s)
+python3 docs/ITL/_tools/sinh_isp_voi_v323.py                            # BẮT BUỘC sau khi đóng dấu: ISP ghim sha256 của AP — đóng dấu đổi băm
+python3 $SK/ap-isp-version-check.py $AP docs/ITL/02_BA/Artifacts/IncrementalStepPlan-FLS-Voi_v3.2.3.md   # mong: ok · 0 failure(s)
+```
+- ⚠ **Bẫy đã gặp khi thử:** chỉ `--stamp` mà ⛔ `--restamp` hai đơn vị trên ⇒ `2 failure(s) [stale-approval] s1-4-1 · s1-4-2` *(chỉ mục "còn lại" đổi từ 31 xuống 0 dòng nên băm của chúng đổi)*. Đó không phải lỗi nội dung.
+- ⚠ `--stamp` ghi `data-st-on` = **ngày chạy lệnh** *(công cụ lấy `date.today()`)*: chạy sau 30/11 thì ngày ≠ `2026-11-30`.
+- ⚠ **Đóng dấu đổi băm tệp AP** ⇒ `ap-isp-version-check` ĐỎ `ISP does not pin the AP sha256` cho tới khi chạy lại bộ sinh ISP *(đã đọc mã: bộ sinh lấy sha256 của tệp AP đang có trên đĩa; công cụ kiểm so đúng sha đó)*. Thứ tự: **đóng dấu → sinh lại ISP → kiểm phiên bản**.
 
 ## Đo SA chỉ-đọc 30/11 — phiên này *(`FLS_GSHEETS_SA_JSON_B64` có ở container; chỉ tên tab · tên cột · số đếm; ⛔ giá trị; tên tab chứa số TK ⛔ in)*
 | Phép đo | Kết quả *(nhãn nó đếm gì)* |
@@ -99,7 +117,7 @@ Công cụ đo ở scratchpad phiên (⛔ vào repo); bước `AX0` mang công c
 | ngưỡng giống `S` · heuristic hàng tiêu đề của khuôn lạ | đo trên 72 tab, ⛔ cần tiêu đề của chủ | `AX5` |
 | token / USD của một lời gọi đề xuất | chạy thật | `T1b` |
 | cấu trúc `H1350.Payroll.csv` | workbook `H1000 Ledger` ⛔ chứa nó; cần biết workbook HR chứa nó | Q3 đã chốt A — đo khi có |
-| **BẮT BUỘC** của FPS · H1000 · PLT *(bản khai RI-cần)* — đề xuất theo T3 + KEY7 | chủ / kế toán xác nhận | Q4 · `AX11` |
+| **BẮT BUỘC** của PLT *(bản khai RI-cần)* | chủ ký khai; tới lúc đó `R-DU-06` ĐỎ, ⛔ coi là ĐỦ *(Q4 đã chốt bank 6 · FPS 2 · H1000 KEY7)* | `AX11` *(phần PLT)* |
 | danh mục nguồn đã đo có phủ hết các cột bộ đọc (29 + 15 + 9 + 8) không | ⛔ kiểm từng cột; cột ngoài danh mục ⇒ lời nhắc *chưa rõ* | `AX11` · `AX13` |
 | chi phí / độ trễ của gợi ý nguồn lấp lỗ | chạy thật | `AX13` |
 | mã xuất `so-chi-pm` | grep **0** ở `fls/ tools/ tests/ docs/` · **0** `text/csv`/`Content-Disposition` ở `fls/ tools/` · **1** `.csv` ở `fls/**/*.py\|*.js` (lời văn) ⇒ `c34d067` ⛔ có mã xuất; **không cần** nữa (Q1 = tệp thử) | — |
