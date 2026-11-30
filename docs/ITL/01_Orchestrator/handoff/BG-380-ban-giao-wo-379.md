@@ -122,7 +122,17 @@ Script ngoài repo (scratchpad `dot_bien.py`): mỗi phép thay ĐÚNG 1 chỗ (
 
 ## E · Cổng (dán thật — container cloud, cụm PG 16 cổng **5435**)
 
-_Điền sau lượt `--duong-nen` (commit tài liệu kế)._
+Đo trên commit mã **`23ad0bd`** (commit sau chỉ điền §E — tài liệu). Hai lượt trước (trên `45843a1`, `44acfa2`) bị DỪNG giữa chừng có chủ đích khi orchestrator thêm `A204-06`/`A204-07` — ⛔ lấy số từ chúng.
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5435` (MỘT lần, một mình) | **ĐẠT** | toàn bộ `12 failed, 5519 passed, 2 xfailed, 14 errors in 1853.81s` · `[ĐẠT] đường nền toàn bộ tập đỏ + XFAIL = đường nền: 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5547 bài (mong ≥ 5547) · skipped 0 · deselected 0` · web `3 failed, 687 passed in 205.32s` · `[ĐẠT] … 3 = 3 node id … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT — mọi phép kiểm khớp mong` |
+| sàn | **5547** (toàn bộ) · **690** (web) | `pytest --collect-only` ⇒ `5547 tests collected` = 5498 + 46 (`test_chan_phai_nguoi.py`) + 3 (`test_mo_hinh_that.py`); ghim ở `tools/dung_moi_truong_isp.sh` + `tests/test_dung_moi_truong_isp.py` CÙNG commit |
+| `git status --porcelain` NGAY sau đường nền | **0** dòng | |
+| `lint-imports` | **ĐẠT** | `Contracts: 11 kept, 0 broken.` |
+| `quet_pii_repo.py` | **ĐẠT** | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| `kiem_tai_lieu.py` | **ĐỎ có sẵn** | `⛔ CONG TAI LIEU KHONG DAT — 1 loi` = K1 `04_Test/review/SO_PHAT_HIEN_ISP-3.1_OR.md: header v0.2 < changelog v0.3` — đến từ ngọn `isp/OR` `4f8f6a9`, ⛔ do WO-379 (§F `A204-05`); K2–K6 OK |
+| `tests/agent` + `tests/nghiem_thu` | 3 ĐỎ **có sẵn** | `kq019 … SO_THAT` · `kq021 … SO_THAT` · `kq041 … so_that` — kho 5435 rỗng, nằm trong tập 28 của đường nền; `tests/agent` **422 passed** |
 
 ## F · Sổ phát hiện (10 cột)
 
