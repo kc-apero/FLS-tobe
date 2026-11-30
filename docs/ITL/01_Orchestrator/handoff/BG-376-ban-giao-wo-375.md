@@ -241,4 +241,17 @@ Script ở scratchpad phiên (⛔ repo): mỗi đột biến thay ĐÚNG một c
 
 ### J2 · Cổng sau vòng sửa
 
-_(điền sau lượt `--duong-nen`)_
+Đo trên commit mã **`ac70772`** (commit sau chỉ thêm §J2 — tài liệu).
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5447` lượt 3 | **ĐỎ** | `13 failed, 5498 passed, 2 xfailed, 14 errors in 1989.81s` · `đo: 29 (XFAIL 2) · thêm 1 · bớt 0 · chạy 5527` · `+ THÊM tests/staging/test_01_iam_lan_truyen.py::test_chinh_sach_IAM_khong_doc_duoc_thi_ĐỎ_khong_phai_sach` ⇒ `THANG-12` |
+| bài ấy chạy riêng | xanh 3/3 | `tests/staging/test_01_iam_lan_truyen.py` ⇒ `9 passed` × 3; `tests/staging/` + `tools/staging/` 0 dòng đổi so với nền |
+| `--duong-nen --cong 5447` lượt 4 (một mình, cùng `ac70772`) | **ĐẠT** | `12 failed, 5499 passed, 2 xfailed, 14 errors in 1959.30s` · `[ĐẠT] … 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5527 bài (mong ≥ 5527) · skipped 0 · deselected 0` · web `3 failed, 687 passed` · `[ĐẠT] … 3 = 3 … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT` |
+| sàn | **5527 / 690** | thu thập thật, ghim cùng commit |
+| `git status --porcelain` sau đường nền | **0** | |
+| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` (sau `git add`) | ĐẠT · 11 kept · 0 | `555 file, 3226 bang` · `Contracts: 11 kept, 0 broken.` · `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+
+| # | Mã | Mức | Tệp:dòng | Hiện tượng | Đo | Nguyên nhân | Sửa | Bài canh | Trạng thái |
+|---|---|---|---|---|---|---|---|---|---|
+| 12 | `THANG-12` | GHI NHẬN | `tests/staging/test_01_iam_lan_truyen.py:142` | bài ĐỎ ở 1/4 lượt đường nền, xanh khi chạy riêng | lượt 3 ĐỎ · lượt 4 ĐẠT · riêng 3/3 xanh | nghi chập chờn khi tải nặng: script con `timeout=120` (dòng 68) + vòng chờ IAM ≤ 12 × 5 s; log `-q` ⛔ có traceback ⇒ ⛔ chứng minh được | ⛔ (ngoài phạm vi WO) | — | MỞ |
