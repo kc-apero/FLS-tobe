@@ -378,18 +378,18 @@ def test_goi_con_KHONG_thay_DSN_ghi(monkeypatch):
         return subprocess.CompletedProcess(cmd, 1, "", "gia")
     monkeypatch.setattr(ck.subprocess, "run", gia_run)
     monkeypatch.setattr(pg, "connect", lambda *a, **k: (_ for _ in ()).throw(Dung()))
-    monkeypatch.setenv("PG_DSN", "postgresql://doc@x/fls")
-    monkeypatch.setenv("PG_DSN_GHI", "postgresql://ghi@x/fls")
+    monkeypatch.setenv("PG_DSN", "postgresql://doc@x/kho_gia")
+    monkeypatch.setenv("PG_DSN_GHI", "postgresql://ghi@x/kho_gia")
     with pytest.raises(Dung):
         ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"])
     assert len(thay) == len(GOI_BIET) + 1                                  # 11 gói + HD1 (Đ3: tập ⛔ rỗng)
-    assert all("PG_DSN_GHI" not in e and e["PG_DSN"] == "postgresql://doc@x/fls" for e in thay)
+    assert all("PG_DSN_GHI" not in e and e["PG_DSN"] == "postgresql://doc@x/kho_gia" for e in thay)
 
 
 def test_thieu_DSN_ghi_exit_2_TRUOC_khi_chay_goi(monkeypatch):
     import tools.chay_chuoi_kho as ck
     monkeypatch.setattr(ck.subprocess, "run", lambda *a, **k: pytest.fail("chạy gói khi ⛔ ghi được"))
-    monkeypatch.setenv("PG_DSN", "postgresql://doc@x/fls")
+    monkeypatch.setenv("PG_DSN", "postgresql://doc@x/kho_gia")
     monkeypatch.delenv("PG_DSN_GHI", raising=False)
     assert ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"]) == 2
 

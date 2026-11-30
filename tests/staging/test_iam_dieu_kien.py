@@ -29,6 +29,7 @@ KHAI_BINDING_DU_AN = {
     "01_dung_staging_gcp.sh": "SA fls-staging-app: roles/cloudsql.client (Cloud SQL ⛔ có IAM theo instance)",
     "03_dung_app.sh": "người test (--cap-quyen): roles/iap.tunnelResourceAccessor cho đường hầm SSH",
     "06_vertex_agent.sh": "AG3 · WO-359 (KQ-361/362): SA + người chạy roles/aiplatform.user hoặc roles/claude.user mức project",
+    "12_chay_chuoi.sh": "WO-387: SA fls-staging-app roles/cloudsql.client (gán LẠI, idempotent — job Cloud Run dùng Auth Proxy)",
 }
 
 

@@ -87,7 +87,9 @@ bash tools/staging/07_link_web.sh --project fp-a-project
 | `khop_owner.py --kiem` · `kiem_so_song.py` | ⛔ **ĐỎ CÓ SẴN** — đo trên nền `4818b54` (worktree tạm): giống hệt *(`CHUOI-D-07`)* |
 
 ### 1.1 · `--duong-nen`
-*(điền sau lượt chạy — xem dòng cuối)*
+- Lượt 1 @ `ea7e7c6`: **DỪNG giữa chừng** (AC-6 bổ sung — mã sắp đổi).
+- Lượt 2 @ `2cd316f`: `KẾT: ĐỎ` — 7 phép kiểm môi trường ĐẠT (28/28 di trú · `pg_verify` 29 bảng/view) · web **3 = 3** ĐẠT (694 bài) · toàn bộ `15 failed, 5515 passed, 2 xfailed, 14 errors` ⇒ 31 ≠ 28: **THÊM 3** node *(`test_khong_ai_tro_lai_kho_that::test_khong_file_test_nao_ghi_cung_dia_chi_kho_that` · `test_iam_dieu_kien` ×2)* — cổng có sẵn bắt mã của WO ⇒ sửa (`CHUOI-D-10`).
+- Lượt 3 *(kết quả ở dòng dưới)*
 
 ## 2 · Bằng chứng từng AC
 
