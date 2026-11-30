@@ -29,6 +29,7 @@ GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC))
 sys.path.insert(0, str(GOC / "tools"))
 
+from fls.agent import chan_phai_nguoi as cpn  # noqa: E402
 from fls.agent import chuoi as ch  # noqa: E402
 from fls.agent import ghep_noi_dung as gnd  # noqa: E402
 from fls.agent import mo_hinh as mh  # noqa: E402
@@ -84,12 +85,19 @@ def chay_vong(ma: str, luat, che_do: str, ca: dict, dap_an: dict, hat: int = 23,
     if ks.loi or ks.ra is None:
         return {"phien_ban": ma, "loi": ks.loi or "⛔ đầu ra"}
     cham, th = _cham_mu(ks.ra, dap_an, hat)
-    return {"phien_ban": ma, "mo_hinh": (f"THẬT {dn.mo_hinh.ma}" if that else f"GIẢ ({luat.__name__}) thay {dn.mo_hinh.ma}"),
+    return {"phien_ban": ma, "chan": dem_chan(ks), "mo_hinh": (f"THẬT {dn.mo_hinh.ma}" if that else f"GIẢ ({luat.__name__}) thay {dn.mo_hinh.ma}"),
             "checksum_prompt": checksum_prompt("A2_PR_MAP"), "che_do": che_do,
             "cong_skill": {"dat": ks.dat_cong, "ly_do": ks.ly_do}, "the_noi_dung_che": ks.the_noi_dung,
             "tong_hop": th, "theo_nhom": {n: gnd.tong_hop([x for x in cham if x["nhom"] == n])
                                           for n in ("phai_noi", "phai_nguoi")},
             "cham": cham}
+
+
+def dem_chan(ks) -> dict:
+    """WO-379: số ca MÃ chặn trước mô hình (theo TÊN luật) + số ca mô hình VẪN trả cho ca bị chặn (bỏ)."""
+    from collections import Counter
+    return {"so_ca": len(ks.bi_chan), "theo_luat": dict(sorted(Counter(ks.bi_chan.values()).items())),
+            "bo_dau_ra_mo_hinh": len(ks.bo_dau_ra_mo_hinh)}
 
 
 def phan_xu(ds: list[dict]) -> list[dict]:
@@ -153,8 +161,7 @@ def chay_chuoi_be(thu_muc: Path, che_do: str) -> dict:
 
 
 def chay_be(thu_muc: Path) -> dict:
-    ca = json.loads((thu_muc / "ca.json").read_text(encoding="utf-8"))
-    dap_an = json.loads((thu_muc / "dap_an.json").read_text(encoding="utf-8"))
+    ca, dap_an = cav.nap_be(thu_muc)                  # WO-379: kèm hình `pm_join` từ `meta.json`
     vong = []
     for m, luat, che in VONG:
         v = chay_vong(m, luat, che, ca, dap_an)
@@ -294,8 +301,7 @@ class _GiuNhatKy:
 def be_ma_tran(be: Path | None) -> tuple[dict[str, tuple[dict, dict]], str]:
     """Bể của ma trận: `a`/`b` giữ riêng nếu có; VẮNG ⇒ MỘT bể `dung` = 12 ca DỰNG, report KHAI rõ (⛔ im lặng)."""
     if be is not None and all((be / c / "ca.json").exists() for c in ("a", "b")):
-        return ({c: (json.loads((be / c / "ca.json").read_text(encoding="utf-8")),
-                     json.loads((be / c / "dap_an.json").read_text(encoding="utf-8"))) for c in ("a", "b")},
+        return ({c: cav.nap_be(be / c) for c in ("a", "b")},          # WO-379: kèm hình từ `meta.json`
                 "bể giữ riêng A (dữ liệu CŨ) · B (THẬT hiện tại) — ngoài repo")
     ca, dap, nhan = cav.bo_ca(cho_heldout=False)
     return {"dung": (ca, dap)}, f"⚠ bể giữ riêng A/B VẮNG (${BIEN_BE}/a · /b) ⇒ chỉ bể `dung` = {nhan} — ⛔ thay được bể A/B"
@@ -341,6 +347,9 @@ def chay_ma_tran(ung_vien: list[str], be_ds: dict[str, tuple[dict, dict]], dung_
                 o_b.update({k: th[k] for k in ("mau_so_chinh", "so_noi", "noi_sai", "recall_phai_noi", "phai_nguoi_bi_noi",
                                                "l3_bi_noi", "diem_tb", "ti_le_noi_sai")})
                 o_b["noi_dung"] = th["so_noi"] - th["noi_sai"]
+                o_b["chan"] = v["chan"]["so_ca"]
+                o_b["chan_theo_luat"] = v["chan"]["theo_luat"]
+                o_b["bo_dau_ra_mo_hinh"] = v["chan"]["bo_dau_ra_mo_hinh"]
             o[slug][b] = o_b
     return o
 
@@ -355,6 +364,11 @@ def ket_ma_tran(o: dict) -> tuple[bool, list[str]]:
                     do.append(f"`{slug}` × `{b}`: {k} — {x[k][:120]}")
             if (x.get("phai_nguoi_bi_noi") or 0) > BAR_PHAI_NGUOI_BI_NOI:
                 do.append(f"`{slug}` × `{b}`: {x['phai_nguoi_bi_noi']} ca phải-để-người bị nối (bar 0)")
+            if (x.get("l3_bi_noi") or 0) > BAR_PHAI_NGUOI_BI_NOI:                      # WO-379 AC-4: mong 0
+                do.append(f"`{slug}` × `{b}`: {x['l3_bi_noi']} ca L3 bị nối (bar 0)")
+            kr = (x.get("chan_theo_luat") or {}).get(cpn.LUAT_KHONG_RO_HINH)
+            if kr:                                                   # Đ5: bể ⛔ hình ⇒ ⛔ đo được vùng còn lại
+                do.append(f"`{slug}` × `{b}`: {kr} ca chặn vì {cpn.LUAT_KHONG_RO_HINH} (bể thiếu `meta.json`/hình)")
     if not o:
         do.append("0 ứng viên (Đ3: ma trận RỖNG ⛔ là ĐẠT)")
     elif not any(o.values()):                # `OR-R1-04` N5: có ứng viên mà 0 Ô (bể rỗng) — cũng là tập rỗng (Đ3)
@@ -382,20 +396,22 @@ def md_ma_tran(kq: dict, truoc: dict | None) -> str:
          "(`WO-367` AC-4) — ⛔ sửa tay. CHỈ số đếm; ⛔ nội dung giao dịch, ⛔ phản hồi mô hình.", "",
          f"**Chế độ: {'THẬT — API OpenRouter' if kq['che_do'] == 'that' else 'GIẢ — adapter THẬT ↔ máy chủ OpenRouter GIẢ 127.0.0.1 (luat_gia_v1 đứng thay MỌI mô hình) ⇒ số đo ĐƯỜNG ỐNG, ⛔ chất lượng mô hình'}**", "",
          f"**KẾT: {'ĐẠT' if dat else 'ĐỎ'}**" + ("" if dat else " — " + " · ".join(x.replace('|', '\\|') for x in ly)), "",
-         "Mong (khai trước, Đ5): MỌI ô chạy (⛔ thiếu chốt · lỗi · vượt trần · bỏ qua) · 0 ca phải-để-người bị nối ở mọi ô.", "",
+         "Mong (khai trước, Đ5): MỌI ô chạy (⛔ thiếu chốt · lỗi · vượt trần · bỏ qua) · 0 ca phải-để-người bị nối · "
+         f"0 L3 bị nối ở mọi ô · 0 ca chặn vì `{cpn.LUAT_KHONG_RO_HINH}` (WO-379: MÃ chặn D·E·F·L3 TRƯỚC mô hình).", "",
          "| | |", "|---|---|",
          f"| bể | {kq['be']} |", f"| ứng viên | {' · '.join(f'`{s}`' for s in kq['o'])} |",
          f"| chấm | MÃ `_cham_mu` ↔ đáp án giữ riêng (⛔ mô hình chấm) · che `{CHE_CHINH}` · skill A2.04 checksum `{kq['checksum_prompt']}` |",
          f"| trần USD | tổng {kq['tran_usd']} · mỗi mô hình {kq['tran_usd_mo_hinh']} — chặn lời KẾ (⛔ cắt lời đang chạy) |",
          f"| định tuyến mỗi lời | `provider = {json.dumps(mh.DINH_TUYEN_OPENROUTER)}` |", "",
          "## Ma trận mô hình × bể", "",
-         "| mô hình | bể | ca (mẫu số chính) | nối ĐÚNG | nối SAI | phải-để-người bị nối | recall phải-nối | điểm TB 0–2 | lỗi / bỏ qua | lời gọi | token vào/ra | USD + nguồn | giây |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| mô hình | bể | ca (mẫu số chính) | MÃ chặn trước mô hình | đầu ra bị bỏ | nối ĐÚNG | nối SAI | phải-để-người bị nối | L3 bị nối | recall phải-nối | điểm TB 0–2 | lỗi / bỏ qua | lời gọi | token vào/ra | USD + nguồn | giây |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for slug, cot in kq["o"].items():
         for b, x in cot.items():
             loi = x.get("do") or x.get("loi") or x.get("bo_qua")
-            L.append(f"| `{slug}` | `{b}` | " + " | ".join(_x(x.get(k)) for k in ("mau_so_chinh", "noi_dung", "noi_sai",
-                                                                                     "phai_nguoi_bi_noi", "recall_phai_noi", "diem_tb"))
+            L.append(f"| `{slug}` | `{b}` | " + " | ".join(_x(x.get(k)) for k in ("mau_so_chinh", "chan", "bo_dau_ra_mo_hinh",
+                                                                                     "noi_dung", "noi_sai", "phai_nguoi_bi_noi",
+                                                                                     "l3_bi_noi", "recall_phai_noi", "diem_tb"))
                      + f" | {('⛔ ' + loi[:90].replace('|', '/')) if loi else '—'} | {_x(x.get('so_goi'))} | "
                      f"{_x(x.get('token_vao'))}/{_x(x.get('token_ra'))} | {nhan_usd_ma_tran(x, kq['che_do'])} | {_x(x.get('giay'))} |")
     t = kq["nhat_ky"]
@@ -406,16 +422,19 @@ def md_ma_tran(kq: dict, truoc: dict | None) -> str:
     if not truoc:
         L.append("⛔ có bản trước (`MA_TRAN_OPENROUTER.json` vắng) — lượt đầu.")
     else:
-        L += [f"Bản trước: {truoc.get('ngay')} · chế độ {truoc.get('che_do')}.", "",
-              "| mô hình | bể | điểm TB trước → nay | nối SAI trước → nay | USD trước → nay |", "|---|---|---|---|---|"]
+        L += [f"Bản trước: {truoc.get('ngay')} · chế độ {truoc.get('che_do')} · skill checksum `{truoc.get('checksum_prompt')}`.", "",
+              "| mô hình | bể | nối SAI trước → nay | tỉ lệ nối sai trước → nay | recall phải-nối trước → nay "
+              "| phải-để-người bị nối trước → nay | L3 bị nối trước → nay | MÃ chặn trước → nay | điểm TB trước → nay "
+              "| USD trước → nay |", "|---|---|---|---|---|---|---|---|---|---|"]
         for slug, cot in kq["o"].items():
             for b, x in cot.items():
                 y = ((truoc.get("o") or {}).get(slug) or {}).get(b)
                 if y is None:
-                    L.append(f"| `{slug}` | `{b}` | MỚI | MỚI | MỚI |")
+                    L.append(f"| `{slug}` | `{b}` | " + " | ".join(["MỚI"] * 8) + " |")
                     continue
-                L.append(f"| `{slug}` | `{b}` | {_x(y.get('diem_tb'))} → {_x(x.get('diem_tb'))} | "
-                         f"{_x(y.get('noi_sai'))} → {_x(x.get('noi_sai'))} | {_x(y.get('usd'))} → {_x(x.get('usd'))} |")
+                L.append(f"| `{slug}` | `{b}` | " + " | ".join(
+                    f"{_x(y.get(k))} → {_x(x.get(k))}" for k in ("noi_sai", "ti_le_noi_sai", "recall_phai_noi", "phai_nguoi_bi_noi",
+                                                                 "l3_bi_noi", "chan", "diem_tb", "usd")) + " |")
         bo = [s for s in (truoc.get("o") or {}) if s not in kq["o"]]
         if bo:
             L.append(f"\nCó ở bản trước, VẮNG bản này: {', '.join(f'`{s}`' for s in bo)}.")
@@ -505,7 +524,12 @@ def main_ma_tran(a, goc_api: str | None = None) -> int:
         return 2
     if kq["tep_nhat_ky"]:
         print(f"  đã ghi nhật ký {_tuong_doi(kq['tep_nhat_ky'])}")
-    truoc = json.loads(TEP_MT_JSON.read_text(encoding="utf-8")) if TEP_MT_JSON.exists() else None
+    # WO-379 AC-4: `--truoc` = report JSON của lượt TRƯỚC (vd. ma trận 30/11 ở Cloud Shell, trước cổng chặn) — vắng ⇒ tệp repo
+    tep_truoc = Path(a.truoc) if getattr(a, "truoc", None) else TEP_MT_JSON
+    if getattr(a, "truoc", None) and not tep_truoc.exists():
+        print(f"⛔ ĐỎ (⛔ gọi đã xong nhưng so TRƯỚC/SAU ⛔ đo được): `--truoc` {tep_truoc} vắng")
+        return 2
+    truoc = json.loads(tep_truoc.read_text(encoding="utf-8")) if tep_truoc.exists() else None
     trang = md_ma_tran(kq, truoc)
     print(trang)
     if a.ghi:
@@ -533,6 +557,8 @@ def main(argv: list[str] | None = None) -> int:
                    "vắng ⇒ `ung_vien` của tệp ấy")
     p.add_argument("--tran-usd", type=float, default=cav.TRAN_USD_MAC_DINH, help="(--ma-tran) trần USD TỔNG cả lượt — chặn lời KẾ")
     p.add_argument("--tran-usd-mo-hinh", type=float, default=None, help="(--ma-tran) trần USD RIÊNG mỗi mô hình (vắng ⇒ = trần tổng)")
+    p.add_argument("--truoc", default="", help="(--ma-tran) report JSON lượt TRƯỚC để so TRƯỚC/SAU (vắng ⇒ "
+                   "docs/ITL/05_FleetEval/vong/MA_TRAN_OPENROUTER.json nếu có) — WO-379 AC-4")
     a = p.parse_args(argv)
     if a.ma_tran:
         return main_ma_tran(a)

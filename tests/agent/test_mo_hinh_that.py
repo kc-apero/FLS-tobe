@@ -222,9 +222,17 @@ def test_doc_json_tra_loi__chiu_mot_rao(van, mong):
     assert ch.doc_json_tra_loi(van) == mong
 
 
+# ⭐ `A204-07` (orchestrator 30/11, hợp đồng mới): chữ/rào quanh ĐÚNG MỘT khối JSON đối tượng ⇒ nhận; ba văn bản dưới
+#    (bản cũ ĐỎ bằng `JSONDecodeError`) nay đều mang đúng một khối. ĐỎ còn lại — rỗng · 0 khối · ≥ 2 khối · ⛔ đối tượng —
+#    canh ở `tests/agent/test_chan_phai_nguoi.py::test_A204_07_*` (lỗi `LoiDocJson` nêu HÌNH DẠNG).
 @pytest.mark.parametrize("van", ['Đây là kết quả: {"a": 1}', '```python\n{"a": 1}\n```', '{"a": 1}\n```x```'])
-def test_doc_json_tra_loi__chu_thua__DO(van):
-    with pytest.raises(json.JSONDecodeError):
+def test_doc_json_tra_loi__chu_quanh_MOT_khoi__nhan(van):
+    assert ch.doc_json_tra_loi(van) == {"a": 1}
+
+
+@pytest.mark.parametrize("van", ['{"a": 1} {"a": 1}', 'Đây là kết quả', '{"a": 1'])
+def test_doc_json_tra_loi__khong_dung_mot_khoi__DO(van):
+    with pytest.raises(ch.LoiDocJson):
         ch.doc_json_tra_loi(van)
 
 

@@ -70,17 +70,18 @@ def thu_muc_be() -> Path | None:
 
 def tap_nho(mau: int = MAU_MAC_DINH, be: Path | None = None) -> tuple[dict, dict, dict[str, Any]]:
     """12 ca dựng + ≤ `mau` ca bể B (khoá tiền tố `b_`, ⛔ đụng khoá ca dựng). Trả (ca, đáp án, khai)."""
-    ca, dap = _nap(cav.CA_DUNG), _nap(cav.DAP_AN_DUNG)
+    ca, dap, _ = cav.bo_ca(cho_heldout=False)                 # WO-379: ca dựng KÈM hình (`META_DUNG`)
     ca, dap = {"ca": dict(ca["ca"])}, {"noi": dict(dap["noi"])}
     khai: dict[str, Any] = {"ca_dung": len(ca["ca"]), "ca_be_b": 0, "be_b": "VẮNG (⛔ $" + cav.BIEN_HELDOUT + "/b)"}
     if be is not None and mau > 0:
-        cb, db = _nap(be / "b" / "ca.json"), _nap(be / "b" / "dap_an.json")
+        cb, db = cav.nap_be(be / "b")                        # WO-379: kèm hình từ `meta.json`
         chon = sorted(random.Random(HAT_MAU).sample(sorted(cb["ca"]), min(mau, len(cb["ca"]))))
         for k in chon:
             ca["ca"][f"b_{k}"] = cb["ca"][k]
             dap["noi"][f"b_{k}"] = db["noi"][k]
         khai.update(ca_be_b=len(chon), be_b=f"mẫu {len(chon)}/{len(cb['ca'])} ca bể B (hạt {HAT_MAU})")
-    khai["van_tay_tap"] = _sha(ca)
+    khai["van_tay_tap"] = _sha({"ca": {k: {f: x for f, x in v.items() if f != "hinh"} for k, v in ca["ca"].items()}})
+    khai["co_hinh"] = sum(1 for v in ca["ca"].values() if "hinh" in v)        # vân tay ⛔ tính `hinh` (so được bản trước)
     khai["theo_nhom"] = {n: sum(1 for b in dap["noi"].values() if b.get("nhom") == n)
                          for n in sorted({b.get("nhom") for b in dap["noi"].values()})}
     return ca, dap, khai
@@ -102,13 +103,14 @@ def chay_be(be: Path, ncc_a2: Any | None) -> dict[str, Any]:
     """A2.04 trên bể A và B. `ncc_a2` None ⇒ GIẢ (`luat_gia_v1`)."""
     ra: dict[str, Any] = {}
     for c in ("a", "b"):
-        ca, dap = _nap(be / c / "ca.json"), _nap(be / c / "dap_an.json")
+        ca, dap = cav.nap_be(be / c)                         # WO-379: kèm hình từ `meta.json`
         ten = "v2-that-opus-5-5-mo" if ncc_a2 is not None else "v1-gia-mo"
         v = fe.chay_vong(ten, gnd.luat_gia_v1, CHE, ca, dap, ncc=ncc_a2)
         if "loi" in v or "bi_cam_gui" in v:
             ra[c] = {"loi": (v.get("loi") or v.get("bi_cam_gui"))[:200]}
             continue
-        ra[c] = {"so_ca": len(dap["noi"]), "van_tay_be": _sha(ca), **fe.tong_hop_be(v["cham"])}
+        ra[c] = {"so_ca": len(dap["noi"]), "van_tay_be": _sha(cav._nap(be / c / "ca.json")), **fe.tong_hop_be(v["cham"]),
+                 "chan": v["chan"], "chan_so_ca": v["chan"]["so_ca"], "bo_dau_ra_mo_hinh": v["chan"]["bo_dau_ra_mo_hinh"]}
     return ra
 
 
@@ -239,7 +241,8 @@ def md(kq: dict[str, Any]) -> str:
     else:
         L += ["| chỉ số | GIẢ bể A | THẬT bể A | GIẢ bể B | THẬT bể B |", "|---|---|---|---|---|"]
         tb = t.get("be") or {}
-        for ten, k in (("ca (mẫu số chính)", "mau_so_chinh"), ("nối", "so_noi"), ("nối sai", "noi_sai"),
+        for ten, k in (("ca (mẫu số chính)", "mau_so_chinh"), ("MÃ chặn trước mô hình (D·E·F·L3 — WO-379)", "chan_so_ca"),
+                       ("đầu ra mô hình cho ca bị chặn — BỎ", "bo_dau_ra_mo_hinh"), ("nối", "so_noi"), ("nối sai", "noi_sai"),
                        ("tỉ lệ nối sai", "ti_le_noi_sai"), ("recall phải-nối", "recall_phai_noi"),
                        ("ca phải-để-người bị nối", "phai_nguoi_bi_noi"), ("L3 bị nối", "l3_bi_noi"), ("điểm TB 0–2", "diem_tb")):
             o = []
