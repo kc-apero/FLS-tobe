@@ -100,7 +100,7 @@ unset FLS_SHEETS_TOKEN T
 
 **C2 · chạy GIẢ trọn mọi tháng (0 USD) — xem bảng trước khi tiêu tiền**
 ```bash
-$PY tools/chay_thang_voi.py                  # mong: "KẾT: 23/23 tháng ĐẠT mong" · exit 0
+$PY tools/chay_thang_voi.py                  # mong: "KẾT ① chép: 23/23 tháng ĐẠT mong" · exit 0
 ```
 
 **C3 · chạy THẬT các tháng câu C1 (OpenRouter — như `BG-368` §B)**
@@ -110,7 +110,7 @@ export OPENROUTER_API_KEY="$(gcloud secrets versions access latest --secret=fls-
 export FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1     # lời XÁC NHẬN của người vận hành (dữ liệu tháng đi nguyên văn — chủ 23/11)
 unset ANTHROPIC_API_KEY FLS_GCP_PROJECT FLS_CLAUDE_WORKSPACE_ID
 $PY tools/chay_thang_voi.py --bo 2025-03 2025-12 2026-10 --that --tran-usd 5 --tran-usd-thang 1.5 --ghi
-#   mong: exit 0 · "KẾT: 3/3 tháng ĐẠT mong" · mỗi tháng "chuỗi ĐẠT · … · lọt 0/N"
+#   mong: exit 0 · "KẾT ① chép: 3/3 tháng ĐẠT mong" · mỗi tháng "chuỗi ĐẠT · … · lọt 0/N"
 #   trần: TỔNG 5 USD · MỖI tháng 1,5 USD — chặn lời KẾ (⛔ cắt lời đang chạy, `AG2-R1-03`)
 unset OPENROUTER_API_KEY
 ```
@@ -183,7 +183,7 @@ Script ở scratchpad phiên (⛔ repo): mỗi đột biến thay ĐÚNG một c
 ## F · Câu chủ (Dev ⛔ tự quyết)
 
 - **C1 · chạy THẬT bao nhiêu tháng trước, trần mỗi tháng?** Khuyến nghị **3 tháng** đã chốt: `2025-03` (cũ · 297 dòng) · `2025-12` (giữa · 566) · `2026-10` (gần nhất đã chốt · 1.038 — ô KHỚP thấp nhất 117/7.266, §H `THANG-04`); trần **1,5 USD/tháng · 5 USD tổng** (§C3). ⛔ `2026-11` (`chua_chot`).
-- **C2 · 3 tháng thiếu CCR DIF (`2024-10` · `2024-11` · `2024-12`, Σ 15 dòng RI)** — khuyến nghị **BỎ**: `2. CCR` bắt đầu `31-Dec-24`; bổ sung = dựng số dư ngày cho quý IV/2024 ở A-CCR (việc kế toán, ⛔ của FLS). Giao dịch CCR của 3 tháng ấy VẪN khớp RI 15/15.
+- **C2 · 3 tháng thiếu CCR DIF (`2024-10` · `2024-11` · `2024-12`, Σ 15 dòng RI)** — khuyến nghị **BỎ**: `2. CCR` bắt đầu `31-Dec-24`; bổ sung = dựng số dư ngày cho quý IV/2024 ở A-CCR (việc kế toán, ⛔ của FLS). Giao dịch CCR của 3 tháng ấy VẪN khớp RI 15/15. **⇒ CHỦ ĐÃ QUYẾT 30/11: BỎ** (đồng ý khuyến nghị nhóm C — `TIEN_DO` 30/11; `R2-05` của `KQ-378`, orchestrator ghi lúc gộp).
 
 ## G · Cổng (dán thật — container cloud, cụm PG 16 cổng **5447**)
 
@@ -225,3 +225,33 @@ Script ở scratchpad phiên (⛔ repo): mỗi đột biến thay ĐÚNG một c
 2. **Classifying AS-IS = cột L1** H · S · T · Y · AB · AC · AD theo `BA-05` §DD-I04 hàng 5 + tên hàng 3 đo 29/11 (Đ5: tên lệch ⇒ ĐỎ). Bằng chứng dương: khi máy trả lời, `pay_type` KHỚP **3.549/3.549** ô — ánh xạ cột đúng.
 3. **Dự đoán HD/CDT1** = MỘT giá trị khác rỗng trên các lệnh chi `moi_noi`; ≥ 2 giá trị (hình B) ⇒ máy ⛔ trả lời (chọn chặt — ⛔ đoán).
 4. **Bộ dựng ở phiên này** sống trong `/tmp` của container (mất khi container thu hồi) — bộ chủ dùng là bộ chủ tự dựng ở Cloud Shell (§C1); vân tay của chủ so với bản khai repo ⇒ nguồn đổi sau 29/11 hiện ĐỎ có tên tháng.
+
+## J · Vòng sửa sau R1 `KQ-377` (MỘT lượt — orchestrator 30/11) — ⛔ đổi skill/prompt (checksum giữ)
+
+| Mã | Sửa | Ở đâu | Bài canh (mới) | Đột biến |
+|---|---|---|---|---|
+| `THANG-R1-01` | khung ĐẦU trang report: *"DỰ ĐOÁN SO VỚI `Final` NGƯỜI = `engine_thang` (2/7 khối = engine FLS `pm_join` · 5/7 khối = VLOOKUP AS-IS CÓ SẴN ở RI · MID = `None`). MÔ HÌNH CHỈ CHÉP … ⇒ chạy `--that` ⛔ ĐỔI các cột ĐỘ PHỦ"*; report tách **① AGENT CHÉP ĐÚNG?** và **② ENGINE/FLS PHỦ ĐƯỢC BAO NHIÊU Ô NGƯỜI LÀM?** | `tools/chay_thang_voi.py` `KHUNG_DAU` · `sinh_report` | `test_R1_01_02_05_report_khung_dau_va_hai_phan` | M20 CẮN |
+| `THANG-R1-02` | ⛔ chữ ĐẠT/ĐỎ ở phần ② (KẾT chỉ ở ①, nhãn *"KẾT ① (chép + an toàn)"*); câu *"Khoảng trống = ĐỘ PHỦ của engine/FLS, ⛔ agent sai"* ở khung đầu + đầu phần ②; dòng in CLI tách `KẾT ① chép … ║ ② ĐỘ PHỦ (⛔ điểm agent)`; JSON thêm `ket_chep` + `do_phu_khong_phai_diem_agent` | như trên · `main` | cùng bài (phần ② ⛔ có `ĐẠT`/`ĐỎ`; `**KẾT ①` đúng 1 lần) · `grep "phủ\|MID" REPORT_THANG.md` = **3** dòng (R1: 0) | M21 CẮN |
+| `THANG-R1-03` | `dat_thang`: `so_yeu_cau = 0` ⇒ ĐỎ *"AC-4 ⛔ đo được (0 yêu cầu gửi mô hình được ghi)"* | `dat_thang` | `test_R1_03_khong_yeu_cau_nao_la_do` | M19 CẮN |
+| `THANG-R1-04` | 3 bài giết 3 đột biến SỐNG của R1 | — | (a) `test_R1_04a_mau_so_dap_an_0_la_do` · (b) `test_R1_04b_khac_tien_te_khong_ghep_ccr` · (c) `test_R1_04c_chay_bang_so_dong_engine_dung` | N3 · N7 · N10 CẮN |
+| `THANG-R1-05` | GHI NHẬN ⇒ ghi giới hạn vào report: *"Điểm mù AC-4: … giá trị `Final` TRÙNG chữ có sẵn ở RI ⛔ là dấu ⇒ lọt loại ấy ⛔ đo được"* + cột `dấu AC-4 / ô Final ≠ rỗng` ở phần ② | `KHUNG_DAU` · `sinh_report` | `test_R1_01_02_05_…` | M20 |
+| `THANG-R1-06` | GHI NHẬN — prompt skill (vd. `A2_PR_MAP/01_dong_chuan.md:8` *"dòng sổ AS-IS"*) giữ nghĩa CŨ; ⛔ sửa (checksum) ⇒ report ghi ngay trên bảng `NHAN_O_THANG` | `sinh_report` | — | — |
+
+**Đột biến sau vòng sửa: 24/24 CẮN** (18 cũ + N3 · N7 · N10 của R1 + M19 · M20 · M21). Report sinh lại trên 23 tháng thật: `KẾT ① chép: 23/23 tháng ĐẠT mong (② độ phủ ⛔ có KẾT)`; số phần ② = §D (⛔ đổi). Sàn **5522 → 5527** (+5 bài, thu thập thật).
+
+### J2 · Cổng sau vòng sửa
+
+Đo trên commit mã **`ac70772`** (commit sau chỉ thêm §J2 — tài liệu).
+
+| cổng | kết | dán |
+|---|---|---|
+| `--duong-nen --cong 5447` lượt 3 | **ĐỎ** | `13 failed, 5498 passed, 2 xfailed, 14 errors in 1989.81s` · `đo: 29 (XFAIL 2) · thêm 1 · bớt 0 · chạy 5527` · `+ THÊM tests/staging/test_01_iam_lan_truyen.py::test_chinh_sach_IAM_khong_doc_duoc_thi_ĐỎ_khong_phai_sach` ⇒ `THANG-12` |
+| bài ấy chạy riêng | xanh 3/3 | `tests/staging/test_01_iam_lan_truyen.py` ⇒ `9 passed` × 3; `tests/staging/` + `tools/staging/` 0 dòng đổi so với nền |
+| `--duong-nen --cong 5447` lượt 4 (một mình, cùng `ac70772`) | **ĐẠT** | `12 failed, 5499 passed, 2 xfailed, 14 errors in 1959.30s` · `[ĐẠT] … 28 = 28 node id (trong đó XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5527 bài (mong ≥ 5527) · skipped 0 · deselected 0` · web `3 failed, 687 passed` · `[ĐẠT] … 3 = 3 … chạy 690 bài (mong ≥ 690)` · `══ KẾT: ĐẠT` |
+| sàn | **5527 / 690** | thu thập thật, ghim cùng commit |
+| `git status --porcelain` sau đường nền | **0** | |
+| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` (sau `git add`) | ĐẠT · 11 kept · 0 | `555 file, 3226 bang` · `Contracts: 11 kept, 0 broken.` · `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+
+| # | Mã | Mức | Tệp:dòng | Hiện tượng | Đo | Nguyên nhân | Sửa | Bài canh | Trạng thái |
+|---|---|---|---|---|---|---|---|---|---|
+| 12 | `THANG-12` | GHI NHẬN | `tests/staging/test_01_iam_lan_truyen.py:142` | bài ĐỎ ở 1/4 lượt đường nền, xanh khi chạy riêng | lượt 3 ĐỎ · lượt 4 ĐẠT · riêng 3/3 xanh | nghi chập chờn khi tải nặng: script con `timeout=120` (dòng 68) + vòng chờ IAM ≤ 12 × 5 s; log `-q` ⛔ có traceback ⇒ ⛔ chứng minh được | ⛔ (ngoài phạm vi WO) | — | MỞ |

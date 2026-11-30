@@ -129,7 +129,59 @@ def test_report_chi_so_dem(tc, ca):
     van = md + json.dumps(js, ensure_ascii=False)
     for la in ("TAYNGUOI-", "FT2500", "HD-PM-01", "CDT-PM-01", "1500000", "Chuyen khoan"):
         assert la not in van, la
-    assert "| 2025-03 | ĐẠT |" in md and "0/7 dấu" in md
+    assert "| 2025-03 | ĐẠT | 52/52 |" in md and "| 0/7 | " in md
+
+
+# ── vòng sửa R1 `KQ-377` ─────────────────────────────────────────────────────
+def test_R1_01_02_05_report_khung_dau_va_hai_phan(tc, ca):
+    """R1-01: khung đầu nói `--that` ⛔ đổi cột độ phủ · R1-02: ⛔ chữ ĐẠT/ĐỎ ở phần ② + câu "khoảng trống = độ phủ"
+    · R1-05: điểm mù AC-4 ghi trong report."""
+    md, js = t.sinh_report([_chay(_bo(), tc, ca)], "gia", "2025-11-30")
+    dau = md.split("## ①")[0]
+    for x in ("MÔ HÌNH CHỈ CHÉP", "⛔ ĐỔI các cột ĐỘ PHỦ", "2/7 khối = engine FLS", "5/7 khối = VLOOKUP AS-IS",
+              "MID = `None`", "Khoảng trống = ĐỘ PHỦ của engine/FLS, ⛔ agent sai", "Điểm mù AC-4"):
+        assert x in dau, x
+    phan2 = md.split("## ② ")[1].split("### Lệch")[0]
+    assert "| 0/4 | 2/28 | 3/28 |" in phan2                       # dòng khớp · ô KHỚP · độ phủ (KHỚP 2 + LỆCH 1)
+    assert "ĐẠT" not in phan2 and "ĐỎ" not in phan2
+    assert md.count("**KẾT ①") == 1 and js["do_phu_khong_phai_diem_agent"] is True
+
+
+def _kq_dat(**ac4):
+    return {"chuoi": "ĐẠT", "ac4": {"so_dau": 3, "lot": 0, "so_yeu_cau": 5, **ac4},
+            "dap_an": {"dong": {"mau_so": 4}, "o": {"so": 28}, "phai_nguoi_bi_noi": 0}}
+
+
+def test_R1_03_khong_yeu_cau_nao_la_do():
+    assert t.dat_thang(_kq_dat()) == []
+    assert "AC-4 ⛔ đo được (0 yêu cầu gửi mô hình được ghi)" in t.dat_thang(_kq_dat(so_yeu_cau=0))
+
+
+def test_R1_04a_mau_so_dap_an_0_la_do():
+    kq = _kq_dat()
+    kq["dap_an"]["dong"]["mau_so"] = 0
+    assert "mẫu số đáp án 0 (Đ3)" in t.dat_thang(kq)
+    kq = _kq_dat()
+    kq["dap_an"]["o"]["so"] = 0
+    assert "mẫu số đáp án 0 (Đ3)" in t.dat_thang(kq)
+
+
+def test_R1_04b_khac_tien_te_khong_ghep_ccr():
+    ri = [{"ngay": "2025-09-01", "cur": "VND", "no": "100", "co": "0"},
+          {"ngay": "2025-09-01", "cur": "USD", "no": "100", "co": "0"}]
+    gd = [{"ngay": "2025-09-01", "cur": "USD", "no": "100", "co": "0"},
+          {"ngay": "2025-09-01", "cur": "SGD", "no": "100", "co": "0"}]
+    assert dbt.ghep_ri_ccr(ri, gd) == (1, 1, 1)
+
+
+def test_R1_04c_chay_bang_so_dong_engine_dung():
+    dv = _bo()["dau_vao"]
+    e = t.engine_thang(dv)
+    assert e["voi"]["theo_ky"]["2025-03"]["chay"] == 4 and e["voi"]["dat_hd1"]["dem"]["thieu"] == 0
+    dv["ri"][2]["no"] = "LOI"                                 # PS Nợ ⛔ phải số ⇒ engine ⛔ dựng dòng ấy
+    e = t.engine_thang(dv)
+    assert (e["voi"]["theo_ky"]["2025-03"]["co"], e["voi"]["theo_ky"]["2025-03"]["chay"]) == (4, 3)
+    assert e["voi"]["dat_hd1"]["dem"]["thieu"] == 1 and len(e["du_doan"]) == 3
 
 
 # ── CLI ──────────────────────────────────────────────────────────────────────
@@ -148,7 +200,7 @@ def test_main_gia_moi_thang_ghi_report(cli, capsys):
     tm, khai = cli
     assert t.main(["--khai", str(khai), "--ghi"]) == 0
     out = capsys.readouterr().out
-    assert "KẾT: 1/1 tháng ĐẠT mong" in out
+    assert "KẾT ① chép: 1/1 tháng ĐẠT mong" in out
     assert (tm / "report" / "REPORT_THANG.md").exists() and (tm / "report" / "REPORT_THANG.json").exists()
 
 
@@ -214,7 +266,7 @@ def test_that_gia_hai_thang_nhat_ky_moi_thang(cli2, monkeypatch, capsys):
     with og.may_chu_gia() as (goc, tt):
         _ncc_openrouter_gia(monkeypatch, goc)
         assert t.main(["--khai", str(khai), "--that", "--tran-usd", "5", "--tran-usd-thang", "2"]) == 0
-    assert "KẾT: 2/2 tháng ĐẠT mong" in capsys.readouterr().out
+    assert "KẾT ① chép: 2/2 tháng ĐẠT mong" in capsys.readouterr().out
     nk = sorted((tm / "nhat_ky").glob("*_thang_*.json"))
     assert [p.name.split("_thang_")[1] for p in nk] == ["2025-03.json", "2025-04.json"]
     for p in nk:
@@ -234,3 +286,22 @@ def test_that_gia_vuot_tran_dung_co_ten_va_ghi_nhat_ky(cli2, monkeypatch, capsys
     assert "VuotTran" in out and "2025-04: ⛔ chạy — trần TỔNG" in out
     nk = sorted((tm / "nhat_ky").glob("*_thang_*.json"))
     assert len(nk) == 1 and "VuotTran" in json.loads(nk[0].read_text(encoding="utf-8"))["loi"]
+
+
+# ── R2 KQ-378 §5 — bài đề xuất của người kiểm R2, orchestrator chép vào lúc gộp (chủ 30/11: tối đa 2 vòng kiểm) ──
+def test_P1_tran_thang_chat_hon_tran_tong_la_do(cli2, monkeypatch, capsys):          # R2-01 · giết O7
+    import openrouter_gia as og
+    with og.may_chu_gia() as (goc, _tt):
+        _ncc_openrouter_gia(monkeypatch, goc)
+        rc = t.main(["--khai", str(cli2[1]), "--that", "--tran-usd", "5", "--tran-usd-thang", "0.0000001"])
+    out = capsys.readouterr().out
+    assert rc == 1 and "VuotTran" in out and "2025-03" in out and "2025-04" in out, out
+
+
+def test_P2_ket_chep_dem_dung_thang_do(tc, ca):                                       # R2-02 · giết C5 + O14
+    import copy
+    tot = _chay(_bo(), tc, ca)
+    xau = copy.deepcopy(tot)
+    xau["thang"], xau["ac4"]["so_yeu_cau"] = "2025-04", 0
+    md, js = t.sinh_report([tot, xau], "gia", "2025-11-30")
+    assert "**KẾT ① (chép + an toàn): 1/2 tháng ĐẠT**" in md and js["ket_chep"] == {"dat": 1, "so_thang": 2}
