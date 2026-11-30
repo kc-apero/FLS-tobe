@@ -216,11 +216,11 @@ def test_ccr_ebt_eba_dif_la_chua_do_duoc_khong_phai_0_hay_trong(lo_day_du, tmp_p
     ccr = doc_csv(ra / f"CCR_{KY}.csv")
     n = len(crt.KHUON_CCR_NHAN)
     dong_chua_do = [h for h in ccr[1:] if h[n - 1] in rt.CCR_DONG_TRONG]
-    assert len(dong_chua_do) == 3 * 3                                    # Đ3: 3 tài khoản × (EBT · EBA · DIF) — mẫu số ≠ 0
+    assert len(dong_chua_do) == 6 * 3                                    # Đ3: 6 nhóm (LE × TK × tiền tệ = 2 LE × 3 TK) × (EBT · EBA · DIF)
     for h in dong_chua_do:
         assert set(h[n:n + 30]) == {"chưa đo được"}                      # ⛔ "0" · ⛔ ""
     dong_so = [h for h in ccr[1:] if h[n - 1] in rt.CCR_DONG_ACCOUNTING]
-    assert len(dong_so) == 9 and all(c not in ("", "chưa đo được") for h in dong_so for c in h[n:n + 30])
+    assert len(dong_so) == 18 and all(c not in ("", "chưa đo được") for h in dong_so for c in h[n:n + 30])
 
 
 def test_ccr_vong_nay_khong_co_tep_thu_5(lo_day_du):
@@ -294,7 +294,8 @@ def test_sinh_lo_gia_tat_dinh_va_khong_that(tmp_path):
 
 
 @pytest.mark.parametrize("chu,iso", [("2026-09-03 10:20:11", "2026-09-03"), ("03/09/2026", "2026-09-03"),
-                                     ("3-Sep-26", "2026-09-03"), ("20260903", "2026-09-03"), ("202609", "2026-09-01"),
+                                     ("3-Sep-26", "2026-09-03"), ("02-Sep-2026", "2026-09-02"), ("2-Sep-2026", "2026-09-02"),
+                                     ("02-Sep-26", "2026-09-02"), ("20260903", "2026-09-03"), ("202609", "2026-09-01"),
                                      ("46268", "2026-09-03")])
 def test_phan_tich_ngay_cac_dang(chu, iso):
     assert rt.phan_tich_ngay(chu)[0] == iso
@@ -346,7 +347,8 @@ def test_that_gia_hai_mo_hinh_chay_het_chuoi_va_ghi_nhat_ky(ten, lo_day_du, tmp_
     assert "THẬT" in b["usd_nhan"] or "ƯỚC" in b["usd_nhan"]
     assert b["canh"]["mang_vi_pham"] == [] and b["canh"]["vi_pham"] == {}
     nk = list(ra.glob("*_ri_thang_2026-09.json"))
-    assert len(nk) == 1 and "khoa-gia-bai-thu" not in nk[0].read_text(encoding="utf-8") and EMAIL_GIA not in nk[0].read_text(encoding="utf-8")
+    assert len(nk) == 1 and oct(nk[0].stat().st_mode & 0o777) == "0o600"          # R0-R1-12: nhật ký cùng quyền với đầu ra
+    assert "khoa-gia-bai-thu" not in nk[0].read_text(encoding="utf-8") and EMAIL_GIA not in nk[0].read_text(encoding="utf-8")
     for x in tt.yeu_cau:                                                                   # ⛔ email giả không bao giờ tới mô hình
         assert EMAIL_GIA not in json.dumps(x["than"], ensure_ascii=False)
 
@@ -376,14 +378,27 @@ def test_muon_p100_so_mo_khi_lo_khong_co_tep_fps(tmp_path):
     assert len(r.dong["p100"]) == m[0]["so_dong"] and all(d.muon == "MUON" for d in r.dong["p100"])
 
 
-def test_nhieu_tep_cung_ho_duoc_gop_va_canh_bao(lo_day_du, tmp_path):
+def test_nhieu_tep_cung_ho_khac_dong_duoc_gop_va_canh_bao(lo_day_du, tmp_path):
+    d = tmp_path / "lo2"
+    sinh.ghi_lo(d, KY, hat=7)
+    khac = tmp_path / "khac"
+    sinh.ghi_lo(khac, KY, hat=99, bo_ho=("p100", "h1000", "plt"))
+    (d / "them.csv").write_bytes(next(khac.iterdir()).read_bytes())  # bank thứ hai, dòng KHÁC (hat khác)
+    ds, _ = rt.doc_thu_muc(d)
+    r = rt.lap_lo(ds, [], KY, False)
+    assert not r.loi and len(r.dong["bank"]) == 120 and any("họ bank: 2 tệp" in w and "KHỬ trùng" in w for w in r.canh_bao)
+
+
+def test_nhieu_tep_cung_ho_dong_giong_het_la_do_R_TRUNG_01_khong_nhan_doi_tien(lo_day_du, tmp_path):
+    """R0-R1-03: `bank (1).csv` (tải hai lần) ⇒ ĐỎ `R-TRUNG-01` + ⛔ ghi ITL/CCR (bản cũ: ITL 60→120 dòng, Σ Nợ ×2, KẾT: ĐẠT)."""
     d = tmp_path / "lo2"
     sinh.ghi_lo(d, KY, hat=7)
     bank = [t for t in rt.doc_thu_muc(d)[0] if t.ho == "bank"][0].duong
-    (d / "them.csv").write_bytes(bank.read_bytes())                  # tệp bank thứ hai (cùng tiêu đề)
-    ds, _ = rt.doc_thu_muc(d)
-    r = rt.lap_lo(ds, [], KY, False)
-    assert len(r.dong["bank"]) == 120 and any("họ bank: 2 tệp" in w for w in r.canh_bao)
+    (d / "bank (1).csv").write_bytes(bank.read_bytes())
+    r = rt.lap_lo(rt.doc_thu_muc(d)[0], [], KY, False)
+    assert any(x.startswith("R-TRUNG-01") and "60 dòng GIỐNG HỆT" in x for x in r.loi)
+    cp = chay_cli(d, tmp_path / "ra")
+    assert cp.returncode == 1 and "R-TRUNG-01" in cp.stdout and not list((tmp_path / "ra").glob("ITL_ADJUST_*"))
 
 
 def test_cli_in_dong_nhan_ho_cho_chu_thay_ngay(lo_day_du, tmp_path):
@@ -406,10 +421,12 @@ def test_tieu_de_khac_hoa_thuong_va_khoang_trang_van_nhan_va_doc_dung_cot(tmp_pa
     assert v["Số chứng từ"] == "FAKE-9" and v["PS Nợ"] == "1000" and v["Tài khoản"] == "1121.01" and v["Đơn vị tiền tệ"] == "VND"
 
 
-@pytest.mark.parametrize("chu,mong,mo_ho", [("500,000", "500000", False), ("1,234,567", "1234567", False),
+@pytest.mark.parametrize("chu,mong,mo_ho", [("500,000", "500000", True), ("1,234,567", "1234567", False),
                                            ("1,234,567.89", "1234567.89", False), ("1.234.567,89", "1234567.89", False),
-                                           ("12,5", "12.5", False), ("12,50", "12.50", False), ("3,080", "3080", False),
-                                           ("(1,500)", "-1500", False), ("-2,000", "-2000", False), ("1.234", "1234", True),
+                                           ("12,5", "12.5", False), ("12,50", "12.50", False), ("3,080", "3080", True),
+                                           ("1,234", "1234", True), ("0,500", "0.500", True), ("00,500", "00.500", True),
+                                           ("01,234", "01.234", True), ("0,5", "0.5", False), ("0,50", "0.50", False),
+                                           ("(1,500)", "-1500", True), ("-2,000", "-2000", True), ("1.234", "1234", True),
                                            ("", "", False), ("1234567", "1234567", False), ("3080.5", "3080.5", False)])
 def test_chuan_so_phay_nghin_khong_bi_doc_thanh_thap_phan(chu, mong, mo_ho):
     """Bia: `parse_so("500,000")` = 500 (VN thập phân) ⇒ tiền sai 1000 lần. Chuẩn hoá khi ĐỌC: phẩy + đúng 3 số = NGHÌN."""
@@ -441,3 +458,222 @@ def test_so_tien_dang_hien_thi_vao_dung_ca_itl_va_ccr(tmp_path):
     tong_no = sum(float(c) for h in ccr[1:] if h[nl - 1] == rt.CCR_DONG_ACCOUNTING[0] for c in h[nl:nl + 30])
     mong = sum(float(rt.chuan_so(r[i_no])[0] or 0) for r in ro[3:])
     assert len(ro[3:]) == 12 and mong > 500000 and abs(tong_no - mong) < 1e-6, (tong_no, mong)    # Σ Nợ CCR = Σ Nợ tệp
+
+
+# ═════════════════════════ vòng sửa sau R1 (`KQ-397`) ═════════════════════════
+def _viet_bank(lo: Path, doi) -> Path:
+    """Đọc tệp bank của lô, áp `doi(td, hang)` lên các hàng dữ liệu, ghi lại."""
+    bank = [t for t in rt.doc_thu_muc(lo)[0] if t.ho == "bank"][0].duong
+    ro = doc_csv(bank)
+    hang = ro[3:]
+    doi(ro[2], hang)
+    ro[3:] = hang                                                  # `doi` có thể THÊM dòng
+    with open(bank, "w", encoding="utf-8", newline="") as f:
+        csv.writer(f).writerows(ro)
+    return bank
+
+
+def _doi_ngay(kieu):
+    def f(td, hang):
+        i = td.index("Ngày chứng từ")
+        for h in hang:
+            y, m, d = h[i].split("-")
+            h[i] = {"VN": f"{int(d)}/{int(m)}/{y}", "US": f"{int(m)}/{int(d)}/{y}"}[kieu]
+    return f
+
+
+@pytest.mark.parametrize("kieu,mong", [("VN", "DM"), ("US", "MD")])
+def test_R0_R1_01_thu_tu_ngay_suy_tu_ca_tep_du_60_tren_60(kieu, mong, tmp_path):
+    """CHẶN R0-R1-01: tệp `M/D/YYYY` từng mất 25/60 dòng (đọc D/M từng ô) mà KẾT: ĐẠT. Nay thứ tự suy từ ô CHẮC CHẮN của CẢ TỆP."""
+    lo = tmp_path / "lo"
+    sinh.ghi_lo(lo, KY, hat=7)
+    _viet_bank(lo, _doi_ngay(kieu))
+    t = [x for x in rt.doc_thu_muc(lo)[0] if x.ho == "bank"][0]
+    assert t.thu_tu_ngay == mong and t.bang_chung_ngay > 0
+    r = rt.lap_lo(rt.doc_thu_muc(lo)[0], [], KY, False)
+    assert not r.loi and len(r.dong["bank"]) == 60                   # 60/60 — ⛔ 35
+    assert any("THÁNG/NGÀY" in w or "NGÀY/THÁNG" in w for w in r.canh_bao)
+    cp = chay_cli(lo, tmp_path / "ra")
+    assert cp.returncode == 0 and "ITL 60×47" in cp.stdout and f"ngày {'D/M' if mong == 'DM' else 'M/D'} (suy từ" in cp.stdout
+
+
+def _bank_nho(tmp_path, ngay: list[str]) -> Path:
+    td = list(sinh.TD_L1[:7])
+    p = tmp_path / "b.csv"
+    with open(p, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(td)
+        for i, n in enumerate(ngay):
+            w.writerow([n, f"X{i}", "mô tả", "VND", "1000", "", "1121.01"])
+    return p
+
+
+def test_R0_R1_01_toan_o_mo_ho_la_do_R_NGAY_01_khong_doan_tung_o(tmp_path):
+    """Mọi ô `a/b ≤ 12`, ⛔ ô chắc chắn ⇒ ĐỎ nêu số ô (bản cũ: đọc D/M + cảnh báo mềm, lượt vẫn ĐẠT)."""
+    t = rt.doc_tep(_bank_nho(tmp_path, ["3/9/2026", "5/9/2026", "9/3/2026"]))
+    assert t.thu_tu_ngay is None and t.loi and "R-NGAY-01" in t.loi[0] and "3 ô ngày" in t.loi[0]
+    r = rt.lap_lo([t], [], KY, False)
+    assert any("R-NGAY-01" in x for x in r.loi)
+    assert not any("R-MUON-01: họ bank" in x for x in r.loi)         # tệp đã ĐỎ ⇒ ⛔ thêm R-MUON-01 ồn
+
+
+def test_R0_R1_01_tep_tron_hai_thu_tu_la_do(tmp_path):
+    t = rt.doc_tep(_bank_nho(tmp_path, ["25/09/2026", "09/25/2026", "3/9/2026"]))
+    assert t.loi and "R-NGAY-01" in t.loi[0] and "TRỘN" in t.loi[0]
+
+
+def test_R0_R1_01_iso_va_o_chac_chan_khong_can_suy(tmp_path):
+    t = rt.doc_tep(_bank_nho(tmp_path, ["2026-09-03", "2026-09-04"]))
+    assert not t.loi and t.thu_tu_ngay is None and [x[2] for x in t.hang] == ["2026-09-03", "2026-09-04"]
+
+
+def test_R0_R1_04_ccr_khoa_theo_phap_nhan_LE_khong_gop_hai_LE_cung_TK():
+    """Một TK, hai LE cùng ngày ⇒ HAI dòng Accounting (3.000 và 40.000), ⛔ một dòng 43.000."""
+    def x(le, no, co):
+        return {"le": le, "tk": "1121.01", "cur": "VND", "ngay": "2026-09-02", "no": str(no), "co": str(co), "muon": ""}
+    dv = {"thang": KY, "ri": [x("LE_A", 1000, 0), x("LE_A", 2000, 0), x("LE_B", 40000, 0), x("LE_B", 0, 400)]}
+    c = crt.tinh_ccr(dv)
+    assert c["tk"] == [("LE_A", "1121.01", "VND"), ("LE_B", "1121.01", "VND")]
+    td, hang, _ = crt.dung_ccr(c)
+    i = td.index("2-Sep-26")
+    nl = len(crt.KHUON_CCR_NHAN)
+    no = {h[0]: h[i] for h in hang if h[nl - 1] == rt.CCR_DONG_ACCOUNTING[0]}
+    ro = {h[0]: h[i] for h in hang if h[nl - 1] == rt.CCR_DONG_ACCOUNTING[2]}
+    assert no == {"LE_A": "3000", "LE_B": "40000"}
+    assert ro == {"LE_A": "3000", "LE_B": "39600"}                      # ròng = Nợ − Có (N2: đảo dấu ⇒ −39600)
+
+
+def test_R0_R1_02_ngay_nhan_cua_ccr_dan_lai_duoc_va_dmon_4_chu_so():
+    assert rt.phan_tich_ngay("02-Sep-2026")[0] == "2026-09-02" and rt.phan_tich_ngay("02-Sep-2026")[0] != "2020-09-02"
+
+
+def test_R0_R1_05_tieu_de_khop_hai_ho_la_do_R_NHAN_HO_02(tmp_path):
+    """Tiêu đề ghép hai bảng (bank + FPS · bank + PLT · FPS + PLT) ⇒ ĐỎ nêu 2 họ — ⛔ im lặng nhận một họ (bản cũ: 4/4)."""
+    ghep = {"bank+fps": sinh.TD_L1 + sinh.TD_PM, "bank+plt": sinh.TD_L1 + sinh.TD_PLT, "fps+plt": sinh.TD_PM + sinh.TD_PLT}
+    for ten, td in ghep.items():
+        p = tmp_path / f"{ten}.csv"
+        with open(p, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f).writerow(td)
+        t = rt.doc_tep(p)
+        assert t.ho is None and t.loi and "R-NHAN-HO-02" in t.loi[0], (ten, t.loi)
+
+
+def test_R0_R1_07_mot_ho_cho_dung_cac_kieu_tieu_de_hop_le_khong_bi_HO_02():
+    """Đối chứng (Đ3): bank L1 khớp NH-01 + NH-05 (cùng họ bank) ⇒ ⛔ HO-02; chỉ ≥ 2 HỌ KHÁC NHAU mới ĐỎ."""
+    p = rt.nhan_ho([list(sinh.TD_L1)])
+    assert p[3] == [] and p[2] == "bank"
+
+
+def test_R0_R1_07_N2_ccr_rong_la_no_tru_co():
+    dv = {"thang": KY, "ri": [{"le": "L", "tk": "1", "cur": "VND", "ngay": "2026-09-02", "no": "1000", "co": "0", "muon": ""},
+                              {"le": "L", "tk": "1", "cur": "VND", "ngay": "2026-09-02", "no": "0", "co": "400", "muon": ""}]}
+    td, hang, _ = crt.dung_ccr(crt.tinh_ccr(dv))
+    i, nl = td.index("2-Sep-26"), len(crt.KHUON_CCR_NHAN)
+    assert [h[i] for h in hang if h[nl - 1] == rt.CCR_DONG_ACCOUNTING[2]] == ["600"]
+
+
+def test_R0_R1_07_N3_muon_thang_la_thang_GAN_NHAT_khong_phai_som_nhat(tmp_path):
+    lo, t6, t8 = tmp_path / "lo", tmp_path / "t6", tmp_path / "t8"
+    sinh.ghi_lo(lo, KY, hat=7, bo_ho=("h1000",))
+    sinh.ghi_lo(t6, "2026-06", hat=1, bo_ho=("bank", "p100", "plt"), thang_h1000="2026-06")
+    sinh.ghi_lo(t8, "2026-08", hat=2, bo_ho=("bank", "p100", "plt"), thang_h1000="2026-08")
+    truoc = rt.doc_thu_muc(t6)[0] + rt.doc_thu_muc(t8)[0]
+    r = rt.lap_lo(rt.doc_thu_muc(lo)[0], truoc, KY, True)
+    m = [x for x in r.muon if x["ho"] == "h1000"]
+    assert len(m) == 1 and m[0]["ky_muon"] == "2026-08"                  # 08 (gần nhất) ⛔ 06 (sớm nhất)
+
+
+def test_R0_R1_07_N10_muon_ngay_lay_tep_cu_MOI_NHAT_theo_mtime(tmp_path):
+    import dataclasses
+    lo, truoc = tmp_path / "lo", tmp_path / "truoc"
+    sinh.ghi_lo(lo, KY, hat=7, so_bank=10)
+    sinh.ghi_lo(truoc, KY, hat=11, so_bank=60, bo_ho=("p100", "h1000", "plt"))
+    cu = rt.doc_thu_muc(truoc)[0][0]
+    moi = dataclasses.replace(cu, ten="moi.csv", mtime=cu.mtime + 1000)
+    cu2 = dataclasses.replace(cu, ten="cu.csv", mtime=cu.mtime - 1000)
+    r = rt.lap_lo(rt.doc_thu_muc(lo)[0], [cu2, moi, cu], KY, True)
+    tep = {m["tep"] for m in r.muon if m["ho"] == "bank"}
+    assert tep == {"moi.csv"}                                            # ⛔ cu.csv · ⛔ tep_n.csv
+
+
+def test_R0_R1_07_N6_thu_muc_trong_repo_va_tuong_doi_bi_tu_choi(tmp_path):
+    for p in (GOC / "hien_vat_gia", GOC / "docs" / "ra_gia"):
+        with pytest.raises(rt.LoiRi, match="TRONG repo"):
+            rt.thu_muc_ngoai_repo(p, tao=False)
+        assert not p.exists()
+    with pytest.raises(rt.LoiRi, match="TUYỆT ĐỐI"):
+        rt.thu_muc_ngoai_repo("ra_tuong_doi", tao=False)
+    ok = rt.thu_muc_ngoai_repo(tmp_path / "ra_ok")
+    assert ok.is_dir()
+
+
+def test_R0_R1_07_N7_tep_ra_0600_thu_muc_0700_ca_khi_umask_mo(tmp_path):
+    import os
+    cu = os.umask(0)
+    try:
+        d = rt.thu_muc_ngoai_repo(tmp_path / "ra")
+        p = d / "x.txt"
+        rt.ghi_600(p, "abc")
+        rt.ghi_csv(d / "y.csv", ["a"], [[1]])
+        assert oct(d.stat().st_mode & 0o777) == "0o700"
+        assert oct(p.stat().st_mode & 0o777) == "0o600" and oct((d / "y.csv").stat().st_mode & 0o777) == "0o600"
+    finally:
+        os.umask(cu)
+
+
+def test_R0_R1_07_N8_tien_khong_phai_so_la_do_R_SO_01(lo_day_du, tmp_path):
+    def doi(td, hang):
+        hang[0][td.index("PS Nợ")] = "$1250"
+    _viet_bank(lo_day_du, doi)
+    r = rt.lap_lo(rt.doc_thu_muc(lo_day_du)[0], [], KY, False)
+    assert any(x.startswith("R-SO-01") and "bank" in x for x in r.loi)
+    cp = chay_cli(lo_day_du, tmp_path / "ra")
+    assert cp.returncode == 1 and "R-SO-01" in cp.stdout and not list((tmp_path / "ra").glob("ITL_ADJUST_*"))
+
+
+def test_R0_R1_07_N9_ngay_rac_la_do_R_KY_01_nhung_dong_ma_chi_bi_bo(lo_day_du, tmp_path):
+    def doi(td, hang):
+        hang[0][td.index("Ngày chứng từ")] = "không phải ngày"
+    _viet_bank(lo_day_du, doi)
+    r = rt.lap_lo(rt.doc_thu_muc(lo_day_du)[0], [], KY, False)
+    assert any(x.startswith("R-KY-01") for x in r.loi)
+    cp = chay_cli(lo_day_du, tmp_path / "ra")
+    assert cp.returncode == 1 and "R-KY-01" in cp.stdout
+
+
+def test_R0_R1_23_dong_ma_khong_ngay_khong_khoa_bi_bo_khong_do(lo_day_du):
+    """Dòng chỉ còn `LE` + `No` (công thức điền xuống) ⇒ bỏ + đếm, ⛔ ĐỎ cả lượt."""
+    def doi(td, hang):
+        ma = [""] * len(td)
+        ma[td.index("LE")], ma[td.index("No")] = "LE_A", "9"
+        hang.append(ma)
+    bank = _viet_bank(lo_day_du, doi)
+    assert bank.is_file()
+    r = rt.lap_lo(rt.doc_thu_muc(lo_day_du)[0], [], KY, False)
+    assert not r.loi and len(r.dong["bank"]) == 60 and any("1 dòng MA" in w for w in r.canh_bao)
+
+
+def test_R0_R1_15_bank_doc_du_hai_cot_khac_va_no_ra_o_O_va_Q(lo_day_du, tmp_path):
+    ra = tmp_path / "ra"
+    assert chay_cli(lo_day_du, ra).returncode == 0
+    itl = doc_csv(ra / f"ITL_ADJUST_{KY}.csv")
+    i_no = itl[0].index("No")
+    assert sum(1 for h in itl[1:] if h[i_no]) == 60 and "File đính kèm: Khác" in rt.LUOC_DO["bank"] and "No" in rt.LUOC_DO["bank"]
+
+
+def test_R0_R1_06_bao_cao_noi_thang_hai_dieu_khong_lam_o_MOI_luot(lo_day_du, tmp_path):
+    for ten, d in (("xanh", lo_day_du), ("do", tmp_path / "rong")):
+        d.mkdir(exist_ok=True)
+        ra = tmp_path / f"ra_{ten}"
+        cp = chay_cli(d, ra)
+        bc = (ra / f"BAO_CAO_{KY}.md").read_text(encoding="utf-8")
+        assert "0 ô** ITL/CCR dựng trên chúng" in bc and "A–AT = 46** trong **64**" in bc and "AU–BL" in bc and "⛔ sinh" in bc, (ten, cp.stdout)
+
+
+def test_R0_R1_17_canh_bao_in_du_khong_cat(lo_day_du, tmp_path):
+    ra = tmp_path / "ra"
+    cp = chay_cli(lo_day_du, ra)
+    n_stdout = sum(1 for l in cp.stdout.splitlines() if l.startswith("CẢNH BÁO: "))
+    bc = (ra / f"BAO_CAO_{KY}.md").read_text(encoding="utf-8")
+    muc = bc.split(f"Cảnh báo ({n_stdout}):")[1].split("\n## ")[0]
+    assert n_stdout >= 2 and sum(1 for l in muc.splitlines() if l.startswith("- ")) == n_stdout       # ĐỦ dòng, ⛔ chỉ số đếm

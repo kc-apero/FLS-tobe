@@ -15,8 +15,8 @@ Dùng bởi `tools/chay_ri_thang.py` (lệnh duy nhất chủ chạy ở Cloud S
 
 ⭐ LƯỢC ĐỒ — ĐO 30/11 bằng SA chỉ-đọc (CHỈ tên cột + số đếm; ⛔ giá trị). Đ1: lược đồ chính thức nằm ở
    `docs/ITL/02_BA/Artifacts/AP32_luong_co_ban.md` §1 (BA `WO-391`); số đếm dưới đây là bản ĐO của Dev, đã đối chiếu.
-   · `bank`  = `Transaction Mapping L1`, hàng 3 = tên cột (38 cột A…AL, 36 ô tên khác rỗng). Đọc **27** cột
-     (A…V · Y · AB · AC · AD · AG). ⛔ W·X (trùng TÊN với AB·AC — `Thời điểm …` hai lần; đường PE đo 0 %,
+   · `bank`  = `Transaction Mapping L1`, hàng 3 = tên cột (38 cột A…AL, 36 ô tên khác rỗng). Đọc **29** cột
+     (A…V · Y · AB · AC · AD · AE · AG · AL). ⛔ W·X (trùng TÊN với AB·AC — `Thời điểm …` hai lần; đường PE đo 0 %,
      `fls/oracle/nguon.py` R-ORA-07d) ⇒ tên TRÙNG ⇒ lấy lần xuất hiện CUỐI (AB·AC) · ⛔ AH…AL (`MID I DoubleCheck` =
      phần NGƯỜI). Tháng `2026-09`: **737** dòng có ngày (đo 30/11 = `BG-376` §B).
    · `p100`  = `[Importrange]PM_Unpivot`, hàng 2 = tên cột (28 tên A…AB). Đọc **15**: `Timestamp` + **14** vị trí
@@ -70,7 +70,7 @@ LUOC_DO: dict[str, tuple[str, ...]] = {
         "ID PILine - Nội dung PI", "Pháp nhân thanh toán", "ID PMSlip", "ID PMLine", "ID PESlip", "ID PELine",
         "ID PISlip", "ID PILine", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Chủ dự toán *", "Status_Final",
         "Mã đối tác (ID Payee)", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
-        "File đính kèm: Hóa đơn", "LE"),
+        "File đính kèm: Hóa đơn", "File đính kèm: Khác", "LE", "No"),
     "p100": (
         "Timestamp", "ID PELine - Nội dung PE (Advance)", "ID PELine - Nội dung PE (Urgent)", "Đơn vị tiền tệ (Currency)",
         "Tổng số tiền thanh toán (Transaction Amount)", "ID PMSlip", "ID PMLine", "ID PESlip", "ID PELine", "ID PISlip",
@@ -235,15 +235,17 @@ def la_cot_cam(ten: str) -> bool:
 _ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})")
 _YMD_GACH = re.compile(r"^(\d{4})/(\d{1,2})/(\d{1,2})")
 _DMY = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})")
-_DMON = re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})")
+_DMON = re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4}|\d{2})(?!\d)")      # 4 số TRƯỚC, neo (?!\d): `02-Sep-2026` ⛔ thành năm 2020
 _YMD8 = re.compile(r"^(\d{4})(\d{2})(\d{2})$")
 _YM6 = re.compile(r"^(\d{4})(\d{2})$")
 _SERI = re.compile(r"^(\d{5})(\.\d+)?$")           # số seri ngày của Sheets (20000–63800 ≈ 1954–2074)
 
 
-def phan_tich_ngay(s: str) -> tuple[str | None, bool]:
-    """Chữ ngày → (ISO `YYYY-MM-DD` | None, mơ hồ D/M). Nhận: ISO · `YYYY/M/D` · `D/M/YYYY` (VN; `a/b` cả hai ≤ 12 ⇒ coi D/M và
-    ĐÁNH DẤU mơ hồ) · `D-Mon-YY` · `YYYYMMDD` · `YYYYMM` (⇒ ngày 1) · số seri Sheets. ⛔ giờ phút (cắt)."""
+def phan_tich_ngay(s: str, thu_tu: str | None = None) -> tuple[str | None, bool]:
+    """Chữ ngày → (ISO `YYYY-MM-DD` | None, mơ hồ). Nhận: ISO · `YYYY/M/D` · `a/b/YYYY` · `D-Mon-YY|YYYY` · `YYYYMMDD` · `YYYYMM`
+    (⇒ ngày 1) · số seri Sheets. ⛔ giờ phút (cắt).
+    `a/b/YYYY`: `thu_tu` = `"DM"` | `"MD"` (thứ tự của CẢ TỆP — `suy_thu_tu_ngay`) ⇒ đọc đúng thứ tự ấy, ⛔ mơ hồ. `thu_tu=None` (chỉ
+    bài thử/gọi lẻ): `a > 12` ⇒ D/M · `b > 12` ⇒ M/D · cả hai ≤ 12 ⇒ D/M và ĐÁNH DẤU mơ hồ (⛔ dùng trong đường chạy — R0-R1-01)."""
     s = (s or "").strip()
     if not s:
         return None, False
@@ -255,7 +257,11 @@ def phan_tich_ngay(s: str) -> tuple[str | None, bool]:
             y, mo, d = map(int, m.groups())
         elif m := _DMY.match(s):
             a, b, y = map(int, m.groups())
-            if a > 12:
+            if thu_tu == "DM":
+                d, mo = a, b
+            elif thu_tu == "MD":
+                mo, d = a, b
+            elif a > 12:
                 d, mo = a, b
             elif b > 12:
                 mo, d = a, b
@@ -280,7 +286,28 @@ def phan_tich_ngay(s: str) -> tuple[str | None, bool]:
         return None, False
 
 
-_SO_NGHIN_PHAY = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")            # 1,234,567 · 500,000 · 1,234,567.89
+def suy_thu_tu_ngay(gia_tri: list[str]) -> tuple[str | None, int, int, int]:
+    """Mọi ô ngày dạng `a/b/YYYY` của MỘT tệp ⇒ (thứ tự `"DM"` | `"MD"` | None, ô chắc D/M, ô chắc M/D, ô mơ hồ).
+    Bằng chứng = ô có `a > 12` (⇒ D/M) hoặc `b > 12` (⇒ M/D); ô `a ≠ b ≤ 12` là MƠ HỒ. Thứ tự = bằng chứng DUY NHẤT; có cả hai
+    chiều ⇒ `"XUNG"` (tệp trộn); ⛔ bằng chứng nào ⇒ None."""
+    dm = md = mo_ho = 0
+    for g in gia_tri:
+        m = _DMY.match((g or "").strip())
+        if not m:
+            continue
+        a, b = int(m.group(1)), int(m.group(2))
+        if a > 12 and b <= 12:
+            dm += 1
+        elif b > 12 and a <= 12:
+            md += 1
+        elif a != b and a <= 12 and b <= 12:
+            mo_ho += 1
+    tt = "XUNG" if dm and md else ("DM" if dm else ("MD" if md else None))
+    return tt, dm, md, mo_ho
+
+
+_SO_NGHIN_PHAY = re.compile(r"^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$")        # 1,234,567 · 500,000 · 1,234,567.89 (⛔ bắt đầu bằng 0)
+_SO_THAP_PHAN_PHAY_0 = re.compile(r"^-?0\d*,\d+$")                        # 0,500 · 00,500 · 01,234 ⇒ thập phân kiểu VN (⛔ nghìn)
 _SO_NGHIN_CHAM = re.compile(r"^-?\d{1,3}(\.\d{3})+(,\d+)?$")            # 1.234.567 · 1.234.567,89 · 1.234 (MƠ HỒ)
 _SO_THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d{1,2}$")                      # 12,5 · 12,50
 
@@ -288,14 +315,17 @@ _SO_THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d{1,2}$")                      # 12,5 
 def chuan_so(s: str) -> tuple[str, bool]:
     """Chữ tiền (dạng hiển thị của bảng tính) → (chuỗi số CHUẨN `-?\\d+(\\.\\d+)?`, mơ hồ). ⛔ đoán lặng:
     · `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm = NGHÌN, phẩy = thập phân · `12,5` ⇒ thập phân.
-    · `1.234` (một chấm + đúng 3 số) ⇒ coi là NGHÌN (VN) và ĐÁNH DẤU mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán)."""
+    · `1.234` · `1,234` (MỘT dấu + đúng 3 số) ⇒ coi là NGHÌN và ĐÁNH DẤU mơ hồ (đối xứng; chuỗi nghìn hợp lệ ⛔ bắt đầu bằng 0);
+      `0,500` · `01,234` ⇒ THẬP PHÂN kiểu VN + mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán)."""
     t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
     if not t:
         return "", False
     if t.startswith("(") and t.endswith(")"):
         t = "-" + t[1:-1]
+    if _SO_THAP_PHAN_PHAY_0.match(t):
+        return t.replace(",", "."), len(t.split(",")[1]) == 3          # `0,5` · `0,50` chắc là thập phân; `0,500` mơ hồ (nghìn?)
     if _SO_NGHIN_PHAY.match(t):
-        return t.replace(",", ""), False
+        return t.replace(",", ""), t.count(",") == 1 and "." not in t
     if _SO_NGHIN_CHAM.match(t):
         return t.replace(".", "").replace(",", "."), t.count(".") == 1 and "," not in t
     if _SO_THAP_PHAN_PHAY.match(t):
@@ -318,7 +348,9 @@ class TepDoc:
     hang: list[tuple[int, list[str], str | None]] = field(default_factory=list)   # (dòng CSV, giá trị theo LUOC_DO, ngày ISO)
     so_dong_tho: int = 0
     mo_ho_dm: int = 0                      # số ngày mơ hồ D/M
-    mo_ho_so: int = 0                      # số ô tiền dạng `1.234` mơ hồ (coi là NGHÌN)
+    mo_ho_so: int = 0                      # số ô tiền dạng `1.234`/`1,234` mơ hồ (coi là NGHÌN)
+    thu_tu_ngay: str | None = None         # `"DM"` | `"MD"` suy từ CẢ TỆP (R0-R1-01); None = ⛔ có ô `a/b/YYYY`
+    bang_chung_ngay: int = 0               # số ô CHẮC CHẮN làm căn cứ suy thứ tự
     mtime: float = 0.0
     loi: list[str] = field(default_factory=list)
 
@@ -347,10 +379,10 @@ def nhan_ho(dau: list[list[str]]) -> tuple[int, str, str, list[str]]:
                            [f"(⛔ có: {c})" for c in khong if chuan_ten(c).casefold() in s][:3])
         if khop:
             khop.sort(reverse=True)
-            tot = [k for k in khop if k[0] == khop[0][0]]
-            if len({k[2] for k in tot}) > 1:
-                return i, "", "", [f"R-NHAN-HO-02: hàng {i + 1} khớp vân tay của {sorted({k[2] for k in tot})} ngang nhau "
-                                   f"(luật {sorted(k[1] for k in tot)}) — ⛔ đoán họ"]
+            ho_khop = sorted({k[2] for k in khop})
+            if len(ho_khop) > 1:                          # ≥ 2 HỌ khớp ⇒ ĐỎ (⛔ đoán họ nhiều tên-phải-có hơn — R0-R1-05)
+                return i, "", "", [f"R-NHAN-HO-02: hàng {i + 1} khớp vân tay của {ho_khop} (luật {sorted(k[1] for k in khop)}) "
+                                   f"— ⛔ đoán họ; tệp ghép hai bảng?"]
             return i, khop[0][1], khop[0][2], []
     if gan[0] >= 0:
         return -1, "", "", [f"R-NHAN-HO-01: ⛔ hàng nào trong {SO_HANG_TIM_TIEU_DE} hàng đầu khớp vân tay một họ; gần nhất "
@@ -388,19 +420,32 @@ def doc_tep(p: Path | str) -> TepDoc:
             cot_tien = [ten.index(c) for c in COT_TIEN.get(ho, ())]
             cot_ky = [ten.index(c) for c in COT_KY[ho] if c in ten]
             cot_ngay = {ten.index(COT_KY[ho][0])} if ho in ("bank", "p100", "h1000") else set(cot_ky)
+            tho: list[tuple[int, list[str]]] = []
             for n, row in enumerate(itertools.chain(dau[h + 1:], r), start=h + 2):
                 if not any(c.strip() for c in row):
                     continue
                 td_.so_dong_tho += 1
-                v = [(row[j].strip() if j is not None and j < len(row) else "") for j in chieu]
+                v = [(row[j].strip() if j is not None and j < len(row) else "") for j in chieu]   # CHỈ cột LUOC_DO (email ⛔ giữ)
                 for k in cot_tien:
                     v[k], md = chuan_so(v[k])
                     td_.mo_ho_so += int(md)
+                tho.append((n, v))
+            # THỨ TỰ ngày `a/b/YYYY` = của CẢ TỆP (R0-R1-01): suy từ ô CHẮC CHẮN; ⛔ bằng chứng / xung đột mà còn ô mơ hồ ⇒ ĐỎ
+            tt, dm, md_, mo_ho = suy_thu_tu_ngay([v[k] for _, v in tho for k in cot_ky])
+            td_.thu_tu_ngay, td_.bang_chung_ngay, td_.mo_ho_dm = (tt if tt in ("DM", "MD") else None), dm + md_, mo_ho
+            if tt == "XUNG":
+                td_.loi = [f"`{p.name}`: R-NGAY-01: tệp TRỘN hai thứ tự ngày `a/b/YYYY` ({dm} ô chắc D/M · {md_} ô chắc M/D) — ⛔ đoán; xuất lại một locale"]
+                return td_
+            if tt is None and mo_ho:
+                td_.loi = [f"`{p.name}`: R-NGAY-01: {mo_ho} ô ngày `a/b/YYYY` MƠ HỒ (cả hai ≤ 12) và ⛔ ô nào chắc chắn để suy "
+                           f"D/M hay M/D — ⛔ đoán từng ô; xuất ngày ISO `YYYY-MM-DD`"]
+                return td_
+            for n, v in tho:
                 ngay = None
                 for k in cot_ky:                                 # thử lần lượt các cột kỳ (PLT có 3)
-                    iso, md = phan_tich_ngay(v[k])
+                    iso, _ = phan_tich_ngay(v[k], td_.thu_tu_ngay)
                     if iso:
-                        ngay, td_.mo_ho_dm = iso, td_.mo_ho_dm + int(md)
+                        ngay = iso
                         if k in cot_ngay or ho == "plt":
                             v[k] = iso
                         break
@@ -483,26 +528,39 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
     r = LoDaChon(ky=ky)
     dau, cuoi = kiem_thang(ky)
     theo_ho: dict[str, list[TepDoc]] = {h: [] for h in HO}
+    bi_do: set[str] = set()                        # họ đã có tệp ĐỎ (⛔ thêm `R-MUON-01` ồn)
     for t in lo:
         if t.loi or t.ho is None:
             r.loi += t.loi or [f"`{t.ten}`: R-NHAN-HO-01: ⛔ nhận họ"]
+            if t.ho:
+                bi_do.add(t.ho)
             continue
         theo_ho[t.ho].append(t)
         r.tep.append({"ten": t.ten, "ho": t.ho, "luat": t.luat, "van_tay_td": t.van_tay_td, "dong_td": t.dong_td,
                       "so_cot_td": t.so_cot_td, "so_dong_tho": t.so_dong_tho, "bo_cam": t.bo_cam,
-                      "cot_vang": t.cot_vang, "mo_ho_dm": t.mo_ho_dm, "mo_ho_so": t.mo_ho_so})
+                      "cot_vang": t.cot_vang, "mo_ho_dm": t.mo_ho_dm, "mo_ho_so": t.mo_ho_so,
+                      "thu_tu_ngay": t.thu_tu_ngay, "bang_chung_ngay": t.bang_chung_ngay})
         if t.bo_cam:
             r.bo_cam.setdefault(t.ho, []).extend(t.bo_cam)
         if t.cot_vang:
             r.canh_bao.append(f"{t.ten}: họ {t.ho} vắng {len(t.cot_vang)}/{len(LUOC_DO[t.ho])} cột đọc (ô để trống): "
                               f"{t.cot_vang[:4]}{'…' if len(t.cot_vang) > 4 else ''}")
-        if t.mo_ho_dm:
-            r.canh_bao.append(f"{t.ten}: {t.mo_ho_dm} ngày dạng `a/b/YYYY` mơ hồ ⇒ coi là NGÀY/THÁNG (VN)")
+        if t.thu_tu_ngay:
+            r.canh_bao.append(f"{t.ten}: ngày dạng `a/b/YYYY` đọc theo thứ tự **{'NGÀY/THÁNG' if t.thu_tu_ngay == 'DM' else 'THÁNG/NGÀY'}** "
+                              f"— suy từ {t.bang_chung_ngay} ô CHẮC CHẮN của CẢ TỆP ({t.mo_ho_dm} ô mơ hồ đọc theo thứ tự ấy)")
         if t.mo_ho_so:
-            r.canh_bao.append(f"{t.ten}: {t.mo_ho_so} ô tiền dạng `1.234` (một chấm + 3 số) mơ hồ ⇒ coi dấu chấm là NGHÌN (VN)")
+            r.canh_bao.append(f"{t.ten}: {t.mo_ho_so} ô tiền mơ hồ (`1.234` · `1,234` một dấu + 3 số ⇒ coi là NGHÌN; `0,500` ⇒ thập phân)")
     for ho, ts in theo_ho.items():
         if len(ts) > 1:
-            r.canh_bao.append(f"họ {ho}: {len(ts)} tệp ({', '.join(t.ten for t in ts)}) ⇒ GỘP dòng (trùng dòng ⛔ khử)")
+            r.canh_bao.append(f"họ {ho}: {len(ts)} tệp ({', '.join(t.ten for t in ts)}) ⇒ dòng được CỘNG (⛔ KHỬ trùng giữa các tệp; "
+                              f"dòng giống hệt giữa hai tệp ⇒ `R-TRUNG-01` ĐỎ)")
+            dau_dong = [{tuple(v) for _, v, _ in t.hang} for t in ts]
+            for i in range(len(ts)):
+                for j in range(i + 1, len(ts)):
+                    chung = dau_dong[i] & dau_dong[j]
+                    if chung:
+                        r.loi.append(f"R-TRUNG-01: họ {ho}: tệp `{ts[i].ten}` và `{ts[j].ten}` có {len(chung)} dòng GIỐNG HỆT "
+                                     f"(mọi cột đọc) — ⛔ hai giao dịch; cộng hai lần ⇒ tiền ×2. Bỏ một tệp")
     truoc_ho: dict[str, list[TepDoc]] = {h: [] for h in HO}
     for t in truoc:
         if t.ho:
@@ -513,9 +571,15 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
         ngoai: Counter = Counter()
         hong: list[int] = []
         so_hong: list[int] = []
+        ma = 0                                                # dòng MA (⛔ ngày, ⛔ khoá nào — công thức điền xuống): bỏ + đếm, ⛔ ĐỎ
         for t in theo_ho[ho]:
             for n, v, ngay in t.hang:
                 if ngay is None:
+                    ten_c = ten_cot(ho)
+                    khoa_ma = ("Số chứng từ", "PS Nợ", "PS Có", "Tài khoản") if ho == "bank" else ("ID PMLine", "Reference number")
+                    if ho in ("bank", "p100") and not any(v[ten_c.index(c)] for c in khoa_ma):
+                        ma += 1
+                        continue
                     hong.append(n)
                     continue
                 if _thuoc_ky(ho, ky, ngay):
@@ -525,6 +589,8 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
                     chon.append(DongLo(v, ngay, "", t.ten, n))
                 else:
                     ngoai[ngay[:7]] += 1
+        if ma:
+            r.canh_bao.append(f"họ {ho}: {ma} dòng MA (⛔ ngày · ⛔ khoá) bị bỏ — thường là công thức điền xuống")
         if hong:
             msg = (f"họ {ho}: {len(hong)} dòng ⛔ đọc được kỳ (cột {COT_KY[ho][0]}) — dòng CSV {hong[:5]}")
             if ho in HO_DO_KHI_KY_HONG:
@@ -584,7 +650,17 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
                     chon += [DongLo(v, g, "MUON", t.ten, n) for n, v, g in rows]
                     r.muon.append({"ho": ho, "kieu": "thang", "ky_can": ky, "ky_muon": m, "tep": t.ten,
                                    "van_tay_td": t.van_tay_td, "so_dong": len(rows)})
-        if not chon:
+        if ho == "bank" and chon:
+            tk_trong = sum(1 for d in chon if not d.v[ten_cot("bank").index("Tài khoản")])
+            if tk_trong:
+                r.canh_bao.append(f"họ bank: {tk_trong} dòng thiếu `Tài khoản` ⇒ vào CCR thành nhóm `Mã TK sổ` rỗng")
+            ngay_co = sorted({d.ngay for d in chon if not d.muon})
+            if ngay_co:
+                r.canh_bao.append(f"họ bank: dòng của lô trải từ **{ngay_co[0]}** đến **{ngay_co[-1]}** ({len(ngay_co)} ngày có dòng; "
+                                  f"{len(chon)} dòng) — so với kỳ {ky}: đầu {dau.isoformat()} · cuối {cuoi.isoformat()}")
+        if not chon and ho in bi_do:
+            pass                                                # tệp họ này đã ĐỎ (nêu ở trên) — ⛔ thêm `R-MUON-01` ồn
+        elif not chon:
             if theo_ho[ho]:
                 vi = f"tệp lô có {sum(t.so_dong_tho for t in theo_ho[ho])} dòng nhưng 0 dòng thuộc kỳ {ky}"
             else:

@@ -211,31 +211,29 @@ def dung_ca(dv: dict, du_doan: dict[int, dict], toi_da: int = TOI_DA_CA) -> tupl
 
 # ───────────────────────────── CCR theo ngày ─────────────────────────────
 def tinh_ccr(dv: dict) -> dict[str, Any]:
-    """Vế ACCOUNTING của CCR từ giao dịch bank của kỳ: (tài khoản, tiền tệ) × ngày ⇒ Σ PS Nợ · Σ PS Có · ròng.
-    + `le` (LE nhiều nhất của cặp) + `muon` (ngày mà ô dựng trên dòng bank MƯỢN)."""
+    """Vế ACCOUNTING của CCR từ giao dịch bank của kỳ: **(pháp nhân LE, tài khoản, tiền tệ)** × ngày ⇒ Σ PS Nợ · Σ PS Có · ròng
+    (R0-R1-04: AP32 §2 — ma trận THỰC THỂ × … × ngày; ⛔ gộp hai pháp nhân cùng TK vào một dòng). `LE` rỗng ⇒ nhóm `""`.
+    `muon` = ngày mà ô dựng trên dòng bank MƯỢN."""
     from chay_thang_voi import _d
     dau, cuoi = rt.kiem_thang(dv["thang"])
     ngay = [(dau + dt.timedelta(days=i)).isoformat() for i in range((cuoi - dau).days + 1)]
     chi = {n: i for i, n in enumerate(ngay)}
     o: dict[tuple, dict[str, list]] = {}
-    so_gd, le_dem, muon = Counter(), defaultdict(Counter), defaultdict(set)
+    so_gd, muon = Counter(), defaultdict(set)
     for x in dv["ri"]:
         a, b = _d(x["no"]), _d(x["co"])
         if a is None or b is None or x["ngay"] not in chi:
             continue
-        k = (x["tk"] or "", x["cur"] or "")
+        k = (x.get("le") or "", x["tk"] or "", x["cur"] or "")
         m = o.setdefault(k, {"no": [Decimal(0)] * len(ngay), "co": [Decimal(0)] * len(ngay)})
         j = chi[x["ngay"]]
         m["no"][j] += a
         m["co"][j] += b
         so_gd[x["ngay"]] += 1
-        if x.get("le"):
-            le_dem[k][x["le"]] += 1
         if x.get("muon"):
             muon[k].add(x["ngay"])
     tk = sorted(o)
     return {"ngay": ngay, "tk": tk, "o": o,
-            "le": {k: (le_dem[k].most_common(1)[0][0] if le_dem[k] else "") for k in tk},
             "muon": {k: sorted(muon[k]) for k in tk},
             "ccr": {"tong": {"so_ngay": len(ngay), "so_ngay_co_gd": len(so_gd), "so_gd": sum(so_gd.values()),
                              "so_tai_khoan": len(tk), "o_accounting": len(tk) * 3 * len(ngay),
@@ -376,12 +374,11 @@ def dung_ccr(c: dict) -> tuple[list[str], list[list[Any]], Counter]:
     ngay = [dt.date.fromisoformat(n) for n in c["ngay"]]
     td = list(KHUON_CCR_NHAN) + [rt.nhan_ngay_ccr(d) for d in ngay] + [rt.COT_CO_MUON]
     hang, dem = [], Counter()
-    for tk, cur in c["tk"]:
-        m = c["o"][(tk, cur)]
+    for le, tk, cur in c["tk"]:
+        m = c["o"][(le, tk, cur)]
         no, co = m["no"], m["co"]
-        le = c["le"].get((tk, cur), "")
-        cờ = ("MUON:bank:" + ";".join(rt.nhan_ngay_ccr(dt.date.fromisoformat(n)) for n in c["muon"][(tk, cur)])
-              if c["muon"].get((tk, cur)) else "")
+        cờ = ("MUON:bank:" + ";".join(rt.nhan_ngay_ccr(dt.date.fromisoformat(n)) for n in c["muon"][(le, tk, cur)])
+              if c["muon"].get((le, tk, cur)) else "")
         for ten, ds in zip(rt.CCR_DONG_ACCOUNTING, (no, co, [a - b for a, b in zip(no, co)])):
             hang.append(rt.nhan_ccr(tk, cur, ten, le) + [rt.chu_tien(v) for v in ds] + [cờ])
             dem["ENGINE"] += len(ds)
@@ -409,7 +406,10 @@ def sinh_bao_cao(b: dict) -> str:
                                                   or "— ⛔ có tệp") +
                  f" | {sum(t['so_dong_tho'] for t in ts)} | {len(dong) - muon} | {muon} | {len(dong)} | "
                  f"{', '.join(sorted(set((r.bo_cam.get(ho, []) if r else [])))) or '—'} |")
-    h += ["", "## 2 · MƯỢN bản trước", ""]
+    h += ["", f"**Phạm vi vòng này (cố định):** ① H1000 · PLT được nhận · đếm · mượn nhưng **0 ô** ITL/CCR dựng trên chúng (engine tháng chỉ dùng "
+          f"bank + FPS) — cột `dùng` ở trên là số dòng ĐỌC, ⛔ số dòng đã vào ô nào; ② ITL xuất **A–AT = 46** trong **64** cột có tên của "
+          f"`ITL Ledge`; **AU–BL (18 cột: ALLOCATE 3 · AUDIT 15) ⛔ sinh** — ô trống ở đó là CHƯA LÀM, ⛔ lỗi.", "",
+          "## 2 · MƯỢN bản trước", ""]
     if r and r.muon:
         for m in r.muon:
             if m["kieu"] == "thang":
@@ -425,7 +425,7 @@ def sinh_bao_cao(b: dict) -> str:
     else:
         h.append("Không mượn gì (đủ 4 họ, đủ kỳ).")
     if r and r.canh_bao:
-        h += ["", "Cảnh báo: " + " · ".join(r.canh_bao[:10])]
+        h += ["", f"Cảnh báo ({len(r.canh_bao)}):"] + [f"- {w}" for w in r.canh_bao]
     if "agents" in b:
         h += ["", "## 3 · Chuỗi agent", "", f"Chuỗi: **{b['chuoi']}** · " + " · ".join(
             f"`{a['ma']}` cổng A4 {a['dat_a4']} · khớp {a['khop']}/{a['mau_so']}" for a in b["agents"]),
@@ -438,7 +438,8 @@ def sinh_bao_cao(b: dict) -> str:
               f"EBT · EBA · DIF = `{rt.CCR_CHUA_DO}` — {rt.CCR_LY_DO_TRONG}.", "",
               "## 5 · Thời gian · chi phí", "",
               f"- Thời gian: **{b['giay']:.1f} s** cho **{b['so_ngay_du_lieu']}** ngày CÓ dòng bank ⇒ **{b['giay_mot_ngay']:.1f} s/ngày** "
-              f"(mong ≤ {MONG_GIAY_MOT_NGAY} s = 5 phút/ngày: **{'ĐẠT' if b['giay_mot_ngay'] <= MONG_GIAY_MOT_NGAY else 'KHÔNG ĐẠT'}**).",
+              f"(**trung bình** cả lô ÷ số ngày có dòng bank — ⛔ phải thời gian một ngày; mong ≤ {MONG_GIAY_MOT_NGAY} s = 5 phút/ngày: "
+              f"**{'ĐẠT' if b['giay_mot_ngay'] <= MONG_GIAY_MOT_NGAY else 'KHÔNG ĐẠT'}**).",
               f"- Token vào/ra: {b['chi_phi']['token_vao']}/{b['chi_phi']['token_ra']} · {b['chi_phi']['so_goi']} lời gọi · "
               f"USD: {b['usd_nhan']} · trần {TRAN_USD_LO if b['che_do'] == 'THẬT' else '—'} USD/lô.", "",
               "## 6 · Cách ly (AC23)", "",
@@ -523,7 +524,9 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
                 kc = ch.chay_chuoi(ncc, cc, may, dap_an={"noi": {}}, goc_skill=GOC_SKILL)
             finally:
                 if a.that:
-                    cav.ghi_nhat_ky(ncc, f"ri_thang_{a.ky}", tm=ra)
+                    nk_tep = cav.ghi_nhat_ky(ncc, f"ri_thang_{a.ky}", tm=ra)
+                    if nk_tep:
+                        os.chmod(nk_tep, 0o600)                 # R0-R1-12: nhật ký cùng quyền với ITL/CCR/BAO_CAO
             b["chuoi"] = "ĐẠT" if kc.dat else ("DỪNG: " + (kc.dung_o or "?"))[:300]
             if not kc.dat:
                 b["do"].append(b["chuoi"])
@@ -546,7 +549,8 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
                                f"CCR_{m}.csv": rt.van_tay([tdc, hc])}
             b["so_ngay_du_lieu"] = len({x["ngay"] for x in dv["ri"]})
             b["chi_phi"] = mh.tong_nhat_ky(nk) if nk else {"so_goi": 0, "token_vao": 0, "token_ra": 0, "chi_phi_usd": 0}
-            b["usd_nhan"] = cav.nhan_usd(b["chi_phi"]) if nk else "0 USD — GIẢ: 0 lời gọi thật"
+            b["usd_nhan"] = (cav.nhan_usd(b["chi_phi"]) if nk else
+                             ("0 USD — THẬT: 0 lời gọi (chuỗi dừng trước lời đầu)" if a.that else "0 USD — GIẢ: 0 lời gọi thật"))
         finally:
             if kho is not None:
                 kho.dong()
@@ -600,10 +604,11 @@ def main(argv: list[str] | None = None) -> int:
     if r:
         for t in r.tep:
             print(f"NHẬN {t['ho']} ← {t['ten']} · luật {t['luat']} · hàng tiêu đề {t['dong_td']} · {t['so_dong_tho']} dòng"
+                  f"{' · ngày ' + ('D/M' if t['thu_tu_ngay'] == 'DM' else 'M/D') + ' (suy từ ' + str(t['bang_chung_ngay']) + ' ô chắc)' if t['thu_tu_ngay'] else ''}"
                   f"{' · bỏ cột ' + ' + '.join(t['bo_cam']) if t['bo_cam'] else ''}")
         for m in r.muon:
             print(f"MƯỢN {m['ho']} {m.get('ky_muon') or m.get('ngay')} ← {m['tep']} · vân tay tiêu đề {m['van_tay_td']} · {m['so_dong']} dòng")
-        for w in r.canh_bao[:12]:
+        for w in r.canh_bao:                                       # R0-R1-17: in ĐỦ, ⛔ cắt
             print(f"CẢNH BÁO: {w}")
     if "agents" in b:
         print(f"đã ghi {ra}/ITL_ADJUST_{a.ky}.csv · CCR_{a.ky}.csv · BAO_CAO_{a.ky}.md")
