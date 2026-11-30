@@ -37,7 +37,8 @@ _HAM_CAM = re.compile(
     r"|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile|pg_\w*advisory\w*"
     r"|nextval|setval|pg_notify|txid_current\w*|pg_current_xact_id\w*|pg_switch_wal|pg_create_\w+"
     r"|pg_drop_\w+|pg_logical_\w+|pg_replication_\w+|query_to_xml\w*|table_to_xml\w*|cursor_to_xml\w*"
-    r"|pg_import_system_collations|pg_promote|pg_log_backend_memory_contexts)\s*\(",
+    r"|pg_import_system_collations|pg_promote|pg_log_backend_memory_contexts"
+    r"|pg_stat_reset\w*)\s*\(",   # `MCP-R1-02` (KQ-373): `pg_stat_reset()` lọt lớp 1 — vai PG chặn `42501`
     re.IGNORECASE)
 _KHOA_DONG = re.compile(r"\bFOR\s+(UPDATE|SHARE|NO\s+KEY|KEY)\b", re.IGNORECASE)
 _TU = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")

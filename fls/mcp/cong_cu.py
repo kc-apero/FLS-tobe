@@ -18,8 +18,8 @@ Sáu công cụ *(tên là API công khai — đổi tên là vỡ connector c�
      hoàn tác *(đo 27/11: `SHOW default_transaction_read_only` sau ROLLBACK = `on`)*;
   ⓒ `SET LOCAL statement_timeout` — `pg_sleep` quá hạn bị PG huỷ `57014` *(đo: đặt lại
      `statement_timeout` = 0 BÊN TRONG câu ⛔ gỡ được hạn của chính câu ấy)*;
-  ⓓ `prepare=True` ⇒ giao thức MỞ RỘNG ⇒ PG từ chối `42601` *"cannot insert multiple commands into a
-     prepared statement"* *(đo: thiếu nó, `psycopg` gửi giao thức ĐƠN và `select 1; delete …` chạy CẢ HAI)*.
+  ⓓ con trỏ PHÍA MÁY CHỦ (`DECLARE`, `MCP-R1-01`) ⇒ giao thức MỞ RỘNG + ngữ pháp `DECLARE`: nhiều câu ⇒ `42601`
+     *(đo 27/11: con trỏ phía khách ⛔ `prepare` ⇒ `select 1; delete …` chạy CẢ HAI)*; DML/DDL/COPY/SET ⇒ `42601`.
 
 ⭐ Nhật ký (AC-5): MỖI lời gọi ⇒ một bản ghi `{ai, cong_cu, sql_bam, so_dong, ms, ket_qua}` — băm
 SHA-256 (16 hex) của câu, ⛔ câu, ⛔ nội dung trả về. Trần tốc độ theo người (cửa sổ trượt 60 giây).
@@ -101,11 +101,23 @@ def _ngoac(ten: str) -> str:
     return '"' + ten.replace('"', '""') + '"'
 
 
-def chay_doc(conn: Any, sql: str, gioi_han: int, han_ms: int) -> dict:
-    """Lớp chặn KHO: chạy `sql` trong MỘT giao dịch READ ONLY có hạn giờ, giao thức mở rộng, ROLLBACK.
+LO_FETCH = 20   # dòng / một lần FETCH của con trỏ phía máy chủ — trần RAM ≈ 20 dòng + phần đã giữ (≤ tran_byte)
+
+
+def chay_doc(conn: Any, sql: str, gioi_han: int, han_ms: int, tran_byte: int | None = None) -> dict:
+    """Lớp chặn KHO: chạy `sql` qua CON TRỎ PHÍA MÁY CHỦ trong MỘT giao dịch READ ONLY có hạn giờ, rồi ROLLBACK.
 
     ⛔ ⛔ KHÔNG kiểm câu — đó là việc của `chan_sql.kiem`. Hàm này phải TỰ đứng vững khi lớp kia vắng.
     Lỗi kho ⇒ `LoiCongCu("KHO_TU_CHOI", "<sqlstate>: <dòng đầu lời PG>")`.
+
+    ⛔⛔ `MCP-R1-01` *(`KQ-373`, 30/11)*: bản đầu dùng con trỏ PHÍA KHÁCH (`cursor()` + `fetchmany`) — psycopg
+    đã nạp TRỌN kết quả vào RAM rồi mới cắt: `generate_series(1,4000000)` với `gioi_han=10` ⇒ RSS **+405 MB**
+    trên service `1Gi`. Nay: `DECLARE … CURSOR` (con trỏ có tên) + `FETCH` từng lô `LO_FETCH` dòng; dừng khi đủ
+    `gioi_han + 1` dòng HOẶC vượt `tran_byte` ⇒ kho chỉ gửi phần được đọc.
+    ⭐ Kèm một lớp chặn MẠNH hơn bản cũ: `DECLARE` chỉ nhận câu truy vấn — DML/DDL/`COPY`/`SET`/`SELECT INTO` ⇒
+    `42601`, CTE chứa DML ⇒ `0A000`, nhiều câu ⇒ `42601` *(đo 30/11)*. `READ ONLY` vẫn cần: hàm GHI trong
+    `SELECT` (`nextval`) ⇒ chỉ nó chặn (`25006`; bỏ nó ⇒ `nextval` chạy — bài `test_lop2_READ_ONLY_…`).
+    ⚠ Còn lại: MỘT dòng khổng lồ (vd một giá trị 200 MB) vẫn phải nhận trọn dòng ấy — trần là một dòng, ⛔ cả kết quả.
     """
     if not (1 <= gioi_han) or not (1 <= han_ms):
         raise LoiCongCu("THAM_SO", "gioi_han/han_ms phải ≥ 1")
@@ -114,16 +126,31 @@ def chay_doc(conn: Any, sql: str, gioi_han: int, han_ms: int) -> dict:
         conn.execute(f"SET LOCAL statement_timeout = {int(han_ms)}")
         conn.execute(f"SET LOCAL lock_timeout = {int(min(han_ms, 2_000))}")
         conn.execute(f"SET LOCAL idle_in_transaction_session_timeout = {int(han_ms) * 2}")
-        cur = conn.cursor()
+        dong: list = []
+        tong, ly_do = 0, None
         try:
-            cur.execute(sql, prepare=True)
+            cur = conn.cursor(name="fls_mcp_doc")
+            cur.execute(sql)
+            cot = [d.name for d in (cur.description or [])]
+            while ly_do is None:
+                lo = cur.fetchmany(LO_FETCH)
+                if not lo:
+                    break
+                for d in lo:
+                    if len(dong) == gioi_han:
+                        ly_do = "tran_dong"
+                        break
+                    if tran_byte is not None:
+                        tong += len(json.dumps(_json_an(list(d)), ensure_ascii=False))
+                        if tong > tran_byte:
+                            ly_do = "tran_byte"
+                            break
+                    dong.append(list(d))
         except Exception as e:                                   # noqa: BLE001 — lỗi kho bất kỳ ⇒ có tên
             ma = getattr(e, "sqlstate", None) or type(e).__name__
             dong1 = (str(e).strip().splitlines() or [""])[0][:200]
             raise LoiCongCu("KHO_TU_CHOI", f"{ma}: {dong1}") from None
-        cot = [d.name for d in (cur.description or [])]
-        dong = cur.fetchmany(gioi_han + 1) if cur.description else []
-        return {"cot": cot, "dong": [list(d) for d in dong[:gioi_han]], "bi_cat": len(dong) > gioi_han}
+        return {"cot": cot, "dong": dong, "bi_cat": ly_do is not None, "ly_do_cat": ly_do}
     finally:
         try:
             conn.execute("ROLLBACK")
@@ -198,15 +225,6 @@ class CongCu:
             raise LoiCongCu("THAM_SO", "gioi_han phải ≥ 1")
         return min(g, self.ch.tran_dong)
 
-    def _cat_byte(self, dong: list) -> tuple[list, bool]:
-        tong, ra = 0, []
-        for d in dong:
-            tong += len(json.dumps(d, ensure_ascii=False))
-            if tong > self.ch.tran_byte:
-                return ra, True
-            ra.append(d)
-        return ra, False
-
     # ── 1 · liet_ke_bang ─────────────────────────────────────────────────────────────────────
     def _danh_sach(self, conn) -> list[tuple[str, str, str | None]]:
         r = chay_doc(conn, (
@@ -254,11 +272,10 @@ class CongCu:
             g = self._gioi_han(gioi_han)
             cau = chan_sql.kiem(sql)                 # LỚP 1 — ứng dụng
             with self.mo_doc() as conn:              # LỚP 2 — kho (vai fls_doc · READ ONLY · hạn giờ)
-                r = chay_doc(conn, cau.sql, g, self.ch.han_ms)
-            dong, cat_byte = self._cat_byte([_json_an(d) for d in r["dong"]])
+                r = chay_doc(conn, cau.sql, g, self.ch.han_ms, self.ch.tran_byte)
+            dong = [_json_an(d) for d in r["dong"]]
             return {"cot": r["cot"], "dong": dong, "so_dong": len(dong), "gioi_han": g,
-                    "bi_cat": r["bi_cat"] or cat_byte,
-                    "ly_do_cat": "tran_dong" if r["bi_cat"] else ("tran_byte" if cat_byte else None)}
+                    "bi_cat": r["bi_cat"], "ly_do_cat": r["ly_do_cat"]}
         return self._chay(ai, "truy_van_doc", viec, sql=sql if isinstance(sql, str) else None)
 
     # ── 4 · liet_ke_tuyen / 5 · goi_tuyen / 6 · cong ─────────────────────────────────────────

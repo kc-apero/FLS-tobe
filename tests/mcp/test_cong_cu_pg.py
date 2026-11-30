@@ -212,3 +212,53 @@ def test_STDIO_tien_trinh_that_dung_lenh_cua_mcp_json(kho_mcp):
             r = await c.call_tool("truy_van_doc", {"sql": f"select count(*) from fls_itl where run_id = '{kho_mcp['run']}'"})
             return json.loads(r.content[0].text)
     assert anyio.run(chay)["dong"] == [[3]]
+
+
+_DO_RSS = r"""
+import json, resource, sys
+sys.path.insert(0, sys.argv[1])
+from fls.mcp.cong_cu import CauHinh, CongCu
+from tests.mcp.conftest import mo_doc_vai
+dsn, che_do, sql, g = sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
+mo = mo_doc_vai(dsn)
+with mo() as c:                                  # làm nóng: import + kết nối, rồi mới lấy mốc
+    c.execute("select 1")
+nen = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+if che_do == "moi":
+    d = CongCu(mo, CauHinh(han_ms=60_000, toc_do_phut=99), ghi_nhat_ky=lambda b: None).truy_van_doc("x", sql, g)
+    ra = {"so_dong": d["so_dong"], "bi_cat": d["bi_cat"], "ly_do": d["ly_do_cat"]}
+else:                                            # ĐỐI CHỨNG = cách của bản 27/11 (con trỏ phía khách)
+    with mo() as c:
+        cur = c.cursor(); cur.execute(sql, prepare=True); ra = {"so_dong": len(cur.fetchmany(g + 1))}
+ra["rss_tang_mb"] = round((resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - nen) / 1024, 1)
+print(json.dumps(ra))
+"""
+
+
+def _rss(kho_mcp, che_do, sql, g):
+    import subprocess
+    import sys
+    from pathlib import Path
+    goc = str(Path(__file__).resolve().parents[2])
+    r = subprocess.run([sys.executable, "-c", _DO_RSS, goc, kho_mcp["dsn_doc"], che_do, sql, str(g)],
+                       capture_output=True, text=True, timeout=300, cwd=goc)
+    assert r.returncode == 0, r.stderr[-2000:]
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def test_MCP_R1_01_cau_LON_RAM_bi_CHAN_tren_va_tra_DUNG_tran(kho_mcp):
+    """`MCP-R1-01` (KQ-373): 3 triệu dòng, `gioi_han=10` ⇒ đúng 10 dòng + `bi_cat` · RAM đỉnh tăng < 30 MB.
+    Đối chứng (`Đ5`): cùng câu qua con trỏ PHÍA KHÁCH (bản cũ) ⇒ RAM đỉnh tăng > 150 MB — phép đo CẮN được."""
+    sql = "select g, 'dong thu ' || g as nhan from generate_series(1, 3000000) g"
+    moi = _rss(kho_mcp, "moi", sql, 10)
+    assert (moi["so_dong"], moi["bi_cat"], moi["ly_do"]) == (10, True, "tran_dong")
+    assert moi["rss_tang_mb"] < 30, moi
+    cu = _rss(kho_mcp, "cu", sql, 10)
+    assert cu["so_dong"] == 11 and cu["rss_tang_mb"] > 150, cu
+
+
+def test_MCP_R1_01_dong_BEO_dung_o_TRAN_BYTE_khi_dang_doc(kho_mcp):
+    """500 dòng × 1 MB = 500 MB nếu nạp trọn; trần byte 1 MB cắt khi ĐANG đọc ⇒ RAM đỉnh tăng < 120 MB."""
+    moi = _rss(kho_mcp, "moi", "select repeat('a', 1000000) from generate_series(1, 500)", 1000)
+    assert moi["bi_cat"] and moi["ly_do"] == "tran_byte" and moi["so_dong"] <= 1, moi
+    assert moi["rss_tang_mb"] < 120, moi

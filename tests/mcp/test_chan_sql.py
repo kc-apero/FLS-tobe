@@ -32,6 +32,7 @@ CHAN = [
     ("select pg_read_file('/etc/passwd')", "HAM_CAM"),
     ("select lo_import('/etc/passwd')", "HAM_CAM"),
     ("select nextval('s')", "HAM_CAM"),
+    ("select pg_stat_reset()", "HAM_CAM"),                  # MCP-R1-02
     ("select * from fls_itl for update", "TU_KHOA_CAM"),
     ("select * from fls_itl for share", "KHOA_DONG"),
     ("select U&\"\\0073et_config\"('a','b',false)", "UNICODE_ESCAPE"),
@@ -59,5 +60,5 @@ def test_cau_bi_CHAN_voi_ma_CO_TEN(sql, ma):
 
 
 def test_dem_mong_hai_chieu():
-    """`Đ5` — khai `mong`: 10 câu đi qua · 22 câu bị chặn. Thêm/bớt một câu là phải sửa con số."""
-    assert (len(DUOC), len(CHAN)) == (10, 22)
+    """`Đ5` — khai `mong`: 10 câu đi qua · 23 câu bị chặn. Thêm/bớt một câu là phải sửa con số."""
+    assert (len(DUOC), len(CHAN)) == (10, 23)

@@ -24,8 +24,7 @@ token; danh sách đọc từ biến/bí mật (`FLS_MCP_CHO_PHEP`), ⛔ ghim tr
      scale-về-0 ⇒ bộ nhớ mất mỗi lần ngủ — một client lưu trong RAM sẽ bắt chủ kết nối lại mỗi sáng.
      Chỉ MÃ UỶ QUYỀN (sống 5 phút) nằm RAM: mất ⇒ người bấm đăng nhập lại, ⛔ lộ gì.
   ⓔ `redirect_uri` ⛔ tuỳ ý: chỉ `https://claude.ai/api/mcp/auth_callback` *(claude.com docs — nguyên văn
-     "register exactly this redirect URI")*, `https://claude.com/api/mcp/auth_callback` *(⚠ CHƯA kiểm — chỉ
-     thấy ở bài hỗ trợ cũ nay 404; để sẵn: vẫn là miền Anthropic)* và vòng lặp `http://localhost|127.0.0.1`
+     "register exactly this redirect URI")* và vòng lặp `http://localhost|127.0.0.1`
      *(Claude Code nối HTTP)*. Thêm bằng `FLS_MCP_REDIRECT_THEM`.
 
 ⛔ Mỗi lời gọi kiểm LẠI email ∈ danh sách ⇒ gỡ một email là token của người ấy chết NGAY lượt sau.
@@ -52,7 +51,9 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from fls.mcp.ky import TIEN_TO_TOKEN, Ky, _b64  # noqa: F401 — stdlib, dùng chung với BÁO CÁO của 10_mcp.sh
 
 PHAM_VI = "fls.doc"
-REDIRECT_CLAUDE = ("https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback")
+# `MCP-R1-04` (KQ-373): CHỈ redirect tài liệu claude.com nêu (đọc 28/11) — `claude.com/api/…` ⛔ có nguồn ⇒ bỏ;
+#   cần thì thêm bằng `FLS_MCP_REDIRECT_THEM`.
+REDIRECT_CLAUDE = ("https://claude.ai/api/mcp/auth_callback",)
 DUONG_GOOGLE_VE = "/oauth/google/callback"
 
 
