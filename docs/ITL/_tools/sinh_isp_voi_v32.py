@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""Sinh ISP Voi FLS v3.2 — cùng số với AP v3.2.0 (apr-build-ap §A.30), khuôn build-isp (8 trường + 2 substep mỗi bước).
+
+ĐỎ *(Đ5 — ⛔ ghi tệp)* khi: bước thiếu trường · phụ thuộc trỏ vào bước không có · DAG có chu trình · ước lượng trần > 4h ·
+AP ghim sai sha256 · một tệp sở hữu bởi hai bước cùng wave · thứ tự găng khai ≠ đường dài nhất máy tính.
+"""
+from __future__ import annotations
+
+import hashlib
+import sys
+from pathlib import Path
+
+GOC = Path(__file__).resolve().parents[3]
+AP = GOC / "docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.0_Luong-Ke-toan-Tai-CSV_2026-11-30.html"
+RA = GOC / "docs/ITL/02_BA/Artifacts/IncrementalStepPlan-FLS-Voi_v3.2.0.md"
+NGAY = "2026-11-30"
+
+# (id, tên, làn, phụ thuộc, (h_min, h_max), AP §, AC, goal, scope_gồm, scope_ngoài, khái niệm mới, components, preconditions,
+#  tests_be, tests_fe, artifacts, exit, owner_files)
+B = [
+    dict(id="R0", ten="G0 tay: tháng 9 từ đúng 4 CSV RI → agent → ITL adjust + CCR (= WO-395, đang làm)", lan="DATA", dep=[], h=(3, 4), ap="§4.5.2.1 · §4.5.4.3–4 · AP32_luong_co_ban.md §1–§4", ac="AC23 · AC21 (một tháng)",
+         goal="`tools/xuat_ri_csv.py` xuất 4 CSV (bank · P100/FPS · H1000 · PLT) đúng lược đồ `AP32_luong_co_ban.md` §1; `tools/chay_ri_thang.py --thang 2026-09` chạy chuỗi agent CÁCH LY (chỉ 4 CSV + config ≤ tháng) ra `ITL_ADJUST_2026-09.csv` + `CCR_2026-09.csv` theo khuôn §2 để chủ so tay với kế toán.",
+         gom="phiếu WO-395 (orchestrator 30/11, nhánh `isp/RI9`) — ISP chỉ ghi nó làm gốc đường găng: lược đồ + khuôn đầu ra mà N0 · T1 · O1 · O2a dùng lại", ngoai="màn · ký · lô trong kho (các bước sau)", moi="cách ly đầu vào chống overfit (AC23)",
+         comp="DATA: `tools/xuat_ri_csv.py` · `tools/chay_ri_thang.py` (sở hữu bởi WO-395, ⛔ bước khác chạm). FE: N/A (G0 bằng lệnh).", pre="WO-395 đã phát · SA chỉ-đọc ở máy chủ chạy",
+         be=["R0-1 · 4 CSV xuất có tiêu đề = §1 (đếm cột có tên)", "R0-2 · chạy trong thư mục rỗng chỉ có 4 CSV + kho config ⇒ chạy được; tệp mở ngoài danh sách = 0 (AC23)", "R0-3 · đầu ra đúng khuôn §2 (A–R + S–AT · CCR có hàng DIF hoặc 'chưa đo')", "R0-4 · so đáp án ở tiến trình riêng, sau khi đầu ra đã ghi"],
+         fe=[], art="2 công cụ + 2 tệp đầu ra tháng 9 (ngoài repo — giá trị thật)", exit="theo BG/KQ của WO-395; ISP này chỉ dùng hợp đồng lược đồ + khuôn đã chứng minh",
+         files=["tools/xuat_ri_csv.py", "tools/chay_ri_thang.py"]),
+    dict(id="N0", ten="Bộ tệp CSV mẫu bốn họ + tám tệp cài lỗi (⛔ giá trị thật)", lan="DATA", dep=["R0"], h=(2, 3), ap="§4.5.2.1 · §4.5.2.3", ac="AC13 · AC14 · AC18",
+         goal="`tests/fixture/csv_lo/` có 4 tệp hợp lệ (bank L1 38 cột · bank dạng 7 · PM 28 · H1000 37) + 1 tệp PLT 30 cột + 8 tệp cài lỗi (mỗi luật T1–T8 một), tiêu đề đúng chữ đo 30/11, giá trị TỔNG HỢP; một bài canh đếm tiêu đề khớp bản khai.",
+         gom="sinh tệp bằng script từ bản khai tiêu đề (AP §4.5.2.1) + giá trị giả tất định; bản khai vân tay tiêu đề `fls/nap_csv/khai_ho.py` (dữ liệu, ⛔ logic)", ngoai="đọc Sheets (đã đo ở AP) · giá trị thật (CẤM)", moi="không có — chỉ fixture",
+         comp="DATA: `tests/fixture/csv_lo/*` · `tools/sinh_csv_mau.py` · `fls/nap_csv/khai_ho.py`. FE/BE: N/A (fixture).", pre="AP v3.2.0 §4.5.2.1 (tên cột đo) · `quet_pii_repo` chạy được",
+         be=["N0-1 · mỗi tệp hợp lệ: số cột có tên = bản khai (L1 36/38 · dạng 7 7/7 · PM 28/28 · H1000 37/37 · PLT 30/30) — pytest, đỏ trước vì chưa có tệp", "N0-2 · 8 tệp lỗi, mỗi tệp đúng một khiếm khuyết khai trong tên tệp — pytest", "N0-3 · `quet_pii_repo` = 0 trên thư mục fixture"],
+         fe=[], art="16 tệp fixture + bản khai họ + script sinh lại tất định", exit="N0-1…3 xanh; sinh lại 2 lần ⇒ cùng sha256",
+         files=["tests/fixture/csv_lo/", "tools/sinh_csv_mau.py", "fls/nap_csv/khai_ho.py"]),
+    dict(id="T1", ten="Soát CSV thuần T1–T8 (⛔ kho)", lan="BE", dep=["N0"], h=(3, 4), ap="§4.5.2.3", ac="AC14 · AC18",
+         goal="`soat_tep(bytes) → BaoCaoSoat` trả họ nhận ra + danh sách (luật, họ, số dòng/cột) đúng cho 4 tệp hợp lệ (0 ĐỎ) và 8 tệp lỗi (đúng 1 luật mỗi tệp).",
+         gom="tìm hàng tiêu đề trong 10 hàng đầu bằng vân tay · nhận họ · bỏ cột `PM_COT_RIENG_TU` TRƯỚC khi đọc giá trị · kiểu/kỳ/trùng trong tệp · trần kích thước", ngoai="trùng với kho (T2) · ghi ảnh", moi="đọc CSV tải lên (một khái niệm)",
+         comp="BE: `fls/nap_csv/soat.py` (thuần, ⛔ import `fls.db`). DB/FE: N/A.", pre="N0 done",
+         be=["T1-1 · 4 tệp hợp lệ ⇒ 0 ĐỎ, họ đúng", "T1-2 · 8 tệp lỗi ⇒ mỗi tệp đúng luật khai (T1 0 họ / ≥2 họ · T2 cột cấm · … · T8 thiếu FPS)", "T1-3 · cột `Email Address`: giá trị ⛔ xuất hiện ở bất kỳ trường nào của BaoCaoSoat (bài canh chuỗi)", "T1-4 · hàng tiêu đề ở hàng 3 (L1) và hàng 7 (PLT) đều tìm ra; ⛔ tìm thấy ⇒ ĐỎ T1 (Đ5)"],
+         fe=[], art="module thuần + 4 nhóm bài", exit="T1-1…4 xanh; cổng được chứng minh ĐỎ: xoá luật T2 ⇒ T1-3 đỏ, trả nguyên",
+         files=["fls/nap_csv/soat.py", "tests/nap_csv/test_soat.py"]),
+    dict(id="T2", ten="Lô + ảnh chỉ-thêm có vân tay", lan="BE", dep=["T1"], h=(3, 4), ap="§4.5.2.4", ac="AC13",
+         goal="`tao_lo(tep[], ky, actor)` ghi `fls_lo` + ảnh lằn `CSV-*` trong `fls_chup*`; gọi lại cùng tệp ⇒ trả lô cũ `khong_doi`, 0 dòng mới.",
+         gom="di trú `0029_lo_csv.sql` (`fls_lo`: lo_id · ky · actor · trang_thai · van_tay; `fls_chup.lo_id` cột mới, null với ảnh cũ) · lằn CSV-BANK/FPS/H1000/PLT", ngoai="nạp sổ (T5) · API (T3)", moi="persistence của lô",
+         comp="DB: `fls/db/migrations/0029_lo_csv.sql` · `fls/db/schema.py`. BE: `fls/repo/lo_csv.py`. FE: N/A.", pre="T1 done · PG test :5433 · quyết D3",
+         be=["T2-1 · lô mới ⇒ 1 `fls_lo` + n ảnh, dòng ảnh = dòng tệp theo họ", "T2-2 · cùng vân tay ⇒ `khong_doi`, Δ dòng = 0 ở `fls_lo` · `fls_chup*`", "T2-3 · actor rỗng ⇒ lỗi có tên, 0 dòng", "T2-4 · `pg_verify` xanh; ERD/golden sinh lại"],
+         fe=[], art="di trú 0029 + repo + ERD/golden sinh lại", exit="T2-1…4 xanh · `python -m fls.db.pg_migrate` xanh · `lint-imports` 11 hợp đồng",
+         files=["fls/db/migrations/0029_lo_csv.sql", "fls/db/schema.py", "fls/repo/lo_csv.py", "tests/repo/test_lo_csv_pg.py"]),
+    dict(id="T3", ten="API tải lô: xem trước → nạp → đọc", lan="BE", dep=["T2"], h=(3, 4), ap="§4.5.2 · UF-3.2–3.4", ac="AC13 · AC14",
+         goal="`POST /lo/xem-truoc` (multipart) trả BaoCaoSoat; `POST /lo` ghi lô khi 0 ĐỎ; `GET /lo/{id}` trả họ · số dòng · trạng thái; chế độ `doc` ⇒ 403.",
+         gom="3 tuyến trong `bang_tuyen.py` · actor từ token · trần kích thước trước khi đọc thân", ngoai="nạp sổ · nút chạy agent", moi="không có (dùng T1 · T2)",
+         comp="BE: `fls/api/bang_tuyen.py` · `fls/api/xu_ly.py`. DB: dùng T2. FE: N/A (T4).", pre="T2 done · quyết D1 (trần multipart Cloud Run)",
+         be=["T3-1 · xem trước 4 tệp ⇒ 200 + 0 ĐỎ, ⛔ ghi", "T3-2 · nạp ⇒ 201 lo_id; nạp lại ⇒ 200 `khong_doi`", "T3-3 · tệp có ĐỎ ⇒ 422 tên luật, 0 dòng", "T3-4 · chế độ `doc` ⇒ 403", "T3-5 · `soi_bang_tuyen` = số tuyến + 3"],
+         fe=[], art="3 tuyến + bài API", exit="T3-1…5 xanh · `tools/soi_bang_tuyen.py` xanh",
+         files=["fls/api/bang_tuyen.py", "fls/api/xu_ly.py", "tests/api/test_lo_csv.py"]),
+    dict(id="T4", ten="F04 › thẻ Tải CSV (năm trạng thái)", lan="FE", dep=["T3"], h=(3, 4), ap="§4.5.2.5 · Figure 4.5.2.5", ac="AC12 · AC18",
+         goal="F04 có thẻ `Tải CSV`: kéo-thả/`Chọn tệp…` → họ nhận ra → bảng báo cáo soát → `Nạp lô` → lô # ĐÃ NẠP; ĐỎ khoá nút.",
+         gom="`man_f04.js` thêm thẻ; thẻ `Đọc sheet R |` giữ nguyên", ngoai="nút Chạy agent (J2)", moi="không có",
+         comp="FE: `fls/web/tep/man_f04.js` (+ `man_f04_csv.js`). BE: tuyến T3.", pre="T3 done",
+         be=[], fe=["T4-1 · Playwright: thả 4 tệp mẫu ⇒ 4 hàng họ XANH", "T4-2 · thả tệp T2 ⇒ hàng luật 'cột cấm đã bỏ', ⛔ chuỗi email trên DOM", "T4-3 · ĐỎ ⇒ `Nạp lô` disabled + tên luật", "T4-4 · nạp lại ⇒ 'không đổi'", "T4-5 · thẻ cũ vẫn qua bài F04 hiện có"],
+         art="thẻ mới + 5 bài headless", exit="T4-1…5 xanh · bài F04 cũ xanh",
+         files=["fls/web/tep/man_f04.js", "fls/web/tep/man_f04_csv.js", "tests/web/test_f04_csv.py"]),
+    dict(id="T5", ten="Nạp lô → sổ: bank (L1 · dạng 7) + FPS (PM)", lan="BE", dep=["T2"], h=(3, 4), ap="§4.5.2.4", ac="AC13",
+         goal="`nap_lo(lo_id)` đưa ảnh CSV vào `fls_itl` / `fls_reject` / `fls_pm_line` qua đúng bộ đọc của `nap_that`; chạy lại ⇒ `bo_qua_trung` = số dòng, 0 dòng mới.",
+         gom="bộ chuyển ảnh CSV → lưới mà `nap_that.chay_that` nhận · dạng 7 cột map vào cột 0–6 của L1", ngoai="H1000 (H1) · PLT (P1)", moi="không có (đường nạp có sẵn)",
+         comp="BE: `fls/nap_csv/nap_lo.py` gọi `tools/nap_that` lõi (cần tách hàm thuần nếu đang ở tools — xác minh). DB: `fls_itl` chỉ-thêm.", pre="T2 done",
+         be=["T5-1 · lô mẫu ⇒ dòng sổ = dòng canon của tệp, dòng loại có lý do", "T5-2 · chạy lại ⇒ Δ `fls_itl` = 0, `bo_qua_trung` = n", "T5-3 · `Email Address` ⛔ có ở bất kỳ bảng nào (đếm cột `information_schema` + quét giá trị mẫu)", "T5-4 · dạng 7 và dạng L1 cùng giao dịch ⇒ cùng `content_key`"],
+         fe=[], art="module nạp lô + bài PG", exit="T5-1…4 xanh · `pytest` toàn bộ xanh",
+         files=["fls/nap_csv/nap_lo.py", "tests/nap_csv/test_nap_lo_pg.py"]),
+    dict(id="J1", ten="Job chạy chuỗi A1→A4 trên một lô", lan="HẠ TẦNG", dep=["T5"], h=(3, 4), ap="§4.5.3.1", ac="AC15 · AC23",
+         goal="`python -m fls.agent.chuoi_lo --lo <id>` (entrypoint Job) chạy A1→A4 trên đúng lô, ghi `fls_agent_vong(lo_id, trang_thai CHO→CHAY→XONG|LOI(bước), usd)`; chạy lại ⇒ lượt mới.",
+         gom="tham số `--lo` cho Job `fls-staging-chuoi` (WO-387) · cột `lo_id` trên `fls_agent_vong` (WO-383) · trần USD", ngoai="nút web (J2) · đề xuất ô (A1)", moi="async job theo lô",
+         comp="BE: `fls/agent/chuoi_lo.py`. DB: di trú `0030_agent_vong_lo.sql`. HẠ TẦNG: `tools/staging/12_chay_chuoi.sh --lo`.", pre="T5 done · WO-383 + WO-387 đã gộp (ngoài ISP này) · mô hình GIẢ cho test",
+         be=["J1-1 · lô mẫu + mô hình GIẢ ⇒ XONG, 4 gói", "J1-2 · A2 ném lỗi ⇒ LOI(A2), các gói trước giữ", "J1-3 · vượt trần ⇒ LOI(tran_usd)", "J1-4 · ⛔ dữ liệu đáp án trong lời gọi (đếm dấu, như WO-375 AC-4)", "J1-5 · cách ly: job chỉ đọc ảnh của lô + config hiệu lực ≤ kỳ; mở `tests/fixture/**` hoặc đáp án ⇒ ĐỎ (AC23)"],
+         fe=[], art="entrypoint + di trú + script staging", exit="J1-1…4 xanh với GIẢ; chủ chạy `12_chay_chuoi.sh --lo --kiem` trên staging (ngoài phiên cloud)",
+         files=["fls/agent/chuoi_lo.py", "fls/db/migrations/0030_agent_vong_lo.sql", "tools/staging/12_chay_chuoi.sh", "tests/agent/test_chuoi_lo.py"]),
+    dict(id="J2", ten="Nút Chạy agent → tạo lượt + gọi Job", lan="BE", dep=["J1", "T4"], h=(2, 3), ap="§4.5.3.1 · UF-3.5", ac="AC15",
+         goal="`POST /lo/{id}/chay` tạo `fls_agent_vong` CHO và gọi API Cloud Run Job (cục bộ: tiến trình con giả), trả 202 ngay; F04 hiện CHO → CHAY → XONG bằng thăm dò `GET /lo/{id}`.",
+         gom="tuyến + bộ gọi Job có giao diện để thay giả · nút + thanh trạng thái F04", ngoai="F10", moi="không có (J1)",
+         comp="BE: `fls/api/bang_tuyen.py` · `fls/agent/goi_job.py`. FE: `man_f04_csv.js`. HẠ TẦNG: quyền `run.jobs.runWithOverrides` (D2).", pre="J1 · T4 done",
+         be=["J2-1 · ⛔ bank+FPS (T8) ⇒ 409 lý do", "J2-2 · trả 202 < 2 s với Job giả chạy 30 s", "J2-3 · chế độ `doc` ⇒ 403"], fe=["J2-4 · Playwright: bấm ⇒ thanh CHO→XONG với Job giả"],
+         art="tuyến + nút", exit="J2-1…4 xanh",
+         files=["fls/agent/goi_job.py", "tests/api/test_lo_chay.py"]),
+    dict(id="R1a", ten="Tuyến đọc kết quả lô theo khối (engine | agent | người)", lan="BE", dep=["J1"], h=(3, 4), ap="§4.5.4.1", ac="AC17",
+         goal="`GET /lo/{id}/o?khoi=hd&loc=can_nguoi` trả mỗi ô: engine (giá trị, nguồn) · agent (giá trị, lý do, độ tin, lượt) · người (`fls_sua_tay`) · cờ phải-người.",
+         gom="view/truy vấn ghép `fls_itl` × `fls_agent_goi` × `fls_sua_tay` theo lô", ngoai="ghi", moi="không có",
+         comp="BE: `fls/repo/ket_qua_lo.py` · tuyến. DB: view `fls_o_lo` (di trú 0031) nếu cần.", pre="J1 done",
+         be=["R1a-1 · ô engine đã điền ⇒ agent rỗng (agent ⛔ đè)", "R1a-2 · ô phải-người ⇒ agent rỗng + cờ", "R1a-3 · ô đề xuất thiếu lý do/độ tin/nguồn = 0 (AC17)", "R1a-4 · phân trang ổn định"],
+         fe=[], art="tuyến + repo", exit="R1a-1…4 xanh · `soi_bang_tuyen` xanh",
+         files=["fls/repo/ket_qua_lo.py", "tests/repo/test_ket_qua_lo_pg.py"]),
+    dict(id="R1b", ten="Màn F10 Duyệt lô (chỉ đọc)", lan="FE", dep=["R1a"], h=(3, 4), ap="§4.5.4.1 · Figure 4.5.4.1", ac="AC12 · AC17",
+         goal="F10 hiện ba cột engine · agent · người theo khối, lọc `cần người`, `ⓘ lý do`, bấm dòng mở truy ngược.",
+         gom="`man_f10.js` dựng trên `man_agent.js` (WO-383) · đăng ký mã F10 ở `06_SCREEN_SPEC` (fls-ba)", ngoai="nút ghi (R2)", moi="không có",
+         comp="FE: `fls/web/tep/man_f10.js`. BE: R1a.", pre="R1a done · mã F10 đăng ký",
+         be=[], fe=["R1b-1 · Playwright: khối hd lô mẫu ⇒ đúng số ô cần người", "R1b-2 · ô phải-người ⛔ có nút Nhận", "R1b-3 · ⓘ hiện lý do + nguồn", "R1b-4 · phím (theo khuôn F02)"],
+         art="màn + bài", exit="R1b-1…4 xanh", files=["fls/web/tep/man_f10.js", "tests/web/test_f10.py"]),
+    dict(id="R2", ten="Nhận · Sửa · Bỏ từ F10 qua lớp sửa có actor", lan="BE", dep=["R1b"], h=(3, 4), ap="§4.5.4.2 · UF-3.7", ac="AC16",
+         goal="Ba nút ghi đúng một lời gọi `ghi_tay.py` mỗi cú (Nhận ⇒ giá trị agent `nguon=agent:<lượt>` · Sửa ⇒ giá trị người · Bỏ ⇒ nhãn từ chối, ô trống); F02 thấy cùng giá trị.",
+         gom="tuyến `POST /lo/{id}/o/{itl_id}/{khoi}` + nút FE", ngoai="ký", moi="không có",
+         comp="BE: tuyến gọi `fls/repo/ghi_tay.py` (⛔ sửa lõi). FE: `man_f10.js`.", pre="R1b done",
+         be=["R2-1 · mỗi cú = 1 dòng `fls_adjustment` + 1 `fls_journal`", "R2-2 · 0 UPDATE/DELETE trên `fls_itl` (bẫy trigger test)", "R2-3 · Nhận ô phải-người ⇒ 409"], fe=["R2-4 · sửa ở F10 ⇒ F02 cùng giá trị sau tải lại"],
+         art="tuyến + nút", exit="R2-1…4 xanh", files=["tests/api/test_lo_sua.py"]),
+    dict(id="Q1", ten="Danh tính IAP + hai vai (thay O11)", lan="HẠ TẦNG", dep=[], h=(3, 4), ap="§4.5.4.2 · C4", ac="AC12 · AC19",
+         goal="Actor = người thật từ header IAP qua bảng vai (`ke_toan` · `ke_toan_truong`); thiếu vai ⇒ chỉ đọc; ⛔ lưu email thô vào bảng nghiệp vụ.",
+         gom="bảng `fls_vai` (tên.người · vai · băm danh tính) · middleware đọc header IAP · cục bộ: header giả trong test", ngoai="danh sách người (chủ giữ)", moi="auth theo vai",
+         comp="BE: `fls/api/danh_tinh.py`. DB: di trú `0032_vai.sql`. HẠ TẦNG: `07_link_web.sh` bật truyền header.", pre="C4 chủ chốt (khuyến nghị A) · D6",
+         be=["Q1-1 · header IAP hợp lệ + vai ⇒ actor = tên.người", "Q1-2 · không vai ⇒ ghi 403", "Q1-3 · email ⛔ xuất hiện ở `fls_adjustment.actor` (bài canh)", "Q1-4 · chế độ token cũ vẫn chạy cục bộ (tương thích)"],
+         fe=[], art="middleware + bảng vai", exit="Q1-1…4 xanh", files=["fls/api/danh_tinh.py", "fls/db/migrations/0032_vai.sql", "tests/api/test_danh_tinh.py"]),
+    dict(id="K1", ten="Ký lô · ký kỳ", lan="BE", dep=["R2", "Q1"], h=(3, 4), ap="§4.5.4.2 · UF-3.8", ac="AC19",
+         goal="`Ký lô` (vai ke_toan) khoá khi còn ô cần người hoặc A4 ĐỎ; sửa sau ký ⇒ lô `CHUA_KY`; `Ký kỳ` chỉ `ke_toan_truong`, đòi mọi lô ký + ký tháng tỷ giá.",
+         gom="bảng `fls_ky_lo` chỉ-thêm (vân tay tập giá trị người) · tuyến + nút F10", ngoai="đầu ra", moi="không có",
+         comp="BE: `fls/repo/ky_lo.py` · tuyến. DB: di trú 0033. FE: `man_f10.js`.", pre="R2 · Q1 done",
+         be=["K1-1 · còn ô cần người ⇒ 409 đếm", "K1-2 · sửa sau ký ⇒ CHUA_KY, chữ ký cũ còn", "K1-3 · ke_toan ký kỳ ⇒ 403", "K1-4 · thiếu ký tháng FX ⇒ 409"], fe=["K1-5 · nút khoá/mở đúng trạng thái"],
+         art="bảng + tuyến + nút", exit="K1-1…5 xanh", files=["fls/repo/ky_lo.py", "fls/db/migrations/0033_ky_lo.sql", "tests/repo/test_ky_lo_pg.py"]),
+    dict(id="O1", ten="Xuất ITL adjust CSV khuôn ITL Ledge R:AT", lan="BE", dep=["K1"], h=(3, 4), ap="§4.5.4.3 · UF-3.9", ac="AC20",
+         goal="`GET /ky/{ky}/itl-adjust.csv` (chỉ kỳ đã ký) trả khoá A–G + 28 cột 7 khối × (Classifying · Manual input · MID · Final); xuất lại ⇒ cùng sha256.",
+         gom="bộ xuất thuần + tuyến + nút F10", ngoai="ghi Sheets (QĐ-ITL-34)", moi="không có",
+         comp="BE: `fls/xuat/itl_adjust.py`. FE: nút.", pre="K1 done",
+         be=["O1-1 · kỳ chưa ký ⇒ 409", "O1-2 · tiêu đề = khuôn `ITL Ledge` hàng 7–8 (bản khai)", "O1-3 · trên tháng bộ thử (fixture tổng hợp): mọi ô người chốt khớp", "O1-4 · tất định 2 lần"],
+         fe=[], art="bộ xuất", exit="O1-1…4 xanh", files=["fls/xuat/itl_adjust.py", "tests/xuat/test_itl_adjust.py"]),
+    dict(id="O2a", ten="CCR ngày: ma trận Accounting + DIF khi có Treasury", lan="BE", dep=["K1"], h=(3, 4), ap="§4.5.4.4", ac="AC20",
+         goal="`ccr_ngay(ky, ngay)` trả ma trận (pháp nhân × ngân hàng × tiền tệ) × ngày; có họ `2. CCR` ⇒ hàng DIF; thiếu ⇒ `DIF chưa đo` (⛔ 0).",
+         gom="tính từ sổ đã ký + họ thứ năm tuỳ chọn (cần T1 nhận họ `2. CCR` — thêm bản khai)", ngoai="bản ký (O2b)", moi="không có",
+         comp="BE: `fls/bao_cao/ccr_ngay.py` · bản khai họ CCR ở `khai_ho.py`.", pre="K1 done · C7 chủ chốt",
+         be=["O2a-1 · fixture: DIF ≤ 1.000 mọi ô có Treasury", "O2a-2 · thiếu Treasury ⇒ 'chưa đo', ⛔ 0 (Đ5)", "O2a-3 · cài lệch 1.001 ⇒ ĐỎ có tên TK · ngày"],
+         fe=[], art="module + bài", exit="O2a-1…3 xanh", files=["fls/bao_cao/ccr_ngay.py", "tests/bao_cao/test_ccr_ngay.py"]),
+    dict(id="O2b", ten="IX.CCR bản ký theo ngày + nút F10", lan="BE", dep=["O2a"], h=(2, 3), ap="§4.5.4.4", ac="AC20",
+         goal="`POST /report/ccr/{ngay}/sign` dùng cơ chế `ban_ky` (BANG=`IX.CCR`): ký lại ⇒ 409, ⛔ bản ⇒ 404; F10 `CCR ngày` tải bản + `Ký bản` (ke_toan_truong).",
+         gom="tái dùng `fls/cau_hinh/ban_ky.py` với bảng mới", ngoai="PDF", moi="không có",
+         comp="BE: `fls/cau_hinh/ban_ky.py` (thêm hằng bảng) · tuyến. FE: nút.", pre="O2a done",
+         be=["O2b-1 · 409 / 404 như IX.TMP", "O2b-2 · người ký từ danh tính Q1"], fe=["O2b-3 · nút chỉ hiện với ke_toan_truong"],
+         art="tuyến + nút", exit="O2b-1…3 xanh", files=["tests/api/test_ccr_ky.py"]),
+    dict(id="H1", ten="Adapter H1000 qua bộ đọc L1 (bỏ ID Payee)", lan="DATA", dep=["T5"], h=(3, 4), ap="§4.5.2.4 · §4.5 PR.HR", ac="AC13",
+         goal="Tệp H1000 (NIS · PIT) nạp vào sổ qua bộ đọc L1 với bản khai bỏ cột 24; Σ Có = Σ Nợ mỗi đợt; tháng trùng · thiếu = 0 trên fixture.",
+         gom="bản khai H1000 + kiểm đợt (5 pháp nhân × 5 loại)", ngoai="báo cáo HR (Q3: ngoài GĐ1)", moi="không có",
+         comp="BE: `fls/nap_csv/nap_lo.py` (nhánh H1000) · `khai_ho.py`.", pre="T5 done",
+         be=["H1-1 · fixture NIS + PIT ⇒ dòng sổ = dòng tệp", "H1-2 · cài lệch Σ Có ≠ Σ Nợ một đợt ⇒ ĐỎ tên đợt", "H1-3 · cột 0–23 trùng L1 ⇒ cùng hàm đọc (bài canh ⛔ chép luật)"],
+         fe=[], art="nhánh nạp + bài", exit="H1-1…3 xanh", files=["tests/nap_csv/test_nap_h1000_pg.py"]),
+    dict(id="P1", ten="PLT: nhận + lưu tệp, ⛔ nạp sổ", lan="BE", dep=["T2"], h=(1, 2), ap="§4.5.2.4 · C5", ac="AC13",
+         goal="Tệp PLT (30 cột MID 3 hoặc dạng thô khi chủ chỉ) được nhận họ, lưu ảnh lằn `CSV-PLT`, F04 ghi 'lưu, chưa nạp (C5)'.",
+         gom="bản khai PLT trong `khai_ho.py` (cả biến thể `Diễn OMCải`)", ngoai="nạp sổ PLT — chờ C5", moi="không có",
+         comp="BE: `khai_ho.py` · `lo_csv.py`.", pre="T2 done",
+         be=["P1-1 · tệp GI · OMC (fixture) ⇒ họ PLT", "P1-2 · ⛔ dòng `fls_itl` mới từ tệp PLT"], fe=[],
+         art="bản khai + bài", exit="P1-1…2 xanh", files=["tests/nap_csv/test_plt_luu.py"]),
+    dict(id="A1", ten="A3 đề xuất ô hd · cdt1 · pay_type có lý do · độ tin · nguồn", lan="BE", dep=["J1"], h=(3, 4), ap="§4.5.3.2 · §4.5.3.3", ac="AC17 · AC21",
+         goal="Skill A3 mới trả cho mỗi ô engine trống (3 khối) {giá trị, lý do một câu, độ tin ∈ {cao, vừa, thấp}, nguồn[]}; A4 loại đề xuất trên ô engine đã điền hoặc ca phải-người (WO-379).",
+         gom="`fls/agent/skill/A3_SI_ITL/05_de_xuat_o.md` + bộ kiểm khuôn đầu ra + A4 phép soát mới", ngoai="svc_start/end (đợt 2) · id_payee · invoice", moi="đầu ra đề xuất của mô hình",
+         comp="BE: `fls/agent/skill/A3_SI_ITL/` · `fls/agent/cong_skill.py` · A4.", pre="J1 done · WO-379 đã gộp",
+         be=["A1-1 · mô hình GIẢ 'đề xuất mọi ô' ⇒ ô engine đã điền / phải-người: 0 đề xuất lọt", "A1-2 · đề xuất thiếu trường ⇒ A4 ĐỎ", "A1-3 · ⛔ đáp án trong lời gọi (0 dấu)"],
+         fe=[], art="skill + cổng", exit="A1-1…3 xanh với GIẢ", files=["fls/agent/skill/A3_SI_ITL/05_de_xuat_o.md", "tests/agent/test_de_xuat_o.py"]),
+    dict(id="A2", ten="Đo đề xuất trên bộ tháng (độ đúng · độ phủ theo khối)", lan="DATA", dep=["A1"], h=(3, 4), ap="§4.5.3.2 · AC21", ac="AC21",
+         goal="`chay_thang_voi.py --de-xuat` in theo tháng × khối: đề xuất / ô trống · khớp / đề xuất · ca phải-người bị nối; khai `mong` X_p · X_c trước, ĐỎ khi khác.",
+         gom="mở rộng report WO-375 (nhánh `isp/THANG` phải gộp trước)", ngoai="chạy thật (chủ chạy `--that`)", moi="không có",
+         comp="DATA: `tools/chay_thang_voi.py` · `docs/ITL/06_Agent/thang/`.", pre="A1 done · WO-375 gộp · C1 chủ chốt X",
+         be=["A2-1 · mô hình GIẢ 'đúng hết' ⇒ X đạt; 'sai hết' ⇒ ĐỎ (chứng minh cổng)", "A2-2 · mẫu số = số ô engine trống, ≠ 0 (Đ3)"],
+         fe=[], art="report đề xuất", exit="A2-1…2 xanh; số thật do chủ chạy", files=["tools/chay_thang_voi.py", "tests/tools/test_chay_thang_de_xuat.py"]),
+    dict(id="G1", ten="Bật G1 trên staging + nhãn Nhận/Sửa/Bỏ vào phép đo", lan="BE", dep=["A2", "R2"], h=(2, 3), ap="§4.5.3.4 · C6", ac="AC21",
+         goal="Cờ cấu hình `muc_g=G1` bật đề xuất trên F10; báo cáo tuần đếm Nhận/Sửa/Bỏ theo khối = độ đúng thật.",
+         gom="cờ + truy vấn đếm nhãn", ngoai="G2", moi="không có",
+         comp="BE: cờ cấu hình · `fls/repo/ket_qua_lo.py`.", pre="A2 · R2 done · C6",
+         be=["G1-1 · cờ tắt ⇒ cột agent ẩn, ⛔ gọi mô hình", "G1-2 · đếm nhãn khớp số dòng `fls_adjustment` nguon=agent"], fe=[],
+         art="cờ + báo cáo", exit="G1-1…2 xanh", files=["tests/repo/test_muc_g.py"]),
+    dict(id="I1", ten="Tích hợp cuối UF-3.1 → 3.9 trên kho test", lan="BE", dep=["T4", "J2", "K1", "O1", "O2b", "H1", "P1", "G1"], h=(3, 4), ap="§4.5.5 · AC12–AC23", ac="AC12–AC20 · AC23",
+         goal="Một bài Playwright + PG đi trọn UF-3.1→3.9 với fixture tổng hợp và Job/mô hình GIẢ, kèm ba nhánh lỗi: tệp có cột cấm · job LỖI rồi chạy lại · sửa sau ký.",
+         gom="bài xuyên suốt + bảng phủ AC", ngoai="mô hình thật · Cloud Run thật (chủ chạy staging)", moi="không có",
+         comp="Test: `tests/nghiem_thu/` là của fls-test ⇒ bài đặt ở `tests/tich_hop/test_uf3.py`.", pre="mọi bước phụ thuộc done",
+         be=["I1-1 · UF-3 trọn ⇒ CSV ITL adjust + CCR ngày đã ký", "I1-2 · cột cấm ⇒ dừng ở 3.3", "I1-3 · LỖI → chạy lại ⇒ 1 lượt XONG, đề xuất ⛔ nhân đôi", "I1-4 · sửa sau ký ⇒ CHUA_KY, đầu ra khoá", "I1-6 · cách ly: chạy UF-3 trong thư mục không có `tests/fixture/` ⇒ vẫn xanh (AC23)"],
+         fe=["I1-5 · ảnh màn F04/F10 mỗi trạng thái (deviceScaleFactor 1)"], art="bài tích hợp + bảng AC → bài", exit="I1-1…5 xanh · cổng CLAUDE.md đủ",
+         files=["tests/tich_hop/test_uf3.py"]),
+]
+GANG_KHAI = ["R0", "N0", "T1", "T2", "T5", "J1", "R1a", "R1b", "R2", "K1", "O2a", "O2b", "I1"]
+TRUONG = ("id", "ten", "lan", "dep", "h", "ap", "ac", "goal", "gom", "ngoai", "moi", "comp", "pre", "be", "fe", "art", "exit", "files")
+
+
+def kiem() -> dict:
+    ids = [b["id"] for b in B]
+    assert len(ids) == len(set(ids)), "id trùng"
+    for b in B:
+        thieu = [t for t in TRUONG if t not in b or (b[t] in ("", None) and t not in ("dep",))]
+        if thieu:
+            raise SystemExit(f"⛔ {b['id']} thiếu trường {thieu}")
+        if not (b["be"] or b["fe"]):
+            raise SystemExit(f"⛔ {b['id']} không có test")
+        if b["h"][1] > 4:
+            raise SystemExit(f"⛔ {b['id']} ước lượng trần {b['h'][1]}h > 4h")
+        for d in b["dep"]:
+            if d not in ids:
+                raise SystemExit(f"⛔ {b['id']} phụ thuộc {d} không có")
+    # DAG + wave + đường dài nhất (theo trần giờ)
+    by = {b["id"]: b for b in B}
+    wave, dai, truoc = {}, {}, {}
+    tham = set()
+
+    def w(i, ngan=()):
+        if i in ngan:
+            raise SystemExit(f"⛔ chu trình qua {i}")
+        if i in wave:
+            return wave[i]
+        b = by[i]
+        wave[i] = 1 + max((w(d, ngan + (i,)) for d in b["dep"]), default=0)
+        if b["dep"]:
+            p = max(b["dep"], key=lambda d: dai[d])
+            dai[i], truoc[i] = dai[p] + b["h"][1], p
+        else:
+            dai[i], truoc[i] = b["h"][1], None
+        return wave[i]
+    for i in ids:
+        w(i)
+    cuoi = max(ids, key=lambda i: dai[i])
+    gang = [cuoi]
+    while truoc[gang[-1]]:
+        gang.append(truoc[gang[-1]])
+    gang.reverse()
+    if gang != GANG_KHAI:
+        raise SystemExit(f"⛔ đường găng máy tính {gang} ≠ khai {GANG_KHAI}")
+    # tệp sở hữu ⛔ trùng trong cùng wave
+    so_huu = {}
+    for b in B:
+        for f in b["files"]:
+            k = (wave[b["id"]], f)
+            if k in so_huu:
+                raise SystemExit(f"⛔ {f} thuộc {so_huu[k]} và {b['id']} cùng wave {wave[b['id']]}")
+            so_huu[k] = b["id"]
+    return dict(wave=wave, dai=dai, gang=gang)
+
+
+def sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def md(k: dict) -> str:
+    wave, gang = k["wave"], k["gang"]
+    tong = (sum(b["h"][0] for b in B), sum(b["h"][1] for b in B))
+    lan = {}
+    for b in B:
+        lan[b["lan"]] = lan.get(b["lan"], 0) + 1
+    o = []
+    a = o.append
+    a("# IncrementalStepPlan-FLS-Voi v3.2.0\n")
+    a(f"> **ISP v3.2.0** — cùng số với AP v3.2.0 nó thực thi (apr-build-ap §A.30). Sinh bởi "
+      f"`docs/ITL/_tools/sinh_isp_voi_v32.py` ({NGAY}); bộ sinh ĐỎ khi bước thiếu trường, phụ thuộc trỏ vào bước không có, DAG có chu trình, "
+      "ước lượng trần > 4h, tệp sở hữu trùng trong một wave, đường găng khai ≠ máy tính, hoặc AP ghim sai sha256.")
+    a("> ⛔ **Chưa triển khai.** Bản chia bước để duyệt. ISP 3.1.2 (48 bước, HD1/HD2) **giữ nguyên hiệu lực**; v3.2 là **gia tăng**: chỉ các bước của luồng kế toán tải CSV.\n")
+    a("## 1. Phần đầu kế hoạch\n")
+    a("| Mục | Giá trị |\n|---|---|")
+    rows = [
+        ("Project", "FLS — sổ cái ITL code hoá · luồng vận hành đầu tiên của kế toán (tải CSV → nạp → 4 agent → check · sửa · duyệt → ITL adjust + CCR ngày)"),
+        ("Ngày lập", NGAY),
+        ("AP baseline", f"`docs/ITL/02_BA/Artifacts/{AP.name}` · v3.2.0 · sha256 `{sha(AP)}` · cây mới §4.5.1–§4.5.5 (25 đơn vị `review`) · 0 lỗi ở ap-status-check · toc-tree-check · figure-section-check"),
+        ("Phiên bản ISP", "3.2.0 (= AP 3.2.0). ISP 3.1.2 đóng băng, vẫn là kế hoạch HD1/HD2"),
+        ("Lời chủ 30/11", "*\"kế toán đẩy file csv lên (có bank txns, FPS, PLT và H1000) -> hệ thống nạp -> đẩy cho agents xử lý -> agents trả output -> kế toán check, sửa và duyệt -> ITL adjust và daily CCR.\"*"),
+        ("Project instructions", "`CLAUDE.md` (Đ1–Đ5, cổng, bẫy, riêng tư) · `docs/ITL/01_Orchestrator/10_HOP_DONG_AGENT.md` (phiếu WO/HOI·TL/BG/KQ)"),
+        ("Repo / nhánh", "`kc-apero/FLS-tobe` · nhánh làm việc `claude/bold-galileo-zukpaf` (nền đo `cc2c40f`) · nhánh bước `claude/bold-galileo-zukpaf-isp/<ID>` · main ⛔"),
+        ("Trạng thái hệ thống (đo 30/11)", "đang có: bước 05 nạp Sheets (L1 14.265 · PM 3.909) · 4 agent chạy qua OpenRouter (chỉ chép số engine) · F01–F04 · F08 · lớp sửa `ghi_tay.py` · ký C7/F5 · C13/F7. Chưa gộp: `isp/OR` · `isp/THANG` (WO-375) · `isp/A204` (WO-379) · `isp/KQWEB` (WO-383); WO-387 MO ⛔ mã"),
+        ("Phụ thuộc ngoài ISP", "R0 = WO-395 (G0 tay tháng 9, `isp/RI9`, đang làm — gốc đường găng; lược đồ chung ở `AP32_luong_co_ban.md`) · J1 cần WO-383 + WO-387 gộp · A1 cần WO-379 gộp · A2 cần WO-375 gộp — orchestrator gộp trước khi giao các bước ấy"),
+        ("Nguồn đã đọc", "AP v3.2.0 §4.5.1–§4.5.5 (bản này viết) + v3.1.2 §4.1 · §4.4 · §4.5 · §5.3 · ISP 3.1.2 §1 · WO-375/BG-376/KQ-377 · WO-379/BG-380 · WO-383/BG-384 · WO-387 · `fls/repo/ghi_tay.py` · `fls/repo/chup.py` · `fls/api/bang_tuyen.py` (tuyến ký) · `fls/web/tep/man_f04.js` · `06_SCREEN_SPEC.md` §7 · đo SA chỉ-đọc 30/11 (tên cột + số đếm)"),
+        ("agent_count", "**4** — BE · FE · DATA · HẠ TẦNG; mỗi agent một bước đang chạy (luật ISP 3.1.2 §2.1)"),
+        ("review_rounds", "**2** — R1 (KQ) quét toàn diff · R2 cuối chỉ phần đổi sau R1; gộp khi R2 ĐẠT 0 CHẶN · 0 NÊN SỬA (skill isp-gop-buoc)"),
+        ("Đơn vị ước lượng", "giờ-agent; nửa ngày = 4 giờ (giả định ISP 3.1.2); ước lượng dựa trên mã đã đọc, độ tin vừa"),
+        ("Tổng", f"{len(B)} bước · {tong[0]}–{tong[1]} giờ-agent · {max(wave.values())} wave (máy xếp theo phụ thuộc) · theo làn: " + " · ".join(f"{l} {n}" for l, n in sorted(lan.items()))),
+        ("Đường găng", " → ".join(gang) + f" (Σ trần {k['dai'][gang[-1]]} h)"),
+    ]
+    for r in rows:
+        a(f"| {r[0]} | {r[1]} |")
+    a("\n### 1.1 Phạm vi\n")
+    a("| | Gồm | Ngoài (lý do) |\n|---|---|---|")
+    a("| Vào | tải CSV bốn họ + soát T1–T8 + lô/ảnh chỉ-thêm (N0 · T1–T5) · H1000 qua bộ đọc L1 (H1) · PLT nhận + lưu (P1) | đồng bộ tự động FPS/H1000/PLT (mục tiêu kế tiếp — cùng hợp đồng lô) · sao kê thô (QĐ-ITL-109 giữ) |")
+    a("| Agent | job theo lô (J1 · J2) · A3 đề xuất 3 khối hd · cdt1 · pay_type + đo (A1 · A2) · G1 (G1) | svc_start/end (đợt 2) · id_payee · invoice (⛔ agent) · G2+ |")
+    a("| Người | F10 đọc · sửa (R1a · R1b · R2) · danh tính + vai (Q1) · ký lô/kỳ (K1) | maker-checker (C4 B) |")
+    a("| Ra | ITL adjust CSV khuôn R:AT (O1) · CCR ngày + IX.CCR (O2a · O2b) | ghi ngược Sheets (QĐ-ITL-34) · PDF |")
+    a("\n### 1.2 Câu cho Dev / Test — mỗi câu có khuyến nghị\n")
+    a("| Mã | Câu | Khuyến nghị | Chặn |\n|---|---|---|---|")
+    for r in [
+        ("D1", "Trần thân yêu cầu Cloud Run (32 MiB HTTP/1) vs tệp L1 một tháng", "giữ T7 ≤ 20 MB/tệp; lớn hơn ⇒ tải từng tệp, cùng lô_id", "T3"),
+        ("D2", "Web gọi Job thế nào", "SA của web có `roles/run.developer` thu hẹp ở job `fls-staging-chuoi` (`run.jobs.runWithOverrides`); cục bộ: bộ gọi giả cùng giao diện", "J2"),
+        ("D3", "`lo_id` nằm trên `fls_chup` hay bảng nối", "cột null-được trên `fls_chup` (ảnh cũ null) — một di trú, truy ngược ảnh → lô một bước", "T2"),
+        ("D4", "CSV Google xuất có BOM / dấu phân cách theo locale", "chấp nhận UTF-8 có/không BOM, chỉ dấu phẩy; khác ⇒ ĐỎ T7 kèm hướng dẫn xuất", "T1"),
+        ("D5", "Fixture", "chỉ giá trị tổng hợp; tiêu đề đúng chữ đo; `quet_pii_repo` 0 (⛔ bản thô vào repo)", "N0"),
+        ("D6", "`fls_adjustment.actor` hiện có hàng mang email (UAT 01/10, QĐ-ITL-150)", "từ Q1 trở đi actor = tên.người từ `fls_vai`; ⛔ sửa hàng cũ (chỉ-thêm) — ghi lại ở BG", "Q1"),
+        ("D7", "`nap_that` nằm ở `tools/` — `fls/` có được import không (`lint-imports`)", "tách lõi thuần sang `fls/nap/` trong T5 nếu hợp đồng tầng cấm; xác minh đầu bước", "T5"),
+    ]:
+        a(f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} |")
+    a("\nCâu cho **chủ** (C1–C8) ở AP v3.2.0 §4.5.5.4 và BG-392; bước chịu ảnh hưởng: C1 → A2 · C3 → J1 · C4 → Q1 · C5 → P1 · C6 → G1 · C7 → O2a · C8 → T1.\n")
+    a("## 2. Dependency và lịch thực hiện\n")
+    a("### 2.1 Cạnh phụ thuộc và wave\n")
+    a("```")
+    for b in B:
+        a(f"{' + '.join(b['dep']) or '(gốc)':>24}  →  {b['id']:<4} wave {wave[b['id']]}")
+    a("```\n")
+    a("### 2.2 Bảng phân công\n")
+    a("| Bước | Tên | Làn (owner) | Phụ thuộc | Wave | Tệp sở hữu | Ước lượng | AP | AC | Trạng thái | Review |\n|---|---|---|---|---|---|---|---|---|---|---|")
+    for b in B:
+        tt = "planned" if b["dep"] else "ready"
+        if b["id"] == "R0":
+            tt = "in_progress — WO-395 (isp/RI9)"
+        elif b["id"] in ("J1", "A1", "A2"):
+            tt = "blocked — chờ gộp nhánh ngoài ISP"
+        if b["id"] in ("Q1", "P1", "O2a", "G1"):
+            tt += " · chờ câu chủ"
+        # ⛔ dấu `|` trần trong ô làm vỡ bảng (CLAUDE.md · bẫy) — thoát Ở CHỖ SINH (đo: lần chạy đầu K3 ĐỎ ở hàng R1a)
+        a(f"| **{b['id']}** | {b['ten'].replace('|', chr(92) + '|')} | {b['lan']} | {', '.join(b['dep']) or '—'} | {wave[b['id']]} | "
+          + "<br>".join(f"`{f}`" for f in b["files"]) + f" | {b['h'][0]}–{b['h'][1]} h | {b['ap']} | {b['ac']} | {tt} | R1 · R2 |")
+    a("\n## 3. Các bước\n")
+    for n, b in enumerate(B):
+        a(f"## Step {n} · {b['id']} — {b['ten']}\n")
+        a(f"**Traceability:** AP v3.2.0 {b['ap']} · {b['ac']}.  ")
+        a(f"**Estimate:** {b['h'][0]}–{b['h'][1]} giờ-agent (mã đã đọc; độ tin vừa); **Dependency:** {', '.join(b['dep']) or 'không có'}.  ")
+        a(f"**Ownership:** {b['id']} · làn {b['lan']} · wave {wave[b['id']]} · tệp: " + ", ".join(f"`{f}`" for f in b["files"]) + " · review R1 + R2 (fls-test).\n")
+        a(f"### 1. Step name\n\n{b['ten']}\n")
+        a(f"### 2. Goal\n\n{b['goal']}\n")
+        a(f"### 3. Scope\n\n- **Gồm:** {b['gom']}\n- **Ngoài:** {b['ngoai']}\n- **Khái niệm mới:** {b['moi']}\n"
+          "- **Mock/static:** mô hình GIẢ + Job giả + header IAP giả trong test; dữ liệu = fixture tổng hợp N0\n")
+        a(f"### 4. Components touched\n\n{b['comp']}\n")
+        a(f"### 5. Preconditions\n\n{b['pre']}. Readiness kiểm được: phụ thuộc ở trạng thái `done` trong TIEN_DO; `python -m pytest` xanh trên nhánh nền.\n")
+        a("### 6. Test cases\n")
+        a("**Backend/API** — dự kiến đỏ trước thay đổi (chưa có mã); lệnh `python -m pytest <tệp bài>` với `PG_DSN` cổng 5433 khi bài có `_pg`:\n")
+        a("\n".join(f"- {t}" for t in b["be"]) if b["be"] else "- N/A — bước thuần màn hình; tuyến đã có bài ở bước phụ thuộc")
+        a("\n**Frontend/UI** — Playwright headless (`tests/web/`, Chromium có sẵn, `--trace off`):\n")
+        a("\n".join(f"- {t}" for t in b["fe"]) if b["fe"] else "- N/A — bước không có màn (đầu ra quan sát bằng bài BE / lệnh)")
+        a(f"\n### 7. Expected artifacts\n\n{b['art']}.\n")
+        a(f"### 8. Exit criteria\n\n- {b['exit']}\n- regression: `python -m pytest` toàn bộ xanh · `kiem_tai_lieu` · `lint-imports` · `soi_bang_tuyen` (nếu thêm tuyến) · `quet_pii_repo` 0\n"
+          "- R1 + R2 cuối ĐẠT (0 CHẶN · 0 NÊN SỬA) trước khi gộp — điều kiện gộp, ⛔ điều kiện hoàn tất mã\n")
+        a("### Substep 1 — Test cases và handoff cho một thay đổi nhỏ\n")
+        a(f"1. **Test cases:** {', '.join(t.split(' · ')[0] for t in b['be'] + b['fe'])} — phủ đủ exit criteria trên.")
+        a(f"2. **Implementation:** thay đổi tối thiểu trong tệp sở hữu ({', '.join(f'`{f}`' for f in b['files'])}); ⛔ chạm tệp của bước khác cùng wave.")
+        a("3. **How to run tests:** `export PG_DSN='postgresql://fls:fls@localhost:5433/fls'` · `python -m pytest <tệp bài>` (⛔ thêm `-q`) · cổng đầy đủ theo `CLAUDE.md` trước BG; lệnh Playwright cần xác minh ở S0 của container.")
+        a(f"4. **Known limitations:** {b['ngoai']}; mô hình/Job/IAP giả trong test.")
+        a("5. **Approval boundary:** chỉ thực thi khi orchestrator phát WO cho bước này sau khi chủ duyệt ISP v3.2.0; câu chủ liên quan (§1.2) phải có trả lời hoặc dùng khuyến nghị đã ghi.\n")
+        a("### Substep 2 — Hợp đồng strict TDD của bước này\n")
+        a(f"Gắn với Step {n} · {b['id']} và các test ID ở mục 6: thiết kế test → viết test đỏ → chạy và lưu failure → mã tối thiểu → chạy lại đến xanh → "
+          "cổng `CLAUDE.md` → dừng, báo BG (thay đổi · kết quả test có số · giới hạn · câu hỏi). ⛔ ghi PASS khi đang lập kế hoạch.\n")
+    a("## 4. Phần cuối kế hoạch\n")
+    a("- **Tích hợp cuối:** I1 đi trọn UF-3.1 → 3.9 + ba nhánh lỗi; phủ AC12–AC20 + AC23 bằng bài. AC21 (độ đúng thật) và AC22 (thời gian thật) đo bằng **vòng thật do chủ chạy** "
+      "(A2 `--that` trên 3 tháng · một ngày thật trên staging) — biên còn mô phỏng trong ISP: mô hình, Cloud Run Job, IAP.")
+    a("- **Biên mô phỏng:** mô hình GIẢ · Job giả · header IAP giả · fixture tổng hợp (⛔ giá trị thật).")
+    a("- **Chặn bởi chủ:** C1 (X_p · X_c · T) → A2 · G1 · C4 → Q1 → K1 · C5 → P1 · C7 → O2a — mọi câu có khuyến nghị (AP §4.5.5.4).")
+    a("- **Chặn bởi gộp nhánh ngoài ISP:** WO-383 · WO-387 → J1 · WO-379 → A1 · WO-375 → A2.")
+    a("- ⛔ Chưa chạy bước nào. Xin xác nhận breakdown trước khi orchestrator phát WO đầu (N0).")
+    return "\n".join(o) + "\n"
+
+
+def main() -> int:
+    k = kiem()
+    s = md(k)
+    RA.write_text(s, encoding="utf-8")
+    print(f"✅ {len(B)} bước · wave {max(k['wave'].values())} · găng {' → '.join(k['gang'])} · ghi {RA.relative_to(GOC)} ({len(s):,} byte)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
