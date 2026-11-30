@@ -128,3 +128,58 @@ bash tools/staging/07_link_web.sh --project fp-a-project
 | 8 | `KQWEB-08` | GHI NHẬN | `tests/staging/mau_ket_qua_agent.py` | ảnh mẫu ma trận "USD THẬT" là số máy chủ GIẢ | 0.021548 | đường duy nhất sinh nhật ký có `nguon_usd` mà ⛔ mạng | ghi rõ ở BG + docstring mẫu | — | ĐÃ GHI |
 | 9 | `KQWEB-09` | NÊN SỬA (đã sửa trước commit) | `test_11…::test_AC2_bao_cao_DO_HAI_CHIEU[ghi_THIEU_loi_goi]` | bản nháp mong ĐỎ `lời gọi · THÊM` nhưng kế hoạch THÊM = 0 (mọi lời đã có) ⇒ ĐỎ ở mục TRÙNG | chạy bài: tập ĐỎ ≠ mong | phép phá trên tập ⛔ có lời MỚI (Đ3) | dựng nhật ký MỚI trong bài ⇒ kế hoạch THÊM 3 | chính bài | ĐÃ SỬA |
 | 10 | `KQWEB-10` | GHI NHẬN | `fls/web/tep/man_agent.js` | màn ⛔ nút (liên kết) ⇒ `kiem_thuyet_minh` ⛔ đòi dòng BA-13 | 35/35 nút | chủ ý: màn chỉ xem | — | — | BA quyết có thêm dòng BA-13 |
+
+## I · Vòng sửa sau R1 (KQ-385)
+
+> `fls-dev` · 2026-11-30 · cụm PG **5437** · commit ① `f8e7572` *(code + bài + sàn)* · nền = `isp/KQWEB` ⊕ gộp lại nhánh làm việc `454a8e3` *(`3ef1270`; xung đột CHỈ hai tệp sàn ⇒ giữ CẢ HAI changelog, sàn = thu thập thật; tệp `tests/` khác trong gộp = **0**)*.
+> R1 `KQ-385` = TRƯỢT *(0 CHẶN · 4 NÊN SỬA · 5 GHI NHẬN)*. Vòng này đóng **4/4 NÊN SỬA** *(R2 là CUỐI)*; GHI NHẬN: **3 đóng** *(R1-04 kéo theo R1-02 · R1-06 chú thích · R1-07 README)* + **2 vào backlog** *(R1-05 · R1-09)*.
+
+### I.1 · Từng phát hiện — đổi gì · bằng chứng · đột biến ĐỎ
+Mỗi bài canh dưới đây đã được chứng minh ĐỎ **trước khi tin** *(Đ5: phá nguồn, chạy `tests/staging/test_11_day_ket_qua_agent.py`, xem cắn, trả nguyên — sha256 trước = sau; mẫu phá khớp ≠ 1 lần ⇒ ĐỎ)*.
+
+| Phát hiện | Đổi gì | Bằng chứng / bài | Đột biến ĐỎ |
+|---|---|---|---|
+| **R1-01** NÊN SỬA · vòng mồ côi nhân USD | `day_ket_qua_agent.bo_mo_coi_da_day`: tệp nhật ký mồ côi mà lời gọi ĐÃ ở kho dưới vòng **khác** ⇒ bỏ cả vòng lẫn lời; vòng mồ côi do CHÍNH tệp ấy đẩy trước đó vẫn là TRÙNG. Cổng mới `KẾ HOẠCH · vòng mồ côi THÊM mà 0 lời MỚI (nhân USD)` **mong 0** — đo độc lập với hàm bỏ *(kế hoạch tự nhất quán nên cổng vòng đầu vẫn ĐẠT — R1 đã chứng)* + dòng đếm `vòng CHỈ-nhật-ký BỎ …`. BÁO CÁO 7 → **8** mục chấm *(bài vòng đầu `len(b1)` 7 → 8 — Đ4)* | `test_R1_01_chay_lai_bao_cao_doi_thi_nhat_ky_cu_…` *(kho thật, 11.sh GIẢ: đẩy → đổi `nhat_ky.giay` của báo cáo → đẩy lại ⇒ vòng THÊM **1** · lời THÊM **0** · Σ `fls_agent_goi.usd` ⛔ đổi · vòng mồ côi `chi_so ? 'nhan'` ⛔ đổi; chạy lại lần nữa ⇒ 0)* · `…vong_mo_coi_CHINH_tep_do_day_truoc_van_la_TRUNG…` *(đối chứng: mồ côi đẩy từ trước ⇒ TRÙNG 4, bỏ 0)* · `…cong_mo_coi_DO_khi_viec_bo_hong…` *(Đ5: bỏ hàm hỏng ⇒ ĐÚNG mục ấy ĐỎ, `--kiem` ⇒ kho ⛔ đổi)* | **M-C1a** hàm không bỏ gì ⇒ 2 ĐỎ · **M-C1b** phép đo cứng 0 ⇒ 1 ĐỎ *(bài `cong_mo_coi`)* · **M-C1c** bỏ điều kiện `<>` ⇒ 3 ĐỎ |
+| **R1-02** NÊN SỬA · email / số TK lọt kho | Tầng **GIÁ TRỊ** `_nhay` trong `kiem_khai`: MỌI chuỗi + MỌI khoá động khớp email hay `\d{9,}` *(đúng luật `quet_pii_repo`)* ⇒ TỪ CHỐI; SỐ ≥ **10⁸** *(= 9 chữ số)* · NaN · vô cực ⇒ TỪ CHỐI. Miễn trừ **chỉ**: giá trị HEX dưới khoá `van_tay*`/`checksum*` *(dãy ≥ 9 chữ số xuất hiện tự nhiên trong hex 64)* và `request_id` dạng `gen-1<9 chữ số>-` *(epoch OpenRouter)*. Lời TỪ CHỐI mang **tên đường khoá, ⛔ giá trị** *(cả khoá động/khoá lạ nhạy ⇒ `<ẩn>`)* | `test_R1_02_gia_tri_nhay_…` **17 ca** *(email ở `that.loi_api` · `_vi_sao` · `loi` · 3 mức sâu; số TK ở `request_id` · `agent`; khoá `*ma_o`/`*mo_hinh`/`*be` toàn chữ số; khoá lạ email; số 12 và **9** chữ số ở trường SỐ; NaN; vô cực; `van_tay` KHÔNG hex)* — mỗi ca: nền sạch **4 vòng · 7 lời · 5 tệp · 0 từ chối** *(Đ3)* → cài → đúng MỘT tệp từ chối đúng lý do · giá trị cài ⛔ có trong lời · `test_R1_02_doi_chung_DUONG_…` **5 đối chứng DƯƠNG** *(hex 64 có dãy 10 chữ số · checksum hex toàn số · `van_tay_yeu_cau` hex toàn số · `request_id` `gen-<epoch>-…` · số đếm 99.999.999 + USD 1234,5 ⇒ ⛔ chặn nhầm)* · `…bao_cao_THAT_da_commit_…` *(2 báo cáo THẬT đã commit — `REPORT_THANG.json` max số 7266 · `REPORT_GIA_THAT.json` max 557 — qua tầng giá trị, tập ≥ 2)* · `…day_that_gia_tri_nhay_exit_1_…` *(11.sh: tệp TỐT mới + tệp nhiễm ⇒ rc 1, kho +0, BÁO CÁO ⛔ có `123456789012`)* | **M-A1** tầng tắt ⇒ **14** ĐỎ · **M-A2** SỐ ≥ 10⁸ tắt ⇒ 2 · **M-A3** NaN/vô cực tắt ⇒ 2 · **M-A4** gỡ miễn trừ hex ⇒ 56 *(vân tay thật bị quét — chặn nhầm cả tệp mẫu)* · **M-A5** miễn trừ hex thành mù ⇒ 1 · **M-A6** gỡ miễn trừ `request_id` ⇒ 1 · **M-A7** quét khoá tắt ⇒ 4 |
+| **R1-03** NÊN SỬA · màn tháng `ĐẠT` mà ⛔ nói đếm gì | `man_agent.js`: dòng `data-khoi="dat-la-gi"` **ngay dưới chip KẾT** của cả **3 loại** *(chép từ hàm chấm của công cụ: `vt.ket` · `fe.ket_ma_tran` · `t.dat_thang`)*: tháng = *"ĐẠT = MỌI tháng: agent chép đúng ô công cụ (Chuỗi — cửa A4) + AC-4 lọt 0 + 0 phải-để-người bị nối + mẫu số > 0. ⛔ NGHĨA là engine phủ ô người làm — xem Dòng KHỚP và Ô KHỚP (0/4 dòng · 2/28 ô vẫn có thể ĐẠT). ĐỎ = …"*; nhãn cột `Chuỗi` → `Chuỗi (A4)`; vòng `CHỈ NHẬT KÝ` ⛔ có dòng này | `test_R1_03_chip_DAT_canh_so_do_MUC_PHU_kem_cau_DAT_la_gi__moi_loai_vong` *(Chromium + cửa THẬT + kho mẫu-2: 3 loại có câu, nằm ngay sau khối đầu, nhãn cột đúng; CHỈ NHẬT KÝ ⛔ có)* | **M-E3a** bỏ câu ⇒ 1 · **M-E3b** nhãn cột cũ ⇒ 1 · **M-E3c** câu tháng mất `⛔ NGHĨA …` ⇒ 1 |
+| **R1-08** NÊN SỬA · 11/12 đột biến sống sót | Bài canh cho **từng nhánh** *(bảng I.2)* — kho NHIỀU DẠNG thứ hai `kho_nhieu` + mẫu 2 *(5 vòng thời điểm khác nhau · tháng 3 dạng · vòng CHỈ NHẬT KÝ sạch · báo cáo khai ≠ kho · THẬT 0,6875 ≠ ƯỚC 0,34375, luỹ thừa 2 ⇒ cộng chính xác)* | **+19** bài `test_R1_08_*` *(R1-08 ×19 trong 47)* | **12/12** đột biến của R1 đều bị bắt *(N1–N10 · N12 mới; N11 giữ — **M-N11** 1 ĐỎ)* |
+| **R1-04** GHI NHẬN · `NaN`/`1e999`/int4 nổ giữa lượt | Đóng **kéo theo R1-02** *(SỐ hữu hạn + < 10⁸ ⇒ `TỪ CHỐI` có tên, ⛔ chạm kho)*. Đo lại: `NaN`/`Infinity`/`123456789012` ⇒ TỪ CHỐI ở bước đọc, kho +0 | ca `NaN__`/`vo_cuc__`/`so_12_chu_so__`/`so_9_chu_so__` | M-A2 · M-A3 |
+| **R1-06** GHI NHẬN · `noi_dung` trùng tên khoá cấm | Chú thích ở `KHAI_O_MA_TRAN`: *SỐ ĐẾM "ô nối ĐÚNG", ⛔ nội dung*; kiểu SỐ + ≥ 10⁸ ⇒ TỪ CHỐI giữ nó là số đếm | ca `so_12_chu_so__`, `so_9_chu_so__` | — *(chú thích)* |
+| **R1-07** GHI NHẬN · 3 lượt song song ⇒ 1/3 BÁO CÁO ĐỎ giả | `tools/staging/README.md` bước 11: **⛔ chạy hai lượt đồng thời** *(kho vẫn đúng)* + "8 mục chấm" | — | — *(tài liệu)* |
+| **R1-05** GHI NHẬN · PG ⛔ chặn NỘI DUNG | ⛔ đổi — **BACKLOG**: `CHECK` enum cần di trú `0029` + quyết BA/ĐT *(Dev đã khai ở `0028`: "tiền lệ `0027`")*. Nay ghi RÕ: **cổng bộ đẩy (hai tầng khoá + giá trị) là lớp NỘI DUNG DUY NHẤT**; lớp PG chỉ chống SỬA/XOÁ *(R1: 23/23 chặn)* | — | — |
+| **R1-09** GHI NHẬN · khối `Theo agent`/`Theo skill` rỗng | ⛔ đổi — **BACKLOG**: gốc là `KQWEB-04` *(`NhatKyGoi` ⛔ mang agent/skill)*; ẩn khối chỉ che hiện tượng, sửa tận gốc ở công cụ ghi *(ngoài WO)* | — | — |
+
+### I.2 · 12 đột biến của R1 ⇒ bài bắt *(đối chiếu `KQ-385` §7)*
+| # | Đột biến *(R1)* | Bài canh mới | Đột biến của Dev | ĐỎ |
+|---|---|---|---|---|
+| N1 | danh sách `ORDER BY … ASC` | `test_R1_08_N1_danh_sach_MOI_truoc__…` *(5 vòng, `thoi_diem` giảm dần, khác nhau, đúng chuỗi loại/KẾT)* · `test_R1_08_kho_tien_…_thu_tu_API` | **M-D1** | 2 |
+| N2 | hoán `THẬT`↔`ƯỚC` ở `_usd` | `test_R1_08_tong_tien_nhieu_thang_la_TONG_va_THAT_khac_UOC` *(`usd_that` 0,6875 ≠ `usd_uoc` 0,34375, cả bộ đẩy lẫn cột kho)* | **M-B2** | 2 |
+| N3 | khoá động `*ma_o` nhận mọi chuỗi | `test_R1_08_khoa_DONG_la_…[ma_o·mo_hinh·be·agent·khoi·nguon]` *(khoá `Nguyen Van A` — chỉ MẪU chặn, tầng giá trị ⛔ thấy)* | **M-B3a** `*ma_o` · **M-B3b** cả 6 họ | 2 · 7 |
+| N4 | trường SỐ nhận chuỗi | `test_R1_08_truong_SO_nhan_chuoi_thi_TU_CHOI` | **M-B4b** *(hẹp: nhận thêm chuỗi — đúng dạng R1 đo)* · **M-B4** *(xoá hẳn kiểm kiểu)* | **1** *(chỉ bài mới — 2 bài vòng đầu ⛔ thấy, như R1)* · 3 |
+| N5 | vẫn GHI khi có tệp bị từ chối | `test_R1_08_tep_hong_cung_tep_tot_MOI_thi_kho_dung_yen` *(Đ3: `--kiem` tệp tốt MỚI ⇒ THÊM 1 trước; rồi + tệp hỏng ⇒ kho +0)* | **M-B5** | 2 |
+| N6 | bỏ chip `khai ≠ kho` | `test_R1_08_N6_chip_vang_…` *("6 khai · 0 trong kho" = `chip warn`; khai = kho ⇒ ⛔ chip)* | **M-D6** | 1 |
+| N7 | mẫu số 0 in `0/0` | `test_R1_08_N7_N10_thang_mau_so_0_…` *(`⛔ đo được (mẫu số 0)`, ⛔ `0/0` ở bảng)* | **M-D7** | 1 |
+| N8 | `CHỈ NHẬT KÝ` tô xanh | `test_R1_08_N8_vong_CHI_NHAT_KY_la_chip_VANG_…` *(`chip warn`)* | **M-D8** | 1 |
+| N9 | tổng USD nhiều tháng = tháng cuối | cùng bài N2 *(3 tháng ⇒ `so_goi` 6 · `usd_that` 0,6875 ⇒ tháng cuối chỉ 1 · 0,0625)* + `…che_do_GIA_…` | **M-B9** | 4 |
+| N10 | chip `Chuỗi` luôn ĐẠT | bài N7 *(tháng `DỪNG: A3` ⇒ `⛔ DỪNG: A3` = `chip crit`)* | **M-D10** | 1 |
+| N11 | bỏ nhóm `nguon_usd` *(R1: đã BẮT)* | bài vòng đầu `test_AC3_man…` *(4 bảng tổng)* | **M-N11** | 1 |
+| N12 | `BAT_BUOC` rỗng | `test_R1_08_thieu_khoa_BAT_BUOC_…` ×4 *(ma trận thiếu `nhat_ky` — ⛔ có `KeyError` cứu; còn lại khẳng định ⛔ `KeyError` mù tên)* | **M-B12** | 4 |
+
+**27 đột biến** *(M-A1…A7 · M-B2/3a/3b/4/4b/5/9/12 · M-C1a/b/c · M-D1/6/7/8/10 · M-E3a/b/c · M-N11 — 12 là bản R1 đo, 15 là của vòng sửa)*: **27/27 bị bắt** *(≥ 1 bài ĐỎ mỗi cái)*, bản trả nguyên *(sha256 trước = sau mỗi lượt)*; mẫu khớp ≠ 1 lần ⇒ ĐỎ.
+
+### I.3 · Cổng *(cụm 5437)*
+| Lệnh | Kết quả |
+|---|---|
+| `pytest tests/staging/test_11_day_ket_qua_agent.py` | **70 passed** *(23 cũ + 47 mới)* |
+| `pytest --collect-only` | **5717** *(5670 + 47)* · `tests/web` **693** *(0 tệp `tests/web` đổi)* — sàn đặt = thu thập, bài ghim cùng commit |
+| `pytest tests/test_dung_moi_truong_isp.py` | 60 passed |
+| `bash tools/dung_moi_truong_isp.sh --duong-nen --cong 5437` *(MỘT lần, một mình, @ `122ccc5`)* | **`KẾT: ĐẠT`** — toàn bộ `12 failed, 5689 passed, 2 xfailed, 14 errors in 1997.47s` ⇒ `28 = 28 node id (XFAIL 2 = 2 · thêm 0 · bớt 0) · chạy 5717 bài (mong ≥ 5717) · skipped 0 · deselected 0`; `tests/web` `3 failed, 690 passed` ⇒ `3 = 3 · chạy 693 (mong ≥ 693)`; 7 phép môi trường ĐẠT *(28/28 di trú · `pg_verify` 29 bảng 0 lệch · lint 11 kept · HD1 `chay 9845 / co 9967` · `fls_itl` = 0)*. Tập đỏ **28 = 28**: cùng tập R1 đo ở `KQ-385` §8 — vòng sửa ⛔ thêm, ⛔ bớt |
+| `.venv/bin/lint-imports` · `kiem_tai_lieu.py` · `soi_bang_tuyen.py` · `quet_pii_repo.py` | `11 kept, 0 broken` · ✅ *(573 file)* · ✅ **51/51** tuyến · `[ĐẠT] 0 chỗ số TK cá nhân` |
+
+### I.4 · Quyết định thiết kế · giả định CHƯA đo
+- **Ngưỡng SỐ ≥ 10⁸** *(9 chữ số — cùng luật `\d{9,}` của chuỗi)*: số lớn nhất ở 2 báo cáo thật đã commit = **7266** *(tháng)* · **557** *(vòng thật)*; đủ chỗ cho tổng token một lượt thật. Nếu lần chạy thật vượt ⇒ TỪ CHỐI **có tên**, ⛔ ghi sai — chủ gửi dòng `⛔ TỪ CHỐI`, Dev nâng ngưỡng có chủ đích.
+- **G-6 *(mới)*** — `request_id` thật của OpenRouter: tôi giả định `gen-<epoch 10 chữ số>-<ngẫu nhiên>` *(suy từ tài liệu nhà cung cấp)*. **Chưa đo ở repo**: `grep -E "gen-[0-9a-zA-Z]"` trong `tools/` · `fls/` · `docs/ITL/` *(`*.py`, `*.md`, ⛔ `tests/`)* = **2 dòng** — `openrouter_gia.py:87` *(`gen-gia-NNNN`, máy chủ GIẢ)* và chính dòng regex của bản sửa. Dạng thật khác *(vd. chứa dãy ≥ 9 chữ số khác)* ⇒ tệp bị TỪ CHỐI **có tên** `request_id` *(an toàn, ⛔ tệ hơn)*; đo bằng §D ② `--kiem` trên dữ liệu chủ.
+- **Dư lượng R1-02**: số 10 chữ số bắt đầu `1` đặt sau tiền tố `gen-` ở `request_id` được miễn *(giả dạng epoch)* — chấp nhận, nêu ở đây; mọi trường/khoá khác ⛔ có miễn trừ.
+- **Một bài vòng đầu đổi**: `test_AC2_day_mau…chay_lai_TRUNG…` `len(b1) == 7` → **8** *(thêm đúng một mục chấm của R1-01 — Đ4)*; ⛔ bài nào khác bị sửa.
+- Bài mới ở **cùng tệp** `test_11_…` *(+ kho scratch thứ hai `fls_kqa_nhieu_<pid>`, dọn khi xong; cụm + vai dùng chung với `mt`)*; mẫu 2 sinh từ `mau` bằng sửa JSON *(⛔ đoán hình — mọi tệp qua CHÍNH `doc_tat_ca`)*.
+- ⛔ chạy ở GCP: G-1…G-5 của §F giữ nguyên + **G-6**.
