@@ -77,3 +77,45 @@
 - ISP giả định WO-383 · WO-387 · WO-379 · WO-375 được gộp trước J1 · A1 · A2 — nếu một nhánh trượt, ba bước ấy `blocked`.
 - `style-check.py` ⛔ chạy được (lỗi công cụ của skill) — R1 có thể soát `<style>` bằng tay.
 - AP v3.2.0 + ISP v3.2.0 được **sinh lại** sau lần đẩy đầu `70fea56` (trước R1, chưa ai duyệt) theo hai tin orchestrator 30/11: thêm AC23 (cách ly chống overfit) + fleet eval nhiều vòng vào AC21 + khuôn `ITL Ledge` đo ở §4.5.4.3 + bước gốc R0 = WO-395. R1 đọc bản ở ngọn nhánh; `70fea56` là bản trung gian, ⛔ dùng.
+
+---
+
+## Vòng 2 — AP v3.2.1 + ISP v3.2.1: màn dự kiến cho cả luồng *(orchestrator 30/11, lời chủ: "trong AP cần có giao diện dự kiến cho luồng tôi đã mô tả")*
+
+| Tệp | Vì sao |
+|---|---|
+| `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.1_Man-du-kien_2026-11-30.html` | §4.5.4 viết lại thành 5 mục / **7 hình SVG** theo khung + token app staging (`fls/web/tep/index.html` · `tokens.css` · `hinh.css`, khổ 1440). Gỡ hai wireframe `<pre>` của v3.2.0. v3.2.0 **đóng băng** |
+| `docs/ITL/02_BA/Artifacts/IncrementalStepPlan-FLS-Voi_v3.2.1.md` | **26 bước** · 14 wave · 71–97 giờ-agent (BE 15 · DATA 4 · FE 5 · HẠ TẦNG 2); thêm FE **T4b** (Nạp) · **J3** (Agent chạy) · **O3** (Đầu ra); bảng *màn → bước* §1.1b; ghim sha256 AP v3.2.1 |
+| `docs/ITL/_tools/ve_man_v321.py` | bộ vẽ màn: khung `.top` · `.ctl` · `.tabs` · `.card` của app, màu hex của `tokens.css`, chữ cắt theo bề rộng ô (⛔ tràn) · dữ liệu GIẢ (`kt.demo` · `ktt.demo` · TK-A01 …) |
+| `docs/ITL/_tools/sinh_ap_voi_v321.py` · `sinh_isp_voi_v321.py` | bộ sinh v3.2.1 (bộ sinh v3.2.0 giữ nguyên) |
+
+**Danh sách màn** *(mỗi màn một bảng trống · lỗi · chờ người)*:
+
+| Figure | Màn | Bước của chủ | UF-3 | Bước ISP (FE) |
+|---|---|---|---|---|
+| 4.5.4.1 | bản đồ màn: tab → màn → nút nối (khớp Figure 4.5.1.2) | cả luồng | 3.1–3.9 | T4 · R1b |
+| 4.5.4.2-a | ④ Nạp nguồn · F04 › Tải CSV — vùng thả, 4 họ, bảng tệp + chip T1–T8, dòng 🔒 `Email Address` | (a) tải lô | 3.1–3.3 | T4 |
+| 4.5.4.2-b | F04 › Bước 2 Nạp — tiến độ, họ × dòng, tệp từ chối có tên luật, riêng tư, `Chạy agent` | (b) nạp | 3.4 | T4b |
+| 4.5.4.3 | F04 › Bước 3 Agent chạy — A1→A4 trạng thái · thời gian · token · USD + nhãn nguồn, trần, ca phải-người D/E/F/L3 | (c) agent chạy | 3.5 | J2 · J3 |
+| 4.5.4.4-a | ⑦ Duyệt lô · F10 › Kết quả · sửa — engine · agent · người, lọc khối/lớp, rail bằng chứng, hộp `Sửa…` (lý do + actor), hàng chờ người | (d) kết quả + sửa | 3.6–3.7 | R1b · R2 |
+| 4.5.4.4-b | F10 › Duyệt — `Ký lô` theo điều kiện, `Ký kỳ` theo vai (C4 — vẽ theo khuyến nghị, chủ chưa chốt), trạng thái sau ký | (e) duyệt | 3.8 | K1 |
+| 4.5.4.5 | F10 › Đầu ra — ITL adjust khuôn A–R + S:AT + `Tải ITL adjust`; CCR ngày + DIF + `CCR ngày` · `Ký bản` | (f) đầu ra | 3.9 | O3 |
+
+**Nhất quán (§A.6/§A.12):** nút trên hình = nhãn UF-3 = nhãn AC12 · AC15 · AC16 · AC19 (đã đổi theo hình: `④ Nạp nguồn · F04`, `⑦ Duyệt lô · F10`, `Nhận` · `Sửa…` → `Lưu` · `Bỏ`, `Ký lô` · `Ký kỳ`). Mọi màn có ≥ 1 bước UF-3, mọi bước có Probe. Lưới: mọi ô ▢ được **kê tên** (máy sinh) kèm lý do theo cột — 5 ô L3 là lỗ thật, chờ R1 đề xuất câu.
+
+**Đề xuất đổi app (để chủ thấy, ⛔ tự chốt):** tab `④ Nạp sao kê · F04` → `④ Nạp nguồn · F04` · thêm tab `⑦ Duyệt lô · F10` (gộp màn ⑦ kết quả agent của WO-383).
+
+### Cổng vòng 2 *(nguyên văn)*
+| Lệnh | Kết quả |
+|---|---|
+| bộ sinh AP v3.2.1 | `so v3.2.0: thêm [v321-4-1…5] · gỡ [v32-2-5, v32-4-1…4] · đổi thân [s1-4-2, v32-4, v32-5-1, v32-5-2, v32-5-3, v32-5-4]` = **đúng bản khai trước** (`MONG_*_V320`) · 63 đơn vị v3.1.2 `approved`, băm khớp |
+| `ap-status-check.py` | `89 units: approved=63 · review=26` · `0 failure(s).` |
+| `toc-tree-check.py` | `94 headings · parts=5 · widest level=5 · 0 failure(s)` |
+| `figure-section-check.py` | `17 figure captions … · 0 failure(s).` |
+| `ap-isp-version-check.py` v3.2.1 ↔ v3.2.1 | `0 failure(s)` |
+| `kiem_tai_lieu.py` | `✅ cong tai lieu DAT — … (560 file, 3240 bang, 1007 o ngay, 105 ma QD)` |
+| `quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+| Playwright (deviceScaleFactor 1) | 7 màn chụp riêng + 2 lát trong AP, xem bằng mắt; phép đo `getBBox` chữ tràn khung SVG = **0** trên cả 7; đã sửa 3 chỗ sau lần xem đầu (nút đè viền thẻ ở 4.5.4.3 · nhãn chồng ở bản đồ · ô DIF bị cắt) |
+| `<pre>` trong §4.5 | **0** (3 `<pre>` còn lại là công thức NOW ở §4.3, của v3.1.2) |
+
+C1–C8 vẫn MỞ — hình F10 › Duyệt vẽ theo khuyến nghị A của C4 và ghi rõ *chủ chưa chốt*.
