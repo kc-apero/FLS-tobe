@@ -593,6 +593,16 @@ def test_goi_con_CHI_thay_mat_khau_vai_DOC__moi_duong_env_passfile_dich_vu__CHUO
     assert k.get("password") == MK_G and MK_G not in str(a), (a, k.keys())  # cha GHI được — mật khẩu đi `password=`
 
 
+def test_tach_dong_pgpass_thoat_dau_hai_cham__bo_chu_thich_rong_thieu_truong__CHUOI_R1_01():
+    """Bộ tách dòng tệp mật khẩu libpq (nền của `env_con` · `nap_mat_khau_ghi`): sai ⇒ mật khẩu ghi lọt qua bộ lọc hoặc cha
+    ⛔ ghi được. `\\:` · `\\\\` là ký tự thoát; chú thích/rỗng/thiếu trường ⇒ `None`; dòng `*` giữ nguyên ⇒ KHÔNG khớp vai."""
+    import tools.chay_chuoi_kho as ck
+    assert ck._tach_pgpass("h:5432:k:fls_ghi:mk") == ["h", "5432", "k", "fls_ghi", "mk"]
+    assert ck._tach_pgpass("h:5432:k:fls_ghi:a\\:b\\\\c") == ["h", "5432", "k", "fls_ghi", "a:b\\c"]
+    assert ck._tach_pgpass("*:*:*:*:mk")[3] == "*"
+    assert ck._tach_pgpass("# h:5432:k:fls_ghi:mk") is None and ck._tach_pgpass("") is None and ck._tach_pgpass("a:b:c") is None
+
+
 def test_thieu_DSN_ghi_exit_2_TRUOC_khi_chay_goi(monkeypatch):
     import tools.chay_chuoi_kho as ck
     monkeypatch.setattr(ck.subprocess, "run", lambda *a, **k: pytest.fail("chạy gói khi ⛔ ghi được"))

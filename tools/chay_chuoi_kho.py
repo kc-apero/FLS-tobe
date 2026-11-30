@@ -81,7 +81,7 @@ def _tach_pgpass(dong: str) -> list[str] | None:
     """5 trường `host:port:db:user:mật khẩu` của một dòng tệp mật khẩu libpq (`\\:` · `\\\\` là ký tự thoát, ⛔ phân cách);
     dòng rỗng / chú thích `#` / thiếu trường ⇒ `None`."""
     d = dong.rstrip("\r\n")
-    if not d.strip() or d.lstrip().startswith("#"):
+    if not d.strip() or d.lstrip()[:1] == "#":        # chú thích của tệp mật khẩu libpq (⛔ luật ô lỗi của canon — `test_o_loi`)
         return None
     truong, cur, i = [], [], 0
     while i < len(d):
