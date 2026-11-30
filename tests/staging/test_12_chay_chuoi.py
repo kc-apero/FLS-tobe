@@ -42,11 +42,15 @@ DOC = ("services list", "run services describe", "sql instances describe", "run 
        "secrets get-iam-policy", "run jobs executions list", "logging read")
 M_GOI_DAT = f"gói HD2 ĐẠT (đếm / {len(GOI_BIET)})"
 M_CHUA_KY = "tháng IX.FX CHƯA ký (đếm, từ kho — ⛔ kể tháng LẠC)"
+M_DR3 = "Daily Report 3 · mọi kỳ có dữ liệu đã có bản IX.TMP (mới + ⛔ đổi = số kỳ > 0)"
+#: AC-6 — kỳ có ô phần NGÀY của DR3 (lưới `pla3_daily` của engine, ảnh đóng băng) — đo 30/11 trên kho TEST đã ký
+KY_DR3 = [202410, 202411, 202412] + [202500 + m for m in range(1, 13)] + [202601, 202602]
 #: Lần chạy "đẹp" bằng dòng nhật ký ĐÓNG HỘP (bài nhanh — phá từng thứ). `{exec}` = tên lần do giả đặt.
 RA_DEP = [f"CHUOI_GOI {g} dat=true fx_chan=- giay=1.0 ly_do=-" for g in GOI_BIET] + [
     "CHUOI_GOI HD1 co=co giay=2.0 ly_do=-",
     f"CHUOI_KQ ma_lan={{exec}} goi_hd2={len(GOI_BIET)}/{len(GOI_BIET)} hd2_dat={len(GOI_BIET)} hd1=co dong_lan=1 "
-    f"dong_cong={len(GOI_BIET) + 1} doc_lai={{exec}} ngon_ma={TAG} fx_chan=- thang_fx=36 chua_ky=0 chua_ky_ds=-"]
+    f"dong_cong={len(GOI_BIET) + 1} doc_lai={{exec}} ngon_ma={TAG} fx_chan=- thang_fx=36 chua_ky=0 chua_ky_ds=- "
+    "dr3_ky=17 dr3_moi=17 dr3_khong_doi=0 dr3_ly_do=-"]
 
 
 def _svc():
@@ -114,7 +118,7 @@ def test_dung_tu_trong_ra_DAT_lenh_GA_va_condition_None(gcp):
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-2000:]
     assert "KẾT: ĐẠT" in r.stdout and not H.muc_do(r.stdout)
     n_dat = len([k for k, v in H.dong_bao_cao(r.stdout).items() if v == "ĐẠT"])
-    assert n_dat == 23, f"số mục có `mong` = {n_dat} (mong 23: 21 mục + deploy + execute) — đổi thì ghi lại bản khai"
+    assert n_dat == 24, f"số mục có `mong` = {n_dat} (mong 24: 22 mục + deploy + execute) — đổi thì ghi lại bản khai"
     lenh = gcp.lenh()
     ghi = _ghi(lenh)
     assert not [l for l in ghi if not l.startswith(GHI_CHO_PHEP)], ghi
@@ -186,13 +190,13 @@ def test_nhat_ky_tre_thi_thu_lai_roi_DAT__tre_qua_han_thi_DO_dung_muc(gcp):
         "nhật ký · dòng CHUOI_KQ của lần này", f"gói HD2 đã CHẠY (đếm / {len(GOI_BIET)})", "khối HD1 đã chạy",
         "dòng thêm vào fls_chuoi_lan (đếm)", f"dòng thêm vào fls_chuoi_cong (đếm = {len(GOI_BIET)} gói + HD1)",
         "lần mới nhất ĐỌC LẠI qua hàm của cửa (vai fls_doc) = lần này", "ngọn mã của lần = tag ảnh job",
-        M_GOI_DAT, M_CHUA_KY}, r.stdout
+        M_GOI_DAT, M_CHUA_KY, M_DR3}, r.stdout
 
 
 def _kq(**sua):
     d = {"goi_hd2": f"{len(GOI_BIET)}/{len(GOI_BIET)}", "hd2_dat": str(len(GOI_BIET)), "hd1": "co", "dong_lan": "1",
          "dong_cong": str(len(GOI_BIET) + 1), "doc_lai": "{exec}", "ngon_ma": TAG, "fx_chan": "-", "thang_fx": "36",
-         "chua_ky": "0", "chua_ky_ds": "-"}
+         "chua_ky": "0", "chua_ky_ds": "-", "dr3_ky": "17", "dr3_moi": "17", "dr3_khong_doi": "0", "dr3_ly_do": "-"}
     d.update(sua)
     return RA_DEP[:-1] + ["CHUOI_KQ ma_lan={exec} " + " ".join(f"{k}={v}" for k, v in d.items())]
 
@@ -213,6 +217,8 @@ PHA = [
     ("SA_mat_bi_mat_ghi", lambda s: s["secrets"]["fls-staging-pg-fls_ghi"].update(iam=[]),
      {"SA đọc được bí mật fls-staging-pg-fls_ghi"}),
     ("hai_lan_ghi", lambda s: s.update(job_ra=_kq(dong_lan="2")), {"dòng thêm vào fls_chuoi_lan (đếm)"}),
+    ("dr3_thieu_mot_ky", lambda s: s.update(job_ra=_kq(dr3_moi="16")), {M_DR3}),
+    ("dr3_khong_dua", lambda s: s.update(job_ra=_kq(dr3_ky="0", dr3_moi="0", dr3_ly_do="WP-C5c_⛔_đạt")), {M_DR3}),
 ]
 
 
@@ -254,16 +260,23 @@ def chuoi_that(tmp_path_factory):
     with _may(dsn, ghi=True) as m:
         ky = {t: _goi(m, f"{bt.TIEN_TO}/config/fx/{t}/sign", "POST")[0] for t in thang}
     r2 = g.chay()
+    r3 = g.chay()                                     # chạy lại, ⛔ đổi đầu vào ⇒ DR3 `khong_doi`
+    with _may(dsn, ghi=False) as m:
+        snap = {k: _goi(m, f"{bt.TIEN_TO}/report/snapshot/{k}") for k in (202512, 202602, 202609)}
     with psycopg.connect(dsn, autocommit=True) as c:
         lan = c.execute("SELECT ma_lan_chay, so_goi, so_goi_dat FROM fls_chuoi_lan ORDER BY lan_id").fetchall()
         cong = c.execute("SELECT count(*) FROM fls_chuoi_cong").fetchone()[0]
-    return {"dsn": dsn, "g": g, "r1": r1, "r2": r2, "ky": ky, "thang": thang, "lan": lan, "cong": cong}
+        n_tmp = c.execute("SELECT count(*) FROM fls_cau_hinh_ban WHERE bang = 'IX.TMP'").fetchone()[0]
+    return {"dsn": dsn, "g": g, "r1": r1, "r2": r2, "r3": r3, "ky": ky, "thang": thang, "lan": lan, "cong": cong,
+            "snap": snap, "n_tmp": n_tmp}
 
 
 def test_THAT_chua_ky_FX_CHAN_DO_dung_hai_muc_co_TEN_thang(chuoi_that):
     r = chuoi_that["r1"]
     assert r.returncode == 1, r.stdout[-3000:] + str(chuoi_that["g"].doc().get("job_stderr"))
-    assert H.muc_do(r.stdout) == {M_GOI_DAT, M_CHUA_KY}, r.stdout[-3000:]
+    # AC-6: C5c ĐỎ (FX_CHAN) ⇒ ⛔ đưa bản DR3 nào — ĐỎ CÓ TÊN, ⛔ bản của một engine đang đỏ
+    assert H.muc_do(r.stdout) == {M_GOI_DAT, M_CHUA_KY, M_DR3}, r.stdout[-3000:]
+    assert "WP-C5c ⛔ đạt" in r.stdout
     assert len(chuoi_that["thang"]) == 36                                       # mẫu số: 36 tháng ⛔ kể LẠC (Đ3)
     assert re.search(r"tháng CHƯA ký \(thông tin.*\)\s+202401,202402,", r.stdout)
     assert r.stdout.count("FX_CHAN ") >= len(GOI_BIET), "mỗi gói phải nói tháng nào chặn"
@@ -277,14 +290,15 @@ def test_THAT_ky_qua_tuyen_F08_roi_chay_lai_DAT_va_kho_co_HAI_lan(chuoi_that):
     assert r.returncode == 0, H.muc_do(r.stdout) and r.stdout[-3000:]
     assert "KẾT: ĐẠT" in r.stdout
     # (mã lần, số khối, số khối đạt): lần 1 = 0 đạt (11 FX_CHAN + HD1 đỏ có sẵn 5/23 kỳ); lần 2 = 11 gói HD2 đạt + HD1 đỏ
-    assert chuoi_that["lan"] == [("fls-staging-chuoi-gia01", 12, 0), ("fls-staging-chuoi-gia02", 12, len(GOI_BIET))]
-    assert chuoi_that["cong"] == 24                                             # chỉ-THÊM: lần cũ còn nguyên
+    assert chuoi_that["lan"] == [("fls-staging-chuoi-gia01", 12, 0), ("fls-staging-chuoi-gia02", 12, len(GOI_BIET)),
+                                 ("fls-staging-chuoi-gia03", 12, len(GOI_BIET))]
+    assert chuoi_that["cong"] == 36                                             # chỉ-THÊM: lần cũ còn nguyên
 
 
-def test_THAT_gates_doc_LAN_2_tu_kho(chuoi_that):
+def test_THAT_gates_doc_LAN_MOI_NHAT_gia03_tu_kho(chuoi_that):
     from tests.repo.test_ket_qua_chuoi import gates
     d = gates(chuoi_that["dsn"])
-    assert d["nguon_so"]["loai"] == "kho" and d["nguon_so"]["ma_lan_chay"] == "fls-staging-chuoi-gia02"
+    assert d["nguon_so"]["loai"] == "kho" and d["nguon_so"]["ma_lan_chay"] == "fls-staging-chuoi-gia03"
     assert d["nguon_so"]["nguoi_chay"] == NGUOI and d["nguon_so"]["ngon_ma"] == TAG
     hd2 = {c["ma"]: c["dat"] for c in d["cong"] if c["ma"].startswith("HD2_")}
     assert hd2 and all(v is True for k, v in hd2.items() if k in ("HD2_WP_C2", "HD2_WP_C3", "HD2_WP_C4")), hd2
@@ -378,3 +392,38 @@ def test_thieu_DSN_ghi_exit_2_TRUOC_khi_chay_goi(monkeypatch):
     monkeypatch.setenv("PG_DSN", "postgresql://doc@x/fls")
     monkeypatch.delenv("PG_DSN_GHI", raising=False)
     assert ck.main(["--nguoi-chay", "a", "--noi-chay", "thu", "--ngon-ma", "abc"]) == 2
+
+
+# ══ AC-6 — bản Daily Report 3 (IX.TMP) mỗi kỳ có dữ liệu; chạy lại ⇒ ⛔ phiên bản mới ═════════════════════════════════
+def test_THAT_DR3_dua_ban_moi_ky_co_du_lieu_roi_chay_lai_KHONG_DOI(chuoi_that):
+    r2, r3 = chuoi_that["r2"].stdout, chuoi_that["r3"].stdout
+    ky2 = [int(x) for x in re.findall(r"^\s+Daily Report 3 · kỳ đã đưa \(thông tin\)\s+(\S+)$", r2, re.M)[0].split(",")]
+    assert ky2 == KY_DR3, ky2                                                   # 17 kỳ, ⛔ 202609 (ảnh đóng băng)
+    assert re.search(r"kỳ có dữ liệu / bản MỚI / ⛔ đổi \(thông tin\)\s+17 / 17 / 0$", r2, re.M), r2[-2500:]
+    assert re.search(r"kỳ có dữ liệu / bản MỚI / ⛔ đổi \(thông tin\)\s+17 / 0 / 17$", r3, re.M), r3[-2500:]
+    assert chuoi_that["r3"].returncode == 0 and M_DR3 not in H.muc_do(r3)
+    assert chuoi_that["n_tmp"] == len(KY_DR3)                                   # 17 sự kiện "đưa bản", ⛔ 34
+
+
+def test_THAT_tuyen_F08_snapshot_ky_co_ban_1_chua_ky__202609_KHONG_co(chuoi_that):
+    st, env = chuoi_that["snap"][202512]
+    assert st == 200, env
+    ban = env["data"]["ban"]
+    assert [(b["phien_ban"], b["trang_thai"], b["nguoi_dua"]) for b in ban] == \
+        [(1, "chua_ky", "engine-chuoi:fls-staging-chuoi-gia02")]                # lần đưa ĐẦU; gia03 ⛔ sinh bản
+    assert chuoi_that["snap"][202602][1]["data"]["ban"][0]["phien_ban"] == 1
+    # 202609 (kỳ chủ xem trên link): phần NGÀY ⛔ có ô ⇒ ⛔ đưa bản — F08 nói đúng "chưa có bản" (CHUOI-D-08)
+    assert chuoi_that["snap"][202609][0] == 200 and chuoi_that["snap"][202609][1]["data"]["ban"] == []
+
+
+def test_ky_co_du_lieu_CHI_ky_co_o_phan_NGAY():
+    """Hàm thuần: tháng 2025-01 có ô khối GROUP (khối của khuôn) ⇒ có bản; 2025-02 chỉ có khối lạ `XYZ` ⇒ phần ngày 0 ô
+    ⇒ ⛔ bản dù luỹ kế (ATL) có ô ở MỌI kỳ — đúng lỗi "báo cáo ngày ⛔ có ngày nào" (Đ3)."""
+    import datetime as dt
+    import tools.chay_chuoi_kho as ck
+    s = lambda d: (d - dt.date(1899, 12, 30)).days            # noqa: E731
+    luoi = {"pla3_daily": {("GROUP", "GI", s(dt.date(2025, 1, 3))): 1, ("XYZ", "GI", s(dt.date(2025, 2, 3))): 2},
+            "atl": {("GROUP", "GI", "2025"): 5, ("GROUP", "GI", "2025M01"): 5, ("GROUP", "GI", "2025M02"): 5}}
+    bao, xet = ck.ky_co_du_lieu(luoi)
+    assert xet == [202501, 202502] and sorted(bao) == [202501], (xet, sorted(bao))
+    assert bao[202501]["ky"] == 202501 and bao[202501]["fs"] == "FS1_FS2_gop"

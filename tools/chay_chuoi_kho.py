@@ -49,6 +49,10 @@ _CON_HD2 = ("import json, sys; from tools.do_hd2 import chay_goi; "
 #: Thân tiến trình con của cổng HD1 (`do_voi_so_luong.do()` — ảnh đóng băng trong repo/ảnh, ⛔ kho).
 _CON_HD1 = ("import json, sys; from tools.do_voi_so_luong import do; "
             "open(sys.argv[1], 'w', encoding='utf-8').write(json.dumps(do(), ensure_ascii=False))")
+#: Thân tiến trình con của AC-6 (DR3): dựng bản Daily Report 3 mỗi kỳ có dữ liệu ⇒ tệp `{kỳ: nội dung}`.
+_CON_DR3 = "import sys; from tools.chay_chuoi_kho import dung_dr3_ra_tep; dung_dr3_ra_tep(sys.argv[1])"
+#: FS của bản đưa vào IX.TMP = `5. Daily Report 3` (`609`, `FS1_FS2_gop`) — y bản bài I2 đưa (`test_hd2_xuyen_suot` ⑤).
+FS_DR3 = "FS1_FS2_gop"
 THOI_HAN_GOI = int(os.environ.get("FLS_CHUOI_THOI_HAN_GOI", "900"))
 
 
@@ -82,6 +86,77 @@ def chay_hd1(env: dict, tam: Path) -> tuple[dict | None, str, float]:
     if rc == 0 and ra.is_file():
         return json.loads(ra.read_text(encoding="utf-8")), "", giay
     return None, f"HD1_NO: tiến trình con exit {rc} — {_mot_dong(duoi)}", giay
+
+
+# ══ AC-6 (orchestrator 30/11, bằng chứng chủ: F08 "IX.TMP · kỳ 202609 chưa có bản báo cáo nào") ═══════════════════
+# ⭐ ⛔ logic MỚI: CHÍNH engine C5c — `do_hd2_c5c.nguon_engine` (lưới thượng nguồn y `chay_wp_c5c`, tỷ giá TỪ KHO qua
+#   `ty_gia_kho`) + `fls.bao_cao.bao_cao.rp_pl(kỳ, FS1_FS2_gop, lưới)` — rồi `cau_hinh_repo.dua_ban_ky` (C13) y bài I2.
+# ⭐ "Kỳ có dữ liệu" = kỳ mà phần NGÀY của DR3 có ≥ 1 ô. Đo 30/11 trên kho TEST đã ký: phần luỹ kế `FS2` có 15.257 ô ở
+#   MỌI kỳ 2024–2026 (trục luỹ kế phủ cả năm) ⇒ lấy "có ô" làm luật thì 202401 hay 202612 cũng "có dữ liệu" — một bản
+#   báo cáo NGÀY không có ngày nào. Phần ngày (lưới `pla3_daily`, ảnh đóng băng) phủ **202410…202602 = 17 kỳ** ⇒ 17 bản.
+#   ⇒ 202609 ⛔ có bản: đầu vào engine là ẢNH đóng băng, ⛔ kho sống của 05 (`CHUOI-D-08`).
+def dung_dr3() -> tuple[dict[int, dict], list[int]]:
+    """`({kỳ: nội dung DR3}, kỳ đã xét)` — chạy trong tiến trình con (PG_DSN = vai đọc). Nền ⛔ đọc được ⇒ nổ (cha bắt)."""
+    from fls.db.kho import dsn_that, noi_chi_doc
+    from tools import do_hd2 as h
+    from tools import do_hd2_c3d as c3d, do_hd2_c5a as c5a, do_hd2_c5b as c5b, do_hd2_c5c as c5c
+    dsn = dsn_that()
+    c = noi_chi_doc(dsn)
+    try:
+        with h.ty_gia_kho(c):
+            lich, l1 = c3d._lich_tu_kho(dsn)
+            alr, l2 = c5a._alr_tu_kho(dsn, None)
+            dn, l3 = c5b._pl_tu_kho(dsn, None)
+            if lich is None or alr is None or dn is None:
+                raise RuntimeError("nền C5c ⛔ đọc được: " + " · ".join(x for x in (l1, l2, l3) if x))
+            ne = c5c.nguon_engine(lich, alr, dn)
+    finally:
+        c.close()
+    return ky_co_du_lieu(ne.luoi)
+
+
+def ky_co_du_lieu(luoi) -> tuple[dict[int, dict], list[int]]:
+    """Hàm THUẦN: kỳ ứng viên = tháng có ô trong lưới `pla3_daily`; GIỮ kỳ mà bản `rp_pl` có ≥ 1 ô ở phần NGÀY (lưới có
+    ô nhưng khối ⛔ thuộc khuôn — vd khối lạ — ⇒ phần ngày 0 ô ⇒ ⛔ bản). ⇒ `({kỳ: bản}, kỳ ứng viên)`."""
+    from fls.bao_cao import bao_cao as bc
+    goc = dt.date(1899, 12, 30)                    # serial ngày của lưới (`bao_cao._serial`)
+    ky = sorted({int((goc + dt.timedelta(days=int(k[2]))).strftime("%Y%m")) for k in luoi.get("pla3_daily") or {}})
+    ra = {}
+    for k in ky:
+        b = bc.rp_pl(k, FS_DR3, luoi)
+        if any(p.get("so_o", 0) > 0 for p in b["phan"] if p["truc"] == "ngay"):
+            ra[k] = b
+    return ra, ky
+
+
+def dung_dr3_ra_tep(ra: str) -> None:
+    bao, xet = dung_dr3()
+    Path(ra).write_text(json.dumps({"bao": {str(k): v for k, v in bao.items()}, "xet": xet}, ensure_ascii=False),
+                        encoding="utf-8")
+
+
+def dua_dr3(khoi: dict, ma: str, env: dict, tam: Path, dsn_ghi: str) -> dict:
+    """Đưa bản DR3 mỗi kỳ có dữ liệu vào IX.TMP ⇒ `{ky, moi, khong_doi, ly_do}`. CHỈ khi gói WP-C5c ĐẠT (⛔ đưa số của
+    một engine mà cổng chính nó đang ĐỎ). `actor` = `engine-chuoi:<mã lần>`; trùng checksum bản mới nhất ⇒ `khong_doi`."""
+    from fls.repo import cau_hinh_repo as chc
+    import psycopg
+    if (khoi.get("WP-C5c") or {}).get("dat") is not True:
+        return {"ky": 0, "moi": 0, "khong_doi": 0, "ly_do": "WP-C5c ⛔ đạt (hay ⛔ chạy) ⇒ ⛔ đưa bản"}
+    ra = tam / "DR3.json"
+    rc, duoi, giay = _chay_con(_CON_DR3, [], ra, env)
+    if rc != 0 or not ra.is_file():
+        return {"ky": 0, "moi": 0, "khong_doi": 0, "ly_do": f"DR3_NO: exit {rc} — {_mot_dong(duoi)}"}
+    d = json.loads(ra.read_text(encoding="utf-8"))
+    moi = kd = 0
+    with psycopg.connect(dsn_ghi, autocommit=True) as cg:
+        for k in sorted(d["bao"], key=int):
+            b = chc.dua_ban_ky(cg, int(k), d["bao"][k], actor=f"engine-chuoi:{ma}")
+            moi += not b.khong_doi
+            kd += b.khong_doi
+            print(f"CHUOI_DR3 ky={k} phien_ban={b.phien_ban} {'khong_doi' if b.khong_doi else 'moi'} "
+                  f"trang_thai={b.trang_thai}", flush=True)
+    return {"ky": len(d["bao"]), "moi": moi, "khong_doi": kd, "giay": giay,
+            "ly_do": "" if d["bao"] else f"0 kỳ có ô phần ngày trong {len(d['xet'])} kỳ xét"}
 
 
 def dem_thang_ky(conn) -> tuple[int, list[int]]:
@@ -152,11 +227,15 @@ def main(argv: list[str] | None = None) -> int:
             khoi[kqc.GOI_HD1] = hd1
         print(f"CHUOI_GOI HD1 co={'co' if hd1 is not None else 'khong'} giay={giay:.1f} ly_do={loi1 or '-'}",
               flush=True)
-    xong = dt.datetime.now(dt.timezone.utc)
-    with psycopg.connect(dsn_ghi) as cg:
-        lan_id = kqc.ghi_lan(cg, ma_lan_chay=ma, bat_dau=bat_dau, xong=xong, ngon_ma=ngon,
-                             nguoi_chay=a.nguoi_chay, noi_chay=a.noi_chay, khoi=khoi)
-        cg.commit()
+        xong = dt.datetime.now(dt.timezone.utc)
+        with psycopg.connect(dsn_ghi) as cg:
+            lan_id = kqc.ghi_lan(cg, ma_lan_chay=ma, bat_dau=bat_dau, xong=xong, ngon_ma=ngon,
+                                 nguoi_chay=a.nguoi_chay, noi_chay=a.noi_chay, khoi=khoi)
+            cg.commit()
+        try:                                              # AC-6 — SAU khi lần đã ghi (lỗi đưa bản ⛔ xoá lần)
+            dr3 = dua_dr3(khoi, ma, env, tam, dsn_ghi)
+        except Exception as e:  # noqa: BLE001 — Đ5: ⛔ đo được ⇒ CÓ TÊN trong CHUOI_KQ, ⛔ nổ mất dòng KQ
+            dr3 = {"ky": 0, "moi": 0, "khong_doi": 0, "ly_do": f"DR3_LOI: {type(e).__name__}: {_mot_dong(e)}"}
     c = noi_chi_doc(dsn_doc)                              # ĐỌC LẠI bằng vai đọc + CHÍNH hàm cửa dùng
     try:
         with c.cursor() as cur:
@@ -172,7 +251,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"CHUOI_KQ ma_lan={ma} goi_hd2={len(hd2)}/{len(GOI_BIET)} hd2_dat={sum(khoi[g].get('dat') is True for g in hd2)} "
           f"hd1={'co' if kqc.GOI_HD1 in khoi else 'khong'} dong_lan={n_lan} dong_cong={n_cong} "
           f"doc_lai={moi.ma_lan_chay if moi else '-'} ngon_ma={ngon} fx_chan={','.join(fx) or '-'} "
-          f"thang_fx={n_fx} chua_ky={len(chua_ky)} chua_ky_ds={','.join(map(str, chua_ky)) or '-'}", flush=True)
+          f"thang_fx={n_fx} chua_ky={len(chua_ky)} chua_ky_ds={','.join(map(str, chua_ky)) or '-'} "
+          f"dr3_ky={dr3['ky']} dr3_moi={dr3['moi']} dr3_khong_doi={dr3['khong_doi']} "
+          f"dr3_ly_do={(dr3['ly_do'] or '-').replace(' ', '_')}", flush=True)
     return 0
 
 

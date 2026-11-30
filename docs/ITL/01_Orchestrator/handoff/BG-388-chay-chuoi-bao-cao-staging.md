@@ -5,6 +5,7 @@
 | **Thuộc** | `WO-387` |
 | **Phát bởi** | `fls-dev` · 2026-11-30 *(phiên cloud · cụm PG **5436**)* |
 | **Nhận** | `fls-test` *(R1 `KQ-389` · R2 `KQ-390`)* + **chủ** *(Cloud Shell `fp-a-project` — §⭐ dưới)* |
+| **Bổ sung giữa chừng** | orchestrator 30/11 ~03:00 (bằng chứng chủ: F08 *"IX.TMP · kỳ 202609 chưa có bản báo cáo nào"*): **AC-6** — chuỗi phải ĐƯA bản Daily Report 3 mỗi kỳ có dữ liệu (`dua_ban_ky`, actor = engine + mã lần, chỉ-thêm). `--duong-nen` lượt 1 bị DỪNG giữa chừng (mã sắp đổi), chạy lại MỘT lần ở cuối |
 | **Commit** | nhánh `claude/bold-galileo-zukpaf-isp/CHUOI` *(= `isp/CHUOI`: nhánh làm việc ⊕ ngọn `isp/STG-WEB`)* — SHA ở dòng nhật ký `WO-387` |
 
 ## ⭐ Chủ làm gì, theo thứ tự *(Cloud Shell · `fp-a-project`)*
@@ -26,26 +27,29 @@ bash tools/staging/07_link_web.sh --project fp-a-project --che-do ghi --nguoi-ky
 
 # ③ CHẠY chuỗi lần 1 — mong ĐỎ đúng 2 mục (tỷ giá chưa ký) + danh sách tháng phải ký
 bash tools/staging/12_chay_chuoi.sh --project fp-a-project --nguoi-chay <tên.người.chạy>
-#   mong: KẾT: ĐỎ — 2 mục: "gói HD2 ĐẠT (đếm / 11)" · "tháng IX.FX CHƯA ký" ; dòng "tháng CHƯA ký … 202401,202402,…"
+#   mong: KẾT: ĐỎ — 3 mục: "gói HD2 ĐẠT (đếm / 11)" · "tháng IX.FX CHƯA ký" · "Daily Report 3 · …" (WP-C5c ⛔ đạt); dòng "tháng CHƯA ký … 202401,202402,…"
 #   ⇒ mở LINK ⇒ F03 đã hiện "Nguồn số HD1 · HD2: kho lần fls-staging-chuoi-xxxxx lúc …" — 11 thẻ HD2 ĐỎ "FX_CHAN <tháng>"
 
 # ④ KÝ: mở LINK ⇒ F08 "Cấu hình" ⇒ "Ký tháng" cho từng tháng trong danh sách ③ (tên ký = --nguoi-ky của ②)
+#   (lần ③ ⛔ đưa bản Daily Report 3 nào — WP-C5c ĐỎ FX_CHAN ⇒ mục "Daily Report 3 · …" ĐỎ có tên)
 
 # ⑤ CHẠY chuỗi lần 2 — mong ĐẠT
 bash tools/staging/12_chay_chuoi.sh --project fp-a-project --nguoi-chay <tên.người.chạy>
-#   mong: KẾT: ĐẠT (23 mục) · gửi lại TOÀN BỘ từ "── BÁO CÁO" tới "KẾT: …" (⛔ email/mật khẩu — script ⛔ in)
+#   mong: KẾT: ĐẠT (24 mục) · "Daily Report 3 · kỳ có dữ liệu / bản MỚI / ⛔ đổi  17 / 17 / 0" · gửi lại TOÀN BỘ từ "── BÁO CÁO" tới "KẾT: …" (⛔ email/mật khẩu — script ⛔ in)
 
 # ⑥ XEM: mở LINK ⇒ F03 — dòng "Nguồn số HD1 · HD2: kho lần <mã lần ⑤> lúc <giờ VN>"; thẻ HD2 ĐẠT
 #   gửi lại: 1 câu "F03 hiện kho lần …" hoặc ảnh chụp
 
+# ⑥b (tuỳ) F08 "Bản Daily Report 3 · IX.TMP" ⇒ chọn kỳ 202410…202602 ⇒ phiên bản 1 · chưa ký ⇒ KÝ (chế độ ghi)
+#     ⚠ kỳ 202609 VẪN "chưa có bản" — engine dựng từ ẢNH đóng băng, phần ngày chỉ có 202410…202602 (CHUOI-D-08)
 # ⑦ về chế độ CHỈ ĐỌC (⛔ dựng lại ảnh — tag đã có)
 bash tools/staging/07_link_web.sh --project fp-a-project
 ```
 - Chạy lại chuỗi bất cứ lúc nào: lặp ⑤ — mỗi lần là một dòng MỚI trong kho, F03 đọc lần mới nhất; ⛔ deploy lại web.
-- Chỉ đo, ⛔ chạy: `12 … --kiem` *(21 mục, đọc lần mới nhất)*. Job ≈ 0 USD khi ⛔ chạy.
+- Chỉ đo, ⛔ chạy: `12 … --kiem` *(22 mục, đọc lần mới nhất)*. Job ≈ 0 USD khi ⛔ chạy.
 
 ## Kết luận một dòng
-Đường đứt "chạy → xem" được nối qua KHO: Cloud Run Job `fls-staging-chuoi` (CÙNG ảnh web, ⛔ VM, ⛔ HTTP) chạy 11 gói HD2 + HD1, GHI một lần vào hai bảng CHỈ-THÊM, cửa `/gates` đọc lần MỚI NHẤT và F03 NÓI nguồn; +51 bài, **13/13** đột biến bị bắt; ⛔ chạy ở GCP — 5 giả định có tên (G-12 … G-16).
+Đường đứt "chạy → xem" được nối qua KHO: Cloud Run Job `fls-staging-chuoi` (CÙNG ảnh web, ⛔ VM, ⛔ HTTP) chạy 11 gói HD2 + HD1, GHI một lần vào hai bảng CHỈ-THÊM, cửa `/gates` đọc lần MỚI NHẤT và F03 NÓI nguồn; **AC-6**: đưa bản Daily Report 3 của **17 kỳ có dữ liệu (202410…202602)** vào IX.TMP — ⛔ 202609 (ảnh đóng băng, `CHUOI-D-08`); +56 bài, **17/17** đột biến bị bắt; ⛔ chạy ở GCP — 5 giả định có tên (G-12 … G-16).
 
 ## Đã đổi
 | Tệp | Vì sao |
@@ -56,13 +60,13 @@ bash tools/staging/07_link_web.sh --project fp-a-project
 | `fls/repo/doc_bao_cao.py` | `cong_hd`: kho có lần ⇒ CẢ HD1 lẫn HD2 từ lần ấy (⛔ trộn — lần thiếu HD1 ⇒ `dat=None` có tên), ⛔ có ⇒ tệp như cũ; `Cong.nguon_so` *(trường THÊM)*; `doc_cong_va_nguon`; tách `doc_cong_tep_do_dict` · `doc_cong_hd2_dict` (MỘT luật đọc cho tệp lẫn kho) |
 | `fls/api/xu_ly.py` · `bang_tuyen.py` | `GET /gates`: mỗi cổng + khối `nguon_so` *(chỉ THÊM)*; tuyến khai thêm `fls_chuoi_lan`/`_cong` (`soi_bang_tuyen` 49/49) |
 | `fls/web/tep/man_f03.js` | dòng `#f03-nguon`: *"kho lần X lúc Y · mã · người chạy · n/m khối đạt"* hoặc *"số đóng băng repo — chạy chuỗi (bước 12)"*; ⛔ khối ⇒ ⛔ vẽ |
-| `tools/chay_chuoi_kho.py` *(mới)* | 11 gói (`chay_goi(fx="kho")`, mỗi gói một tiến trình con CHỈ thấy DSN đọc) + HD1 ⇒ `ghi_lan` bằng `PG_DSN_GHI` ⇒ đọc lại bằng `fls_doc` + đếm tháng chưa ký ⇒ `CHUOI_GOI …` / `CHUOI_KQ …`. Gói nổ ⇒ khối ĐỎ `GOI_NO` (⛔ bỏ gói) |
+| `tools/chay_chuoi_kho.py` *(mới)* | **AC-6**: `dua_dr3` — CHỈ khi WP-C5c ĐẠT: tiến trình con dựng lại lưới engine C5c (`nguon_engine`, tỷ giá kho) ⇒ `ky_co_du_lieu` (hàm thuần: kỳ có ô phần NGÀY) ⇒ `rp_pl(kỳ, FS1_FS2_gop)` ⇒ `chc.dua_ban_ky(actor=engine-chuoi:<lần>)` sau `ghi_lan`; dòng `CHUOI_DR3` + `dr3_*` trong `CHUOI_KQ`. 11 gói (`chay_goi(fx="kho")`, mỗi gói một tiến trình con CHỈ thấy DSN đọc) + HD1 ⇒ `ghi_lan` bằng `PG_DSN_GHI` ⇒ đọc lại bằng `fls_doc` + đếm tháng chưa ký ⇒ `CHUOI_GOI …` / `CHUOI_KQ …`. Gói nổ ⇒ khối ĐỎ `GOI_NO` (⛔ bỏ gói) |
 | `tools/staging/app/chuoi_job.sh` *(mới)* | điểm vào job: 2 mật khẩu Secret Manager ⇒ `PGPASSFILE` 600 tạm (xoá khi thoát) ⇒ Auth Proxy ⇒ `chay_chuoi_kho.py`. Thiếu bí mật ⇒ dừng TRƯỚC proxy |
 | `tools/staging/12_chay_chuoi.sh` *(mới)* | §AC-2 |
 | `tools/staging/02_di_tru_phan_quyen.sh` · `sql/02b_phan_quyen.sql` | 2c'': thu UPDATE/DELETE/TRUNCATE của `fls_ghi` trên hai sổ chuỗi; +6 mục BÁO CÁO |
 | `tests/staging/gcloud_gia.py` | nhánh `run jobs deploy/describe/execute/executions list` (GA, cờ ngoài tập ⇒ "unrecognized arguments", `beta run jobs` ⇒ 99) · `projects get-iam-policy` CÓ binding điều kiện · `logging read` theo `labels.execution_name` + nhật ký trễ |
-| `tests/repo/test_ket_qua_chuoi.py` (17) · `tests/staging/test_12_chay_chuoi.py` (27) · `tests/web/test_f03_nguon_so.py` (4) · `test_02` +3 phép phá | §AC-4 |
-| `tools/dung_moi_truong_isp.sh` · `tests/test_dung_moi_truong_isp.py` | sàn 5490 → **5541** = thu thập thật; web 690 → **694** |
+| `tests/repo/test_ket_qua_chuoi.py` (17) · `tests/staging/test_12_chay_chuoi.py` (32) · `tests/web/test_f03_nguon_so.py` (4) · `test_02` +3 phép phá | §AC-4 |
+| `tools/dung_moi_truong_isp.sh` · `tests/test_dung_moi_truong_isp.py` | sàn 5490 → **5546** = thu thập thật; web 690 → **694** |
 | `tools/staging/README.md` · `03_Dev/08_CHANGELOG_RELEASE.md` · `04_Test/review/SO_PHAT_HIEN_ISP-3.1_CHUOI.md` | bước 12 · giới hạn ① gỡ · G-12…G-16 · dòng 30/11 · 7 phát hiện |
 
 ## 1 · Cổng *(cụm 5436)*
@@ -70,8 +74,8 @@ bash tools/staging/07_link_web.sh --project fp-a-project
 |---|---|
 | bài mới + liên quan *(45 tệp chạm `doc_cong`/`/gates`/`tep_hd2`/`bang_tuyen`)* | **876 passed** in 260 s |
 | `pytest tests/staging/test_02_di_tru_phan_quyen.py` | **32 passed** *(+3 phép phá hai sổ chuỗi)* |
-| `pytest tests/repo/test_ket_qua_chuoi.py tests/staging/test_12_chay_chuoi.py tests/web/test_f03_nguon_so.py` | 17 + 27 + 4 **passed** |
-| `pytest --collect-only` | **5541** · `tests/web` **694** |
+| `pytest tests/repo/test_ket_qua_chuoi.py tests/staging/test_12_chay_chuoi.py tests/web/test_f03_nguon_so.py` | 17 + 32 + 4 **passed** |
+| `pytest --collect-only` | **5546** · `tests/web` **694** |
 | `--duong-nen --cong 5436` *(MỘT lần, một mình)* | §1.1 |
 | `kiem_tai_lieu.py` | `✅ cong tai lieu DAT — … (555 file, 3224 bang, 1002 o ngay, 104 ma QD)` *(lượt trước commit BG)* |
 | `lint-imports` | `Contracts: 11 kept, 0 broken.` |
@@ -90,13 +94,14 @@ bash tools/staging/07_link_web.sh --project fp-a-project
 | AC | Bằng chứng |
 |---|---|
 | **AC-1** nơi giữ kết quả | Bảng + quyền: di trú `0028` (trên); trigger chặn UPDATE/DELETE/TRUNCATE ⇒ `test_di_tru_hai_bang_co_va_trigger_chan…` (6 câu, cả `RaiseException INV-I08`); quyền: 02 BÁO CÁO `fls_ghi · quyền trên fls_chuoi_* = INSERT,SELECT` + UPDATE/DELETE "permission denied" + 3 phép phá ĐÚNG mục ĐỎ; bài job thật: `fls_doc` INSERT ⇒ lỗi, `fls_ghi` UPDATE/DELETE ⇒ `InsufficientPrivilege`. Cửa: `test_KHOI_KHO_doc_ra_DUNG_cong_HD2_cua_TEP` — 11 khối của `hd2_cong.json` commit vào kho ⇒ cổng HD2 từ kho **==** từ tệp (Đ2, trừ `nguon_so`) · `test_kho_khong_lan_thi_NGUON_TEP…` nhánh tệp == hành vi CŨ · `test_tuyen_gates_HAI_NHANH…` tuyến THẬT: mọi khoá cũ còn, cùng tập cổng, nhãn kho/tệp. |
-| **AC-2** chạy ở đâu | `12_chay_chuoi.sh`: ảnh = ảnh service web; `run jobs deploy` (GA) `--command=bash --args=…/chuoi_job.sh --max-retries=0 --tasks=1 --memory=2Gi --task-timeout=1800s`, biến chỉ project/conn/người chạy/ngọn mã (bài so `==`); `projects add-iam-policy-binding … --condition=None`; `run jobs execute --wait`; `executions list` ⇒ lần mới nhất; `logging read resource.type="cloud_run_job" … labels.execution_name` thử lại khi trễ. BÁO CÁO **23** mục `mong` (21 `--kiem`): 11 gói chạy · 1 + 12 dòng thêm · đọc lại qua hàm cửa = lần này · 11 gói ĐẠT · 0 tháng chưa ký … **Tra tài liệu 30/11**: `docs.cloud.google.com/sdk/gcloud/reference/run/jobs/deploy` · `/execute` · `/executions/list` (track mặc định, `alpha`/`beta` là "variants also available"; đủ cờ dùng) · `docs.cloud.google.com/run/docs/logging` (`cloud_run_job` · `resource.labels.job_name` · `labels.execution_name`). Giả: `beta run jobs` ⇒ 99 · cờ ngoài tập ⇒ "unrecognized arguments" · binding thiếu `--condition` ⇒ lời gcloud THẬT (`test_gia_co_rang…`). |
+| **AC-2** chạy ở đâu | `12_chay_chuoi.sh`: ảnh = ảnh service web; `run jobs deploy` (GA) `--command=bash --args=…/chuoi_job.sh --max-retries=0 --tasks=1 --memory=2Gi --task-timeout=1800s`, biến chỉ project/conn/người chạy/ngọn mã (bài so `==`); `projects add-iam-policy-binding … --condition=None`; `run jobs execute --wait`; `executions list` ⇒ lần mới nhất; `logging read resource.type="cloud_run_job" … labels.execution_name` thử lại khi trễ. BÁO CÁO **24** mục `mong` (22 `--kiem`): 11 gói chạy · 1 + 12 dòng thêm · đọc lại qua hàm cửa = lần này · 11 gói ĐẠT · 0 tháng chưa ký … **Tra tài liệu 30/11**: `docs.cloud.google.com/sdk/gcloud/reference/run/jobs/deploy` · `/execute` · `/executions/list` (track mặc định, `alpha`/`beta` là "variants also available"; đủ cờ dùng) · `docs.cloud.google.com/run/docs/logging` (`cloud_run_job` · `resource.labels.job_name` · `labels.execution_name`). Giả: `beta run jobs` ⇒ 99 · cờ ngoài tập ⇒ "unrecognized arguments" · binding thiếu `--condition` ⇒ lời gcloud THẬT (`test_gia_co_rang…`). |
 | **AC-3** tỷ giá | `test_THAT_chua_ky_FX_CHAN_DO_dung_hai_muc_co_TEN_thang`: chuỗi THẬT trên kho TEST đã nạp config ⇒ 12 ĐỎ đúng `{gói HD2 ĐẠT, tháng chưa ký}`, danh sách `202401,202402,…` (mẫu số 36, ⛔ kể LẠC), mỗi gói một dòng `fx_chan=<tháng>`. Ký 36 tháng qua **tuyến THẬT** `POST /config/fx/{t}/sign` (đường F08, actor từ thẻ, 36 × 201) ⇒ chạy lại ⇒ **ĐẠT**, kho `[(gia01, 12, 0), (gia02, 12, 11)]` (HD1 đỏ có sẵn 5/23 kỳ), 24 dòng khối (chỉ-thêm), `/gates` đọc `gia02`. Khối lệnh chủ: §⭐ ②–⑦. |
-| **AC-4** bài | 51 bài *(trên)*; Playwright `test_F03_CHROMIUM_that_hien_nguon_kho_lan_khong_tran_390px` (Chromium thật, 390 px: dòng nguồn = chuỗi tuyến trả, ⛔ tràn); ảnh 2× `anh_BG-388/f03_nguon_kho.png` · `f03_nguon_tep.png` (kho TEST). Đột biến §3. |
+| **AC-6** Daily Report 3 | Đo 30/11 kho TEST đã ký (lưới engine `pla3_daily` · `atl`): phần ngày có ô ở **17 kỳ 202410…202602**; luỹ kế FS2 15.257 ô ở MỌI kỳ ⇒ luật = phần NGÀY ≥ 1 ô (`ky_co_du_lieu`). Chạy THẬT (`chuoi_that`, 3 lần qua gcloud giả): lần 1 (chưa ký) ⇒ ⛔ bản nào, ĐỎ `Daily Report 3 · …` + *"WP-C5c ⛔ đạt"*; lần 2 ⇒ `17 / 17 / 0`, kỳ = danh sách đo; lần 3 ⇒ `17 / 0 / 17` (⛔ phiên bản mới; IX.TMP = **17** sự kiện, ⛔ 34). Tuyến THẬT `GET /report/snapshot/202512` ⇒ `[(1, chua_ky, engine-chuoi:fls-staging-chuoi-gia02)]` · `202602` ⇒ phiên bản 1 · **`202609` ⇒ `ban: []`** (`CHUOI-D-08`). Thời gian cục bộ: chuỗi + DR3 **60 giây**. |
+| **AC-4** bài | 56 bài *(trên)*; Playwright `test_F03_CHROMIUM_that_hien_nguon_kho_lan_khong_tran_390px` (Chromium thật, 390 px: dòng nguồn = chuỗi tuyến trả, ⛔ tràn); ảnh 2× `anh_BG-388/f03_nguon_kho.png` · `f03_nguon_tep.png` (kho TEST). Đột biến §3. |
 | **AC-5** | §1 + §1.1. |
 
 ## 3 · Đột biến *(Đ5 — phá, chạy, xem cắn, trả nguyên; runner từ chối mẫu khớp ≠ 1 lần)*
-M1 đọc lần theo `lan_id` (⛔ `xong`) ⇒ 1 · M2 cửa bỏ qua kho ⇒ 5 · M3 dựng hd2 mất khối WP-C2 gốc ⇒ 1 · M4 lần thiếu HD1 lặng lẽ lấy tệp ⇒ 2 · M5 12 bỏ `--condition=None` ⇒ 1 · M6 12 `beta run jobs` ⇒ 1 · M7 `--max-retries=3` ⇒ 1 · M8 gói con thấy DSN ghi ⇒ 1 · M9 F03 ⛔ vẽ nguồn ⇒ 3 *(node + Chromium)* · M10 job ⛔ xoá tệp mật khẩu ⇒ 1 · M11 `ghi_lan` bỏ khối HD1 ⇒ 2 · M12 mục "tháng chưa ký" đọc hằng 0 ⇒ 1 · M13 02b ⛔ thu UPDATE/DELETE hai sổ ⇒ 1. **13/13 bị bắt**; mã trả nguyên (grep mẫu gốc 13/13 còn).
+M1 đọc lần theo `lan_id` (⛔ `xong`) ⇒ 1 · M2 cửa bỏ qua kho ⇒ 5 · M3 dựng hd2 mất khối WP-C2 gốc ⇒ 1 · M4 lần thiếu HD1 lặng lẽ lấy tệp ⇒ 2 · M5 12 bỏ `--condition=None` ⇒ 1 · M6 12 `beta run jobs` ⇒ 1 · M7 `--max-retries=3` ⇒ 1 · M8 gói con thấy DSN ghi ⇒ 1 · M9 F03 ⛔ vẽ nguồn ⇒ 3 *(node + Chromium)* · M10 job ⛔ xoá tệp mật khẩu ⇒ 1 · M11 `ghi_lan` bỏ khối HD1 ⇒ 2 · M12 mục "tháng chưa ký" đọc hằng 0 ⇒ 1 · M13 02b ⛔ thu UPDATE/DELETE hai sổ ⇒ 1 · **AC-6:** M14 đưa DR3 cả khi C5c ĐỎ ⇒ 1 · M15 actor ⛔ mã lần ⇒ 1 · M16 12 ⛔ tính bản ⛔ đổi ⇒ 1 · M17 kỳ = mọi kỳ có ô (cả luỹ kế) ⇒ **LỌT lần đầu** (bộ lọc trùng nguồn kỳ) ⇒ thêm `test_ky_co_du_lieu_CHI_ky_co_o_phan_NGAY` ⇒ 1 (`CHUOI-D-09`). **17/17 bị bắt** (sau vá lỗ bài); mã trả nguyên.
 
 ## 4 · Giả định CHƯA đo ở GCP
 | # | Giả định | Lộ ở |
@@ -108,7 +113,7 @@ M1 đọc lần theo `lan_id` (⛔ `xong`) ⇒ 1 · M2 cửa bỏ qua kho ⇒ 5 
 | G-16 | 2 GiB đủ (đỉnh ~800 MB một gói, tuần tự) | lần ⛔ thành công, `Memory limit exceeded` |
 
 ## 5 · Phát hiện
-`SO_PHAT_HIEN_ISP-3.1_CHUOI.md` — 7 dòng; ⭐ **`CHUOI-D-01`** (di trú trùng số với `WO-383` — orchestrator đánh lại khi gộp) · `-02` xung đột gộp chắc chắn với `isp/KQWEB` · `-04` agent vẫn đọc tệp · `-05` HD1 đo trên ảnh đóng băng.
+`SO_PHAT_HIEN_ISP-3.1_CHUOI.md` — 9 dòng; ⭐ **`CHUOI-D-08`** (202609 ⛔ có bản: engine đọc ẢNH, ⛔ kho sống — cần WO nối engine với kho) · ⭐ **`CHUOI-D-01`** (di trú trùng số với `WO-383` — orchestrator đánh lại khi gộp) · `-02` xung đột gộp chắc chắn với `isp/KQWEB` · `-04` agent vẫn đọc tệp · `-05` HD1 đo trên ảnh đóng băng.
 
 ## 6 · Kho thật
 `KHONG_CHAM` — ⛔ kho THẬT, ⛔ gcloud thật, ⛔ GCP. Kho TEST riêng: `fls_test_kqc` · `fls_test_chuoi12` · `fls_test_f03_*` · scratch `fls_stg_<pid>` (cụm 5436).

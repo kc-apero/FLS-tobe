@@ -427,7 +427,8 @@ MONG_HD1_CHAY=9845
 # WO-363 sửa lỗi THẬT 30/11 (`services identity` chỉ ở beta): + 1 bài test_07 (`test_services_identity_CHI_o_beta…`): `pytest --collect-only` đo 30/11 = 5.486; tests/web 690.
 # WO-363 lỗi THẬT 30/11 lần 2 (Cloud Resource Manager API · project ⛔ tổ chức ⇒ OAuth client riêng): + 4 bài test_07: `pytest --collect-only` đo 30/11 = 5.490; tests/web 690.
 # WO-387 (chạy chuỗi bằng Cloud Run Job, kết quả trong kho, F03 nói nguồn): nền `isp/CHUOI` = nhánh làm việc ⊕ ngọn STG-WEB (5.490) + 51 bài (tests/repo/test_ket_qua_chuoi 17 · tests/staging/test_12_chay_chuoi 27 · test_02 +3 phép phá · tests/web/test_f03_nguon_so 4): `pytest --collect-only` đo 30/11 = 5.541 (sàn = thu thập THẬT, ⛔ cộng tay); tests/web 694.
-MONG_PYTEST_TOAN_BO=5541
+# WO-387 AC-6 (orchestrator 30/11: chuỗi ĐƯA bản Daily Report 3 vào IX.TMP): + 5 bài test_12 (DR3 THẬT · tuyến snapshot · 2 phép phá · hàm thuần kỳ có dữ liệu): đo 30/11 = 5.546; web 694.
+MONG_PYTEST_TOAN_BO=5546
 MONG_PYTEST_WEB=694
 
 echo

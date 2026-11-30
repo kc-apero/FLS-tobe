@@ -30,6 +30,8 @@
 #   ⑤ `gcloud run jobs execute --wait` (GA) — chờ XONG; rồi `run jobs executions list` lấy lần mới nhất
 #   ⑥ đọc nhật ký Cloud Logging của ĐÚNG lần ấy (`resource.type="cloud_run_job"` · `labels.execution_name`); nhật ký trễ
 #      ⇒ thử lại ≤ FLS_STG_LAN_DOC_NK lần, mỗi lần chờ FLS_STG_CHO_GIAY giây
+#   ⑥b AC-6: job đưa bản Daily Report 3 (IX.TMP, FS1_FS2_gop) mỗi kỳ có dữ liệu phần ngày — CHỈ khi WP-C5c ĐẠT;
+#      actor `engine-chuoi:<lần>`; chạy lại ⇒ `khong_doi` (⛔ phiên bản mới). Ký ở F08 (07 `--che-do ghi`).
 #   ⑦ BÁO CÁO: mỗi mục khai `mong`; ĐẠT/ĐỎ HAI CHIỀU; exit 1 khi ĐỎ. Tỷ giá chưa ký ⇒ ĐỎ "gói HD2 ĐẠT" + "tháng CHƯA ký"
 #      kèm TÊN tháng — ký ở F08 (07 `--che-do ghi --nguoi-ky <tên>`) rồi chạy lại 12.
 #
@@ -179,6 +181,7 @@ nk = [l.strip() for l in e["R_NK"].splitlines() if l.strip()]
 kq_dong = [l for l in nk if l.startswith("CHUOI_KQ ")]
 kq = dict(x.split("=", 1) for x in kq_dong[-1].split()[1:] if "=" in x) if kq_dong else {}
 goi = [l for l in nk if l.startswith("CHUOI_GOI ")]
+dr3_ky = [l.split()[1].split("=", 1)[1] for l in nk if l.startswith("CHUOI_DR3 ")]
 def so(v):
     try: return int(v)
     except (TypeError, ValueError): return None
@@ -213,6 +216,14 @@ hang = [
   ("tháng IX.FX trong kho (mẫu số — thông tin)", kq.get("thang_fx", "—"), None),
   ("tháng CHƯA ký (thông tin — ký ở F08 rồi chạy lại 12)", kq.get("chua_ky_ds", "—"), None),
   ("FX_CHAN — tháng chặn gói (thông tin)", kq.get("fx_chan", "—"), None),
+  # ── AC-6: bản Daily Report 3 (IX.TMP) mỗi kỳ có dữ liệu phần NGÀY — người ký ký ở F08 (chế độ ghi) ──
+  ("Daily Report 3 · mọi kỳ có dữ liệu đã có bản IX.TMP (mới + ⛔ đổi = số kỳ > 0)",
+   (so(kq.get("dr3_ky")) or 0) > 0 and (so(kq.get("dr3_moi")) or 0) + (so(kq.get("dr3_khong_doi")) or 0) == so(kq.get("dr3_ky"))
+   if kq else None, True),
+  ("Daily Report 3 · kỳ có dữ liệu / bản MỚI / ⛔ đổi (thông tin)",
+   f'{kq.get("dr3_ky", "—")} / {kq.get("dr3_moi", "—")} / {kq.get("dr3_khong_doi", "—")}', None),
+  ("Daily Report 3 · kỳ đã đưa (thông tin)", ",".join(dr3_ky) or "—", None),
+  ("Daily Report 3 · lý do ⛔ đưa (thông tin)", (kq.get("dr3_ly_do") or "—").replace("_", " "), None),
 ]
 for l in goi:                                   # mỗi gói một dòng thông tin (⛔ mong — ĐẠT/ĐỎ ở hai mục đếm trên)
     p = l.split(" ly_do=", 1)
