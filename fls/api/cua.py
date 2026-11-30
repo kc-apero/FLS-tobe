@@ -47,7 +47,8 @@ MoKetNoi = Callable[[], ContextManager[Any]]
 # duoc mui ten mot chieu, va ⓑ mac dinh `None` ⇒ cua `P4`/`P5` chay **y het**
 # nhu truoc, ⛔ khong mot byte khac.
 # ⭐ Q1 (`WO-399`): khi cua BAT `tai_khoan_phien`, ham nhan THEM MOT doi so — ten tai khoan phien (hay `None`) — de
-#   `phien.js` hien dung ten o goc phai. Cua TAT ⇒ van goi `pv_tep(duong)` MOT doi so, y nhu truoc.
+#   `phien.js` hien dung ten o goc phai; `None` = ⛔ co ten hop le ⇒ `phien.js` BO `actor` (`Q1-R1-05`).
+#   Cua TAT ⇒ van goi `pv_tep(duong)` MOT doi so, y nhu truoc.
 PhucVuTep = Callable[..., "tuple[str, bytes] | None"]
 
 # ⛔ Dia chi may DUOC phep kiem nhiem phuc vu tep. Ban TRANG.
@@ -405,6 +406,26 @@ def kiem_phuc_vu_tep(dia_chi: str) -> None:
             f"⇒ Bo `--cho-web`, hay chay tren 127.0.0.1 (`GAP-WEB-01`).")
 
 
+def kiem_tai_khoan_phien(dia_chi: str) -> None:
+    """⛔ NO neu `tai_khoan_phien` bat ma may nghe RA NGOAI loopback · ISP v3.2.2 Q1, `Q1-R1-01` (R1 `KQ-401`, CHAN).
+
+    ⛔⛔ **Vi sao day la mot cai NO chu ⛔ khong phai loi dan.** Bat `tai_khoan_phien` bien header `X-FLS-Tai-Khoan` thanh
+    **GOC TIN CAY cua `actor`** — nhat ky chi con la *"nguoi goi tu khai"* neu ai cham duoc cua ma ⛔ qua cong `/login`.
+    R1 do: cua nghe `0.0.0.0` + bat co, tu IP ngoai loopback `192.0.2.2`, the hop le (the nam san trong `phien.js`) +
+    header gia ⇒ **200**, kho luu `actor` gia. O cau hinh da giao `vao.sh:70` ep `127.0.0.1`, nhung do la **quy uoc dung**,
+    ⛔ la ma — mot header MANG DANH TINH phai doi dieu kien MANH HON mot cai the. Cung khuon `kiem_phuc_vu_tep` (cung
+    `LOOPBACK`): cau hinh sai ⇒ ĐO ngay luc dung, ⛔ cho BAO CAO `nghe_cua` sau deploy.
+
+    `""` (moi giao dien — `http.server` coi nhu `0.0.0.0`) cung NO; ⛔ so khop khong phan biet hoa thuong (`LOCALHOST` NO).
+    """
+    if dia_chi not in LOOPBACK:
+        raise RuntimeError(
+            f"⛔ tai_khoan_phien bat ma dia chi {dia_chi!r} ⛔ khong phai loopback: header `X-FLS-Tai-Khoan` la GOC TIN CAY "
+            f"cua `actor`, nen cua chi duoc nghe {sorted(LOOPBACK)} (sau cong `/login`); mo ra mang thi bat ky ai co the "
+            f"(the nam san trong `phien.js`) tu khai minh la ai ⇒ nhat ky vo nghia. ⇒ Bo `tai_khoan_phien`/"
+            f"`FLS_CUA_TAI_KHOAN_PHIEN`, hay nghe 127.0.0.1 (`Q1-R1-01`).")
+
+
 def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
              dia_chi: str = "127.0.0.1",
              mo_ghi: MoKetNoi | None = None,
@@ -439,6 +460,8 @@ def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
     # cai NO ma phai cham vao so truoc la mot cai NO dat hon can thiet.
     if phuc_vu_tep is not None:
         kiem_phuc_vu_tep(dia_chi)    # ⛔ NO neu may nghe ra ngoai loopback
+    if tai_khoan_phien:
+        kiem_tai_khoan_phien(dia_chi)    # ⛔ NO neu header danh tinh ma cua nghe ra ngoai loopback (`Q1-R1-01`)
     k = khoa()                       # ⛔ NO neu thieu FLS_JWT_SECRET
     with mo_doc() as conn:
         kiem_truoc_khi_mo(conn)      # ⛔ NO neu duong DOC con ghi duoc

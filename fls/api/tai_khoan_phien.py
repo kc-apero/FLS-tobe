@@ -2,7 +2,7 @@
 
 ⭐ **Vì sao có tệp này.** Trước Q1, `actor` của MỌI tuyến ghi = `sub` của MỘT thẻ cửa phát lúc dựng (`tools/chay_cua.py
    --actor`, ở staging = `FLS_STG_ACTOR`/`--nguoi-ky`). Cổng `/login` (`tools/staging/app/cong_iap.py`, BG-364) giữ phiên theo
-   EMAIL IAP; **tên tài khoản** (`HondurasGesha`) nằm ở bí mật `fls-staging-login` và ⛔ tới được cửa. Đo: 16 tuyến ghi
+   EMAIL IAP; **tên tài khoản** (ví dụ `TaiKhoanGia`) nằm ở bí mật `fls-staging-login` và ⛔ tới được cửa. Đo: 16 tuyến ghi
    (`bang_tuyen`), cả 16 đều `actor=yc.actor` ⇐ `Nguoi.actor` ⇐ `sub` của thẻ.
 
 ⭐ **Cầu nối HẸP NHẤT** (chọn thay cho "thẻ theo phiên" — cổng ⛔ giữ khoá ký, ⛔ phát thẻ — và thay cho "đọc tên từ bí mật ở

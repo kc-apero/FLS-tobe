@@ -331,6 +331,12 @@ def _tay(cong_cua: int, khoa: KhoaIap, aud: str | None, tk: DN.TaiKhoan, tt: DN.
                 return self._tu_choi(403, "FLS-IAP-SAI", f"jwt IAP ⛔ hop le: {e}")
             email = str(claims.get("email"))
             self._in_aud(claims.get("aud"), "")
+            # ⭐ `Q1-R1-03` (R1 `KQ-401`): giá trị header mang `\r`/`\n` = GẬP DÒNG (obs-fold) — `X-Dem: a\r\n X-FLS-Tai-Khoan: x` tới
+            #   cửa như MỘT giá trị của `X-Dem`; cửa stdlib ⛔ tách nó, nhưng an toàn ấy dựa vào "cửa = http.server". RFC 7230
+            #   §3.2.4: proxy PHẢI từ chối hoặc thay mỗi obs-fold ⇒ TỪ CHỐI 400, ⛔ chuyển tiếp, ⛔ đoán cửa phân tích ra sao.
+            if any("\r" in v or "\n" in v for v in self.headers.values()):
+                self._dong()
+                return self._tu_choi(400, "FLS-HEADER-GAP-DONG", "header gap dong (obs-fold) — ⛔ chuyen tiep")
             if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
                 self._dong()
                 return self._tu_choi(411, "FLS-THAN-CHUNKED", "can Content-Length")
@@ -351,11 +357,12 @@ def _tay(cong_cua: int, khoa: KhoaIap, aud: str | None, tk: DN.TaiKhoan, tt: DN.
                     return self._tu_choi(401, "FLS-CHUA-DANG-NHAP", "chua dang nhap FLS (hoac phien het han) — mo /login")
                 self._tra(303, them={"Location": "/login"})
                 return self._ghi(email, 303, "chua dang nhap")
-            # ⭐ Q1: GỠ mọi `X-FLS-*` khách gửi (⛔ tự khai tên), rồi gắn TÊN TÀI KHOẢN của phiên này. Tên hỏng (bí mật sửa
+            # ⭐ Q1: GỠ mọi `X-FLS-*` khách gửi (⛔ tự khai tên) và mọi header có GẠCH DƯỚI trong tên (`Q1-R1-03`), rồi gắn TÊN TÀI KHOẢN của phiên này. Tên hỏng (bí mật sửa
             #   tay thành email…) ⇒ ⛔ gắn gì ⇒ cửa 401 (ĐÓNG) — ⛔ chuyển tiếp để cửa rơi về `sub` của thẻ chung.
             dau = {k2: v for k2, v in self.headers.items()
                    if k2.lower() not in HOP and not k2.lower().startswith("x-goog-")
                    and not k2.lower().startswith("x-fls-")
+                   and "_" not in k2          # `Q1-R1-03`: `X_FLS_Tai_Khoan` — WSGI/CGI gộp `_`→`-` ⇒ ⛔ chuyển bất kỳ header nào có gạch dưới
                    and k2.lower() not in ("x-serverless-authorization", "cookie")}
             ten_tk = (tk.lay() or {}).get("ten")
             if DN.ten_hop_le(ten_tk):

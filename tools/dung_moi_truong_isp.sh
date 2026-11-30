@@ -425,7 +425,8 @@ MONG_HD1_CHAY=9845
 # WO-363 vòng sửa sau R1 `KQ-365`: + 14 bài (test_07_link_web +4 · test_cong_iap +8 · test_iam_dieu_kien 2): `pytest --collect-only` đo 25/11 = 5.182; tests/web 690.
 # Gộp origin/claude/bold-galileo-zukpaf @ 6f996cf (… + AG3 + SONG + WO-367, sàn 5.389) ⊕ STG-WEB (vòng sửa tích hợp 27/11 — orchestrator: gộp thử ⇒ 5.484): `pytest --collect-only` đo 27/11 = 5485 = 5484 gộp thử + 1 bài mới test_iam_dieu_kien (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web 690.
 # ISP v3.2.2 · Q1 (WO-399, actor = tài khoản /login): nền 5.594 + 19 bài `tests/api/test_actor_phien.py` (15 bài Q1-1/2/3 + UI + 4 bài biên: cổng↔cửa giả · CLI `chay_cua` ×2 · script Cloud Run); `pytest --collect-only` đo 30/11 = 5613; tests/web 690 (⛔ thêm bài web; 5 bài cũ chỉ đổi 405→403).
-MONG_PYTEST_TOAN_BO=5666
+# ISP v3.2.2 · Q1 vòng sửa sau R1 `KQ-401` (WO-399): + 37 bài `tests/api/test_actor_phien.py` (19 → 56: loopback NO ×9 · thân xấu ×4 · gạch dưới/obs-fold/biến thể tên header ×13 · phien.js ×7 · GET qua chuỗi · tên thật); gộp THANG 5647 + 19 + 37: `pytest --collect-only` đo 30/11 = 5703; tests/web 690.
+MONG_PYTEST_TOAN_BO=5703
 MONG_PYTEST_WEB=690
 
 echo
