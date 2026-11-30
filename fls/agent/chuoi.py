@@ -87,15 +87,65 @@ def mo_hinh_skill(dn: DinhNghiaAgent, s: Skill) -> MoHinh | None:
     return dn.mo_hinh if s.loai in LOAI_GOI_MO_HINH else None
 
 
-def doc_json_tra_loi(van: str) -> Any:
-    """Câu trả lời cuối của mô hình ⇒ JSON. Chịu MỘT rào ```json … ``` bao ngoài (mô hình thật hay bọc);
-    ⛔ cắt chữ thừa khác — chữ ngoài JSON ⇒ `JSONDecodeError` ⇒ skill ĐỎ có tên (⛔ đoán)."""
+class LoiDocJson(LoiChuoi):
+    """Đầu ra mô hình ⛔ đúng hợp đồng JSON — thông báo chỉ nêu HÌNH DẠNG (⛔ nội dung: có thể mang số TK, tên người)."""
+
+
+def _loai_ky_tu(c: str) -> str:
+    if c in "{[":
+        return f"`{c}`"
+    if c == "`":
+        return "rào `"
+    return "chữ" if c.isalpha() else ("số" if c.isdigit() else "dấu khác")
+
+
+def _cac_khoi_json(t: str) -> list[Any]:
+    """Mọi khối JSON ĐỌC ĐƯỢC ở cấp ngoài cùng (quét từng `{`/`[` ⛔ nằm trong khối đã đọc) — rào/chữ quanh bị bỏ qua."""
+    dec, ra, i = json.JSONDecoder(), [], 0
+    while i < len(t):
+        if t[i] in "{[":
+            try:
+                v, j = dec.raw_decode(t, i)
+            except json.JSONDecodeError:
+                i += 1
+                continue
+            ra.append(v)
+            i = j
+            continue
+        i += 1
+    return ra
+
+
+def hinh_dang_tra_loi(van: str, dung: str | None) -> str:
     t = van.strip()
-    if t.startswith("```") and t.endswith("```") and t.count("```") == 2:
-        t = t[3:-3]
-        dau, _, than = t.partition("\n")
-        t = than if dau.strip().lower() in ("", "json") else t
-    return json.loads(t)
+    return (f"dài {len(t)} ký tự · ký tự đầu {_loai_ky_tu(t[0]) if t else '—'} · rào ``` "
+            f"{'CÓ' if '```' in t else 'KHÔNG'} · stop_reason {dung}")
+
+
+def doc_json_tra_loi(van: str, dung: str | None = "end_turn") -> dict[str, Any]:
+    """Câu trả lời cuối của mô hình ⇒ MỘT đối tượng JSON — HỢP ĐỒNG (`A204-07`, orchestrator 30/11).
+
+    ⭐ Bia: lượt tháng THẬT 30/11 (OpenRouter Opus 5.5, `isp/THANG`) DỪNG cả hai tháng ở A2.04 với
+       `JSONDecodeError: Expecting value: line 1 column 1 (char 0)` — bản cũ chỉ chịu MỘT rào bao ngoài, mọi hình khác
+       (rỗng · chữ mở đầu) thành lỗi giải mã KHÔNG nói hình dạng ⇒ ⛔ biết sửa gì.
+    · Cả văn bản là JSON ⇒ nhận (phải là ĐỐI TƯỢNG).
+    · Ngược lại BÓC rào ```/chữ quanh CHỈ khi văn bản chứa ĐÚNG MỘT khối JSON đọc được và khối ấy là đối tượng.
+    · Rỗng · 0 khối (bị cắt, chỉ chữ) · ≥ 2 khối (⛔ đoán khối nào) · ⛔ đối tượng ⇒ `LoiDocJson` CÓ TÊN nêu HÌNH DẠNG
+      (dài · loại ký tự đầu · có rào · stop_reason · số khối) — ⛔ in nội dung."""
+    t = (van or "").strip()
+    hd = hinh_dang_tra_loi(t, dung)
+    if not t:
+        raise LoiDocJson(f"trả lời RỖNG — {hd}")
+    try:
+        v = json.loads(t)
+        khoi = [v]
+    except json.JSONDecodeError:
+        khoi = _cac_khoi_json(t)
+    if len(khoi) != 1:
+        raise LoiDocJson(f"{len(khoi)} khối JSON đọc được (mong đúng 1) — {hd}")
+    if not isinstance(khoi[0], dict):
+        raise LoiDocJson(f"khối JSON ⛔ phải đối tượng (`{type(khoi[0]).__name__}`) — {hd}")
+    return khoi[0]
 
 
 @dataclass
@@ -170,10 +220,7 @@ def _hoi_thoai(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap, lay: Call
             continue
         if dung == "end_turn":
             van = "".join(k.get("text", "") for k in tl.get("content", []) if k.get("type") == "text")
-            ra = doc_json_tra_loi(van)
-            if not isinstance(ra, dict):
-                raise LoiChuoi("câu trả lời ⛔ phải một đối tượng JSON")
-            return ra
+            return doc_json_tra_loi(van, dung)
         raise LoiChuoi(f"mô hình dừng `{dung}` (refusal · max_tokens · …) ⇒ ⛔ đầu ra")
     raise LoiChuoi(f"quá {SO_LUOT_TOI_DA} lượt mà chưa có câu trả lời")
 
@@ -206,7 +253,7 @@ def chay_skill(dn: DinhNghiaAgent, he: str, s: Skill, ncc: NhaCungCap,
                 try:
                     gop.update(_hoi_thoai(dn, he, s, ncc, lambda bo=bo: bo, kq, che_do))
                 except LoiChuoi as e:
-                    raise LoiChuoi(f"lô {j}/{len(lo)} ({len(cs)} ca): {e}") from None
+                    raise LoiChuoi(f"lô {j}/{len(lo)} ({len(cs)} ca): {type(e).__name__}: {e}") from None
             kq.ra, kq.bo_dau_ra_mo_hinh = cpn.hop(gop, kq.bi_chan)
         else:
             kq.ra = _hoi_thoai(dn, he, s, ncc, lay, kq, che_do, ghi_may=True)

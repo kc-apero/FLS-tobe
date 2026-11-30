@@ -343,3 +343,47 @@ def test_A204_06_mot_lo_loi_thi_ca_buoc_loi_co_ten():
     m = DaiDong(tran_ca=10)                      # lô 1 (20 ca) đã > 10 ⇒ lỗi ngay lô đầu
     ks = ch.chay_skill(DN, he_thong(DN.ma), SK, m, {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A())}, che_do="mo")
     assert ks.loi.startswith("LoiChuoi") and "lô 1/" in ks.loi and ks.ra is None
+
+
+# ───────────────────────────── `A204-07` · đọc đầu ra mô hình theo HỢP ĐỒNG (lượt tháng THẬT 30/11: `JSONDecodeError … char 0`) ─────────────────────────────
+@pytest.mark.parametrize("van,mong", [
+    ('{"noi:c1.chon": "PM-A"}', {"noi:c1.chon": "PM-A"}),                                  # chuẩn
+    ('```json\n{"noi:c1.chon": "PM-A"}\n```', {"noi:c1.chon": "PM-A"}),                    # rào
+    ('Kết quả như sau:\n```json\n{"noi:c1.chon": "PM-A"}\n```\nXong.', {"noi:c1.chon": "PM-A"}),   # chữ + rào
+    ('Đây là kết quả: {"noi:c1.chon": "PM-A", "noi:c1.ly_do": "KHOA: TIEN"}', {"noi:c1.chon": "PM-A", "noi:c1.ly_do": "KHOA: TIEN"}),
+    ('{"a": {"b": 1}}', {"a": {"b": 1}}),                                                    # khối lồng = MỘT khối
+])
+def test_A204_07_doc_json_MOT_khoi_hop_le(van, mong):
+    assert ch.doc_json_tra_loi(van) == mong
+
+
+@pytest.mark.parametrize("van,dau_hieu", [
+    ("", "RỖNG"),
+    ("   \n ", "RỖNG"),
+    ('{"noi:c1.chon": "PM-A", "noi:c2.ch', "0 khối"),                                       # bị cắt
+    ('{"a": 1}\n{"a": 2}', "2 khối"),                                                        # hai khối ⇒ ⛔ đoán
+    ('```json\n{"a": 1}\n```\n```json\n{"b": 2}\n```', "2 khối"),
+    ("Tôi không chắc, để người.", "0 khối"),
+    ("[1, 2]", "⛔ phải đối tượng"),
+])
+def test_A204_07_doc_json_DO_co_ten_HINH_DANG_khong_in_noi_dung(van, dau_hieu):
+    with pytest.raises(ch.LoiDocJson) as e:
+        ch.doc_json_tra_loi(van, "end_turn")
+    m = str(e.value)
+    assert dau_hieu in m and "stop_reason end_turn" in m and f"dài {len(van.strip())}" in m and "rào" in m
+    for manh in ("PM-A", "không chắc", "noi:c2"):                                         # ⛔ in nội dung
+        assert manh not in m
+
+
+def test_A204_07_chay_skill_tra_rong__loi_co_ten_hinh_dang():
+    class Rong:
+        ten = "rong"
+
+        def __init__(self):
+            self.g = mh.GiaLap()
+
+        def goi(self, yc):
+            tl = self.g.goi(yc)
+            return {"stop_reason": "end_turn", "content": [{"type": "text", "text": ""}]} if tl["stop_reason"] == "end_turn" else tl
+    ks = ch.chay_skill(DN, he_thong(DN.ma), SK, Rong(), {"ung_vien_ghep": lambda: cav.o_ca(_ca_toan_A(3))}, che_do="mo")
+    assert ks.loi.startswith("LoiChuoi: lô 1/1 (3 ca): LoiDocJson") and "RỖNG" in ks.loi and ks.ra is None
