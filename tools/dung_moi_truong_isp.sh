@@ -425,8 +425,9 @@ MONG_HD1_CHAY=9845
 # WO-363 vòng sửa sau R1 `KQ-365`: + 14 bài (test_07_link_web +4 · test_cong_iap +8 · test_iam_dieu_kien 2): `pytest --collect-only` đo 25/11 = 5.182; tests/web 690.
 # Gộp origin/claude/bold-galileo-zukpaf @ 6f996cf (… + AG3 + SONG + WO-367, sàn 5.389) ⊕ STG-WEB (vòng sửa tích hợp 27/11 — orchestrator: gộp thử ⇒ 5.484): `pytest --collect-only` đo 27/11 = 5485 = 5484 gộp thử + 1 bài mới test_iam_dieu_kien (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web 690.
 # WO-363 sửa lỗi THẬT 30/11 (`services identity` chỉ ở beta): + 1 bài test_07 (`test_services_identity_CHI_o_beta…`): `pytest --collect-only` đo 30/11 = 5.486; tests/web 690.
-MONG_PYTEST_TOAN_BO=5486
-MONG_PYTEST_WEB=690
+# WO-383 (kết quả agent trên staging): gộp STG-WEB ⊕ THANG ⊕ OR vào `isp/KQWEB` + gộp lại nhánh làm việc @ 785b2ed + 26 bài mới (test_11_day_ket_qua_agent 23 · test_02 +3 phép phá): `pytest --collect-only` đo 30/11 = 5.670 (sàn = thu thập THẬT cây gộp, ⛔ cộng tay); tests/web đo = 693 (0 bài web mới của WO-383 — 690 → 693 đến từ cây gộp; đặt = thu thập).
+MONG_PYTEST_TOAN_BO=5670
+MONG_PYTEST_WEB=693
 
 echo
 echo "══ KIỂM"
