@@ -98,8 +98,8 @@ def _can_buildkit(df):
 
 if lenh("services", "enable"):
     for x in a[2:]:
-        if x not in S["apis"]:
-            S["apis"].append(x)
+        if x not in S["apis"] and not (S.get("crm_khong_bat") and x == "cloudresourcemanager.googleapis.com"):
+            S["apis"].append(x)                            # `crm_khong_bat`: API ⛔ bật được (⛔ quyền / chính sách tổ chức)
     luu()
 elif lenh("services", "list"):
     print("\n".join(S["apis"]))
@@ -179,6 +179,20 @@ elif lenh("compute", "instances", "add-metadata"):
 elif lenh("compute", "instances", "reset"):
     S["vm"]["status"] = "RUNNING"
     luu()
+elif (lenh("projects", "add-iam-policy-binding") or lenh("projects", "get-iam-policy")) and S.get("crm_tat") and (
+        "cloudresourcemanager.googleapis.com" not in S["apis"] or S.get("api_tre", 0) > 0):
+    # ⭐ `CHUOI-R1-03` (KQ-389; cùng lỗi THẬT 30/11 lần 2 của 07 — `SERVICE_DISABLED cloudresourcemanager`): MỌI lệnh
+    #   `projects …` đi qua Cloud Resource Manager API. Mô hình `crm_tat` (Gcp của bài 12 đặt MẶC ĐỊNH — như project thật):
+    #   API tắt ⇒ đỏ; API ĐÃ bật nhưng `api_tre` = N lần gọi đầu vẫn đỏ (lan truyền trễ). `projects get-iam-policy` ⛔ nuốt được.
+    if "cloudresourcemanager.googleapis.com" in S["apis"]:
+        S["api_tre"] -= 1
+        luu()
+    print(f"ERROR: (gcloud.projects.{a[1]}) PERMISSION_DENIED: Cloud Resource Manager API has not been used in project "
+          f"{S.get('so_project', '123456789012')} before or it is disabled. Enable it by visiting "
+          f"https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview then retry.\n- '@type': "
+          f"type.googleapis.com/google.rpc.ErrorInfo\n  reason: SERVICE_DISABLED\n  metadata:\n    service: cloudresourcemanager.googleapis.com",
+          file=sys.stderr)
+    sys.exit(1)
 elif lenh("projects", "add-iam-policy-binding") and S.get("policy_co_dieu_kien", True) and co("--condition") is None:
     # ⭐ `STG-WEB-R1-03` (lỗi THẬT 24/11, `fp-a-project` có 2 binding điều kiện): gcloud ở chế độ ⛔ tương tác
     #   từ chối thêm binding KHÔNG nói điều kiện vào chính sách CÓ điều kiện. Mặc định BẬT — giống project thật.
@@ -202,7 +216,8 @@ elif lenh("compute", "ssh"):
 elif lenh("config", "get-value", "account"):
     print(S.get("tai_khoan", ""))
 elif lenh("projects", "describe"):
-    print(S.get("so_project", "123456789012"))
+    # `parent.type`: "" = "No organization" (fp-a-project đo 24/11) · "organization" — mặc định GIỐNG project thật
+    print(S.get("parent_type", "") if "parent" in (co("--format") or "") else S.get("so_project", "123456789012"))
 elif lenh("services", "identity"):
     # ⭐ Lỗi THẬT 30/11 (07 trên Cloud Shell): `services identity` CHỈ có ở beta/alpha — đúng lời gcloud, exit 2.
     print("ERROR: (gcloud.services) Invalid choice: 'identity'.\nThis command is available in one or more alternate "
@@ -285,6 +300,33 @@ elif lenh("run", "services", "remove-iam-policy-binding"):
             b["members"].remove(co("--member"))
     S["run_iam"] = [b for b in S.get("run_iam", []) if b["members"]]
     luu()
+elif lenh("iap") and (not {"iap.googleapis.com", "cloudresourcemanager.googleapis.com"} <= set(S["apis"])
+                     or S.get("api_tre", 0) > 0):
+    # `api_tre` = N: API ĐÃ bật nhưng N lần gọi đầu vẫn SERVICE_DISABLED (lan truyền trễ — hành vi GCP thường gặp)
+    if {"iap.googleapis.com", "cloudresourcemanager.googleapis.com"} <= set(S["apis"]):
+        S["api_tre"] -= 1
+        luu()
+    # ⭐ Lỗi THẬT 30/11 lần 2: `iap web add-iam-policy-binding` khi Cloud Resource Manager API TẮT — đúng lời gcloud.
+    thieu = (sorted({"iap.googleapis.com", "cloudresourcemanager.googleapis.com"} - set(S["apis"])) or ["cloudresourcemanager.googleapis.com"])[0]
+    print(f"ERROR: (gcloud.{'.'.join(a[:3])}) PERMISSION_DENIED: {thieu.split('.')[0].title()} API has not been used in "
+          f"project {S.get('so_project', '123456789012')} before or it is disabled. Enable it by visiting "
+          f"https://console.developers.google.com/apis/api/{thieu}/overview then retry.\n- '@type': "
+          f"type.googleapis.com/google.rpc.ErrorInfo\n  reason: SERVICE_DISABLED\n  metadata:\n    service: {thieu}",
+          file=sys.stderr)
+    sys.exit(1)
+elif lenh("iap", "settings", "get"):
+    k = "svc" if co("--resource-type") else "project"
+    xuat_json(S.get("iap_settings", {}).get(k, {}))
+elif lenh("iap", "settings", "set"):
+    o = json.load(open(a[3], encoding="utf-8"))
+    oa = (o.get("access_settings") or o.get("accessSettings") or {})
+    oa = oa.get("oauth_settings") or oa.get("oauthSettings") or {}
+    if co("--resource-type") or not (oa.get("client_id") and oa.get("client_secret")):
+        print("gcloud GIẢ: iap settings set — mong mức project + client_id + client_secret", file=sys.stderr)
+        sys.exit(99)
+    S.setdefault("iap_settings", {})["project"] = {"accessSettings": {"oauthSettings": {"clientId": oa["client_id"]}}}
+    S["oauth_secret_dai"] = len(oa["client_secret"])          # ⛔ lưu secret — chỉ độ dài, để bài kiểm tệp đúng
+    luu()
 elif lenh("iap", "web", "add-iam-policy-binding"):
     if co("--resource-type") != "cloud-run" or not S.get("run"):
         print("ERROR: (gcloud.iap.web.add-iam-policy-binding) NOT_FOUND", file=sys.stderr)
@@ -325,6 +367,93 @@ elif lenh("secrets", "get-iam-policy"):
     if a[2] not in S.get("secrets", {}) or S.get("secrets_iam_hong"):
         sys.exit(1)
     xuat_json({"bindings": S["secrets"][a[2]]["iam"]})
+# ══ bước 12 (WO-387) · Cloud Run JOBS ════════════════════════════════════════════════════════════════════════
+#  ⭐ Học từ G-10 (30/11: `services identity` CHỈ có ở beta — giả cũ nhận lệnh ⛔ có ở GA ⇒ xanh giả): `run jobs
+#  deploy/execute/describe/executions list` CHỈ nhận ở track MẶC ĐỊNH, cờ CHỈ trong tập tra từ trang tham chiếu gcloud
+#  (30/11); `beta run jobs …` ⇒ lệnh lạ (99) — script phải dùng GA. Cờ lạ ⇒ đúng lời gcloud "unrecognized arguments".
+#  `execute --wait` CHẠY job: lệnh `job_lenh` của bài (vd `chay_chuoi_kho.py` trên kho TEST) với biến của job +
+#  `CLOUD_RUN_EXECUTION`; stdout ⇒ nhật ký của ĐÚNG lần ấy (`logging read` lọc `labels.execution_name`). `nk_tre` = N:
+#  N lần đọc đầu trả RỖNG (nhật ký Cloud Logging trễ — hành vi GCP thường gặp).
+elif lenh("beta", "run", "jobs") or lenh("alpha", "run", "jobs"):
+    print("gcloud GIẢ: `beta/alpha run jobs` — bước 12 phải dùng track GA (G-10)", file=sys.stderr)
+    sys.exit(99)
+elif lenh("run", "jobs", "deploy"):
+    CO_JOB = {"--region", "--image", "--service-account", "--command", "--args", "--set-env-vars", "--cpu", "--memory",
+              "--tasks", "--parallelism", "--max-retries", "--task-timeout"}
+    la = [x.split("=", 1)[0] for x in a[4:] if x.startswith("--") and x.split("=", 1)[0] not in CO_JOB]
+    if la:
+        print(f"ERROR: (gcloud.run.jobs.deploy) unrecognized arguments: {' '.join(la)}", file=sys.stderr)
+        sys.exit(2)
+    if "run.googleapis.com" not in S["apis"]:
+        print("ERROR: (gcloud.run.jobs.deploy) PERMISSION_DENIED: Cloud Run Admin API has not been used", file=sys.stderr)
+        sys.exit(1)
+    anh = co("--image")
+    if anh.rsplit(":", 1)[1] not in S["anh_tags"]:
+        print(f"ERROR: (gcloud.run.jobs.deploy) Image '{anh}' not found.", file=sys.stderr)
+        sys.exit(1)
+    env = [{"name": k, "value": v} for k, v in kv(co("--set-env-vars") or "").items()]
+    S["job"] = {"apiVersion": "run.googleapis.com/v1", "kind": "Job", "metadata": {"name": a[3]},
+                "spec": {"template": {"spec": {"parallelism": int(co("--parallelism") or 1), "taskCount": int(co("--tasks") or 1),
+                         "template": {"spec": {"containers": [{"image": anh, "command": [co("--command")], "args": [co("--args")],
+                                                               "env": env, "resources": {"limits": {"cpu": co("--cpu"),
+                                                                                                    "memory": co("--memory")}}}],
+                                               "maxRetries": int(co("--max-retries")) if co("--max-retries") is not None else 3,
+                                               "timeoutSeconds": (co("--task-timeout") or "600s").rstrip("s"),
+                                               "serviceAccountName": co("--service-account")}}}}}}
+    luu()
+elif lenh("run", "jobs", "describe"):
+    if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
+        print("ERROR: (gcloud.run.jobs.describe) Cannot find job", file=sys.stderr)
+        sys.exit(1)
+    xuat_json(S["job"])
+elif lenh("run", "jobs", "execute"):
+    if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
+        print("ERROR: (gcloud.run.jobs.execute) NOT_FOUND: Job not found", file=sys.stderr)
+        sys.exit(1)
+    la = [x.split("=", 1)[0] for x in a[4:] if x.startswith("--") and x.split("=", 1)[0] not in ("--region", "--wait", "--async")]
+    if la:
+        print(f"ERROR: (gcloud.run.jobs.execute) unrecognized arguments: {' '.join(la)}", file=sys.stderr)
+        sys.exit(2)
+    ds = S.setdefault("executions", [])
+    ten = f"{a[3]}-gia{len(ds) + 1:02d}"
+    ct = S["job"]["spec"]["template"]["spec"]["template"]["spec"]["containers"][0]
+    if S.get("job_lenh"):
+        import subprocess
+        env = dict(os.environ, **{x["name"]: x["value"] for x in ct["env"]}, CLOUD_RUN_EXECUTION=ten,
+                   **S.get("job_env_them", {}))
+        r = subprocess.run(S["job_lenh"], capture_output=True, text=True, env=env, timeout=900)
+        ra, rc = r.stdout.splitlines(), r.returncode
+        S.setdefault("job_stderr", {})[ten] = r.stderr[-4000:]
+    else:
+        ra, rc = [l.format(exec=ten) for l in S.get("job_ra", [])], S.get("job_rc", 0)
+    S.setdefault("nhat_ky_job", {})[ten] = ra
+    ds.append({"metadata": {"name": ten, "creationTimestamp": f"2026-11-30T10:{len(ds):02d}:00Z"},
+               "status": {"succeededCount": 1} if rc == 0 else {"failedCount": 1}})
+    luu()
+    if rc != 0 and "--wait" in a:
+        print(f"ERROR: (gcloud.run.jobs.execute) The execution failed.", file=sys.stderr)
+        sys.exit(1)
+elif lenh("run", "jobs", "executions", "list"):
+    if co("--job") is None:
+        sys.exit(99)
+    xuat_json(S.get("executions", []))
+elif lenh("projects", "get-iam-policy"):
+    # Chính sách project CÓ binding điều kiện (như `fp-a-project`, `STG-WEB-R1-03`) + mọi binding script đã thêm.
+    b = [dict(x) for x in S.get("piam", [{"role": "roles/cloudsql.client", "members": ["user:khac@vi-du.vn"],
+                                         "condition": {"title": "het-han", "expression": "request.time < timestamp('2027-01-01T00:00:00Z')"}}])]
+    for q in S.get("quyen", []):
+        if q["lenh"].startswith("projects add-iam-policy-binding"):
+            b.append({"role": q["role"], "members": [q["member"]]})
+    xuat_json({"bindings": b})
+elif lenh("logging", "read") and 'resource.type="cloud_run_job"' in a[2]:
+    m = re.search(r'labels\.execution_name="([^"]+)"', a[2])
+    if S.get("nk_tre", 0) > 0:
+        S["nk_tre"] -= 1
+        luu()
+    elif m:
+        for d in S.get("nhat_ky_job", {}).get(m.group(1), []):
+            if d.startswith("CHUOI_"):
+                print(d)
 elif lenh("logging", "read"):
     m = re.search(r'textPayload:"([^"]+)"', a[2])
     for d in reversed(S.get("nhat_ky", [])):

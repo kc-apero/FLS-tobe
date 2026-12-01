@@ -99,6 +99,10 @@ BANG_CHO_PHEP: frozenset[str] = frozenset({
     #    qua bo day `tools/staging/day_ket_qua_agent.py` bang vai `fls_ghi`.
     "fls_agent_vong",
     "fls_agent_goi",
+    # ⭐ `WO-387` — KET QUA CHAY CHUOI chi-THEM (migration `0029`): `GET /gates` doc LAN MOI NHAT
+    #    (cong HD1/HD2) thay tep dong bang trong anh. Kho rieng FLS — ⛔ bang ngoai.
+    "fls_chuoi_lan",
+    "fls_chuoi_cong",
 })
 
 
@@ -255,7 +259,9 @@ BANG_TUYEN: tuple[Tuyen, ...] = (
           # `PM`→`fls_pm_line`)*, va no phan biet bang `fls_chup.lan`. ⭐ Chinh
           # cong `soi_bang_tuyen` da bat thieu sot nay ngay trong buoi sua —
           # dung viec no sinh ra de lam (`GAP-API-05`).
-          ("fls_chup", "fls_itl", "fls_moi_noi", "fls_pm_line", "fls_run"),
+          # ⭐ `WO-387`: + `fls_chuoi_lan` · `fls_chuoi_cong` — cong HD1/HD2 doc LAN CHAY CHUOI moi nhat
+          #   trong kho (`ket_qua_chuoi.doc_lan_moi_nhat`); kho chua co lan nao ⇒ tep dong bang nhu cu.
+          ("fls_chuoi_cong", "fls_chuoi_lan", "fls_chup", "fls_itl", "fls_moi_noi", "fls_pm_line", "fls_run"),
           mo_ta="cong do duoc + 4 cong ke toan khai la CHUA DO DUOC"),
 
     # ── ⭐ `P6·B3` — DO PHU hang cho. Mot trong **6 duong doc** cua `BA-07` §2

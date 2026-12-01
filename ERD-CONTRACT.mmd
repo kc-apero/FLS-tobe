@@ -68,6 +68,30 @@ erDiagram
         text khoa
         jsonb gia_tri
     }
+    fls_chuoi_cong {
+        bigint cong_id PK
+        bigint lan_id FK
+        text goi
+        boolean dat
+        bigint tong_o
+        bigint khop
+        int fx_chan
+        text ly_do
+        jsonb khoi
+        timestamptz luc
+    }
+    fls_chuoi_lan {
+        bigint lan_id PK
+        text ma_lan_chay
+        timestamptz bat_dau
+        timestamptz xong
+        text ngon_ma
+        text nguoi_chay
+        text noi_chay
+        int so_goi
+        int so_goi_dat
+        timestamptz luc
+    }
     fls_chup {
         bigint chup_id PK
         timestamptz doc_luc
@@ -308,6 +332,7 @@ erDiagram
     fls_queue_event ||--o{ fls_adjustment : "evt_id"
     fls_agent_vong ||--o{ fls_agent_goi : "vong_id"
     fls_cau_hinh_ban ||--o{ fls_cau_hinh_dong : "ban_id"
+    fls_chuoi_lan ||--o{ fls_chuoi_cong : "lan_id"
     fls_chup ||--o{ fls_chup_dong : "chup_id"
     fls_source ||--o{ fls_chup_dong : "source_id"
     fls_chup ||--o{ fls_chup_nguon : "chup_id"

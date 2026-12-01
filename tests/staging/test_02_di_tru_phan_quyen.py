@@ -164,7 +164,7 @@ PHA = [
     ("ghi_het_INSERT_so", "REVOKE INSERT ON fls_itl FROM fls_ghi", "",
      {"fls_ghi · quyền trên fls_itl"}),
     ("ghi_mat_DML_mot_bang", "REVOKE DELETE ON fls_run FROM fls_ghi", "",
-     {"fls_ghi · bảng thiếu DML (trừ fls_itl, fls_migration, 2 sổ agent)"}),
+     {"fls_ghi · bảng thiếu DML (trừ fls_itl, fls_migration, 2 sổ agent, 2 sổ kết quả chuỗi)"}),
     # ⭐ `WO-383` (di trú `0028`): hai sổ kết quả agent CHỈ-THÊM — UPDATE/DELETE lọt ⇒ ĐÚNG mục ĐỎ; mất INSERT ⇒ ĐỎ
     ("ghi_duoc_UPDATE_agent_vong", "GRANT UPDATE ON fls_agent_vong TO fls_ghi", "",
      {"fls_ghi · quyền trên fls_agent_vong", "fls_ghi · UPDATE fls_agent_vong bị chặn"}),
@@ -172,6 +172,13 @@ PHA = [
      {"fls_ghi · quyền trên fls_agent_goi", "fls_ghi · DELETE fls_agent_goi bị chặn"}),
     ("ghi_het_INSERT_agent_goi", "REVOKE INSERT ON fls_agent_goi FROM fls_ghi", "",
      {"fls_ghi · quyền trên fls_agent_goi"}),
+    # ⭐ `WO-387` — hai sổ KẾT QUẢ CHUỖI chỉ-thêm: UPDATE/DELETE phải bị chặn ở tầng QUYỀN (⛔ chỉ trigger), INSERT phải còn.
+    ("ghi_sua_duoc_chuoi_lan", "GRANT UPDATE ON fls_chuoi_lan TO fls_ghi", "",
+     {"fls_ghi · quyền trên fls_chuoi_lan", "fls_ghi · UPDATE fls_chuoi_lan bị chặn"}),
+    ("ghi_xoa_duoc_chuoi_cong", "GRANT DELETE ON fls_chuoi_cong TO fls_ghi", "",
+     {"fls_ghi · quyền trên fls_chuoi_cong", "fls_ghi · DELETE fls_chuoi_cong bị chặn"}),
+    ("ghi_het_INSERT_chuoi_cong", "REVOKE INSERT ON fls_chuoi_cong FROM fls_ghi", "",
+     {"fls_ghi · quyền trên fls_chuoi_cong"}),
     ("ghi_sua_duoc_so_di_tru", "GRANT UPDATE ON fls_migration TO fls_ghi", "",
      {"fls_ghi · quyền trên fls_migration"}),
     ("doc_co_quyen_ghi", "GRANT INSERT ON fls_run TO fls_doc", "",

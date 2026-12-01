@@ -207,12 +207,15 @@ def nhat_ky(yc: YeuCau):
 
 
 def cong(yc: YeuCau):
-    c = bc.doc_cong(yc.conn, yc.pv, tep_do=yc.tep_do, tep_hd2=yc.tep_hd2)
+    c, nguon = bc.doc_cong_va_nguon(yc.conn, yc.pv, tep_do=yc.tep_do, tep_hd2=yc.tep_hd2)
     ra = [{"ma": x.ma, "ten": x.ten, "dat": x.dat, "nhan": x.nhan,
            "da_do": x.da_do, "ly_do": x.ly_do,
            "lat_bo_nguon": x.lat_bo_nguon,                   # ⭐ CG2-R1-01: chỉ THÊM
-           "lech_co_chu_dich": x.lech_co_chu_dich} for x in c]   # ⭐ ITE-R1-01 (KQ-231): chỉ THÊM · số Ô
+           "lech_co_chu_dich": x.lech_co_chu_dich,           # ⭐ ITE-R1-01 (KQ-231): chỉ THÊM · số Ô
+           "nguon_so": x.nguon_so} for x in c]               # ⭐ WO-387: chỉ THÊM — HD1/HD2 từ kho lần X hay tệp
     return {"cong": ra,
+            # ⭐ WO-387 (AC-1): nguồn số HD1/HD2 — `loai` kho (lần chạy chuỗi mới nhất) | tep (số đóng băng repo).
+            "nguon_so": nguon,
             "dat": sum(1 for x in c if x.dat is True),
             "khong_dat": sum(1 for x in c if x.dat is False),
             # ⛔ Con so nay PHAI ra cung cho: mot man hinh noi "2/2 xanh" trong

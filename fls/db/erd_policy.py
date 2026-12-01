@@ -52,6 +52,9 @@ ERD_ISLANDS: frozenset[str] = frozenset({
     # ⭐ `WO-383`: so ket qua chay agent — CHI so dem + van tay, ⛔ gan dong so nao.
     "fls_agent_vong",
     "fls_agent_goi",
+    # ⭐ `WO-387`: so ket qua chay chuoi bao cao — so dem + khoi cong, ⛔ gan dong so nao.
+    "fls_chuoi_lan",
+    "fls_chuoi_cong",
 })
 
 

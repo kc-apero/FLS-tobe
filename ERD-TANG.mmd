@@ -47,6 +47,8 @@ flowchart TB
     fls_agent_vong["fls_agent_vong"]
     fls_cau_hinh_ban["fls_cau_hinh_ban"]
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
+    fls_chuoi_cong["fls_chuoi_cong"]
+    fls_chuoi_lan["fls_chuoi_lan"]
     fls_migration["fls_migration"]
   end
 
@@ -55,6 +57,7 @@ flowchart TB
   fls_adjustment -->|evt_id| fls_queue_event
   fls_agent_goi -->|vong_id| fls_agent_vong
   fls_cau_hinh_dong -->|ban_id| fls_cau_hinh_ban
+  fls_chuoi_cong -->|lan_id| fls_chuoi_lan
   fls_chup_dong -->|chup_id| fls_chup
   fls_chup_dong -->|source_id| fls_source
   fls_chup_nguon -->|chup_id| fls_chup

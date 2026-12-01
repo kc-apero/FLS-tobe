@@ -540,6 +540,191 @@
       ]
     },
     {
+      "table": "fls_chuoi_cong",
+      "kind": "table",
+      "erd_entity": "CHUOI_CONG",
+      "island_reason": "khoi ket qua cua mot goi trong mot lan chay chuoi — noi FK ve `fls_chuoi_lan`, ⛔ gan dong so nao",
+      "columns": [
+        {
+          "name": "cong_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "lan_id",
+          "type": "bigint",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": "fls_chuoi_lan.lan_id"
+        },
+        {
+          "name": "goi",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "dat",
+          "type": "boolean",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "tong_o",
+          "type": "bigint",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "khop",
+          "type": "bigint",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "fx_chan",
+          "type": "int",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ly_do",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "khoi",
+          "type": "jsonb",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": [
+        [
+          "lan_id",
+          "goi"
+        ]
+      ]
+    },
+    {
+      "table": "fls_chuoi_lan",
+      "kind": "table",
+      "erd_entity": "CHUOI_LAN",
+      "island_reason": "so ket qua chay chuoi bao cao — ⛔ gan dong so nao (doc config/anh, ghi so dem)",
+      "columns": [
+        {
+          "name": "lan_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ma_lan_chay",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": true,
+          "fk": null
+        },
+        {
+          "name": "bat_dau",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "xong",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ngon_ma",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "nguoi_chay",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "noi_chay",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "so_goi",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "so_goi_dat",
+          "type": "int",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": []
+    },
+    {
       "table": "fls_chup",
       "kind": "table",
       "erd_entity": "CHUP",
@@ -2336,6 +2521,11 @@
       "from": "fls_cau_hinh_dong",
       "to": "fls_cau_hinh_ban",
       "via": "ban_id"
+    },
+    {
+      "from": "fls_chuoi_cong",
+      "to": "fls_chuoi_lan",
+      "via": "lan_id"
     },
     {
       "from": "fls_chup_dong",

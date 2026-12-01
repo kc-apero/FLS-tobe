@@ -35,5 +35,9 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE :"so_di_tru" FROM :"ghi";
 --        `tools/staging/day_ket_qua_agent.py` chỉ INSERT; trigger `fls_chan_sua_agent` chặn thêm một lớp.
 --        Tên GÕ thẳng (⛔ biến psql): hai bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_agent_vong, fls_agent_goi FROM :"ghi";
+--   2c'' · … và hai sổ KẾT QUẢ CHUỖI (`WO-387`, di trú `0029_ket_qua_chuoi`): CHỈ-THÊM như `fls_itl` — job
+--        `fls-staging-chuoi` chỉ INSERT (`fls.repo.ket_qua_chuoi.ghi_lan`); trigger `fls_chan_sua_chuoi` chặn thêm
+--        một lớp. Tên GÕ thẳng (⛔ biến psql): hai bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_chuoi_lan, fls_chuoi_cong FROM :"ghi";
 --   2d · sequence (cấp `itl_id`…): dùng được
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO :"ghi";

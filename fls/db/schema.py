@@ -1,4 +1,4 @@
-"""Khai bao 22 bang + 7 view cua FLS. Chi khai bao, khong ham.
+"""Khai bao 24 bang + 7 view cua FLS. Chi khai bao, khong ham.
 
 ⛔⛔ Hai con so tren co CONG canh (`tests/test_ban_do_tang.py`): dong dau tep
    nay tung ghi **"10 bang + 2 view"** va no sai suot nhieu thang — mot CAU
@@ -1010,6 +1010,46 @@ _FLS_AGENT_GOI = Table(
         C("luc", "timestamptz", null=False, default="now()"),
     ),
     unique_keys=(("van_tay_tep", "thu_tu"),))
+# ⭐⭐⭐ `WO-387` (di tru `0029` — doi tu `0028` luc gop vi trung so voi `WO-383`, xem dau tep di tru) — KET QUA CHAY CHUOI BAO CAO (HD2 11 goi + cong HD1), CHI-THEM.
+#
+# ⭐ Lam CAU giua "chay chuoi" (Cloud Run Job `fls-staging-chuoi`, ⛔ HTTP) va web (Cloud Run service, anh
+#    rieng): job GHI vao kho, cua DOC lan moi nhat (`fls.repo.ket_qua_chuoi`). Trigger chan UPDATE/DELETE/
+#    TRUNCATE o di tru; `fls_ghi` bi thu UPDATE/DELETE o buoc 02 (2c'').
+# ⚠ `0028` thuoc `WO-383` (`isp/KQWEB`: `0028_ket_qua_agent.sql`, da o nhanh lam viec) ⇒ chuoi la `0029`.
+_FLS_CHUOI_LAN = Table(
+    name="fls_chuoi_lan", erd_entity="CHUOI_LAN", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="so ket qua chay chuoi bao cao — ⛔ gan dong so nao (doc config/anh, ghi so dem)",
+    columns=(
+        C("lan_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("ma_lan_chay", "text", null=False, unique=True,
+          comment="ma lan chay (ten execution Cloud Run Job / ma tu sinh) — hien tren F03"),
+        C("bat_dau", "timestamptz", null=False, comment="luc BAT DAU chay (may chay chuoi do)"),
+        C("xong", "timestamptz", null=False, comment="luc XONG chay — lan moi nhat = xong lon nhat"),
+        C("ngon_ma", "text", null=False, comment="git HEAD ngan cua anh chay chuoi"),
+        C("nguoi_chay", "text", null=False, comment="ai bam chay — HANH VI co ten"),
+        C("noi_chay", "text", null=False, comment="cloud_run_job | vm | thu (bai)"),
+        C("so_goi", "int", null=False, comment="so khoi cong ghi trong lan (11 goi HD2 + HD1)"),
+        C("so_goi_dat", "int", null=False, comment="so khoi dat=true"),
+        C("luc", "timestamptz", null=False, default="now()", comment="moc do MAY dat"),
+    ))
+
+_FLS_CHUOI_CONG = Table(
+    name="fls_chuoi_cong", erd_entity="CHUOI_CONG", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="khoi ket qua cua mot goi trong mot lan chay chuoi — noi FK ve `fls_chuoi_lan`, "
+                  "⛔ gan dong so nao",
+    columns=(
+        C("cong_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("lan_id", "bigint", null=False, fk="fls_chuoi_lan.lan_id", comment="thuoc lan chay nao"),
+        C("goi", "text", null=False, comment="WP-C2 … WP-C5c | HD1"),
+        C("dat", "boolean", comment="NULL = ⛔ do duoc (⛔ xanh)"),
+        C("tong_o", "bigint", comment="o dap an so (khoi HD2); NULL khi goi bi chan"),
+        C("khop", "bigint", comment="o khop"),
+        C("fx_chan", "int", comment="thang bi D1 chan (ty gia CHUA KY); NULL = ⛔ chan"),
+        C("ly_do", "text", null=False, comment="ly do dau tien (co ten) — rong khi dat"),
+        C("khoi", "jsonb", null=False, comment="khoi day du — dung khuon hd2_cong.json / voi_so_luong.json"),
+        C("luc", "timestamptz", null=False, default="now()"),
+    ),
+    unique_keys=(("lan_id", "goi"),))
 
 _FLS_MIGRATION = Table(
     name="fls_migration", erd_entity="MIGRATION", tang="7-ha-tang", khau="H-ha-tang",
@@ -1034,6 +1074,7 @@ TABLES: dict[str, Table] = {t.name: t for t in (
     _V_DA_XONG,
     _FLS_CAU_HINH_BAN, _FLS_CAU_HINH_DONG,
     _FLS_AGENT_VONG, _FLS_AGENT_GOI,
+    _FLS_CHUOI_LAN, _FLS_CHUOI_CONG,
     _FLS_MIGRATION,
 )}
 
@@ -1061,6 +1102,8 @@ CREATE_ORDER: tuple[str, ...] = (
     "fls_cau_hinh_ban", "fls_cau_hinh_dong",
     # ⭐ `WO-383` — ket qua agent (BANG): `fls_agent_vong` la cha FK cua `fls_agent_goi`.
     "fls_agent_vong", "fls_agent_goi",
+    # ⭐ `WO-387` — ket qua chuoi (BANG): `fls_chuoi_lan` la cha FK cua `fls_chuoi_cong`.
+    "fls_chuoi_lan", "fls_chuoi_cong",
     "fls_queue_state", "fls_queue_reason_weekly", "fls_sua_tay",
     "fls_may_goi_y", "fls_dien_giai", "fls_moi_noi",
     "fls_da_xong",
