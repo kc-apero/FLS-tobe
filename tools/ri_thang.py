@@ -47,6 +47,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
@@ -54,11 +55,14 @@ from pathlib import Path
 from typing import Any
 
 GOC = Path(__file__).resolve().parents[1]
+if str(GOC) not in sys.path:                    # chạy `python tools/chay_ri_thang.py` từ thư mục nào cũng nhập được `fls`
+    sys.path.insert(0, str(GOC))
 
-HO = ("bank", "p100", "h1000", "plt")
-TEN_HO = {"bank": "Bank txns", "p100": "FPS (= P100 = PM_Unpivot)", "h1000": "H1000", "plt": "PLT"}
-#: Cột CẤM (`PM_COT_RIENG_TU` + quyết chủ 30/11 #7). Khớp theo tên đã chuẩn hoá; thêm: MỌI tên bắt đầu `email`.
-COT_CAM_CHINH = ("Email Address", "Email cấp quản lý/ liên quan PI")
+# ⭐ BẢN KHAI HỌ + VÂN TAY TIÊU ĐỀ sống ở MỘT chỗ — `fls/nap_csv/khai_ho.py` (WO-407 · ISP v3.2.3 N0; dữ liệu, ⛔ logic).
+#    Trước đây `HO` · `TEN_HO` · `COT_CAM_CHINH` · `KEY7` · `LUAT_NHAN` khai Ở ĐÂY và `tools/sinh_lo_gia.py` giữ bản sao của tiêu đề.
+#    ⛔ khai lại ở bất kỳ đâu: bài `test_CHI_MOT_BAN_KHAI_HO_…` (tests/nap_csv/test_csv_mau.py) canh danh tính đối tượng + quét `fls/` · `tools/`.
+from fls.nap_csv.khai_ho import COT_CAM_CHINH, HO, KEY7, LUAT_NHAN, TEN_HO  # noqa: E402  (Cột CẤM: PM_COT_RIENG_TU + quyết chủ 30/11 #7)
+
 THANG_RE = re.compile(r"(20[0-9]{2})-(0[1-9]|1[0-2])")
 SO_HANG_TIM_TIEU_DE = 10
 
@@ -80,17 +84,6 @@ LUOC_DO: dict[str, tuple[str, ...]] = {
     "plt": ("Mã đối tác (ID Payee)", "Thời điểm bắt đầu sử dụng dịch vụ", "No Transactions Per Vendor", "PE Amount",
             "PM Amount", "ITL ID", "PE Cash Date", "PM Cash Date"),
 }
-KEY7 = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản")
-#: VÂN TAY TIÊU ĐỀ — (mã luật, họ, tên PHẢI CÓ, tên PHẢI KHÔNG). Nhận họ = tập tên cột của MỘT hàng trong 10 hàng đầu.
-#: Nhiều luật khớp ⇒ luật có NHIỀU tên phải-có nhất thắng; bằng nhau mà khác họ ⇒ `R-NHAN-HO-02` (⛔ đoán).
-LUAT_NHAN: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...] = (
-    ("NH-01", "bank", KEY7 + ("ID PMLine", "Mã đối tác (ID Payee)"), ()),
-    ("NH-02", "p100", ("Timestamp", "ID PMSlip", "ID PMLine", "Reference number", "Status_Final",
-                       "Tổng số tiền thanh toán (Transaction Amount)", "Đơn vị tiền tệ (Currency)"), ()),
-    ("NH-03", "h1000", KEY7 + ("ID PMLine", "Budget Code (HDCode)", "LE"), ("Mã đối tác (ID Payee)",)),
-    ("NH-04", "plt", ("No Transactions Per Vendor", "PE Amount", "PM Amount", "ITL ID"), ()),
-    ("NH-05", "bank", KEY7, ("ID PMLine", "Budget Code (HDCode)", "Timestamp", "No Transactions Per Vendor")),
-)
 #: Cột KỲ của mỗi họ (thử lần lượt) + kiểu: `ngay` ∈ kỳ · `den_het` ≤ cuối kỳ (sổ mở) · `thang` cùng tháng kỳ.
 COT_KY = {"bank": ("Ngày chứng từ",), "p100": ("Timestamp",), "h1000": ("Ngày chứng từ",),
           "plt": ("Thời điểm bắt đầu sử dụng dịch vụ", "PM Cash Date", "PE Cash Date")}
