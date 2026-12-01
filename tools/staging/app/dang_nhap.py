@@ -35,6 +35,7 @@ import hmac
 import html
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -45,6 +46,14 @@ SAI_TOI_DA, CUA_SO_GIAY, KHOA_GIAY = 5, 15 * 60, 15 * 60
 PHIEN_GIAY = 8 * 3600
 COOKIE = "__Host-fls_phien"
 MK_NGAN_NHAT = 12
+# ⭐ Q1 (`WO-399`): tên tài khoản = `actor` của MỌI chữ ký/sửa ⇒ ⛔ có `@` (email). Cùng mẫu `08_dat_dang_nhap.sh --ten`
+#   và `fls/api/tai_khoan_phien.py::MAU_TEN_TAI_KHOAN` (stdlib thuần ⛔ import `fls` — bài `test_actor_phien.py` ghim HAI nguồn).
+MAU_TEN_TAI_KHOAN = r"[A-Za-z0-9._-]{1,64}"
+_MAU_TEN = re.compile(MAU_TEN_TAI_KHOAN)
+
+
+def ten_hop_le(ten) -> bool:
+    return isinstance(ten, str) and _MAU_TEN.fullmatch(ten) is not None
 
 
 def _b64(b: bytes) -> str:
@@ -265,6 +274,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not a.ten:
         print("⛔ --bam đòi --ten", file=sys.stderr)
+        return 2
+    if not ten_hop_le(a.ten):
+        print(f"⛔ --ten chỉ nhận mẫu {MAU_TEN_TAI_KHOAN} (⛔ email: tên này thành `actor` của mọi chữ ký)", file=sys.stderr)
         return 2
     mk = sys.stdin.read()
     if mk.endswith("\n"):

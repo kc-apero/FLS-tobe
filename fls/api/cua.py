@@ -33,7 +33,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, ContextManager
 
-from fls.api import bao, bang_tuyen
+from fls.api import bao, bang_tuyen, tai_khoan_phien
 from fls.api.the import Nguoi, TheKhongHopLe, khoa, kiem, tu_dau_de
 from fls.api.xu_ly import (HAM, LoiCua, YeuCau,
                            pham_vi_cua_yeu_cau)
@@ -46,7 +46,10 @@ MoKetNoi = Callable[[], ContextManager[Any]]
 # tai, no chi goi cai duoc dua cho. Nho vay ⓐ rang buoc `import-linter` giu
 # duoc mui ten mot chieu, va ⓑ mac dinh `None` ⇒ cua `P4`/`P5` chay **y het**
 # nhu truoc, ⛔ khong mot byte khac.
-PhucVuTep = Callable[[str], "tuple[str, bytes] | None"]
+# ⭐ Q1 (`WO-399`): khi cua BAT `tai_khoan_phien`, ham nhan THEM MOT doi so — ten tai khoan phien (hay `None`) — de
+#   `phien.js` hien dung ten o goc phai; `None` = ⛔ co ten hop le ⇒ `phien.js` BO `actor` (`Q1-R1-05`).
+#   Cua TAT ⇒ van goi `pv_tep(duong)` MOT doi so, y nhu truoc.
+PhucVuTep = Callable[..., "tuple[str, bytes] | None"]
 
 # ⛔ Dia chi may DUOC phep kiem nhiem phuc vu tep. Ban TRANG.
 LOOPBACK: frozenset[str] = frozenset({"127.0.0.1", "::1", "localhost"})
@@ -75,9 +78,13 @@ class _May(ThreadingHTTPServer):
                  mo_ghi: MoKetNoi | None, k: bytes,
                  phuc_vu_tep: PhucVuTep | None = None,
                  tep_do: str | os.PathLike | None = None,
-                 tep_hd2: str | os.PathLike | None = None):
+                 tep_hd2: str | os.PathLike | None = None,
+                 tai_khoan_phien: bool = False):
         super().__init__(dia_chi, xu_ly)
         self.mo_doc = mo_doc
+        # ⭐ Q1 (`WO-399`): `True` ⇒ `actor` = ten tai khoan phien cong `/login` gan (`X-FLS-Tai-Khoan`), ⛔ `sub` cua
+        # the. MAC DINH `False` ⇒ cua cu y nguyen. Xem `fls/api/tai_khoan_phien.py` (luat ⓐ…ⓓ).
+        self.tai_khoan_phien = tai_khoan_phien
         # ⭐ CG1 (`WO-101`): tệp đo của cổng HD1 — TRUYỀN VÀO như `mo_doc`, ⛔ cửa tự chọn.
         # `None` ⇒ `FINAL` + `HD1_THANG` "CHƯA ĐO ĐƯỢC" (⛔ xanh). Xem `xu_ly.YeuCau.tep_do`.
         self.tep_do = tep_do
@@ -265,7 +272,16 @@ class _Tay(BaseHTTPRequestHandler):
         pv_tep = self.server.phuc_vu_tep
         if (pv_tep is not None and phuong_thuc == "GET"
                 and not _trong_vung_cua(duong)):
-            co = pv_tep(duong)
+            if self.server.tai_khoan_phien:
+                # ⭐ Q1: ten tai khoan phien (neu cong gan) → `phien.js` hien o goc phai. Thieu/sai ⇒ `None` (⛔ 401 o day:
+                # vo man hinh ra TRUOC the; cong da chan nguoi chua dang nhap).
+                try:
+                    tk: str | None = tai_khoan_phien.doc_tai_khoan(self.headers)
+                except TheKhongHopLe:
+                    tk = None
+                co = pv_tep(duong, tk)
+            else:
+                co = pv_tep(duong)
             if co is None:
                 return self._loi("FLS-NOT-FOUND")
             return self._tra_tep(*co)
@@ -278,6 +294,21 @@ class _Tay(BaseHTTPRequestHandler):
         except TheKhongHopLe as e:
             self.log_message("401 %s %s (%s)", phuong_thuc, duong, e.chi_tiet)
             return self._loi("FLS-UNAUTHORIZED")
+
+        # ⭐⭐ Q1 (`WO-399`) — `actor`. Sau the, TRUOC dinh tuyen (cung ly do: nguoi chua xac thuc ⛔ duoc biet duong nao
+        #    ton tai). BAT ⇒ ten tai khoan phien tu cong `/login`, thieu/sai/lap ⇒ 401 (⛔ roi ve `sub` cua the). TAT ⇒
+        #    `sub` cua the nhu truoc, va CO header ⇒ 400 (⛔ im lang bo qua). Xem `fls/api/tai_khoan_phien.py`.
+        actor = nguoi.actor
+        if self.server.tai_khoan_phien:
+            try:
+                actor = tai_khoan_phien.doc_tai_khoan(self.headers)
+            except TheKhongHopLe as e:
+                self.log_message("401 %s %s (%s)", phuong_thuc, duong, e.chi_tiet)
+                return self._loi("FLS-UNAUTHORIZED")
+        elif self.headers.get(tai_khoan_phien.HEADER) is not None:
+            return self._loi("FLS-BAD-REQUEST", chi_tiet=(
+                f"⛔ {tai_khoan_phien.HEADER} chi nhan khi cua chay sau cong dang nhap (`tai_khoan_phien`) — "
+                f"cua nay lay `actor` tu the"))
 
         tim = bang_tuyen.tim(phuong_thuc, duong)
         if tim is None:
@@ -296,7 +327,8 @@ class _Tay(BaseHTTPRequestHandler):
         # ⭐ Ket noi do BANG TUYEN chon, ⛔ khong do ham xu ly chon.
         if tuyen.ghi:
             if self.server.mo_ghi is None:
-                return self._loi("FLS-METHOD", pv.mo_ta(),
+                # ⭐ Q1-2 (`WO-399`): **403** `FLS-CHE-DO-DOC` (⛔ 405 `FLS-METHOD` nhu truoc `v3.2.2`).
+                return self._loi("FLS-CHE-DO-DOC", pv.mo_ta(),
                                  "cua nay dang chay o che do CHI DOC")
             mo = self.server.mo_ghi
         else:
@@ -313,7 +345,7 @@ class _Tay(BaseHTTPRequestHandler):
         try:
             with mo() as conn:
                 data, trang_thai = HAM[tuyen.ham](YeuCau(
-                    conn=conn, pv=pv, q=q, tham=tham, actor=nguoi.actor,
+                    conn=conn, pv=pv, q=q, tham=tham, actor=actor,
                     than=than, tep_do=self.server.tep_do,
                     tep_hd2=self.server.tep_hd2))
         except LoiCua as e:
@@ -327,7 +359,7 @@ class _Tay(BaseHTTPRequestHandler):
         m = bao.meta(pv.mo_ta(), data_status=trang_thai,
                      run_id=pv.run_id)
         self.log_message("%d %s %s actor=%s", tuyen.http_ok, phuong_thuc, duong,
-                         nguoi.actor)
+                         actor)
         self._tra(tuyen.http_ok, bao.dong_goi(data, m))
 
 
@@ -374,16 +406,41 @@ def kiem_phuc_vu_tep(dia_chi: str) -> None:
             f"⇒ Bo `--cho-web`, hay chay tren 127.0.0.1 (`GAP-WEB-01`).")
 
 
+def kiem_tai_khoan_phien(dia_chi: str) -> None:
+    """⛔ NO neu `tai_khoan_phien` bat ma may nghe RA NGOAI loopback · ISP v3.2.2 Q1, `Q1-R1-01` (R1 `KQ-401`, CHAN).
+
+    ⛔⛔ **Vi sao day la mot cai NO chu ⛔ khong phai loi dan.** Bat `tai_khoan_phien` bien header `X-FLS-Tai-Khoan` thanh
+    **GOC TIN CAY cua `actor`** — nhat ky chi con la *"nguoi goi tu khai"* neu ai cham duoc cua ma ⛔ qua cong `/login`.
+    R1 do: cua nghe `0.0.0.0` + bat co, tu IP ngoai loopback `192.0.2.2`, the hop le (the nam san trong `phien.js`) +
+    header gia ⇒ **200**, kho luu `actor` gia. O cau hinh da giao `vao.sh:70` ep `127.0.0.1`, nhung do la **quy uoc dung**,
+    ⛔ la ma — mot header MANG DANH TINH phai doi dieu kien MANH HON mot cai the. Cung khuon `kiem_phuc_vu_tep` (cung
+    `LOOPBACK`): cau hinh sai ⇒ ĐO ngay luc dung, ⛔ cho BAO CAO `nghe_cua` sau deploy.
+
+    `""` (moi giao dien — `http.server` coi nhu `0.0.0.0`) cung NO; ⛔ so khop khong phan biet hoa thuong (`LOCALHOST` NO).
+    """
+    if dia_chi not in LOOPBACK:
+        raise RuntimeError(
+            f"⛔ tai_khoan_phien bat ma dia chi {dia_chi!r} ⛔ khong phai loopback: header `X-FLS-Tai-Khoan` la GOC TIN CAY "
+            f"cua `actor`, nen cua chi duoc nghe {sorted(LOOPBACK)} (sau cong `/login`); mo ra mang thi bat ky ai co the "
+            f"(the nam san trong `phien.js`) tu khai minh la ai ⇒ nhat ky vo nghia. ⇒ Bo `tai_khoan_phien`/"
+            f"`FLS_CUA_TAI_KHOAN_PHIEN`, hay nghe 127.0.0.1 (`Q1-R1-01`).")
+
+
 def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
              dia_chi: str = "127.0.0.1",
              mo_ghi: MoKetNoi | None = None,
              phuc_vu_tep: PhucVuTep | None = None,
              tep_do: str | os.PathLike | None = None,
-             tep_hd2: str | os.PathLike | None = None) -> _May:
+             tep_hd2: str | os.PathLike | None = None,
+             tai_khoan_phien: bool = False) -> _May:
     """Dung may (chua chay). ⛔ NO neu thieu khoa hay ket noi sai loai.
 
-    `mo_ghi=None` ⇒ che do **CHI DOC**: moi tuyen ghi tra `405`. Khai tuong minh,
-    ⛔ khong am tham cho ghi bang duong doc.
+    `mo_ghi=None` ⇒ che do **CHI DOC**: moi tuyen ghi tra **`403` `FLS-CHE-DO-DOC`**
+    *(Q1-2, `WO-399` — truoc day `405`)*. Khai tuong minh, ⛔ khong am tham cho ghi bang duong doc.
+
+    ⭐ `tai_khoan_phien` *(ISP v3.2.2 · Q1, `WO-399`)*: `True` ⇒ `actor` = ten tai khoan phien ma cong `/login` gan vao
+    `X-FLS-Tai-Khoan` *(thieu/sai ⇒ 401)*, ⛔ `sub` cua the. Mac dinh `False` ⇒ cua cu y nguyen. ⛔ Bat khi cua KHONG
+    nam sau cong `/login`: ai cham duoc loopback cung tu khai duoc ten. Xem `fls/api/tai_khoan_phien.py`.
 
     ⭐ `tep_do` *(ISP 3.1.2 · Step 7 · CG1)*: đường dẫn tệp đo của cổng HD1 *(`FINAL` ·
     `HD1_THANG` trong `GET /gates`)*. ⛔ Mặc định nào ở tầng này — `None` ⇒ hai cổng
@@ -403,6 +460,8 @@ def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
     # cai NO ma phai cham vao so truoc la mot cai NO dat hon can thiet.
     if phuc_vu_tep is not None:
         kiem_phuc_vu_tep(dia_chi)    # ⛔ NO neu may nghe ra ngoai loopback
+    if tai_khoan_phien:
+        kiem_tai_khoan_phien(dia_chi)    # ⛔ NO neu header danh tinh ma cua nghe ra ngoai loopback (`Q1-R1-01`)
     k = khoa()                       # ⛔ NO neu thieu FLS_JWT_SECRET
     with mo_doc() as conn:
         kiem_truoc_khi_mo(conn)      # ⛔ NO neu duong DOC con ghi duoc
@@ -413,7 +472,7 @@ def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
     if loi:
         raise RuntimeError("⛔ bang tuyen vi pham:\n  - " + "\n  - ".join(loi))
     return _May((dia_chi, cong), _Tay, mo_doc, mo_ghi, k, phuc_vu_tep, tep_do,
-                tep_hd2)
+                tep_hd2, tai_khoan_phien)
 
 
 def _in_bang_tuyen() -> str:

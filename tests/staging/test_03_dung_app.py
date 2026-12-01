@@ -437,7 +437,8 @@ def _dung(p):
     return out, err
 
 
-def test_vao_sh_che_do_doc_cua_nghe_loopback_401_khong_the_405_ghi(kho_san):
+def test_vao_sh_che_do_doc_cua_nghe_loopback_401_khong_the_403_ghi(kho_san):
+    # ⭐ Q1-2 (`WO-399`): chế độ `doc` ⇒ tuyến ghi trả 403 `FLS-CHE-DO-DOC` (trước đó 405); lo gốc giữ nguyên.
     sv = _may_chu({"fls-staging-jwt-secret": JWT_GIA, "fls-staging-pg-fls_doc": H.MK["fls-staging-pg-fls_doc"],
                    "fls-staging-pg-fls_ghi": H.MK["fls-staging-pg-fls_ghi"]})
     p, cong = _vao(kho_san, sv, "doc")
@@ -449,8 +450,8 @@ def test_vao_sh_che_do_doc_cua_nghe_loopback_401_khong_the_405_ghi(kho_san):
         ma, than = _get(cong, "/api/fls/v1/gates", the)
         assert ma == 200, than[:200]
         assert _get(cong, "/api/fls/v1/ledger", the)[0] == 200
-        # chế độ CHỈ-ĐỌC ⇒ tuyến GHI trả 405 (nhóm ghi TẮT), ⛔ 404/500
-        assert _get(cong, "/api/fls/v1/config/fx/202601/sign", the, "POST")[0] == 405
+        # chế độ CHỈ-ĐỌC ⇒ tuyến GHI trả 403 (nhóm ghi TẮT), ⛔ 404/500
+        assert _get(cong, "/api/fls/v1/config/fx/202601/sign", the, "POST")[0] == 403
         # chỉ nghe loopback: nối bằng địa chỉ NGOÀI loopback của máy phải bị từ chối
         ip_ngoai = socket.gethostbyname(socket.gethostname())
         if not ip_ngoai.startswith("127."):

@@ -23,6 +23,9 @@ PY="${FLS_STG_PYTHON:-python}"
 GOC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 [ "$PORT" != "$CONG_CUA" ] || { echo "⛔ PORT ($PORT) trùng cổng cửa ($CONG_CUA) — đặt --port khác khi deploy" >&2; exit 2; }
 
+# ⭐ Q1 (WO-399): cửa đứng SAU cổng `/login` ⇒ `actor` = tên tài khoản phiên cổng gắn (X-FLS-Tai-Khoan), ⛔ `sub` của thẻ chung.
+#   `vao.sh` NGUYÊN VẸN — biến môi trường đi theo vào `tools/chay_cua.py` (đường VM ⛔ đặt biến này ⇒ cửa cũ y nguyên).
+export FLS_CUA_TAI_KHOAN_PHIEN=1
 FLS_STG_CONG="$CONG_CUA" bash "$GOC/tools/staging/app/vao.sh" &
 VAO=$!
 CONG=""

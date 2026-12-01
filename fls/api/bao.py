@@ -41,6 +41,12 @@ MA_LOI: dict[str, tuple[int, str]] = {
     "FLS-NOT-FOUND": (404, "khong co, hay co ma ngoai pham vi"),
     "FLS-BAD-REQUEST": (400, "tham so sai"),
     "FLS-METHOD": (405, "duong nay khong nhan phuong thuc do"),
+    # ⭐ ISP v3.2.2 · Step 16 · Q1 (`WO-399`, AP v3.2.2 §4.5.4.4 *"403 che do doc"*): cua chay CHI DOC
+    #   (`mo_ghi=None` = `FLS_STG_CHE_DO=doc`) ⇒ MOI tuyen ghi tra **403** voi ma RIENG nay. Truoc Q1 la `405 FLS-METHOD`
+    #   — gop *"duong co, phuong thuc khong"* voi *"duong co, ban ⛔ duoc phep ghi o che do nay"*: hai cau tra loi khac
+    #   nhau (mot ben sua mat bang tuyen, ben kia di bat `--cho-ghi`). `FLS-METHOD` van la `405` cho PUT/DELETE/PATCH
+    #   va POST vao tuyen chi-GET.
+    "FLS-CHE-DO-DOC": (403, "cua dang o che do CHI DOC — tuyen ghi ⛔ duoc phep"),
     "FLS-TOO-LARGE": (413, "than yeu cau qua to"),
     "FLS-INTERNAL": (500, "loi trong may"),
     # ⭐ `CR#11` §4b ⓺ — nhom NAP.

@@ -314,11 +314,13 @@ def test_khong_co_THE_thi_401(may, du_lieu):
     assert ma == 401
 
 
-def test_cua_CHI_DOC_thi_duong_ghep_tra_405(may_chi_doc, du_lieu):
-    """⭐ Mac dinh cua ⛔ khong mo nhom ghi — phai go `--cho-ghi` tuong minh."""
-    ma, _ = _goi(may_chi_doc, f"{V}/queue/{du_lieu['itl']}/match", pt="POST",
-                 than={"pm_line_ids": ["PMS1-1"], "reason": "x"})
-    assert ma == 405
+def test_cua_CHI_DOC_thi_duong_ghep_tra_403(may_chi_doc, du_lieu):
+    """⭐ Mac dinh cua ⛔ khong mo nhom ghi — phai go `--cho-ghi` tuong minh.
+
+    ⭐ Q1-2 (`WO-399`): `405 FLS-METHOD` → `403 FLS-CHE-DO-DOC`; lo goc giu nguyen."""
+    ma, ra = _goi(may_chi_doc, f"{V}/queue/{du_lieu['itl']}/match", pt="POST",
+                  than={"pm_line_ids": ["PMS1-1"], "reason": "x"})
+    assert ma == 403 and ra["error"]["code"] == "FLS-CHE-DO-DOC"
     # ...nhung duong DOC ung vien van chay.
     assert _goi(may_chi_doc,
                 f"{V}/queue/{du_lieu['itl']}/pm-candidates")[0] == 200

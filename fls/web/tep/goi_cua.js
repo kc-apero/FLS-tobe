@@ -177,6 +177,11 @@ const FLS = (function () {
       cau: 'Việc này chưa mở trên cửa đang chạy.',
       lam_gi: 'Cửa có thể đang ở chế độ chỉ đọc.'
     },
+    /* ⭐ ISP v3.2.2 · Q1 (`WO-399`): cửa CHỈ ĐỌC ⇒ mọi tuyến ghi trả `403` mã riêng này (trước đó `405 FLS-METHOD`). */
+    'FLS-CHE-DO-DOC': {
+      cau: 'Cửa đang ở chế độ chỉ đọc — không ghi được.',
+      lam_gi: 'Muốn sửa hay ký, nhờ người dựng hệ mở cửa ở chế độ ghi.'
+    },
     'FLS-TOO-LARGE': {
       cau: 'Nội dung gửi lên quá lớn.',
       lam_gi: 'Rút ngắn lý do rồi thử lại.'

@@ -206,6 +206,11 @@ def _than_phien(phien: dict) -> bytes:
             + json.dumps(phien, ensure_ascii=False) + ";\n").encode("utf-8")
 
 
+# ⭐ Q1: dau hieu *"cua KHONG chay o che do tai khoan phien"* cho doi so thu hai cua ham phuc vu — phan biet voi `None`
+#   (*"BAT nhung ⛔ co ten hop le"*). ⛔ Dung `None` lam mac dinh: hai trang thai do se lan lon.
+KHONG_PHIEN = object()
+
+
 def lam_nguoi_phuc_vu(
     phien: dict | None = None,
     than_sinh: dict[str, bytes] | None = None,
@@ -247,7 +252,7 @@ def lam_nguoi_phuc_vu(
     p = dict(phien or {})
     tra: dict[str, Tep] = {t.duong: t for t in BANG_TEP}
 
-    def phuc_vu(duong: str) -> tuple[str, bytes] | None:
+    def phuc_vu(duong: str, tai_khoan: object = KHONG_PHIEN) -> tuple[str, bytes] | None:
         # ⭐⭐ Duong den la mot KHOA TRA BANG. ⛔ Khong mot phep ghep duong nao
         #    voi chuoi cua nguoi goi ⇒ `../` ⛔ khong co cho de ton tai.
         t = tra.get(duong)
@@ -258,7 +263,18 @@ def lam_nguoi_phuc_vu(
             # sinh khac lay than tu `than_sinh`.
             if t.ten in ngoai:
                 return t.kieu, ngoai[t.ten]
-            return t.kieu, _than_phien(p)
+            # ⭐ Q1 (`WO-399`): ba truong hop cua `tai_khoan` — The (`p["the"]`) giu nguyen o ca ba.
+            #   · `KHONG_PHIEN` (cua TAT `tai_khoan_phien`)  ⇒ `actor` da dung (`--actor`) nhu truoc.
+            #   · ten hop le (cua BAT, cong da gan)          ⇒ goc phai hien TEN ay (`ung_dung.js` doc `FLS_PHIEN.actor`).
+            #   · `None`/rong (cua BAT, ⛔ co header hop le)  ⇒ BO `actor` ⇒ khung in `⛔ chua biet ai dang lam`
+            #     (`Q1-R1-05`): ⛔ in ten `--actor` da dung — co the la EMAIL — trong luc moi loi goi API tra 401.
+            if tai_khoan is KHONG_PHIEN:
+                p_ra = p
+            elif tai_khoan:
+                p_ra = {**p, "actor": tai_khoan}
+            else:
+                p_ra = {k: v for k, v in p.items() if k != "actor"}
+            return t.kieu, _than_phien(p_ra)
         # `t.ten` den TU BANG, ⛔ khong tu nguoi goi.
         with open(os.path.join(THU_MUC, t.ten), "rb") as f:
             return t.kieu, f.read()
