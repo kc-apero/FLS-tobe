@@ -509,7 +509,11 @@ def _thuoc_ky(ho: str, ky: str, ngay: str) -> bool:
     return (dau <= d <= cuoi) if k == "ngay" else (d <= cuoi) if k == "den_het" else (d.strftime("%Y-%m") == ky)
 
 
-def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -> LoDaChon:
+#: Họ được PHÉP thiếu (quyết chủ D3 01/12, lát 02/12): CHỈ H1000 · PLT — bank · FPS thiếu vẫn ĐỎ.
+HO_CHO_THIEU = ("h1000", "plt")
+
+
+def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool, cho_thieu: tuple[str, ...] = ()) -> LoDaChon:
     """Các tệp của lô (+ các tệp lô trước) ⇒ `LoDaChon`: dòng THUỘC KỲ + dòng MƯỢN + lỗi/cảnh báo CÓ TÊN.
 
     · Tệp ⛔ nhận họ ⇒ `loi` (`R-NHAN-HO-0n`). Nhiều tệp cùng họ ⇒ GỘP dòng (H1000 có hai tab NIS/PIT).
@@ -517,7 +521,13 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
       ⛔ bản nào ⇒ liệt kê ngày trống (CẢNH BÁO — cuối tuần có thể không giao dịch). FPS là SỔ MỞ: lô ⛔ có tệp FPS nào
       ⇒ mượn TRỌN tệp FPS lô trước mới nhất (dòng ≤ cuối kỳ).
     · H1000 · PLT (tháng): ⛔ có dòng kỳ `ky` ⇒ MƯỢN THÁNG sớm nhất-gần-nhất `< ky` có dòng, từ [tệp lô, tệp lô trước].
-    · Họ vẫn 0 dòng sau mượn ⇒ `R-MUON-01` (ĐỎ, nêu họ + vì sao). ⛔ bao giờ coi thiếu là 0."""
+    · Họ vẫn 0 dòng sau mượn ⇒ `R-MUON-01` (ĐỎ, nêu họ + vì sao). ⛔ bao giờ coi thiếu là 0.
+    · ⭐ `cho_thieu` (quyết chủ D3 · lát 02/12 · `WO-427`; MẶC ĐỊNH `()` = hành vi R0 NGUYÊN): họ ∈ `cho_thieu` (⊆ `HO_CHO_THIEU`) mà
+      0 dòng thuộc kỳ VÀ ⛔ mượn được ⇒ CẢNH BÁO `W-THIEU-01` (có tên họ + vì sao), ⛔ `R-MUON-01`; `r.dong[họ] = []`.
+      Họ khác ngoài `HO_CHO_THIEU` ⇒ `LoiRi` (⛔ lặng lẽ bỏ qua). Mượn được ⇒ MƯỢN như R0 (cờ chỉ chạm nhánh ⛔ mượn được)."""
+    sai = [h for h in cho_thieu if h not in HO_CHO_THIEU]
+    if sai:
+        raise LoiRi(f"`cho_thieu` chỉ nhận {HO_CHO_THIEU}; ⛔ nhận {sai}")
     r = LoDaChon(ky=ky)
     dau, cuoi = kiem_thang(ky)
     theo_ho: dict[str, list[TepDoc]] = {h: [] for h in HO}
@@ -659,7 +669,11 @@ def lap_lo(lo: list[TepDoc], truoc: list[TepDoc], ky: str, co_kho_truoc: bool) -
             else:
                 vi = "lô ⛔ có tệp họ này"
             ban = ("`--kho-truoc` ⛔ có bản sớm hơn" if co_kho_truoc else "⛔ khai `--kho-truoc` (không thư mục lô trước)")
-            r.loi.append(f"R-MUON-01: họ {ho} ({TEN_HO[ho]}): {vi}; ⛔ mượn được — {ban}")
+            if ho in cho_thieu:
+                r.canh_bao.append(f"W-THIEU-01: họ {ho} ({TEN_HO[ho]}): {vi}; ⛔ mượn được — {ban}. Quyết chủ D3: CHO PHÉP thiếu — "
+                                  f"vẫn ra ITL/CCR; họ này vào 0 ô ITL/CCR (RI9-04: H1000 · PLT ⛔ vào ô ITL nào ở vòng này)")
+            else:
+                r.loi.append(f"R-MUON-01: họ {ho} ({TEN_HO[ho]}): {vi}; ⛔ mượn được — {ban}")
         chon.sort(key=lambda d: (d.ngay or "", d.nguon, d.csv_dong))
         r.dong[ho] = chon
     return r
@@ -765,7 +779,7 @@ def _o(v: str) -> str | None:
     return v or None
 
 
-def dung_dau_vao(kho: KhoTam, ky: str, so_dong_chon: dict[str, int]) -> dict[str, Any]:
+def dung_dau_vao(kho: KhoTam, ky: str, so_dong_chon: dict[str, int], cho_rong: frozenset[str] = frozenset()) -> dict[str, Any]:
     """Kho TẠM ⇒ `dau_vao` CÙNG hình `tools/dung_bo_thang.py` (để `chay_thang_voi.engine_thang` chạy nguyên) + 4 họ.
     `so_dong_chon[họ]` = số dòng bộ chọn ĐÃ nạp (KHAI) ↔ `kho.dem` (ĐẾM lại). ⛔ tham số đáp án · ⛔ đọc gì ngoài kho."""
     from tools.khuon_dong_bang import _bo_ba_hd1 as BB
@@ -792,6 +806,6 @@ def dung_dau_vao(kho: KhoTam, ky: str, so_dong_chon: dict[str, int]) -> dict[str
     for h, ds in (("bank", bank), ("p100", p100), ("h1000", ho_khac["h1000"]), ("plt", ho_khac["plt"])):
         nguon[h] = {"so_dong": int(so_dong_chon.get(h, 0)), "dem_dong": kho.dem(h),
                     "van_tay": van_tay([{k: v for k, v in x.items() if k not in ("dong",)} for x in ds]),
-                    "cho_rong": False, "muon": sum(1 for x in ds if x["muon"])}
+                    "cho_rong": h in cho_rong, "muon": sum(1 for x in ds if x["muon"])}
     return {"thang": ky, "khai": {"so_dong_ri": len(ri), "so_dong_pm": len(pm)}, "ri": ri, "pm": pm,
             "h1000": ho_khac["h1000"], "plt": ho_khac["plt"], "nguon": nguon}

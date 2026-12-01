@@ -486,7 +486,7 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
             lo_docs, cb1 = rt.doc_thu_muc(lo_dir)
             truoc_docs, cb2 = rt.doc_thu_muc(kt_dir, True) if kt_dir else ([], [])
             nhan_duoc = [t for t in truoc_docs if t.ho]
-            r = rt.lap_lo(lo_docs, nhan_duoc, a.ky, kt_dir is not None)
+            r = rt.lap_lo(lo_docs, nhan_duoc, a.ky, kt_dir is not None, tuple(getattr(a, "cho_thieu", ()) or ()))
             r.canh_bao = cb1 + cb2 + r.canh_bao
             if len(truoc_docs) - len(nhan_duoc):
                 r.canh_bao.append(f"`--kho-truoc`: {len(truoc_docs) - len(nhan_duoc)} tệp ⛔ nhận họ — bỏ qua")
@@ -502,7 +502,7 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
                 so_dong_chon[ho] = len(r.dong[ho])
 
             def dv_fn() -> dict:
-                return rt.dung_dau_vao(kho, a.ky, so_dong_chon)
+                return rt.dung_dau_vao(kho, a.ky, so_dong_chon, frozenset(getattr(a, "cho_thieu", ()) or ()))
 
             import chay_agent_voi as cav
             from chay_thang_voi import engine_thang
@@ -578,12 +578,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--kho", choices=("sqlite", "pg"), default="sqlite")
     ap.add_argument("--dsn", default=os.environ.get("FLS_RI_KHO_DSN"), help="DSN PostgreSQL cho `--kho pg` (⛔ kho thật)")
     ap.add_argument("--toi-da-ca", type=int, default=TOI_DA_CA, help="trần ca ghép-được gửi mô hình (A2.04)")
+    ap.add_argument("--cho-thieu", default="", help="họ được PHÉP thiếu (quyết chủ D3 · lát 02/12): `h1000`, `plt` hoặc `h1000,plt` — "
+                    "thiếu mà ⛔ mượn được ⇒ CẢNH BÁO `W-THIEU-01`, vẫn ra ITL/CCR. MẶC ĐỊNH rỗng = R0 nguyên (thiếu ⇒ `R-MUON-01` ĐỎ). "
+                    "Do `tools/chay_lo_goc.py` bật")
     ap.add_argument("--that", action="store_true", help="API THẬT qua OpenRouter — CHỦ chạy; cần `--mo-hinh`")
     ap.add_argument("--mo-hinh", choices=sorted(SLUG_MO_HINH), help="mô hình của lượt THẬT: sonnet | opus")
     ap.add_argument("--tran-usd", type=float, default=TRAN_USD_LO, help=f"trần USD của cả lô (mặc định {TRAN_USD_LO})")
     a = ap.parse_args(argv)
     if a.that and not a.mo_hinh:
         print("⛔ `--that` đòi `--mo-hinh sonnet|opus` (vòng test chỉ 2 mô hình)")
+        return 2
+    a.cho_thieu = tuple(x.strip() for x in a.cho_thieu.split(",") if x.strip())
+    sai = [h for h in a.cho_thieu if h not in rt.HO_CHO_THIEU]
+    if sai:
+        print(f"⛔ `--cho-thieu` chỉ nhận {','.join(rt.HO_CHO_THIEU)}; ⛔ nhận {sai} (bank · FPS thiếu vẫn ĐỎ)")
         return 2
     a.lo, a.ra = _duong(a.lo), _duong(a.ra)
     a.kho_truoc = _duong(a.kho_truoc) if a.kho_truoc else None
