@@ -1,0 +1,66 @@
+# -*- coding: utf-8 -*-
+"""HỢP ĐỒNG LÁT 02/12 (K1–K4) — bản ánh xạ tệp gốc → RI · sự kiện lô · vai tệp · mã luật ĐỎ.
+
+⭐ **DỮ LIỆU, ⛔ LOGIC** — cùng luật với `khai_ho.py` *(chỉ gán hằng)*. Orchestrator khai TRƯỚC khi giao 4 làn để 4 làn
+   chạy song song mà ⛔ chờ nhau *(đề xuất `docs/ITL/01_Orchestrator/isp-3.1/DE_XUAT_LAT_STAGING_2026-12-02.md` §2, chủ
+   duyệt D1–D7 ngày 01/12)*. Sau khi giao: làn A *(WO-415)* SỞ HỮU tệp này; làn khác cần đổi ⇒ gửi câu hỏi cho orchestrator,
+   ⛔ tự sửa *(bốn làn cùng sửa một hợp đồng là bốn hợp đồng)*.
+⭐ Nguồn chữ: AP v3.2.3 §4.5.2.2 *(SD-1…SD-5, phép CHỌN · NGÀY · SỐ · HẰNG · TRA · BỎ, R-ANHXA-01…09)* · ISP v3.2.3 Step 3,
+   35–41. Lát này RÚT GỌN: nhận khuôn chỉ hai kết cục *(khớp vân tay ⇒ `DA_DUYET` · khác ⇒ `KHUON_MOI`)*; bản ánh xạ lưu vào
+   kho config chỉ-thêm `fls_cau_hinh_ban`/`fls_cau_hinh_dong` *(di trú 0027)* dưới tên bảng `IX.ANHXA:<vân tay khuôn>` —
+   ⛔ di trú 0035 *(quyết chủ D6)*.
+⛔ **Số tiền ⛔ bao giờ đi qua mô hình** *(QĐ-ITL-154)*: mô hình chỉ CHỌN phép trong `PHEP` + quy tắc trong `QUY_TAC_DAU`;
+   MÃ áp; A4 đối chiếu Σ bằng đường ĐỘC LẬP.
+"""
+from __future__ import annotations
+
+# ───────────────────────────── K1 · bản ánh xạ ─────────────────────────────
+PHIEN_BAN_LUOC_DO = 1
+#: Khoá của MỘT bản ánh xạ (JSON). Thiếu khoá ⇒ bản ⛔ hợp lệ.
+KHOA_BAN = ("phien_ban_luoc_do", "ho", "hang_tieu_de", "van_tay_khuon", "ten_cot_goc", "cot", "quy_tac_dau",
+            "cot_no", "cot_co", "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat")
+#: Khoá của MỘT phần tử `cot` — `ri` = tên cột RI đích *(phải thuộc `tools/ri_thang.LUOC_DO[ho]`)*.
+KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra")
+#: Phép trên một cột. `NGAY` mang `thu_tu` ∈ `THU_TU_NGAY`; `HANG` mang `gia_tri`; `TRA` mang `bang_tra`.
+#: Hai cột tiền PS Nợ / PS Có ⛔ khai bằng phép: đi qua `quy_tac_dau` + `cot_no`/`cot_co` (hoặc `cot_tien_co_dau` cho SD-5).
+PHEP = ("CHON", "NGAY", "SO", "HANG", "TRA", "BO")
+THU_TU_NGAY = ("DM", "MD", "YMD")
+#: Quy tắc dấu — bảng ĐẠI SỐ *(khai MỘT chỗ; A4 dùng để tính Σ mong từ tệp gốc)*. Mỗi quy tắc:
+#: (PS Nợ lấy từ, hệ số) · (PS Có lấy từ, hệ số). `no` = cột Nợ gốc · `co` = cột Có gốc · `x` = một cột có dấu.
+QUY_TAC_DAU = {
+    "SD-1": (("no", 1), ("co", 1)),       # GIỮ
+    "SD-2": (("co", 1), ("no", 1)),       # HOÁN VẾ
+    "SD-3": (("co", 1), ("no", -1)),      # HOÁN VẾ + ĐỔI DẤU VẾ CÓ
+    "SD-4": (("no", 1), ("co", -1)),      # ĐỔI DẤU VẾ CÓ, KHÔNG HOÁN
+    "SD-5": (("x+", 1), ("x-", -1)),      # MỘT CỘT CÓ DẤU: x>0 ⇒ Nợ = x · x<0 ⇒ Có = −x · x = 0 ⇒ ĐỎ R-ANHXA-08
+}
+TRANG_THAI_BAN = ("DE_XUAT", "DA_DUYET", "TU_CHOI")
+#: Tiền tố tên `bang` trong `fls_cau_hinh_ban` cho bản ánh xạ một khuôn (quyết chủ D6).
+TIEN_TO_BANG_CAU_HINH = "IX.ANHXA:"
+
+# ───────────────────────────── K2/K3 · nhận tệp ─────────────────────────────
+#: Kết cục nhận MỘT tệp của lô.
+KET_NHAN = ("RI_KHOP", "DA_DUYET", "KHUON_MOI", "DO")
+
+# ───────────────────────────── K4 · lô ─────────────────────────────
+#: Vai của một tệp trong `fls_lo_tep`: tệp người tải · RI do mã chuẩn hoá · đầu ra của lượt chạy.
+VAI_TEP = ("goc", "ri", "ra")
+#: Sự kiện lô (chỉ-thêm, theo thứ tự thời gian). `LOI` mang `buoc` + `luat`.
+SU_KIEN_LO = ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI")
+#: Chế độ của Cloud Run Job `fls-staging-lo`.
+BUOC_JOB = ("de_xuat", "chay")
+#: Trần thân yêu cầu của tuyến tải tệp (byte) — CẢ cổng `/login` lẫn cửa (mặc định 1 MiB · 64 KiB giữ nguyên ở tuyến khác).
+THAN_TOI_DA_TAI_TEP = 8 * 1024 * 1024
+
+# ───────────────────────────── mã luật ĐỎ ─────────────────────────────
+LUAT = {
+    "R-ANHXA-01": "⛔ tìm ra hàng tiêu đề trong 10 hàng đầu",
+    "R-ANHXA-02": "khuôn mới — chờ duyệt ánh xạ (⛔ ĐỎ, là CHỜ)",
+    "R-ANHXA-03": "tiêu đề khác khuôn đã duyệt — nêu cột thiếu · thừa · đổi chỗ",
+    "R-ANHXA-04": "lời gọi hay đầu ra mô hình mang giá trị ô tiền / số TK",
+    "R-ANHXA-05": "Σ PS Nợ chuẩn hoá ≠ Σ mong tính từ tệp gốc",
+    "R-ANHXA-06": "Σ PS Có chuẩn hoá ≠ Σ mong tính từ tệp gốc",
+    "R-ANHXA-07": "số dòng chuẩn hoá + dòng rỗng ≠ số dòng gốc, hoặc dòng có tiền bị loại",
+    "R-ANHXA-08": "ô ngày/số ngoài dạng đã duyệt, hoặc SD-5 gặp x = 0 — nêu cột + số ô (⛔ giá trị)",
+    "R-ANHXA-09": "quy tắc dấu / phép ngoài danh mục",
+}
