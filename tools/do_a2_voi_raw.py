@@ -8,7 +8,7 @@
    L1 A:G → `bank` (ngày · Số CT · tiền tệ · PS Nợ · PS Có · Source; ⛔ lấy `Diễn giải`) · `[Importrange]PM_Unpivot` → `p100`
    (⛔ `Email Address`) · `PE_Unpivot` · `PI_Unpivot` · `Mapping Master!A:B`. Chạy `dung_itl_raw_chi_tiet` trên TOÀN L1 (hình ghép
    phụ thuộc mọi dòng của một mã) rồi so từng ô của các dòng thuộc kỳ.
-⛔⛔ C-04 — RIÊNG TƯ: bản thô CHỈ ở thư mục `/tmp` chmod 700 / tệp 600, XOÁ khi xong; MỌI dòng in đi qua `in_canh` (chặn chuỗi ≥ 7 chữ
+⛔⛔ C-04 — RIÊNG TƯ: bản thô CHỈ ở BỘ NHỚ (⛔ ghi đĩa — R1-06: ghi cột `Email Address`/`Diễn giải` ra `/tmp` để rồi xoá là rủi ro vô ích); MỌI dòng in đi qua `in_canh` (chặn chuỗi ≥ 7 chữ
    số liền · `@` · độ dài > 160) và `sys.excepthook` chỉ in TÊN lớp lỗi. Chỉ in: tên tab · tên cột · chữ cái cột · SỐ ĐẾM.
 """
 from __future__ import annotations
@@ -20,10 +20,7 @@ import json
 import os
 import pathlib
 import re
-import shutil
-import stat
 import sys
-import tempfile
 import urllib.parse
 from collections import Counter, defaultdict
 from decimal import Decimal
@@ -35,12 +32,34 @@ SPREADSHEET_ID = "1md85t5too5drScNYlqsLALqFkWjwYZm7tE8H1p91_4E"       # = fls.or
 TAB_L1, TAB_PM, TAB_PE, TAB_PI = ("Transaction Mapping L1", "[Importrange]PM_Unpivot", "[Importrange]PE_Unpivot",
                                   "[Importrange]PI_Unpivot")
 _SO_DAI = re.compile(r"\d{7,}")
+_GIUA_SO = re.compile(r"(?<=\d)[ .,](?=\d)")
+
+
+#: ⭐ Đ5 — `mong` SỐ HÀNG THÔ mỗi tab đọc (R1-12). Đo 02/12; sổ SỐNG nên một dòng thêm/xoá ⇒ ĐỎ (⛔ tính kết quả) và người chạy
+#: khai lại bằng `--mong L1=…,PM=…` SAU KHI xem thay đổi có chính đáng. Bài 22.414/220 lúc sáng 02/12 là một lượt đọc thiếu mà công cụ ⛔ chặn.
+MONG_HANG_THO: dict[str, int] = {"L1": 14267, "PM": 3910, "PE": 2957, "PI": 3465, "MM": 76, "H1000": 12074, "MID3": 3254,
+                                 "MID3_GI": 408, "MID3_OMC": 890, "MID3_SC": 741, "MID3_PS": 1215}
+
+
+def cong_mong(do_duoc: dict[str, int], mong: dict[str, int]) -> bool:
+    """Mỗi tab: đọc ≠ mong ⇒ ĐỎ có tên (thiếu/thừa bao nhiêu); mong ⛔ khai ⇒ ĐỎ (phép ⛔ đo được là ĐỎ). True ⇔ mọi tab khớp."""
+    ok = True
+    for ten, n in do_duoc.items():
+        m = mong.get(ten)
+        if m is None:
+            in_canh(f"[ĐỎ] hàng thô {ten}: ⛔ khai `mong` — phép ⛔ đo được")
+            ok = False
+        elif n != m:
+            in_canh(f"[ĐỎ] hàng thô {ten}: mong {m} · đọc {n} · {'THIẾU' if n < m else 'THỪA'} {abs(n - m)} — ⛔ tính kết quả (khai `--mong` nếu đổi là chính đáng)")
+            ok = False
+    return ok
 
 
 def in_canh(*phan: Any) -> None:
     """HÀM CANH — cổng DUY NHẤT ra stdout. Chặn: ≥ 7 chữ số liền (số TK/Số CT/tiền) · `@` (email) · dòng > 160 ký tự."""
     s = " ".join(str(p) for p in phan)
-    if _SO_DAI.search(s) or "@" in s or len(s) > 160:
+    gon = _GIUA_SO.sub("", s)                      # `1.234.567.890` · `1 2 3 4 5 6 7` ⇒ gộp dấu cách/chấm/phẩy GIỮA hai chữ số trước khi đếm
+    if _SO_DAI.search(s) or _SO_DAI.search(gon) or "@" in s or len(s) > 160:
         print("[CHẶN] một dòng in bị hàm canh giữ lại (⛔ có thể mang giá trị)")
         return
     print(s)
@@ -69,6 +88,13 @@ TAB_H1000 = tuple((f"1.3 Ledger {k} {y}", loai) for k, loai in (("NIS/INT/COM", 
 ID_PL = "19NNTbXJ6SmwA8AFnaUQlc0-WKjM_YPAkUaa2-shEU2g"           # `[COPY] Report I General Ledger | P&L Report` (KT2) — SA đọc được; CHỈ 4 tab MID 3
 NHOM_MID3 = ("GI", "OMC", "SC", "PS")                                # API ⛔ có tab MID 3 (KT2 §0)
 _RE_KHOA_B = re.compile(r"^.+-\d{6}-No\d+$")
+
+
+_COT_PM = tuple(f for f in ("H I J K L M N O P Q R S T U V Y AB AC AD AE AF AH AI AJ AK".split()))
+#: R1-09 — tên chỉ áp cho CỘT mà mã ấy thực sự giải thích (⛔ gán theo dòng): cột lấy từ PM/PI/PE (H…V · Y · AB…AF · AH…AK); `AG` · `AL` ⛔.
+COT_CUA_MA: dict[str, tuple[str, ...]] = {
+    "A2-02_HANG_CHO_DEF": _COT_PM, "A2-02_MA_DUNG_LAI": _COT_PM, "A2-03_B_NHIEU_HD": _COT_PM, "A2-02_AS_IS_TRUOT": _COT_PM,
+    "A2-04_PAYEE_PI": ("Y",), "A2-07_H1000": ("S", "T", "AG")}
 
 
 def _doc(s, vung: str, sid: str = SPREADSHEET_ID) -> list[list[Any]]:
@@ -259,7 +285,7 @@ def _tom_tat_plt_sau_a3(a2, kq: dict, ri_p: list[dict[str, str]]) -> None:
 
 
 # ───────────────────────────── đo ─────────────────────────────
-def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
+def do(ky: str, h1000: bool = False, plt: bool = False, mong_ghi_de: dict[str, int] | None = None) -> int:
     from fls.agent import a2_itl_raw as a2
     from fls.agent import hop_dong_4a as hd
     from fls.canon.o_loi import la_o_loi
@@ -267,10 +293,10 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
     from fls.adapters.pm_join import PM_COT_RIENG_TU
 
     s = _phien()
-    tm = pathlib.Path(tempfile.mkdtemp(prefix="do_a2_", dir="/tmp"))
-    os.chmod(tm, stat.S_IRWXU)
+    mong = dict(MONG_HANG_THO)
+    mong.update(mong_ghi_de or {})
     try:
-        in_canh(f"[ĐO] kỳ {ky} · sổ RAW · bản thô ở /tmp (chmod 700), xoá khi xong")
+        in_canh(f"[ĐO] kỳ {ky} · sổ RAW · bản thô CHỈ ở bộ nhớ (⛔ ghi đĩa)")
         l1 = _doc(s, f"'{TAB_L1}'!A3:AL")
         pm_v = _doc(s, f"'{TAB_PM}'!A2:AC")
         pe_v = _doc(s, f"'{TAB_PE}'!A2:Z")
@@ -287,11 +313,9 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
         if mm_v is None:
             in_canh("[ĐỎ] ⛔ đọc được tab Mapping Master")
             return 2
-        for ten, v in (("l1", l1), ("pm", pm_v), ("pe", pe_v), ("pi", pi_v), ("mm", mm_v)):
-            p = tm / f"{ten}.json"
-            p.write_text(json.dumps(v), encoding="utf-8")
-            os.chmod(p, stat.S_IRUSR | stat.S_IWUSR)
         in_canh(f"[ĐỌC] hàng thô: L1 {len(l1)} · PM {len(pm_v)} · PE {len(pe_v)} · PI {len(pi_v)} · MM {len(mm_v)}")
+        if not cong_mong({"L1": len(l1), "PM": len(pm_v), "PE": len(pe_v), "PI": len(pi_v), "MM": len(mm_v)}, mong):
+            return 2
 
         # — RI —
         cam = frozenset(" ".join(x.split()) for x in PM_COT_RIENG_TU)
@@ -328,6 +352,15 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
 
         ri_h = _doc_h1000(s) if h1000 else []
         ri_p = _doc_plt(s) if plt else []
+        lai = {}
+        if h1000:
+            lai["H1000"] = len(ri_h)
+        if plt:
+            lai["MID3"] = len(ri_p)
+            for nh in NHOM_MID3:
+                lai[f"MID3_{nh}"] = sum(1 for r in ri_p if r["Nhóm"] == nh)
+        if lai and not cong_mong(lai, mong):
+            return 2
         kq, khac = a2.dung_itl_raw_chi_tiet({"bank": bank, "p100": p100, "pe": pe, "pi": pi, "h1000": ri_h, "plt": ri_p}, mm, ky)
         d = kq["dem"]
         in_canh(f"[A2] dòng L1 {d['so_dong_l1']} · hình(dòng bank) " + " ".join(f"{k}{v}" for k, v in d["dong_theo_hinh"].items())
@@ -345,6 +378,8 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
             if ma != "A2-01_KHOA":
                 for k in ks:
                     ma_khoa[k].append(ma)
+        # `A2-02_AS_IS_TRUOT` = AS-IS `#N/A`/lỗi ở CẢ 15 cột H…V (đúng chú thích hợp đồng), ⛔ chỉ cột H
+        loi_15 = [all(_chu(h[p]) == "ERR" for p in range(7, 22) if p < len(h)) and len(h) > 21 for h in hang_nguon]
         trong_ky = [i for i, n in enumerate(ngay) if n.startswith(ky)]
         in_canh(f"[KỲ] {len(trong_ky)} dòng L1 thuộc {ky} / {len(ngay)} dòng")
         if not trong_ky:
@@ -376,8 +411,8 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
                 if c in ("W", "X"):
                     ten = "A2-05:W-X"
                 else:
-                    ten = next((m for m in ma_khoa.get(k, []) if m != "A2-04_PAYEE_PI" or c == "Y"), None)
-                    if ten is None and m is not None and kq["l1"][i]["N"] is not None and _chu(hang_nguon[i][7]) == "ERR":
+                    ten = next((mm_ for mm_ in ma_khoa.get(k, []) if c in COT_CUA_MA.get(mm_, ())), None)
+                    if ten is None and m is not None and kq["l1"][i]["N"] is not None and loi_15[i]:
                         ten = "A2-02_AS_IS_TRUOT"      # FLS ghép hình A đúng khoá, AS-IS `#N/A` (nguyên nhân [Unverified]) — A2 ⛔ biết AS-IS nên chỉ công cụ đo gán mã
                 if ten:
                     ct += 1
@@ -393,8 +428,7 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
         in_canh("[TÊN] " + " · ".join(f"{k} {v}" for k, v in sorted(ten_tong.items())))
         return 0
     finally:
-        shutil.rmtree(tm, ignore_errors=True)
-        in_canh(f"[XOÁ] bản thô: {'còn' if tm.exists() else 'đã xoá'}")
+        in_canh("[RAM] bản thô chỉ ở bộ nhớ — ⛔ có tệp để xoá")
 
 
 def _tom_tat_h1000(kq: dict, ri_h: list[dict[str, str]], a2) -> None:
@@ -420,11 +454,13 @@ def main() -> int:
     ap.add_argument("--ky", default="2026-09")
     ap.add_argument("--h1000", action="store_true", help="đọc thêm 6 tab `1.3 Ledger` của sổ H1000 (A2-07)")
     ap.add_argument("--plt", action="store_true", help="đọc thêm 4 tab MID 3 của sổ P&L (A2-08)")
+    ap.add_argument("--mong", default="", help="ghi đè `mong` số hàng thô, vd `L1=14300,PM=3920` (chỉ sau khi xem đổi là chính đáng)")
     a = ap.parse_args()
     if a.liet_ke_tab:
         liet_ke_tab(_phien())
         return 0
-    return do(a.ky, a.h1000, a.plt)
+    ghi_de = {k: int(v) for k, v in (x.split('=') for x in a.mong.split(',') if x)}
+    return do(a.ky, a.h1000, a.plt, ghi_de)
 
 
 if __name__ == "__main__":

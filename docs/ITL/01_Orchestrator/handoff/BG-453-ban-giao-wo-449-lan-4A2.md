@@ -36,7 +36,7 @@ khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**
 |---|---|
 | `fls/agent/a2_itl_raw.py` *(mới)* | `dung_itl_raw` · `dung_itl_raw_chi_tiet` (+ danh sách ô "khác AS-IS" có tên) · `noi_plt` · `classifying_khoi` · `khoa_dong` · `KHAC_AS_IS` · `HD_DONG_TONG` · `NHOM_PLT_HD`. Khoá hàng `l1` = chữ cái `CANON_COLS` (⛔ hằng riêng) |
 | `tools/do_a2_voi_raw.py` *(mới)* | đo A2 ↔ L1 AS-IS mọi cột H…AL một kỳ (`--ky`), `--h1000` (A2-07), `--plt` (A2-08), `--liet-ke-tab`. `in_canh` + `sys.excepthook` |
-| `tests/agent/a2_gia.py` · `test_a2_itl_raw.py` · `test_a2_parity_anh.py` · `test_do_a2_voi_raw.py` *(mới)* | RI bịa đúng `RI_*` · 65 · 5 · 9 bài (**83**) |
+| `tests/agent/a2_gia.py` · `test_a2_itl_raw.py` · `test_a2_parity_anh.py` · `test_do_a2_voi_raw.py` *(mới)* | RI bịa đúng `RI_*` · 85 · 5 · 20 bài (**110**) |
 | `fls/agent/hop_dong_4a.py` | ⛔ KHÔNG sửa (chỉ gộp bản của orchestrator) |
 
 ## C · Hình dạng kết quả (đúng `KHOA_KQ_A2`, theo thứ tự)
@@ -161,12 +161,12 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 
 | Lệnh | Dòng KẾT nguyên văn |
 |---|---|
-| `pytest tests/agent/test_a2_itl_raw.py tests/agent/test_a2_parity_anh.py tests/agent/test_do_a2_voi_raw.py` | `83 passed` |
+| `pytest tests/agent/test_a2_itl_raw.py tests/agent/test_a2_parity_anh.py tests/agent/test_do_a2_voi_raw.py` | `110 passed` |
 | `pytest tests/agent tests/adapters tests/bao_cao tests/canon tests/ledger` (lượt giữa — trước `noi_plt`) | `1128 passed in 213.85s (0:03:33)` |
 | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
 | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 59 tuyen` |
 | `python tools/kiem_thuyet_minh.py` | `✅ CONG THUYET MINH DAT — 39/39 nut co mat trong CA 2 ban` |
-| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (633 file, 3579 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (635 file, 3590 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
 | `python tools/quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
 | `docs/ITL/_tools/khop_owner.py --kiem` | **LỆCH ở nền `b695176` y hệt** (đo 2 lượt: nền và nhánh — `B1`/`C6` "ĐỔI TRẠNG THÁI"); ⛔ do làn này |
 | `tools/kiem_so_song.py` | ⛔ chạy được ở container Linux (`FileNotFoundError: .venv/Scripts/lint-imports.exe` — đường Windows cứng) |
@@ -180,7 +180,7 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 3. ~~19 dòng PM ≠ H1000~~ — đã duyệt PM thắng + cờ (§D-3). 4. ~~`MA_KHAC_AS_IS` thiếu mã~~ — đã thêm (§D-6, §D-7).
 5. `R-A2-LE`: `LY_DO_HANG_CHO` ⛔ có mã LE ⇒ ĐỎ chỉ ở `dem["luat"]` + `source_thieu_le`.
 6. 14 ô kỳ 10 + 5 dòng ảnh = **6 dòng** "AS-IS `#N/A` mà FLS ghép được": đã đo đặc điểm (§E4), nguyên nhân vẫn [Unverified].
-7. `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` ĐỎ vì sàn `MONG_PYTEST_TOAN_BO = 6528` ≠ thu thập **6607** (làn này thêm **83** bài — số thu thập nay **6611**; 6607 là lúc đo, trước khi thêm 4 bài). ⛔ sửa sàn (WO-449 §6) ⇒ orchestrator đặt khi gộp (cộng bài các làn khác).
+7. `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` ĐỎ vì sàn `MONG_PYTEST_TOAN_BO = 6528` ≠ thu thập **6638** (= 6528 + **110** bài của làn này: `pytest --collect-only` đo @ vòng sửa R1). ⛔ sửa sàn (WO-449 §6) ⇒ orchestrator đặt khi gộp (cộng bài các làn khác).
 8. Hiệu năng: 13.153 × 3.909 + H1000 12.074 chạy ≈ vài giây; chưa thử ≥ 10⁵ dòng.
 
 ## K · pytest toàn bộ @ `a00eec2` — phân tích tập đỏ
@@ -193,3 +193,25 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 | `tests/staging/test_01_iam_lan_truyen.py::test_secretAccessor…` | ĐỎ trong lượt đầy đủ, **XANH khi chạy riêng** (nền · nhánh đều) — [Unverified] phụ thuộc thứ tự/trạng thái |
 | `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` | sàn 6528 ≠ thu thập 6607 lúc đo — **do làn này** (+79 bài lúc đo, nay +83), §J-7 |
 | `tests/web/test_wo042_mot_tap_ky_tu_trang.py::test_AC9_QUET_strip_upper…` | **do làn này** — `_la_dong_tong` dùng `.strip().upper()`; đã sửa ở `327e438` (HD so đúng chuỗi như `kt3.loai_tu_hd`); chạy lại: `tests/agent` + file này = `732 passed, 1 failed` (bài đỏ còn lại = `AC11…`, thuộc 28 bài nền) |
+
+## L · Vòng sửa sau R1 (`KQ-454` TRƯỢT P0 0 · P1 3 · P2 8 (+ R1-12 · R1-13 thêm sau mốc) @ `9358eb7` / `6dfd765`) — bài ĐỎ trước, đột biến ĐỎ
+
+| Mã | Việc | Kết |
+|---|---|---|
+| R1-01 | hết sau gộp hợp đồng (`pm` 9 cột · `A2-07_H1000` · `HANG_CHO_DEF` · `R-A2-PM-H1000-LECH`); bổ bài KHOÁ ba triệu chứng + mọi danh sách ra đúng `COT_*` (`test_R1_01_*` ×2) | ĐÃ SỬA |
+| R1-02 | `noi_plt` TRẢ thêm `l1` · `l1_nguon` (đã điền `Y`·`AB`·`S`·`T`, nguồn `RULE`/`PLT`) · `khac_as_is["A2-08_PLT_N"]` làm tươi; ⛔ sửa `kq_a2`; ô đã có từ PM/PI ⛔ đổi (`test_R1_02_*` ×2; 2 đột biến ĐỎ) | ĐÃ SỬA |
+| R1-03 | 4 bài diệt 4 đột biến SỐNG: ngoại tệ dung sai 0 · dòng tổng ghi PS Nợ · bank PS Nợ · HD `NIS \| …` cần `.strip()` (`test_R1_03_*`; 4 đột biến ĐỎ) | ĐÃ SỬA |
+| R1-04 | `hd.KHOI_CA_DONG` thay chuỗi `"*"`; bài khoá miền `khoi` | ĐÃ SỬA |
+| R1-05 | Payee / tên Source trong `dem` | **BACKLOG** — tên Source = tên tab và Payee = mã cấu hình có trong fixture (KT2 cho phép "tên tab · mã cấu hình có trong fixture"); `R-A2-LE` đòi "ĐỎ có tên"; A4 `BAO_CAO` chỉ lấy số đếm. Đổi sang băm nếu orchestrator muốn |
+| R1-06 | công cụ đo ⛔ ghi bản thô ra đĩa (xoá vòng ghi; bản thô chỉ ở RAM); `in_canh` gộp dấu cách/chấm/phẩy giữa hai chữ số trước khi đếm; bài HÀNH VI chạy `do()` với phiên giả: stdout ⛔ mang giá trị/`@`, ⛔ tệp mới (`test_do_chay_hanh_vi_*`; 4 đột biến ĐỎ). Còn kẽ: tên người ⛔ chặn được bằng quy tắc — công cụ chỉ in tên tab/cột/số đếm | ĐÃ SỬA (kẽ tên người ghi nhận) |
+| R1-07 | `_dec` chặn `NaN`/`sNaN`/`Infinity` ⇒ `ValueError` có tên cột, ⛔ giá trị (đột biến ĐỎ) | ĐÃ SỬA |
+| R1-08 | **chốt orchestrator: Cash CÓ vào đếm `n`** (AS-IS GL = 112 + 111) — `chua_payee` đếm cả cash; bài khoá (đột biến ĐỎ) | ĐÃ SỬA |
+| R1-09 | tên "khác AS-IS" gán theo CỘT (`COT_CUA_MA`: H…V · Y · AB…AF · AH…AK; ⛔ `AG`/`AL`); `A2-02_AS_IS_TRUOT` đòi lỗi ở **cả 15 cột H…V**; `ANH-LECH-CHUA-GIAI-THICH` đã thành mã hợp đồng (orchestrator duyệt). Số đo sau sửa: kỳ 9 = 22.610 / **237** / 0; kỳ 10 = 32.021 / **157** / 0 | ĐÃ SỬA; ảnh repo vẫn chỉ 2/31 cột (đã khai) |
+| R1-10 | BG: `76 passed` → số thật; §D-6 · §D-7 · §J-4 theo hợp đồng; `khop_owner` đo là **A1·B1·C6** (y hệt nền) | ĐÃ SỬA |
+| R1-11 | `dem["ngoai_ky"]` có bài (`test_R1_11_*`; đột biến ĐỎ) | ĐÃ SỬA |
+| R1-12 | công cụ đo có cổng `mong` số hàng thô MỖI tab (L1 14.267 · PM 3.910 · PE 2.957 · PI 3.465 · MM 76 · H1000 12.074 · MID3 3.254 = 408+890+741+1.215): thiếu/thừa ⇒ ĐỎ có số, ⛔ tính kết quả; ghi đè bằng `--mong` sau khi xem. [Inference] lượt 22.414/220 sáng nay là đọc thiếu — cổng này bắt kiểu đó | ĐÃ SỬA |
+| R1-13 | F nhiều bank × 1 PM ⇒ `HANG_CHO_DEF` (trả nhiều lần lệch Σ ⛔ mã dùng lại) — **giữ**; thêm bài khoá | ĐÃ GHIM |
+
+**Đột biến thêm ở vòng sửa:** 9 ở `a2_itl_raw.py` (R03a–d · R07 · R08 · R02a · R02b · R11) + 4 ở công cụ (T1 bỏ gộp dấu · T2 cổng `mong` luôn True · T3 ghi đĩa lại · T4 `AG` nhận tên hàng chờ) = **13/13 ĐỎ**; cộng lượt trước **43/43 ĐỎ**.
+**Số đo SA sau sửa** (`do_a2_voi_raw`, qua cổng `mong`): kỳ 9 `22.847 ô = khớp 22.610 + lệch có tên 237 + chưa giải thích 0`; kỳ 10 `32.178 ô = khớp 32.021 + lệch có tên 157 + chưa giải thích 0`; `--ky 2026-09 --mong L1=14000` ⇒ `[ĐỎ] hàng thô L1: mong 14000 · đọc 14267 · THỪA 267`.
+**Backlog còn:** R1-05 (trên) · 14 ô kỳ 10 nguyên nhân [Unverified] · ảnh PM/PE/PI đủ cột · `pe_cdt1` chưa có nguồn · `--duong-nen` chưa chạy.

@@ -760,3 +760,10 @@ def test_R1_08_Cash_vao_dem_n_PLT_va_dong_cash_thieu_Payee_cung_duoc_dem():
 def test_R1_11_ngoai_ky_dem_dong_khac_ky_nhung_giu_trong_l1():
     kq = chay(g.ri(bank=[g.tien("FTK1", co=1, ngay="2026-08-31"), g.tien("FTK2", co=1, ngay="2026-09-01")]), ky="2026-09")
     assert kq["dem"]["ngoai_ky"] == 1 and len(kq["l1"]) == 2                  # C-A1-07: chỉ báo, ⛔ lọc
+
+
+def test_R1_13_F_nhieu_bank_1_PM_la_HANG_CHO_DEF_khong_phai_ma_dung_lai():     # trả nhiều lần lệch Σ ≠ mã dùng lại
+    kq = chay(g.ri(bank=[g.tien("FTM1", co=100000), g.tien("FTM1", co=100000, ngay="2026-09-02")],
+                   p100=[g.pm("P1", "FTM1", 5000000)]))
+    assert {x["ly_do"] for x in kq["hang_cho"]} == {"HINH_F"}
+    assert len(kq["khac_as_is"]["A2-02_HANG_CHO_DEF"]) == 2 and kq["khac_as_is"]["A2-02_MA_DUNG_LAI"] == []

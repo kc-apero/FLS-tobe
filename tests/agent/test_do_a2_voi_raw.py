@@ -57,3 +57,72 @@ def test_excepthook_chi_in_ten_lop_loi_khong_mang_gia_tri(tool, capsys):
 def test_tool_KHONG_doc_cot_Dien_giai_vao_RI():
     van = (GOC / "tools/do_a2_voi_raw.py").read_text(encoding="utf-8")
     assert '"Diễn giải": ""' in van and "h[2]" not in van                 # cột C của L1 ⛔ lấy
+
+
+# ───────────────────────── vòng sửa sau R1 (R1-06 · R1-09 · R1-12) ─────────────────────────
+@pytest.mark.parametrize("dong", ["1.234.567.890", "so 1 2 3 4 5 6 7 8", "1,234,567", "12 34 56 78"])
+def test_ham_canh_chan_so_tach_bang_dau_cach_cham_phay(tool, capsys, dong):
+    tool.in_canh(dong)
+    ra = capsys.readouterr().out
+    assert "[CHẶN]" in ra and dong not in ra
+
+
+@pytest.mark.parametrize("dong", ["[ĐỌC] hàng thô: L1 14267 · PM 3910 · PE 2957 · PI 3465 · MM 76", "  [A2] 22.847 ô = khớp 22.610", "1.459 / 3.254 dòng"])
+def test_ham_canh_van_cho_qua_so_dem_that_cua_cong_cu(tool, capsys, dong):
+    tool.in_canh(dong)
+    assert "CHẶN" not in capsys.readouterr().out
+
+
+def test_cong_mong_khop_thieu_thua_va_chua_khai(tool, capsys):
+    assert tool.cong_mong({"L1": 5, "PM": 3}, {"L1": 5, "PM": 3}) is True
+    assert tool.cong_mong({"L1": 4}, {"L1": 5}) is False and "THIẾU 1" in capsys.readouterr().out
+    assert tool.cong_mong({"L1": 7}, {"L1": 5}) is False and "THỪA 2" in capsys.readouterr().out
+    assert tool.cong_mong({"MID3": 1}, {"L1": 5}) is False and "⛔ khai `mong`" in capsys.readouterr().out   # phép ⛔ đo được = ĐỎ
+    assert tool.cong_mong({}, {"L1": 5}) is True                                                          # ⛔ có gì đo: ⛔ ĐỎ giả
+
+
+def test_mong_mac_dinh_khai_du_moi_tab_cong_cu_doc(tool):
+    assert {"L1", "PM", "PE", "PI", "MM", "H1000", "MID3", "MID3_GI", "MID3_OMC", "MID3_SC", "MID3_PS"} <= set(tool.MONG_HANG_THO)
+    assert sum(tool.MONG_HANG_THO[f"MID3_{n}"] for n in ("GI", "OMC", "SC", "PS")) == tool.MONG_HANG_THO["MID3"]
+
+
+def test_COT_CUA_MA_chi_ap_cot_lay_tu_PM_khong_AG_AL(tool):
+    for ma in ("A2-02_HANG_CHO_DEF", "A2-02_MA_DUNG_LAI", "A2-03_B_NHIEU_HD", "A2-02_AS_IS_TRUOT"):
+        assert "AG" not in tool.COT_CUA_MA[ma] and "AL" not in tool.COT_CUA_MA[ma] and "H" in tool.COT_CUA_MA[ma]
+    assert tool.COT_CUA_MA["A2-04_PAYEE_PI"] == ("Y",) and "AG" in tool.COT_CUA_MA["A2-07_H1000"]
+
+
+def _sheet_gia(tool):
+    import datetime
+    from fls.agent import hop_dong_4a as hd
+    ser = (datetime.date(2026, 9, 1) - datetime.date(1899, 12, 30)).days
+    l1 = [[""] * 38, [""] * 38, [ser, "SECRETREF999", "KIN-DIEN-GIAI", "VND", 1000, "", "R | FAKE_VND"] + [None] * 31]
+    pm_h = list(hd.RI_P100) + ["Email Address"]
+    pm_r = {c: "" for c in pm_h}
+    pm_r.update({"ID PMLine": "L1", "Reference number": "SECRETREF999", "Đơn vị tiền tệ (Currency)": "VND",
+                 "Tổng số tiền thanh toán (Transaction Amount)": "1000", "Budget Code (HDCode)": "HDX", "Status_Final": "Approve",
+                 "Email Address": "secret@mail.vn"})
+    return {"'Transaction Mapping L1'": l1, "'[Importrange]PM_Unpivot'": [pm_h, [pm_r[c] for c in pm_h]],
+            "'[Importrange]PE_Unpivot'": [list(hd.RI_PE)], "'[Importrange]PI_Unpivot'": [list(hd.RI_PI)],
+            "'Mapping Master'": [["R | FAKE_VND", "LETEST"]]}
+
+
+def test_do_chay_hanh_vi_khong_ghi_dia_khong_lo_gia_tri_va_cong_mong_chan(tool, capsys, monkeypatch, tmp_path):
+    sheets = _sheet_gia(tool)
+    monkeypatch.setattr(tool, "_phien", lambda: object())
+    monkeypatch.setattr(tool, "_doc", lambda s, vung, sid=None: next(v for k, v in sheets.items() if vung.startswith(k)))
+    monkeypatch.chdir(tmp_path)
+    mong = {"L1": 3, "PM": 2, "PE": 1, "PI": 1, "MM": 1}
+    ghi = []
+    real_write = pathlib.Path.write_text
+    monkeypatch.setattr(pathlib.Path, "write_text", lambda self, *a, **k: ghi.append(str(self)) or real_write(self, *a, **k))
+    assert tool.do("2026-09", mong_ghi_de=mong) == 0
+    ra = capsys.readouterr().out
+    assert "TỔNG" in ra and "[CHẶN]" not in ra
+    for bi_mat in ("SECRETREF", "secret", "@", "KIN-DIEN-GIAI", "999"):
+        assert bi_mat not in ra, bi_mat
+    assert ghi == [] and list(tmp_path.iterdir()) == []                       # ⛔ ghi đĩa
+    # mong lệch 1 hàng ⇒ ĐỎ, ⛔ tính kết quả
+    assert tool.do("2026-09", mong_ghi_de={**mong, "PM": 3}) == 2
+    ra2 = capsys.readouterr().out
+    assert "THIẾU 1" in ra2 and "TỔNG" not in ra2 and "BẢNG" not in ra2
