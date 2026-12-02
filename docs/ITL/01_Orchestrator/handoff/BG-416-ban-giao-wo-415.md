@@ -51,7 +51,22 @@ Lệnh: chạy `chuan_hoa` trên `bank_transactions_sd4.csv` + `bank_sd4.json`.
 
 ## D · Cổng (lệnh + dòng KẾT nguyên văn)
 
-CỔNG_PLACEHOLDER
+Môi trường: `export PG_DSN='postgresql://fls:fls@localhost:5434/fls' PG_DSN_TEST='…/fls_test' PYTHONUTF8=1`; pytest chạy bằng `.venv/bin/python` (python hệ thống thiếu `psycopg`).
+
+| Lệnh | Dòng KẾT nguyên văn |
+|---|---|
+| `.venv/bin/python -m pytest tests/nap_csv` | `177 passed in 1.21s` |
+| `.venv/bin/python -m pytest` (toàn bộ, `@ 7a7800f`) | `13 failed, 6148 passed, 2 xfailed, 14 errors in 1919.71s (0:31:59)` — thu thập 6177 = 6148 + 13 + 2 + 14 |
+| `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
+| `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 51 tuyen` |
+| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (605 file, 3442 bang, 1037 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| `python tools/kiem_thuyet_minh.py` | `✅ CONG THUYET MINH DAT — 35/35 nut co mat trong CA 2 ban` |
+| `python tools/quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
+
+**Tập đỏ của lượt toàn bộ (13 F + 14 E) — phân loại có đo:**
+- **12 F + 14 E = ĐỎ Ở NỀN, không do làn này.** Chạy riêng 12 tệp chứa chúng trên worktree sạch `NEN @ f7716ce` (cùng cụm 5434) ⇒ `12 failed, 61 passed, 14 errors` — đúng cùng tập. Bài mang chữ `SO_THAT` / `mui_thu_luoi` / `g_mod_3_phan_hoach_truong_pm` (cần kho có số thật). [Inference] nguyên nhân là cụm 5434 không chứa số thật; ⛔ đã kiểm từng bài.
+- **1 F do làn này, ĐÚNG HƯỚNG:** `tests/test_dung_moi_truong_isp.py::test_S0_R3_02_hang_mau_so_bang_so_bai_THU_THAP` — `MONG_PYTEST_TOAN_BO = 6041 ≠ thu thập 6177`. Chênh `6177 − 6041 = 136` = đúng số bài mới của làn. ⛔ sửa sàn (luật chung); **orchestrator đặt sàn = 6177 + bài các làn khác khi gộp** (số thu thập cây gộp, ⛔ cộng tay).
+- `--duong-nen`: **CHƯA chạy** (orchestrator chạy khi gộp).
 
 ## E · GIẢ ĐỊNH (⛔ hỏi orchestrator — làm theo khuyến nghị, ghi ở đây)
 
@@ -67,7 +82,7 @@ CỔNG_PLACEHOLDER
 
 ## F · Chỗ yếu · việc dở
 
-- **Chưa chạy** `--duong-nen` (làn khác chiếm thời gian; orchestrator chạy khi gộp). Sàn `MONG_PYTEST_*` ⛔ sửa (orchestrator đặt): làn này thêm **136 bài**.
+- **Chưa chạy** `--duong-nen` (orchestrator chạy khi gộp). Sàn `MONG_PYTEST_*` ⛔ sửa (orchestrator đặt): làn này thêm **136 bài**.
 - `doi_chieu` và `chuan_hoa` CHIA SẺ hàm đọc số của R0 (`chuan_so`): lỗi đọc số sẽ lọt cả hai đường. Độc lập chỉ ở đại số dấu · đếm dòng · chọn cột.
 - Ô ngày sai KHÔNG qua đường độc lập (`doi_chieu` không đọc ngày); chỉ `chuan_hoa` tự đếm (`o_ngoai_dang`).
 - Dòng chỉ có cột cấm (ví dụ chỉ email) vẫn là dòng KHÔNG rỗng ⇒ ra một dòng RI toàn rỗng.
