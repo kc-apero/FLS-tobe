@@ -88,3 +88,26 @@ Môi trường: `export PG_DSN='postgresql://fls:fls@localhost:5434/fls' PG_DSN_
 - Dòng chỉ có cột cấm (ví dụ chỉ email) vẫn là dòng KHÔNG rỗng ⇒ ra một dòng RI toàn rỗng.
 - Tệp có ô CSV chứa xuống dòng trong dấu nháy: `so_dong_goc` đếm BẢN GHI, ⛔ dòng vật lý (Đ4).
 - Không có R1/R2 ở phiên này (do `fls-test`).
+
+## G · Vòng sửa sau R1 (`KQ-417` TRƯỢT P0 0 · P1 2 · P2 10 + N0 P2 3 @ `add7412`)
+
+Mỗi mục ĐỎ trước, rồi sửa. Bài mới (số thu thập): **+12** ở `tests/nap_csv` (177 → 189) và **+3** ca tham số ở `tests/agent/test_ri_thang.py` ⇒ **+15** so với `22fc508` (sàn: 6177 → 6192 nếu ⛔ làn khác).
+
+| Mã | Việc | ĐỎ trước (bằng chứng) | Sau sửa |
+|---|---|---|---|
+| **R1-01** (P1) | `tools/ri_thang.py:304` chỉ MỘT dòng regex: `_SO_NGHIN_CHAM` = `^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$` (chuỗi nghìn ⛔ bắt đầu bằng 0 ⇒ `0.500` = 0,5, đối xứng `0,500`). Bài `0.500` · `0.123` · `-0.500` ở bài R0 `test_chuan_so_phay_nghin…` VÀ ca `0.500`/`0.123` ở `test_phep_SO_…` + `test_R1_01_o_tien_0_500…` (sigma `0.500`/`0.123`, ⛔ `500`/`123`). `doi_chieu` (kết quả của `chuan_hoa`) thêm `canh_bao: [{"ma":"W-SO-MO-HO","cot":<tên cột gốc>,"so_o":n}]` khi `mo_ho_so > 0` (kể cả cột tiền), `ket`/`luat` KHÔNG đổi; rỗng ⇒ `[]` | stash regex ⇒ `3 failed, 19 passed` (3 ca `0.ddd`); cũ ⇒ `canh_bao` chưa có khoá | `22 passed` (R0 `chuan_so`); `canh_bao` có bài dương (cột `Số`, cột `Nợ`) + bài rỗng |
+| **R1-02** (P1) | bài `test_R1_02_nhanh_dong_co_tien_bi_loai_…`: tệp `0.00` + `100`, xoá ô PS Nợ của dòng `0.00` ở RI (đủ số dòng, Σ `100.00 = 100`) ⇒ đúng `luat == ["R-ANHXA-07"]`, `so_dong_co_tien_goc − so_dong_co_tien_ri == 1` | **đột biến M09** (`if co_tien_goc != co_tien_ri …` ⇒ `if False:`) trước sửa: `177 passed` (sống); sau thêm bài: `1 failed, 93 passed` (đúng bài R1-02 ĐỎ), đã trả nguyên | `189 passed` (`tests/nap_csv`) |
+| **R1-03** (P2) | **QUYẾT ĐỊNH CÓ CHỦ Ý (phương án A):** tệp gốc chỉ có tiêu đề (`so_dong_goc == 0`) ⇒ `XANH`, kèm `so_dong_goc = 0`, `sigma` `0` — ⛔ ĐỎ. Lô rỗng bị chặn ở HẠ NGUỒN (T5 · 0 dòng trong kỳ). Trái chữ Đ5 *"tập rỗng ⇒ ĐỎ"* vì Đ3 *"mẫu số 0 là kết quả"*; bài `test_doi_chieu_tep_goc_khong_co_dong_du_lieu…` giữ nguyên. Phương án B (luật mới ⇒ ĐỎ) cần mã luật ở K1 — để orchestrator | — | — |
+| **R1-06** (P2, làm vì < 10 phút) | `ho`/`quy_tac_dau` kiểu `list`/`dict`/số ⇒ `R-ANHXA-09` ở CẢ `chuan_hoa` lẫn `doi_chieu` (trước: `TypeError: unhashable type`) | 4/6 ca tham số đỏ `TypeError` (đo ở lượt chạy đầu của bài) | `6 passed` |
+| **R1-09** (P2) | **phương án A:** giữ heuristic; người duyệt thấy `ten_cot_goc` (đã có trong kết quả `nhan`). B (chọn hàng nhiều ô chữ nhất) → backlog | — | — |
+
+**Backlog (không làm ở vòng này, mỗi mục đã có chỗ trong `KQ-417`):** R1-04 (bài tự chứng minh ĐỎ của cổng độc lập là vòng tròn; import bắc cầu) · R1-05 (`van_tay_khuon` ⛔ tự cắt ô rỗng ĐUÔI — việc cắt nằm ở người gọi; công thức chép ở `tools/sinh_csv_goc.py`) · R1-07 (`(0)`/`-0` ⇒ `-0` ở SD-1/SD-2; ngữ cảnh 28 chữ số của `_am`) · R1-08 (câu chữ "gạt cột cấm TRƯỚC khi đọc" chỉ đúng nghĩa ở ĐẦU RA) · R1-10 (3 đột biến sống: M14 · M21 · M35) · N0-R1-01 (`NH-05` 4/4 tên "PHẢI KHÔNG" ⛔ bài) · N0-R1-02 (`sys.path` ba nơi; vòng `fls ↔ tools`) · N0-R1-03 (đột biến tương đương).
+
+**Cổng sau vòng sửa** :
+
+| Lệnh | Dòng KẾT nguyên văn |
+|---|---|
+| `.venv/bin/python -m pytest tests/agent tests/nap_csv tests/adapters` | `863 passed in 183.41s (0:03:03)` |
+| `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
+
+⚠ `tools/ri_thang.py` bị chạm ĐÚNG MỘT dòng regex (+ chú thích cùng dòng) — làn D cũng sửa tệp này (cờ D3): xung đột khi gộp, nếu có, chỉ ở dòng 304. Lượt toàn bộ `pytest` KHÔNG chạy lại ở vòng sửa (R2 chỉ quét phần sửa); sàn `MONG_PYTEST_TOAN_BO` tăng thêm số bài mới của vòng này.

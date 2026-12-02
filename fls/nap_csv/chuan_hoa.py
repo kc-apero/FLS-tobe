@@ -43,7 +43,7 @@ _MAU = {k: re.compile(v) for k, v in MAU_TRICH.items()}
 def _hong(luat: list[str], **them) -> tuple[str, dict]:
     d = {"ket": "DO", "luat": sorted(set(luat)), "so_dong_goc": 0, "so_dong_ri": 0, "so_dong_rong": 0, "so_dong_co_tien_goc": 0,
          "so_dong_co_tien_ri": 0, "sigma": {}, "o_ngoai_dang": {}, "tra_thieu": {}, "trich_khong_khop": {}, "bo_cam": [],
-         "cot_thieu": [], "mo_ho_so": 0}
+         "cot_thieu": [], "mo_ho_so": 0, "canh_bao": []}
     d.update(them)
     return "", d
 
@@ -55,6 +55,8 @@ def _kiem_ban(ban: dict) -> str | None:
     for k in ("ho", "hang_tieu_de", "cot", "quy_tac_dau", "bo"):
         if k not in ban:
             return f"thiếu khoá `{k}`"
+    if not isinstance(ban["ho"], str) or not isinstance(ban["quy_tac_dau"], (str, type(None))):
+        return "`ho` · `quy_tac_dau` phải là chuỗi (hoặc quy_tac_dau rỗng)"      # A0212-R1-06: rác kiểu ⇒ 09, ⛔ ngoại lệ
     ho = {"fps": "p100"}.get(ban["ho"], ban["ho"])
     h = ban["hang_tieu_de"]
     if ho not in LUOC_DO:
@@ -168,6 +170,7 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
     tra_thieu: dict[str, int] = {}
     trich_kk: dict[str, int] = {}
     mo_ho_so = 0
+    mo_ho_cot: dict[str, int] = {}
 
     def dem(d: dict[str, int], k: str) -> None:
         d[k] = d.get(k, 0) + 1
@@ -206,6 +209,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
                 elif v is not None:
                     dong[ri] = chuan_so(s)[0]
                     mo_ho_so += int(mh)
+                    if mh:
+                        dem(mo_ho_cot, c["goc"])
             elif p == "TRA":
                 if s:
                     r = (bang_tra.get(c["bang_tra"]) or {}).get(s)
@@ -229,6 +234,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
                     v = None
                 else:
                     mo_ho_so += int(mh)
+                    if mh:
+                        dem(mo_ho_cot, ban[k])
                 gt[k] = v
             try:
                 if ban["quy_tac_dau"] == "SD-5":
@@ -259,5 +266,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
     d["ket"] = "DO" if d["luat"] else "XANH"
     d.update({"o_ngoai_dang": dict(sorted(o_loi.items())), "tra_thieu": dict(sorted(tra_thieu.items())),
               "trich_khong_khop": dict(sorted(trich_kk.items())), "bo_cam": sorted(bo_cam), "cot_thieu": sorted(thieu),
-              "mo_ho_so": mo_ho_so, "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest()})
+              "mo_ho_so": mo_ho_so,
+              # cảnh báo KHÔNG đỏ (A0212-R1-01 B): ô số mơ hồ `1.234`/`1,234`/`100,000` coi là NGHÌN — người duyệt (làn C) thấy trước khi chạy
+              "canh_bao": [{"ma": "W-SO-MO-HO", "cot": k, "so_o": n} for k, n in sorted(mo_ho_cot.items())],
+              "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest()})
     return csv_ri, d

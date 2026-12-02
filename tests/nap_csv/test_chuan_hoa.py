@@ -153,6 +153,7 @@ def test_phep_NGAY_o_rong_giu_rong_khong_do():
     ("(1.234)", "-1234", 1),                   # ÂM KẾ TOÁN + `1.234` mơ hồ (coi là nghìn) — ghi `mo_ho_so`, ⛔ đoán lặng
     ("1,234", "1234", 1), ("1.234", "1234", 1),
     ("-2,500.5", "-2500.5", 0), ("500", "500", 0),
+    ("0.500", "0.500", 0), ("0.123", "0.123", 0),        # A0212-R1-01: ⛔ ×1000 (chuỗi nghìn ⛔ bắt đầu bằng 0 ⇒ 0,5 · 0,123)
 ])
 def test_phep_SO_ba_dang_va_am_ke_toan_ra_Decimal_dung_va_dem_o_mo_ho(chu, mong, mo_ho):
     b = ban_mini(cot=[{"ri": "Số chứng từ", "phep": "SO", "goc": "Số"}])
@@ -353,6 +354,63 @@ def test_fixture_Source_hinh_a_bar_MA_ten_hau_to_ra_Tai_khoan_SYN00n_va_khong_o_
 def test_phep_TRICH_nhom_so_vao_MAU_TRICH_cua_hop_dong_khong_viet_lai_bieu_thuc_o_chuan_hoa():
     nguon = (GOC / "fls/nap_csv/chuan_hoa.py").read_text(encoding="utf-8")
     assert "MAU_TRICH" in nguon and "REGEXEXTRACT" not in nguon and "A-Z0-9" not in nguon      # biểu thức sống ở MỘT chỗ (hợp đồng)
+
+
+# ───────────────────────────── vòng sửa sau R1 (KQ-417) ─────────────────────────────
+def test_R1_01_o_tien_0_500_khong_bi_nhan_1000_ca_hai_duong_cung_ra_0_5():
+    nd = mini("01/09/2026,a,b,0.500,0.123,c")
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini())
+    _, hang = doc_ri(csv_ri)
+    assert (hang[0]["PS Nợ"], hang[0]["PS Có"]) == ("0.500", "0.123")           # ⛔ 500 · 123
+    assert d["sigma"] == {"no_mong": "0.500", "no_ri": "0.500", "co_mong": "0.123", "co_ri": "0.123"}
+
+
+def test_R1_01_canh_bao_W_SO_MO_HO_theo_cot_khi_co_o_mo_ho_ma_ket_van_XANH():
+    nd = mini("01/09/2026,1.234,b,100,1,c", "01/09/2026,5,b,2,,c", "01/09/2026,1,234,b,,,c".replace("1,234", '"1,234"'))
+    b = ban_mini(cot=[{"ri": "Số chứng từ", "phep": "SO", "goc": "Số"}])
+    _, d = ch.chuan_hoa(nd, b)
+    assert d["ket"] == "XANH" and d["luat"] == []                                # ⛔ đổi `ket` (hợp đồng R1-01)
+    assert d["mo_ho_so"] == 2
+    assert d["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Số", "so_o": 2}]         # Đ4: số Ô mơ hồ theo cột gốc
+    tien = mini('01/09/2026,a,b,"500,000",,c')
+    _, d2 = ch.chuan_hoa(tien, ban_mini())
+    assert d2["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 1}] and d2["ket"] == "XANH"   # cột tiền cũng được kể tên
+
+
+def test_R1_01_khong_o_mo_ho_thi_canh_bao_rong():
+    _, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"))
+    assert d["mo_ho_so"] > 0 and d["canh_bao"], d["mo_ho_so"]                     # fixture (a) có `100,000` … ⇒ có cảnh báo
+    _, d0 = ch.chuan_hoa(mini("01/09/2026,SO-1,b,1234567.89,,c"), ban_mini())
+    assert d0["mo_ho_so"] == 0 and d0["canh_bao"] == []                           # Đ3: nhánh rỗng có bài
+
+
+def test_R1_02_nhanh_dong_co_tien_bi_loai_chi_mot_minh_bat_duoc_o_tien_0_00_bi_xoa():
+    """Ca CHỈ nhánh đếm dòng có tiền bắt: ô `0.00` bị xoá ở RI, đủ số dòng, Σ không đổi ⇒ đúng `["R-ANHXA-07"]`."""
+    nd = mini("01/09/2026,a,b,0.00,,c", "01/09/2026,a,b,100,,c")
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini())
+    assert d["ket"] == "XANH" and d["so_dong_co_tien_goc"] == d["so_dong_co_tien_ri"] == 2
+    h, hang = doc_ri(csv_ri)
+    hang[0]["PS Nợ"] = ""                                                         # xoá đúng ô 0.00
+    b = io.StringIO()
+    w = csv.writer(b, lineterminator="\n")
+    w.writerow(h)
+    for x in hang:
+        w.writerow([x[c] for c in h])
+    r = dc.doi_chieu(nd, ban_mini(), b.getvalue())
+    assert r["luat"] == ["R-ANHXA-07"], r                                          # 05/06 KHÔNG bắn (Σ 100.00 = 100): chỉ nhánh đếm
+    assert r["so_dong_goc"] == r["so_dong_ri"] + r["so_dong_rong"]                # nhánh đếm số dòng KHÔNG bắn
+    assert r["so_dong_co_tien_goc"] - r["so_dong_co_tien_ri"] == 1
+    assert r["sigma"]["no_mong"] == "100.00" and r["sigma"]["no_ri"] == "100"
+
+
+@pytest.mark.parametrize("sua", [{"ho": []}, {"ho": {"a": 1}}, {"ho": 5}, {"quy_tac_dau": ["SD-1"]}, {"quy_tac_dau": {"SD-1": 1}},
+                                 {"quy_tac_dau": 7}])
+def test_R1_06_truong_la_kieu_list_dict_so_do_R_ANHXA_09_khong_nem_ngoai_le(sua):
+    nd = mini("01/09/2026,a,b,1,,c")
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini(**sua))
+    assert csv_ri == "" and d["ket"] == "DO" and d["luat"] == ["R-ANHXA-09"], (sua, d)
+    r = dc.doi_chieu(nd, ban_mini(**sua), "")                                      # đường độc lập cũng ⛔ ném
+    assert r["ket"] == "DO" and r["luat"] == ["R-ANHXA-09"], (sua, r)
 
 
 # ───────────────────────────── AC-A3 · đột biến ⇒ doi_chieu ĐỎ ─────────────────────────────
