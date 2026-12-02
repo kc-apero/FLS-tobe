@@ -169,3 +169,16 @@ Vấn đề đo được: vị từ cũ (L1 gốc có `ID PMLine` ∧ Classifyin
 
 Thêm: **in số dòng gán vào HD1** (`dem["a4_12_as_is_truot_dong"]` · `dem["a4_12_hinh_a_dong"]`, BAO_CAO §4 dòng "`A2-02_AS_IS_TRUOT` gán cho N dòng (hình A của tháng theo A2: M …)"); **cổng**: số dòng gán > số dòng hình A (`kq_a2["dem"]["dong_theo_hinh"]["A"]`, vắng ⇒ tự đếm `_hinh_a`) ⇒ `chua_do` ĐỎ (M73, M76); có ứng viên mà `kq_a2["pm"]` rỗng ⇒ `chưa đo được` ĐỎ, ⛔ gán (M74). Đột biến tổng **77 phép**: 76 ĐỎ + 1 tương đương (M64: bỏ `bool(d.pm_line)` ở `_ung_vien_truot` — dư vì `_hinh_a` đã đòi PMLine).
 Cổng: `256 passed in 42.82s` (6 tệp làn + PG) + `3 tệp còn lại xanh` · `Contracts: 11 kept, 0 broken.` [Ghi: một lượt chạy đầu `6 failed · 7 errors` do cụm PG 5437 bị tắt giữa lượt (`pg_isready` = no response); bật lại bằng `dung_moi_truong_isp.sh --cong 5437`, chạy lại xanh.]
+
+## I.4 · Sửa tích hợp sau khi 4A2 + 4A3 gộp (đo trên nhánh THỬ cục bộ `isp/4A4` + `4A2` fd0f26f + `4A3` a14ee43)
+
+Đo: `5 failed · 54 passed` trong `test_chay_4a.py` + `test_chay_lo_goc_4a.py` ⇒ sau sửa `60 passed` (59 cũ + 1 bài mới).
+
+| Bài | Nguyên nhân (đo) | Sửa |
+|---|---|---|
+| `test_chay_4a::test_lan_chua_gop_ten_ro_khi_khong_tiem` | chỉ gán `c4.A2 = None`; khi `fls.agent.a2_itl_raw` CÓ THẬT thì `nap_a2` nạp được ⇒ không còn `LAN_CHUA_GOP` | thêm `sys.modules["fls.agent.a2_itl_raw"] = None` |
+| (mới) `test_lan_4A3_chua_gop_ten_ro_khi_khong_tiem` | bài tương đương cho A3 chưa có | cùng cách, `fls.agent.a3_luat` |
+| 4 bài `test_chay_lo_goc_4a::…nap_cau_hinh_4a…` | `from fls.repo import luat_repo` lấy THUỘC TÍNH của gói `fls.repo` (có thật sau khi 4A3 gộp) ⇒ bỏ qua `sys.modules` đã tiêm giả/`None` ⇒ chạm `luat_repo` thật với con trỏ giả ⇒ `ValueError: not enough values to unpack (expected 5, got 3)` | `importlib.import_module("fls.repo.luat_repo")` |
+
+GIẢ ĐỊNH 10 (chữ ký `doc_luat`) — **ĐÃ ĐO**: `fls/repo/luat_repo.py` ở `isp/4A3` khai `doc_luat(conn, khoi=None, trang_thai=None)`. `trang_thai=` gọi bằng từ khoá vẫn đúng ⇒ mã gọi giữ nguyên; thông báo lỗi chữ ký cập nhật theo chữ ký đo.
+Quét "làn chưa gộp" còn lại: `LAN_CHUA_GOP` ở `tools/chay_4a.py:207,218` (A2/A3 — bài đã được sửa) · `tools/chay_lo_goc.py:93,104,257` (làn A/B/C của WO-428, ngoài phạm vi 4A4).

@@ -220,9 +220,18 @@ def test_A3_nhan_dung_khoa_bam_va_luat(lo, monkeypatch):
 
 def test_lan_chua_gop_ten_ro_khi_khong_tiem(lo, monkeypatch, capsys):
     monkeypatch.setattr(c4, "A2", None)
+    monkeypatch.setitem(sys.modules, "fls.agent.a2_itl_raw", None)                # ⇒ `import` ném ImportError ngay cả khi 4A2 ĐÃ gộp
     assert chay(lo) == 2
     out = capsys.readouterr().out
     assert "LAN_CHUA_GOP" in out and "4A2" in out
+
+
+def test_lan_4A3_chua_gop_ten_ro_khi_khong_tiem(lo, monkeypatch, capsys):
+    monkeypatch.setattr(c4, "A3", None)
+    monkeypatch.setitem(sys.modules, "fls.agent.a3_luat", None)                   # ⇒ `import` ném ImportError ngay cả khi 4A3 ĐÃ gộp
+    assert chay(lo) == 2
+    out = capsys.readouterr().out
+    assert "LAN_CHUA_GOP" in out and "4A3" in out
 
 
 # ───────────────────────────── A4-01 chặn · tham chiếu ─────────────────────────────
