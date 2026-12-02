@@ -323,6 +323,36 @@ def test_de_xuat_a3_lo_chay_lai_nhieu_tep_de_xuat_lay_tep_MOI_NHAT(c):
     assert s == 200 and [x["khoa_ghep"] for x in j["data"]["dong"]] == ["kb-moi"]
 
 
+def test_de_xuat_a3_doc_dung_dau_ra_THAT_cua_a3_luat_de_xuat_hai_nua_cua_A3_khop_nhau(c):
+    """Nối hai nửa của 4A3: `a3_luat.de_xuat` (mã) ⇒ CSV theo `COT_DE_XUAT` (việc của `tools/chay_4a.py`) ⇒ tuyến đọc lại ĐÚNG từng ô."""
+    import hashlib
+
+    from fls.agent import a3_luat as A3
+    khoa = hashlib.sha256(b"FLS-KT-v1|khoa-bia-0001").digest()
+    cls = {k: "Need to manual input" for k in H.KHOI_4A}
+    dong_l1 = [{"khoa_ghep": f"kg{i}", "Ngày chứng từ": "3015-05-05", "Số chứng từ": f"FTBIA{i}", "Diễn giải": f"THANH TOAN GOOGLE ADS {i}",
+                "Đơn vị tiền tệ": "VND", "PS Nợ": "0", "PS Có": "1000000", "Tài khoản": "R | ZZ99_Bank Bia", "Mã TK": "ZZ99", "Sổ": "112",
+                "classifying": dict(cls)} for i in range(3)]
+    dong_l1.append({**dong_l1[0], "khoa_ghep": "kg-da-co", "classifying": {k: f"LBL-{k}" for k in H.KHOI_4A}, })
+    rule = _luat(khoi="hd", dieu_kien=[{"dac_trung": "token", "gia_tri": "GOOGLE"}], nhan="LBL-hd", trang_thai="DA_DUYET")
+    kq3 = A3.de_xuat({"l1": dong_l1, "l1_nguon": [], "hang_cho": [], "h1000": [], "plt": [], "dem": {}}, [rule], khoa)
+    assert kq3["dem"]["ghi_final"] == 3 and kq3["de_xuat"]
+    ky = _ky()
+    lo = L.tao_lo(c, ky, actor="job-gia")
+    L.them_tep(c, lo, "ra", f"DE_XUAT_{ky[:4]}-{ky[4:]}.csv", _csv(H.COT_DE_XUAT, [[r[k] for k in H.COT_DE_XUAT] for r in kq3["de_xuat"]]), actor="job-gia")
+    with _may() as m:
+        s, j = goi(m, "GET", f"/lo/{lo}/de-xuat-a3?loc=tat_ca&kich_thuoc=200")
+    assert s == 200, j
+    d = j["data"]
+    assert d["dem"]["tong_o"] == len(kq3["de_xuat"]) and d["dem"]["ghi_final"] == 3 and d["dem"]["theo_nguon"]["RULE"] == 3
+    got = {(x["khoa_ghep"], x["khoi"]): x for x in d["dong"]}
+    for r in kq3["de_xuat"]:
+        x = got[(r["khoa_ghep"], r["khoi"])]
+        assert all(x[k] == r[k] for k in H.COT_DE_XUAT), (r, x)
+    assert got[("kg0", "hd")]["gia_tri"] == "LBL-hd" and got[("kg0", "hd")]["ghi_final"] == "1"
+    assert not any(k[0] == "kg-da-co" for k in got)                                   # ô đã có nhãn ⛔ vào đề xuất
+
+
 def test_de_xuat_a3_tep_sai_cot_hop_dong_409(c):
     ky = _ky()
     lo = L.tao_lo(c, ky, actor="job-gia")
