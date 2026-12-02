@@ -25,7 +25,7 @@ import io
 import re
 from decimal import Decimal, InvalidOperation
 
-from fls.nap_csv._doc_ri import LUOC_DO, chuan_so, chuan_ten, phan_cach
+from fls.nap_csv._doc_ri import LUOC_DO, chuan_so, chuan_ten, phan_cach, suy_dang_so
 from fls.nap_csv.khuon_anh_xa import QUY_TAC_DAU
 
 HO_PS = ("bank", "h1000")                                   # họ có hai cột PS Nợ / PS Có
@@ -41,12 +41,12 @@ def _rong(luat: list[str], **kw) -> dict:
     return d
 
 
-def _tien(s: str):
-    """Chữ tiền ⇒ Decimal | None (rỗng) | _BAD. Dạng số CHUẨN sau `chuan_so` hoặc ⛔."""
+def _tien(s: str, dang: str | None = None):
+    """Chữ tiền ⇒ Decimal | None (rỗng) | _BAD. Dạng số CHUẨN sau `chuan_so(s, dang)` hoặc ⛔. `dang` = dạng CẢ CỘT (US/VN/None)."""
     s = (s or "").strip()
     if not s:
         return None
-    t, _ = chuan_so(s)
+    t, _ = chuan_so(s, dang)
     return Decimal(t) if _SO_CHUAN.match(t) else _BAD
 
 
@@ -113,6 +113,18 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
     if thieu:
         luat.append("R-ANHXA-03" if all(isinstance(cot_goc.get(k), str) for k in thieu) else "R-ANHXA-09")
 
+    # dạng số THEO CỘT — suy ĐỘC LẬP (cùng hàm đọc của R0, bằng chứng tính lại từ tệp gốc); cột TRỘN US+VN ⇒ 08
+    dang: dict[str, str | None] = {}
+    dang_xung: dict[str, dict[str, int]] = {}
+    for k in can:
+        if chi.get(k) is None:
+            continue
+        d_, n_us, n_vn = suy_dang_so([_o(r_, chi[k]) for r_ in du_lieu if any(c_.strip() for c_ in r_)])
+        if d_ == "XUNG":
+            dang_xung[cot_goc[k]] = {"US": n_us, "VN": n_vn}
+            luat.append("R-ANHXA-08")
+            d_ = None
+        dang[k] = d_
     so_goc, so_rong, co_tien_goc = len(du_lieu), 0, 0
     mong_no = mong_co = Decimal(0)
     if ho in HO_PS and not thieu:
@@ -125,7 +137,7 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
             continue
         v: dict[str, object] = {}
         for k in can:
-            gt = _tien(_o(rec, chi[k]))
+            gt = _tien(_o(rec, chi[k]), dang.get(k))
             if gt is _BAD:
                 o_loi[cot_goc[k]] = o_loi.get(cot_goc[k], 0) + 1
                 gt = None
@@ -154,6 +166,7 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
             mong_co += hs_co * b
     if o_loi:
         luat.append("R-ANHXA-08")
+    luat = sorted(set(luat))
 
     # ── RI ──
     ri = list(csv.reader(io.StringIO(csv_ri, newline=""))) if csv_ri else []
