@@ -194,6 +194,31 @@ erDiagram
         text le_name
         boolean is_entity
     }
+    fls_lo {
+        bigint lo_id PK
+        text ky
+        text actor
+        timestamptz luc
+    }
+    fls_lo_su_kien {
+        bigint sk_id PK
+        bigint lo_id FK
+        text loai
+        jsonb chi_tiet
+        text actor
+        timestamptz luc
+    }
+    fls_lo_tep {
+        bigint tep_id PK
+        bigint lo_id FK
+        text vai
+        text ten
+        text sha256
+        bigint kich_thuoc
+        bytea noi_dung
+        text actor
+        timestamptz luc
+    }
     fls_mapping_master {
         text hd_code PK
         text need_cfa2
@@ -342,6 +367,8 @@ erDiagram
     fls_le ||--o{ fls_itl : "le_payer"
     fls_itl ||--o{ fls_journal : "itl_id"
     fls_source ||--o{ fls_khai_cot : "source_id"
+    fls_lo ||--o{ fls_lo_su_kien : "lo_id"
+    fls_lo ||--o{ fls_lo_tep : "lo_id"
     fls_source ||--o{ fls_nguon_dai : "source_id"
     fls_run ||--o{ fls_pm_line : "run_id"
     fls_itl ||--o{ fls_pm_link : "itl_id"
