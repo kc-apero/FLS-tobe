@@ -641,3 +641,122 @@ def test_plt_phan_bo_rong_khi_khong_pe_cdt1_va_co_dong_moi_CDT1_khi_co():
 def test_ten_cot_RI_PE_PI_doc_qua_hop_dong_khong_go_cung():
     assert a2.PI_VAO_L1 == dict(zip(("AB", "AC", "AD", "AE", "AF"), hd.RI_PI[3:8]))
     assert a2.PI_VAO_L1["AF"] == "Ghi chú (nếu có)" and "Ghi chú" not in a2.PI_VAO_L1.values()
+
+
+# ───────────────────────────── vòng sửa sau R1 (KQ-454) ─────────────────────────────
+def _ca_ra():
+    """Một lô có đủ: hàng chờ (D) · H1000 · PLT · phân bổ · PM."""
+    r = _plt_ri(n_bank=1, plt_rows=[g.plt("VD-1-202608-No1", "VD-1", pe_amt="100", pm_amt="100")])
+    r["bank"] += [g.tien("FTD1", co=50, ngay="2026-09-05"), g.tien("FTD1", co=50, ngay="2026-09-05"), g.tien("FTH1", co=100)]
+    r["p100"] += [g.pm("PD1", "FTD1", 60), g.pm("PD2", "FTD1", 40)]
+    r["h1000"] = [g.h1000("FTH1", "NIS", co=100), g.h1000("FTH1", "GAH", co=100, cdt1="C-1")]
+    return chay(r, pe_cdt1={("VD-1", "202608"): {"CDT-A": Decimal("100")}})
+
+
+def test_R1_01_moi_danh_sach_ra_dung_COT_hop_dong_va_khoi_hang_cho_trong_mien():
+    kq = _ca_ra()
+    for khoa, cot in (("hang_cho", hd.COT_HANG_CHO), ("h1000", hd.COT_H1000_CHI_TIET), ("plt", hd.COT_PLT_LIEN_KET),
+                      ("plt_phan_bo", hd.COT_PLT_PHAN_BO), ("pm", hd.COT_PM_CHI_MUC)):
+        assert kq[khoa], khoa                                               # mẫu số ≠ 0 (Đ3): mỗi danh sách CÓ dòng
+        assert all(tuple(x) == cot for x in kq[khoa]), khoa
+    assert {x["khoi"] for x in kq["hang_cho"]} <= set(hd.KHOI_4A) | set(hd.KHOI_LUAT_THEM) | {hd.KHOI_CA_DONG}
+    assert any(x["khoi"] == hd.KHOI_CA_DONG for x in kq["hang_cho"])
+    assert set(hd.MA_KHAC_AS_IS) >= set(kq["khac_as_is"]) and all(isinstance(v, list) for v in kq["khac_as_is"].values())
+
+
+def test_R1_01_ba_trieu_chung_pm_9_cot_hai_ma_moi_cung_co_dong_va_co_LECH():
+    r = g.ri(bank=[g.tien("FTH1", co=100), g.tien("FTD1", co=50), g.tien("FTD1", co=50)],
+             p100=[g.pm("P1", "FTH1", 100, hdc="H-PM"), g.pm("PD1", "FTD1", 60), g.pm("PD2", "FTD1", 40)],
+             h=[g.h1000("FTH1", "NIS", co=100)])
+    kq = chay(r)
+    assert len(hd.COT_PM_CHI_MUC) == 9 and all(len(x) == 9 for x in kq["pm"])
+    assert len(kq["khac_as_is"]["A2-02_HANG_CHO_DEF"]) == 2                  # D: hai dòng bank
+    assert kq["dem"]["luat"]["R-A2-PM-H1000-LECH"] == 1                       # PM `H-PM` ≠ H1000 `NIS`
+    ho = chay(g.ri(bank=[g.tien("FTH2", co=100)], h=[g.h1000("FTH2", "NIS", co=100)]))
+    assert len(ho["khac_as_is"]["A2-07_H1000"]) == 1
+
+
+# R1-02 ────────────────────────────────────────────────────────────────
+def test_R1_02_noi_plt_tra_l1_l1_nguon_khac_as_is_da_cap_nhat_va_kq_goc_khong_doi():
+    rows = [g.plt("VD-1-202608-No1", "VD-1", pe_amt="100", pm_amt="100")]
+    kq = chay(g.ri(bank=[g.tien("FTT0", co=100)], p=rows))
+    k = kq["l1"][0]["khoa_ghep"]
+    sau = a2.noi_plt(kq, rows, {k: ("VD-1", "202608")}, pe_cdt1={("VD-1", "202608"): {"CDT-A": Decimal("100")}})
+    assert {"plt", "plt_phan_bo", "hang_cho", "dem", "l1", "l1_nguon", "khac_as_is"} <= set(sau)
+    h, n = sau["l1"][0], sau["l1_nguon"][0]
+    assert (h["Y"], h["AB"], h["S"], h["T"]) == ("VD-1", "2026-08-01", "GI | Gross Inflow", "CDT-A")
+    assert (n["Y"], n["AB"], n["S"], n["T"]) == ("RULE", "RULE", "PLT", "PLT") and n["khoa_ghep"] == h["khoa_ghep"] == k
+    assert sau["khac_as_is"]["A2-08_PLT_N"] == [k] and set(sau["khac_as_is"]) == set(kq["khac_as_is"])
+    assert kq["khac_as_is"]["A2-08_PLT_N"] == [] and kq["l1"][0]["Y"] is None and kq["l1_nguon"][0]["Y"] == "TRONG"   # ⛔ sửa kq gốc
+
+
+def test_R1_02_noi_plt_o_da_co_tu_PM_PI_giu_nguyen_va_nguon_khong_doi():
+    r = _plt_ri(n_bank=1, plt_rows=[g.plt("VD-1-202608-No1", "VD-1")])
+    kq = chay(r)
+    k = kq["l1"][0]["khoa_ghep"]
+    sau = a2.noi_plt(kq, r["plt"], {k: ("VD-KHAC", "202601")})
+    assert sau["l1"][0]["Y"] == "VD-1" and sau["l1_nguon"][0]["Y"] == "RI" and sau["l1"][0]["S"] == "GI | Gross Inflow"
+    assert sau["l1_nguon"][0]["S"] == "RI"                                   # S từ PM ⇒ ⛔ PLT đè
+
+
+# R1-03 ────────────────────────────────────────────────────────────────
+def test_R1_03_H1000_ngoai_te_dung_sai_0_QD_ITL_62():
+    ok = chay(g.ri(bank=[g.tien("FTU1", co="100.00", cur="USD")], h=[g.h1000("FTU1", "NIS", co="100.00", cur="USD")]))
+    assert ok["hang_cho"] == [] and ok["dem"]["h1000_dong_tong_khop"] == 1
+    ko = chay(g.ri(bank=[g.tien("FTU1", co="100.00", cur="USD")], h=[g.h1000("FTU1", "NIS", co="100.01", cur="USD")]))
+    assert [x["ly_do"] for x in ko["hang_cho"]] == ["H1000_SIGMA"]            # lệch 0,01 USD ⇒ hàng chờ (⛔ dung sai 1.000)
+
+
+def test_R1_03_dong_tong_ghi_PS_No_bank_ghi_PS_Co_van_khop():                 # ĐO 02/12: Σ Có thuần lệch 176/176
+    kq = chay(g.ri(bank=[g.tien("FTN1", co=100000)], h=[g.h1000("FTN1", "NIS", no=100000)]))
+    assert kq["hang_cho"] == [] and kq["dem"]["h1000_dong_tong_khop"] == 1
+    lech = chay(g.ri(bank=[g.tien("FTN1", co=100000)], h=[g.h1000("FTN1", "NIS", no=50000)]))
+    assert [x["ly_do"] for x in lech["hang_cho"]] == ["H1000_SIGMA"]
+
+
+def test_R1_03_bank_ghi_PS_No_tien_la_PS_No():
+    kq = chay(g.ri(bank=[g.tien("FTN2", no=100000)], h=[g.h1000("FTN2", "NIS", co=100000)]))
+    assert kq["hang_cho"] == [] and kq["dem"]["h1000_dong_tong_khop"] == 1
+    lech = chay(g.ri(bank=[g.tien("FTN2", no=100000)], h=[g.h1000("FTN2", "NIS", co=1)]))
+    assert [x["ly_do"] for x in lech["hang_cho"]] == ["H1000_SIGMA"]
+
+
+@pytest.mark.parametrize("hdc,la_tong", [("NIS | X", True), (" NIS | X", True), ("NIS", True), ("XNIS | X", False), ("GAH | X", False)])
+def test_R1_03_HD_dong_tong_dang_NIS_thanh_phan_can_strip(hdc, la_tong):
+    kq = chay(g.ri(bank=[g.tien("FTS9", co=100)], h=[g.h1000("FTS9", hdc, co=100)]))
+    assert kq["dem"]["h1000_dong_tong_khop"] == (1 if la_tong else 0), hdc
+
+
+# R1-04 · R1-07 · R1-08 · R1-11 ───────────────────────────────────────
+def test_R1_07_NaN_Infinity_la_ValueError_co_ten_cot_khong_lo_gia_tri():
+    for bad in ("NaN", "sNaN", "Infinity", "-Infinity"):
+        r = g.ri(bank=[g.tien("FTX1", co=1)], p100=[g.pm("P1", "FTX1", 1)])
+        r["bank"][0]["PS Có"] = bad
+        with pytest.raises(ValueError, match="PS Có") as e:
+            chay(r)
+        assert bad not in str(e.value)
+    r = g.ri(bank=[g.tien("FTX1", co=1)], p100=[g.pm("P1", "FTX1", 1)])
+    r["p100"][0]["Tổng số tiền thanh toán (Transaction Amount)"] = "Infinity"
+    with pytest.raises(ValueError, match="Tổng số tiền thanh toán"):
+        chay(r)
+
+
+def test_R1_08_Cash_vao_dem_n_PLT_va_dong_cash_thieu_Payee_cung_duoc_dem():
+    cash = [g.tien("PT1", no=100, ho="cash", tk=g.SRC2, ngay="2026-09-01")]
+    bank = [g.tien("FTT0", co=100, ngay="2026-09-02")]
+    pms = [g.pm("PL-C", "PT1", 100, pi_line="PIL-C"), g.pm("PL-B", "FTT0", 100, pi_line="PIL-B")]
+    pis = [g.pi("PIL-C", pe_line="PEL-C"), g.pi("PIL-B", pe_line="PEL-B")]
+    pes = [g.pe("PEL-C", "VD-1"), g.pe("PEL-B", "VD-1")]
+    rows = [g.plt("VD-1-202608-No1", "VD-1"), g.plt("VD-1-202608-No2", "VD-1")]
+    kq = chay(g.ri(bank=bank, cash=cash, p100=pms, pi_=pis, pe_=pes, p=rows))
+    ks = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
+    assert {x["khoa_ghep"]: x["Khoá B"] for x in kq["plt"]} == {ks["PT1"]: "VD-1-202608-No1", ks["FTT0"]: "VD-1-202608-No2"}
+    # dòng cash thiếu Payee ⇒ `plt_dong_cho_payee` đếm (AS-IS GL = 112 + 111)
+    r2 = g.ri(bank=bank, cash=[g.tien("PT9", no=5, ho="cash", tk=g.SRC2)], p100=pms[1:], pi_=pis[1:], pe_=pes[1:],
+              p=[g.plt("VD-1-202608-No1", "VD-1"), g.plt("VD-1-202608-No3", "VD-1")])
+    assert chay(r2)["dem"]["plt_dong_cho_payee"] == 1
+
+
+def test_R1_11_ngoai_ky_dem_dong_khac_ky_nhung_giu_trong_l1():
+    kq = chay(g.ri(bank=[g.tien("FTK1", co=1, ngay="2026-08-31"), g.tien("FTK2", co=1, ngay="2026-09-01")]), ky="2026-09")
+    assert kq["dem"]["ngoai_ky"] == 1 and len(kq["l1"]) == 2                  # C-A1-07: chỉ báo, ⛔ lọc

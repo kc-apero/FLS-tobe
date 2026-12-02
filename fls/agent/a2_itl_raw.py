@@ -102,14 +102,19 @@ def _dec(v: Any, cot: str, *, rong_la_0: bool = True) -> Decimal | None:
     s = _c(v)
     if s is None:
         return Decimal(0) if rong_la_0 else None
+    d: Decimal | None
     try:
-        return Decimal(s)
+        d = Decimal(s)
     except InvalidOperation:
-        pass
-    try:                                                   # dạng kế toán `1,234.50` — qua cùng parser của khuôn HD1
-        return Decimal(str(parse_so(s)))
-    except (ValueError, InvalidOperation):
-        raise ValueError(f"cột {cot!r}: có ô ⛔ phải số (⛔ nêu giá trị — C-04)") from None
+        d = None
+    if d is None:
+        try:                                               # dạng kế toán `1,234.50` — qua cùng parser của khuôn HD1
+            d = Decimal(str(parse_so(s)))
+        except (ValueError, InvalidOperation):
+            d = None
+    if d is None or not d.is_finite():                     # `NaN`/`Infinity` ⛔ là tiền (R1-07)
+        raise ValueError(f"cột {cot!r}: có ô ⛔ phải số hữu hạn (⛔ nêu giá trị — C-04)")
+    return d
 
 
 def _chu_so(d: Decimal) -> str:
@@ -249,7 +254,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
                     chua_duyet.add(b.dong_sheet)
         else:
             for b in n.bank:
-                cho(dong[b.dong_sheet - 1].khoa, "*", f"HINH_{n.hinh}", f"{len(n.bank)} dòng bank × {len(n.pm)} dòng PM · {n.ly_do}")
+                cho(dong[b.dong_sheet - 1].khoa, hd.KHOI_CA_DONG, f"HINH_{n.hinh}", f"{len(n.bank)} dòng bank × {len(n.pm)} dòng PM · {n.ly_do}")
                 ly_do_dong[b.dong_sheet] = f"HINH_{n.hinh}"
                 # mã dùng lại (≥ 2 dòng PM cùng mã mà Σ ⛔ khớp) tách khỏi hàng chờ mặc định D/E/F (orchestrator 02/12 09:32)
                 ma_cho[dong[b.dong_sheet - 1].khoa] = ("A2-02_MA_DUNG_LAI" if n.hinh == "F" and len(n.pm) >= 2
@@ -355,7 +360,7 @@ def noi_plt(kq_a2: Mapping[str, Any], ri_plt: Sequence[Mapping[str, Any]], y_ab:
     ĐO 02/12 sổ RAW: chỉ 2/13.153 dòng L1 có CẢ `Y` (Payee) lẫn `AB` (kỳ DV) từ đường PM/PI ⇒ khoá bank `<Payee>-<yyyymm>-No<n>` ⛔ dựng
     được ở A2; Payee/tháng cuối cùng (Final) đến từ A3. `y_ab` = `{khoa_ghep: (Payee, tháng)}` với tháng `YYYYMM` hoặc `YYYY-MM-DD`; chỉ
     điền ô `Y`/`AB` còn TRỐNG của dòng `l1` (⛔ đè PM/PI). `hd_final` = `{khoa_ghep: HD Final}` (A3): có ⇒ `n` đếm RIÊNG từng nhóm
-    (dòng cùng Payee-tháng khác HD ⛔ chiếm số thứ tự). ⛔ sửa `kq_a2` — trả bản liên kết MỚI: `{plt, plt_phan_bo, hang_cho, dem}`.
+    (dòng cùng Payee-tháng khác HD ⛔ chiếm số thứ tự). ⛔ sửa `kq_a2` — trả bản liên kết MỚI: `{plt, plt_phan_bo, hang_cho, dem, l1, l1_nguon, khac_as_is}` — `l1`/`l1_nguon` = bản ĐÃ điền nhãn `Y`·`AB`·`S`·`T` của dòng vừa nối (A4 dùng thay `kq_a2["l1"]`), `khac_as_is["A2-08_PLT_N"]` làm tươi.
     """
     hang = [dict(h) for h in kq_a2["l1"]]
     nguon = [dict(n) for n in kq_a2["l1_nguon"]]
@@ -383,7 +388,11 @@ def noi_plt(kq_a2: Mapping[str, Any], ri_plt: Sequence[Mapping[str, Any]], y_ab:
     hd_loc = None if hd_final is None else [_c(hd_final.get(h["khoa_ghep"])) or h["S"] for h in hang]
     plt_ra, phan_bo = _plt(ri_plt, dong, hang, nguon, dem, cho, pe_cdt1, hd_loc)
     dem["y_ab_dien"] = dien
-    return {"plt": plt_ra, "plt_phan_bo": phan_bo, "hang_cho": hang_cho, "dem": dem}
+    khac = {m: list(v) for m, v in kq_a2.get("khac_as_is", {}).items()}
+    khac["A2-08_PLT_N"] = sorted({x["khoa_ghep"] for x in plt_ra})            # làm tươi: các dòng VỪA nối
+    l1_nguon = [{"khoa_ghep": h["khoa_ghep"], **{c: n[c] for c in _LETTERS}} for h, n in zip(hang, nguon)]
+    return {"plt": plt_ra, "plt_phan_bo": phan_bo, "hang_cho": hang_cho, "dem": dem, "l1": hang, "l1_nguon": l1_nguon,
+            "khac_as_is": khac}
 
 
 def _so_trung(xs: Iterable[Any]) -> int:
@@ -504,7 +513,7 @@ def _h1000(rows, dong, hang, nguon, dem, cho) -> list[dict[str, str]]:
         if khac_tien or abs(s_h - s_b) > ds:
             dem["luat"]["R-A2-H1000-SIGMA"] += len(ks)
             for k in ks:
-                cho(dong[k].khoa, "*", "H1000_SIGMA", "tiền tệ H1000 ≠ bank" if khac_tien else f"Σ H1000 − tiền bank = {s_h - s_b}")
+                cho(dong[k].khoa, hd.KHOI_CA_DONG, "H1000_SIGMA", "tiền tệ H1000 ≠ bank" if khac_tien else f"Σ H1000 − tiền bank = {s_h - s_b}")
             continue
         dem["h1000_dong_tong_khop"] += 1
         t0 = tong[0]
@@ -562,7 +571,8 @@ def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1, hd_loc: Sequence[str | None
         luot = []
         for x in sorted({_c(r.get("Nhóm")) or "" for r in rows}):
             luot.append((x, {k: r for k, r in mid3_all.items() if (_c(r.get("Nhóm")) or "") == x}))
-    chua_payee = sum(1 for k, h in enumerate(hang) if not (h["Y"] and _thang(h["AB"])) and dong[k].ho == "bank")
+    # AS-IS GL = ITL Ledge = 112 + 111 ⇒ dòng cash CÓ vào đếm `n` và CÓ vào số dòng còn thiếu Payee/tháng (orchestrator chốt 02/12, R1-08)
+    chua_payee = sum(1 for h in hang if not (h["Y"] and _thang(h["AB"])))
     ra, da_khop = [], set()
     linked: list[tuple[int, str, str, Mapping[str, Any]]] = []
     for nhom_x, mid3 in luot:
