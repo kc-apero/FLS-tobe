@@ -90,7 +90,9 @@ COT_PLT_LIEN_KET = ("khoa_ghep", "Khoá B", "Nhóm", "Mã đối tác (ID Payee)
 #: Khoá của dict kết quả A2 (`dung_itl_raw`). `pm` = chỉ mục dòng PM cho A3-04 ① (quyết orchestrator 02/12 trả 4A3 Q2).
 KHOA_KQ_A2 = ("l1", "l1_nguon", "hang_cho", "h1000", "plt", "plt_phan_bo", "pm", "khac_as_is", "dem")
 COT_PM_CHI_MUC = ("ID PMLine", "Reference number", "Tổng số tiền thanh toán (Transaction Amount)",
-                  "Đơn vị tiền tệ (Currency)", "Status_Final", "da_ghep")
+                  "Đơn vị tiền tệ (Currency)", "Status_Final", "da_ghep",
+                  # + 3 cột cho A3-04 ④ (R3.4 tiền + ngày) — trả 4A3 02/12 09:51; ngày = `Timestamp` (KT1 đo R3.4 trên cột này)
+                  "Timestamp", "Budget Code (HDCode)", "Chủ dự toán (CDT1)")
 #: `plt_phan_bo` — một dòng mỗi (vendor, tháng, CDT1) khi có `pe_cdt1` (A2-08 · A4-08; tiền là chuỗi Decimal). Rỗng khi ⛔ có
 #: `pe_cdt1` ⇒ A4-08 ghi `chưa đo được` nếu lô có dòng PLT (Đ5) — trả 4A4 Q3.
 COT_PLT_PHAN_BO = ("Mã đối tác (ID Payee)", "yyyymm", "cdt1", "pe", "pm", "chia_pe", "chia_pm")
