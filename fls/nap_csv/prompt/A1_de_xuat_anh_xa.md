@@ -18,13 +18,13 @@ CHỈ MỘT đối tượng JSON, ⛔ chữ nào khác (⛔ khối mã):
  "quy_tac_dau": "SD-1|SD-2|SD-3|SD-4|SD-5" | null,
  "cot_no": <tên cột gốc> | null, "cot_co": <tên cột gốc> | null, "cot_tien_co_dau": <tên cột gốc> | null,
  "bo": [<tên cột gốc không dùng>],
- "ly_do": "MỘT câu, ≤ 200 ký tự",
- "do_tin": "cao|vừa|thấp"}
+ "ly_do": {"<tên cột RI>": "MỘT câu, ≤ 200 ký tự", "*": "lý do chung của cả bản (không bắt buộc)"},
+ "do_tin": {"<tên cột RI>": <số từ 0 đến 1, tối đa MỘT chữ số thập phân, vd 0.9>}}
 ```
 
 ## Phép (đóng)
 - `CHON` — đặt một cột gốc vào một cột RI (`ri`, `goc`).
-- `NGAY` — đọc chữ thành ngày; thêm `thu_tu` ∈ `DM` | `MD` | `YMD`. Chọn theo `dang_ngay.thu_tu_ung_vien`; nếu có cả `DM` và `MD` thì chọn `DM` và đặt `do_tin` = `thấp`.
+- `NGAY` — đọc chữ thành ngày; thêm `thu_tu` ∈ `DM` | `MD` | `YMD`. Chọn theo `dang_ngay.thu_tu_ung_vien`; nếu có cả `DM` và `MD` thì chọn `DM` và đặt `do_tin` của cột ngày ≤ 0.3.
 - `SO` — đọc chữ thành số (cột RI kiểu số, vd tổng số tiền FPS).
 - `HANG` — đặt một hằng cho cột RI mà tệp ⛔ có (thêm `gia_tri`); chỉ khi chắc chắn, ⛔ số tiền.
 - `TRA` — tra bảng người khai (thêm `bang_tra`); ⛔ tự đặt tên bảng.
@@ -46,6 +46,6 @@ Hai cột Nợ/Có thường bù nhau (`cap_bu_nhau`); tên Anh `Debit`/`Credit`
 1. `ri` ∈ `danh_muc.cot_ri[ho]`; `goc` là tên cột CÓ ở `ten_cot`; mỗi `ri` một lần; ⛔ cột `cam`.
 2. Ưu tiên phủ đủ `danh_muc.bat_buoc[ho]`; cột không phủ được thì để thiếu — ⛔ bịa.
 3. Họ nhận theo TÊN CỘT và hồ sơ, ⛔ theo tên tệp.
-4. ⛔ viết số nào có từ 4 chữ số trở lên (kể cả kỳ, số dòng, số có dấu phân cách) trong bất kỳ trường nào. `ly_do` chỉ là lời, vd "Tên cột Anh khớp từ đồng nghĩa".
+4. ⛔ viết số nào có từ 4 chữ số trở lên (kể cả kỳ, số dòng, số có dấu phân cách) trong bất kỳ trường nào. `ly_do` chỉ là lời, vd "Tên cột Anh khớp từ đồng nghĩa"; `do_tin` viết 0.9 · 0.6 · 0.3 (⛔ 0.875).
 5. ⛔ chép nội dung dòng mẫu vào đầu ra. ⛔ công thức, ⛔ biểu thức chính quy, ⛔ khoá ngoài lược đồ.
-6. Không chắc ⇒ `do_tin` = `thấp` và nói lý do trong `ly_do`.
+6. Không chắc ⇒ `do_tin` của cột ấy ≤ 0.3 và nói lý do ở `ly_do` của cột đó. Khoá của `ly_do`/`do_tin` là tên cột RI (kể cả `PS Nợ`, `PS Có` khi dùng quy tắc dấu).

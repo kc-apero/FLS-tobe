@@ -43,6 +43,9 @@ SO_DONG_MAU = 3                   # AP §4.5.2.5 ②b: k = 3 dòng mẫu đã ch
 NGUONG_TRICH = (9, 10)            # ≥ 90% ô `Source` khớp mẫu mới đề xuất TRICH
 MA_LUI = ("JSON_HONG", "SAI_LUOC_DO", "VUOT_TRAN", "LOI_API", "CAM_GOI", "LOI_KHAC", "R-ANHXA-04")
 DO_TIN = ("cao", "vừa", "thấp")
+#: Độ tin theo cột RI là SỐ ∈ [0, 1] *(orchestrator 02/12: `do_tin` = `{tên cột RI: số}`)*; nhãn chữ ⇒ số: cao 0,9 · vừa 0,6 · thấp 0,3.
+SO_TIN = {"cao": 0.9, "vừa": 0.6, "thấp": 0.3}
+KHOA_CHUNG = "*"                  # `ly_do["*"]` = lý do chung của cả bản (vd "mô hình trả sai lược đồ")
 
 #: Cột BẮT BUỘC mỗi họ (Q4 chủ chốt 30/11 = A: chỉ khoá giao dịch). bank 6 = KEY7 trừ `Diễn giải` · FPS 2 (AP §4.5.1.5 ②) ·
 #: H1000 = KEY7 · PLT chưa khai (chờ chủ ký — C5) ⇒ `None` ⇒ `thieu = None` (KHÔNG ĐO ĐƯỢC, ⛔ coi là đủ — R-DU-06).
@@ -292,16 +295,20 @@ def kiem_ban(ban: Any, ten_cot_goc: list[str]) -> list[str]:
     bo = ban.get("bo")
     if not isinstance(bo, list) or any(b not in ten for b in bo):
         loi.append("`bo` phải là danh sách tên cột có ở tiêu đề")
-    if ban.get("do_tin") not in DO_TIN:
-        loi.append("`do_tin` ngoài {cao, vừa, thấp}")
+    ri_ok = set(ld) | set(TEN_NO_CO)
     ly = ban.get("ly_do")
-    if not isinstance(ly, str) or not ly.strip() or len(ly) > 600:
-        loi.append("`ly_do` vắng hoặc quá dài")
+    if (not isinstance(ly, dict) or not ly or any(not isinstance(a, str) or (a not in ri_ok and a != KHOA_CHUNG) or not isinstance(b, str)
+                                                   or not b.strip() or len(b) > 300 for a, b in ly.items())):
+        loi.append("`ly_do` phải là {tên cột RI hoặc `*`: một câu}")
+    dt = ban.get("do_tin")
+    if (not isinstance(dt, dict) or any(a not in ri_ok or isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
+                                        for a, v in dt.items())):
+        loi.append("`do_tin` phải là {tên cột RI: số ∈ [0, 1]}")
     return loi
 
 
 def _khung(ho: str, h: int, ten_cot: list[str], cot: list[dict], qt: str | None, no: str | None, co: str | None, ctcd: str | None,
-           bo: list[str], ly_do: str, do_tin: str, nguon: str) -> dict:
+           bo: list[str], ly_do: dict, do_tin: dict, nguon: str) -> dict:
     ban = {"phien_ban_luoc_do": k.PHIEN_BAN_LUOC_DO, "ho": ho, "hang_tieu_de": h + 1, "van_tay_khuon": hs.van_tay_khuon(ten_cot),
            "ten_cot_goc": list(ten_cot), "cot": cot, "quy_tac_dau": qt, "cot_no": no, "cot_co": co, "cot_tien_co_dau": ctcd,
            "bo": bo, "ly_do": ly_do, "do_tin": do_tin, "nguon_de_xuat": nguon, "trang_thai": "DE_XUAT"}
@@ -322,12 +329,22 @@ def _chon_ho(ten_cot: list[str]) -> tuple[str, bool]:
     return "bank", diem["bank"] >= 3
 
 
+def nhan_do_tin(tin: dict) -> str:
+    """Nhãn chữ của độ tin CHUNG = số thấp nhất của các cột RI (rỗng ⇒ thấp)."""
+    if not tin:
+        return "thấp"
+    m = min(tin.values())
+    return "cao" if m >= 0.8 else "vừa" if m >= 0.5 else "thấp"
+
+
 def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict, nguon: str = "heuristic",
                       ly_lui: str | None = None) -> dict:
     ho, chac = _chon_ho(ten_cot)
     da: set[int] = set()
     cot: list[dict] = []
     mo_ho: list[str] = []
+    ly: dict[str, str] = {}
+    tin: dict[str, float] = {}
     kieu = {c["vi_tri"]: c for c in profile["cot"]}
     for ri, tu in DONG_NGHIA[ho].items():
         i = _tim(ten_cot, tu, da)
@@ -335,11 +352,15 @@ def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile
             continue
         da.add(i)
         c = kieu.get(i, {})
+        ly[ri] = f"Tên cột `{ten_cot[i]}` khớp từ đồng nghĩa của `{ri}`"
+        tin[ri] = SO_TIN["cao"]
         if ri.startswith("Ngày") or ri == "Timestamp":
             uv = (c.get("dang_ngay") or {}).get("thu_tu_ung_vien") or []
             tt = uv[0] if len(uv) == 1 else "DM"
             if len(uv) != 1:
                 mo_ho.append("thứ tự ngày mơ hồ")
+                ly[ri] += "; thứ tự ngày DM/MD mơ hồ — người duyệt chốt"
+                tin[ri] = SO_TIN["thấp"]
             cot.append({"ri": ri, "phep": "NGAY", "goc": ten_cot[i], "thu_tu": tt})
         elif ri.startswith("Tổng số tiền"):
             cot.append({"ri": ri, "phep": "SO", "goc": ten_cot[i]})
@@ -353,11 +374,15 @@ def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile
         if i_no is not None and i_co is not None:
             da |= {i_no, i_co}
             qt, no, co = "SD-1", ten_cot[i_no], ten_cot[i_co]
+            ly["PS Nợ"], ly["PS Có"] = f"Cột `{no}` (Nợ) giữ nguyên — quy tắc dấu SD-1", f"Cột `{co}` (Có) giữ nguyên — quy tắc dấu SD-1"
+            tin["PS Nợ"] = tin["PS Có"] = SO_TIN["cao"]
         else:
             i_x = _tim(ten_cot, _CO_DAU, da)
             if i_x is not None:
                 da.add(i_x)
                 qt, ctcd = "SD-5", ten_cot[i_x]
+                ly["PS Nợ"] = ly["PS Có"] = f"Một cột có dấu `{ctcd}` — quy tắc dấu SD-5 (dương = Nợ, âm = Có)"
+                tin["PS Nợ"] = tin["PS Có"] = SO_TIN["vừa"]
     if ho == "bank":                                          # RR1: `Tài khoản` = TRICH mẫu `TK_TU_SOURCE` trên `Source` (≥ 90% khớp)
         i_s = _tim(ten_cot, _NGUON, da)
         if i_s is not None:
@@ -365,16 +390,17 @@ def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile
             if co_chu and khop * NGUONG_TRICH[1] >= co_chu * NGUONG_TRICH[0]:
                 da.add(i_s)
                 cot.append({"ri": "Tài khoản", "phep": "TRICH", "goc": ten_cot[i_s], "mau": "TK_TU_SOURCE"})
+                ly["Tài khoản"] = f"{khop * 100 // co_chu}% ô `{ten_cot[i_s]}` khớp mẫu TK_TU_SOURCE (mã TK giữa `|` và `_`)"
+                tin["Tài khoản"] = SO_TIN["cao"]
     bo = [t for i, t in enumerate(ten_cot) if t and i not in da]
-    ban = _khung(ho, h, ten_cot, cot, qt, no, co, ctcd, bo, "", "thấp", nguon)
+    ban = _khung(ho, h, ten_cot, cot, qt, no, co, ctcd, bo, {}, tin, nguon)
     thieu = ban["thieu"]
     if not chac:
         mo_ho.append("họ đoán theo từ đồng nghĩa")
-    do_tin = "thấp" if (mo_ho or ho == "plt") else ("vừa" if thieu else "cao")
-    goc_ly = (f"Từ đồng nghĩa tên cột khớp {len(cot)} cột RI" + (f"; còn thiếu {len(thieu)} cột bắt buộc" if thieu else "; đủ cột bắt buộc")
-              + (f"; chưa chắc: {', '.join(mo_ho)}" if mo_ho else ""))
-    ban["ly_do"] = (ly_lui + " — " if ly_lui else "") + goc_ly
-    ban["do_tin"] = do_tin
+    chung = (f"Từ đồng nghĩa tên cột khớp {len(cot)} cột RI" + (f"; còn thiếu {len(thieu)} cột bắt buộc" if thieu else "; đủ cột bắt buộc")
+             + (f"; chưa chắc: {', '.join(mo_ho)}" if mo_ho else ""))
+    ly[KHOA_CHUNG] = (ly_lui + " — " if ly_lui else "") + chung
+    ban["ly_do"] = ly
     return ban
 
 
@@ -449,7 +475,7 @@ def _chi_phi(ncc: Any, truoc: int, da_gui: int) -> dict:
 
 def _lui(rows, h, ten_cot, profile, ma: str, mo_ta: str, chi_phi: dict, canh: dict) -> dict:
     ban = de_xuat_heuristic(rows, h, ten_cot, profile, "heuristic", f"[{ma}] {mo_ta}; đề xuất heuristic thay thế")
-    ban["canh"] = {**canh, "ma_lui": ma}
+    ban["canh"] = {**canh, "ma_lui": ma, "do_tin_chung": nhan_do_tin(ban["do_tin"])}
     ban["chi_phi"] = chi_phi
     return ban
 
@@ -469,7 +495,7 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any) -> dict:
     canh0 = {"ma_lui": None, "dau_ro_vao": 0, "dau_ro_ra": 0, "chat_lieu": "heuristic"}
     if ncc is None:
         ban = de_xuat_heuristic(rows, h, ten_cot, profile)
-        ban["canh"], ban["chi_phi"] = canh0, khong_phi
+        ban["canh"], ban["chi_phi"] = {**canh0, "do_tin_chung": nhan_do_tin(ban["do_tin"])}, khong_phi
         return ban
     slug = getattr(ncc, "slug", None) or getattr(getattr(ncc, "mo_hinh", None), "ma", None) or SLUG_A1
     tap = tap_ro(noi_dung)
@@ -513,13 +539,18 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any) -> dict:
     bo_m = d.get("bo", [])
     if isinstance(bo_m, list):
         bo_m = bo_m + [t for t in cam if t not in bo_m]         # cột CẤM luôn vào `bo` (mô hình ⛔ phải nhớ)
+    ly_m, tin_m = d.get("ly_do"), d.get("do_tin")
+    if isinstance(ly_m, str):                                 # khoan dung: một câu ⇒ lý do chung
+        ly_m = {KHOA_CHUNG: ly_m}
+    if isinstance(tin_m, str) and tin_m in SO_TIN and isinstance(d.get("cot"), list):      # nhãn chữ ⇒ số cho mọi cột RI đã chọn
+        tin_m = {c["ri"]: SO_TIN[tin_m] for c in d["cot"] if isinstance(c, dict) and c.get("ri")}
     nhap = {"ho": d.get("ho"), "cot": d.get("cot"), "quy_tac_dau": d.get("quy_tac_dau"), "cot_no": d.get("cot_no"),
-            "cot_co": d.get("cot_co"), "cot_tien_co_dau": d.get("cot_tien_co_dau"), "bo": bo_m, "ly_do": d.get("ly_do"),
-            "do_tin": d.get("do_tin")}
+            "cot_co": d.get("cot_co"), "cot_tien_co_dau": d.get("cot_tien_co_dau"), "bo": bo_m, "ly_do": ly_m,
+            "do_tin": tin_m}
     loi = kiem_ban(nhap, ten_cot)
     if loi:
         return _lui(rows, h, ten_cot, profile, "SAI_LUOC_DO", f"mô hình trả sai lược đồ ({len(loi)} lỗi: " + "; ".join(loi[:4]) + ")", cp, canh)
     ban_m = _khung(nhap["ho"], h, ten_cot, [_tom_tat_cot(c) for c in nhap["cot"]], nhap["quy_tac_dau"], nhap["cot_no"], nhap["cot_co"],
                    nhap["cot_tien_co_dau"], bo_m, nhap["ly_do"], nhap["do_tin"], f"a1:{slug}")
-    ban_m["canh"], ban_m["chi_phi"] = canh, cp
+    ban_m["canh"], ban_m["chi_phi"] = {**canh, "do_tin_chung": nhan_do_tin(ban_m["do_tin"])}, cp
     return ban_m

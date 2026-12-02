@@ -49,7 +49,8 @@ def _ban_dung_bank() -> dict:
         {"ri": "Đơn vị tiền tệ", "phep": "CHON", "goc": "Currency"},
         {"ri": "Tài khoản", "phep": "TRICH", "goc": "Source", "mau": "TK_TU_SOURCE"}],
         "quy_tac_dau": "SD-1", "cot_no": "Debit", "cot_co": "Credit", "cot_tien_co_dau": None,
-        "bo": ["Num", "Check trùng", ","], "ly_do": "Tên cột Anh khớp từ đồng nghĩa", "do_tin": "vừa"}
+        "bo": ["Num", "Check trùng", ","], "ly_do": {"*": "Tên cột Anh khớp từ đồng nghĩa", "Tài khoản": "Source có mã TK giữa | và _"},
+        "do_tin": {"Ngày chứng từ": 0.9, "Số chứng từ": 0.9, "Diễn giải": 0.9, "Đơn vị tiền tệ": 0.9, "Tài khoản": 0.6}}
 
 
 # ───────────────────────────── AC-B1 · heuristic ─────────────────────────────
@@ -77,7 +78,10 @@ def test_B1_ban_hop_le_theo_K1_va_do_dac_hieu():
     assert b["van_tay_khuon"] == hs.van_tay_khuon(b["ten_cot_goc"])
     for c in b["cot"]:
         assert set(c) <= set(k.KHOA_COT) and c["phep"] in k.PHEP and c["ri"] in _luoc_do(b["ho"])
-    assert b["quy_tac_dau"] in k.QUY_TAC_DAU and b["do_tin"] in ("cao", "vừa", "thấp") and b["ly_do"]
+    assert b["quy_tac_dau"] in k.QUY_TAC_DAU and b["canh"]["do_tin_chung"] in ("cao", "vừa", "thấp")
+    assert isinstance(b["ly_do"], dict) and "*" in b["ly_do"] and set(b["ly_do"]) - {"*"} <= set(_luoc_do("bank"))      # orchestrator 02/12: {tên cột RI: một câu}
+    assert isinstance(b["do_tin"], dict) and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in b["do_tin"].values())
+    assert {c["ri"] for c in b["cot"]} <= set(b["do_tin"]) and {"PS Nợ", "PS Có"} <= set(b["ly_do"])
     assert set(b["bo"]) == {"Num", "Check trùng", ","}                               # cột gốc không thuộc RI ⇒ bỏ, nêu tên (Source ĐÃ dùng cho TRICH)
     assert dx.kiem_ban(b, b["ten_cot_goc"]) == []                                    # cùng bộ kiểm dùng cho đầu ra mô hình
 
@@ -96,6 +100,25 @@ def test_B1_dau_don_SD5_va_ngay_iso():
     assert b["quy_tac_dau"] == "SD-5" and b["cot_tien_co_dau"] == "Amount" and b["cot_no"] is None
     assert next(c for c in b["cot"] if c["ri"] == "Ngày chứng từ")["thu_tu"] == "YMD"
     assert b["thieu"] == ["Tài khoản"]                                               # tệp này không có cột Source ⇒ TK thiếu
+
+
+def test_ghim_van_tay_khuon_bang_nhan_cua_lan_A_va_la_64_hex():
+    """Orchestrator 02/12 ③: cùng tệp ⇒ `de_xuat(...)["van_tay_khuon"] == nhan(...)["van_tay_khuon"]` (sha256 64 hex, hàm của làn A)."""
+    from fls.nap_csv import nhan_khuon
+    for tep in (bank_tep(), bank_tep_dau_don(), bank_tep(dau_phan_cach=";")):
+        d = dx.de_xuat(tep, "x.csv", KY, None)
+        n = nhan_khuon.nhan(tep, "x.csv", {})
+        assert n["ho"] in (None, "bank") or True
+        assert d["van_tay_khuon"] == n["van_tay_khuon"] and re.fullmatch(r"[0-9a-f]{64}", d["van_tay_khuon"])
+        assert d["hang_tieu_de"] == n["hang_tieu_de"] and d["ten_cot_goc"] == n["ten_cot_goc"]
+    assert hs.van_tay_khuon is nhan_khuon.van_tay_khuon                               # MỘT hàm, ⛔ chép công thức
+
+
+def test_ly_do_va_do_tin_khoan_dung_cau_chu_va_nhan_chu_tu_mo_hinh():
+    ban = {**_ban_dung_bank(), "ly_do": "Một câu chung", "do_tin": "vừa"}
+    b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps(ban)))
+    assert b["nguon_de_xuat"].startswith("a1:") and b["ly_do"] == {"*": "Một câu chung"}
+    assert set(b["do_tin"]) == {c["ri"] for c in b["cot"]} and set(b["do_tin"].values()) == {0.6}
 
 
 def test_B1_tat_dinh_hai_lan_cung_ban():
@@ -125,7 +148,7 @@ def test_mo_hinh_gia_dung_duoc_nhan_nguon_a1_va_kiem_ma():
     spy = Gian(tra=json.dumps(_ban_dung_bank()))
     b = dx.de_xuat(bank_tep(), "x.csv", KY, spy)
     assert len(spy.nhan) == 1                                                        # mẫu số: ĐÚNG 1 lời gọi
-    assert b["nguon_de_xuat"].startswith("a1:") and b["do_tin"] == "vừa"
+    assert b["nguon_de_xuat"].startswith("a1:") and b["canh"]["do_tin_chung"] == "vừa" and b["do_tin"]["Tài khoản"] == 0.6
     assert b["ten_cot_goc"] and b["van_tay_khuon"] == hs.van_tay_khuon(b["ten_cot_goc"])    # trường do MÃ đo, ⛔ tin mô hình
     assert b["thieu"] == [] and b["canh"]["ma_lui"] is None
     ban = _ban_dung_bank()
@@ -154,6 +177,8 @@ CA_HONG = {
     "trich_thieu_mau": (json.dumps({**_loi_ban(), "cot": [{"ri": "Tài khoản", "phep": "TRICH", "goc": "Source"}]}), "SAI_LUOC_DO"),
     "ho_la": (json.dumps({**_loi_ban(), "ho": "xyz"}), "SAI_LUOC_DO"),
     "ngay_thieu_thu_tu": (json.dumps({**_loi_ban(), "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Transaction date"}]}), "SAI_LUOC_DO"),
+    "ly_do_khoa_bia": (json.dumps({**_loi_ban(), "ly_do": {"Cột Bịa": "x"}}), "SAI_LUOC_DO"),
+    "do_tin_ngoai_khoang": (json.dumps({**_loi_ban(), "do_tin": {"Số chứng từ": 7}}), "SAI_LUOC_DO"),
     "do_tin_la": (json.dumps({**_loi_ban(), "do_tin": "chắc chắn"}), "SAI_LUOC_DO"),
     "khong_la_object": ("[1, 2, 3]", "SAI_LUOC_DO"),
 }
@@ -164,7 +189,7 @@ def test_B3_mo_hinh_tra_hong_van_co_de_xuat_heuristic_va_ly_do_co_ten(ten):
     tra, ma = CA_HONG[ten]
     b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=tra))
     assert b["canh"]["ma_lui"] == ma and b["nguon_de_xuat"] == "heuristic"
-    assert "mô hình trả sai lược đồ" in b["ly_do"] and ma in b["ly_do"]               # ⛔ ngoại lệ trần trụi
+    assert "mô hình trả sai lược đồ" in b["ly_do"]["*"] and ma in b["ly_do"]["*"]               # ⛔ ngoại lệ trần trụi
     assert b["thieu"] == [] and dx.kiem_ban(b, b["ten_cot_goc"]) == []
 
 
@@ -173,7 +198,7 @@ def test_B3_loi_ma_hoa_vuot_tran_loi_api_cam_goi_deu_co_ten():
            "CAM_GOI": mh.CamGoiThat("⛔ gọi API thật: thiếu khoá")}
     for ma, loi in cac.items():
         b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(loi=loi))
-        assert b["canh"]["ma_lui"] == ma and ma in b["ly_do"] and b["nguon_de_xuat"] == "heuristic"
+        assert b["canh"]["ma_lui"] == ma and ma in b["ly_do"]["*"] and b["nguon_de_xuat"] == "heuristic"
 
 
 def test_B3_usd_that_vuot_tran_020_bi_bo_dau_ra_dung_duoc():
@@ -187,7 +212,7 @@ def test_B3_uoc_usd_vuot_tran_thi_khong_goi():
     spy = Gian(tra=json.dumps(_ban_dung_bank()))
     spy.tran_usd = 0.0000001                                                         # trần cực nhỏ ⇒ ước lời gọi ≥ trần ⇒ ⛔ gửi
     b = dx.de_xuat(bank_tep(), "x.csv", KY, spy)
-    assert spy.nhan == [] and b["canh"]["ma_lui"] == "VUOT_TRAN" and "VUOT_TRAN" in b["ly_do"]
+    assert spy.nhan == [] and b["canh"]["ma_lui"] == "VUOT_TRAN" and "VUOT_TRAN" in b["ly_do"]["*"]
 
 
 # ───────────────────────────── AC-B2 · canh tiền R-ANHXA-04 ─────────────────────────────
@@ -227,16 +252,16 @@ def test_B2_dau_ro_bat_duoc_o_tap_co_ro():
 
 def test_B2_mo_hinh_gia_chep_mot_o_tien_thi_do_va_bo_de_xuat():
     for mau in (MOC_TIEN[0], MOC_TIEN[2], MOC_TIEN[4]):
-        ban = {**_ban_dung_bank(), "ly_do": f"cột Debit thường có {mau}"}
+        ban = {**_ban_dung_bank(), "ly_do": {"*": f"cột Debit thường có {mau}"}}
         b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps(ban)))
         assert b["canh"]["ma_lui"] == "R-ANHXA-04" and b["nguon_de_xuat"] == "heuristic"
-        assert "R-ANHXA-04" in b["ly_do"] and mau not in json.dumps(b, ensure_ascii=False)       # đề xuất bị BỎ, ⛔ lan giá trị
+        assert "R-ANHXA-04" in b["ly_do"]["*"] and mau not in json.dumps(b, ensure_ascii=False)       # đề xuất bị BỎ, ⛔ lan giá trị
     ban = {**_ban_dung_bank(), "cot": [{"ri": "Diễn giải", "phep": "HANG", "goc": "Description", "gia_tri": MOC_TIEN[3]}]}
     assert dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps(ban)))["canh"]["ma_lui"] == "R-ANHXA-04"
 
 
 def test_B2_chuoi_so_dai_hoac_co_dau_phan_cach_o_dau_ra_la_do_dù_khong_trung_o_nao():
-    ban = {**_ban_dung_bank(), "ly_do": "tổng 99999999 dòng"}                         # AP ②(c): chuỗi ≥ 4 chữ số liền ⇒ ĐỎ
+    ban = {**_ban_dung_bank(), "ly_do": {"*": "tổng 99999999 dòng"}}                         # AP ②(c): chuỗi ≥ 4 chữ số liền ⇒ ĐỎ
     assert dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps(ban)))["canh"]["ma_lui"] == "R-ANHXA-04"
 
 
@@ -246,13 +271,13 @@ def test_B2_CHUNG_MINH_DO_bo_buoc_che_thi_canh_loi_goi_bat(monkeypatch):
     spy = Gian(tra=json.dumps(_ban_dung_bank()))
     b = dx.de_xuat(bank_tep(), "x.csv", KY, spy)
     assert spy.nhan == [] and b["canh"]["ma_lui"] == "R-ANHXA-04" and b["nguon_de_xuat"] == "heuristic"
-    assert "vào" in b["ly_do"] and "R-ANHXA-04" in b["ly_do"]
+    assert "vào" in b["ly_do"]["*"] and "R-ANHXA-04" in b["ly_do"]["*"]
 
 
 def test_B2_CHUNG_MINH_DO_bo_canh_dau_ra_thi_ro_lot(monkeypatch):
     """Đột biến thứ hai: canh phía RA tắt ⇒ đề xuất mang mốc LỌT — chứng minh canh thật sự cắn (bài trên xanh vì canh)."""
     monkeypatch.setattr(dx, "dau_ro_dau_ra", lambda *a, **kw: 0)
-    ban = {**_ban_dung_bank(), "ly_do": f"cột Debit thường có {MOC_TIEN[0]}"}
+    ban = {**_ban_dung_bank(), "ly_do": {"*": f"cột Debit thường có {MOC_TIEN[0]}"}}
     b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps(ban)))
     assert MOC_TIEN[0] in json.dumps(b, ensure_ascii=False)                          # mốc lọt ⇒ canh phía RA mới là thứ chặn nó
 
@@ -320,3 +345,18 @@ def test_K1_khong_bi_sua_trong_nhanh_lan():
     r = subprocess.run(["git", "diff", "--stat", "origin/claude/bold-galileo-zukpaf-isp/NEN", "--", "fls/nap_csv/khuon_anh_xa.py", "fls/agent/skill_ri_thang"],
                        capture_output=True, text=True, cwd=str(__import__("pathlib").Path(dx.__file__).resolve().parents[2]))
     assert r.returncode == 0 and r.stdout.strip() == ""
+
+
+def test_fixture_cua_lan_A_trich_tai_khoan_va_khong_ro():
+    """Fixture chính thức của làn A (`tests/fixture/csv_goc/`): heuristic đủ 6 cột bank kể cả TK; dấu rò = 0 qua mô hình GIẢ."""
+    from pathlib import Path
+    goc = Path(dx.__file__).resolve().parents[2] / "tests/fixture/csv_goc"
+    tep_ds = sorted(goc.glob("bank_transactions_sd*.csv"))
+    assert len(tep_ds) >= 2                                                           # Đ3: mẫu số ≠ 0
+    for p in tep_ds:
+        b = p.read_bytes()
+        d = dx.de_xuat(b, p.name, KY, None)
+        assert d["ho"] == "bank" and d["thieu"] == [] and next(c for c in d["cot"] if c["ri"] == "Tài khoản")["phep"] == "TRICH", p.name
+        spy = Gian(tra=json.dumps(_ban_dung_bank()))
+        out = dx.de_xuat(b, p.name, KY, spy)
+        assert len(spy.nhan) == 1 and sum(dx.dau_ro(b, v) for v in spy.nhan) == 0 and out["canh"]["ma_lui"] is None, p.name

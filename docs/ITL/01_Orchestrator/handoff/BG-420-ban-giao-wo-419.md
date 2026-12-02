@@ -36,7 +36,7 @@
 | `fls/nap_csv/ho_so_cot.py` *(MỚI)* | đọc CSV (BOM · phân cách) · tìm hàng tiêu đề (R-ANHXA-01) · hồ sơ cột: kiểu · % rỗng · số khác nhau · tỉ lệ âm · dạng ngày (+ bằng chứng DM/MD) · dạng số · cặp cột bù nhau · cột CẤM chỉ `{vi_tri, ten, cam}` · `van_tay_khuon` |
 | `fls/nap_csv/de_xuat_anh_xa.py` *(MỚI)* | `de_xuat` · `de_xuat_heuristic` · `kiem_ban` · `che_o` · `dau_ro` · `dau_ro_dau_ra` · `dung_ncc_that` · `BAT_BUOC` · `TRAN_USD_MOI_TEP = 0.20` |
 | `fls/nap_csv/prompt/A1_de_xuat_anh_xa.md` *(MỚI)* | prompt A1 (⛔ trong `skill_ri_thang/` ⇒ checksum agent R0 ⛔ đổi) |
-| `tests/nap_csv/test_ho_so_cot.py` *(13 bài)* · `test_de_xuat_anh_xa.py` *(38 bài)* · `fixture_goc_b.py` | bài + fixture TỔNG HỢP (mốc tiền 5 giá trị × 3 dạng) |
+| `tests/nap_csv/test_ho_so_cot.py` *(13 bài)* · `test_de_xuat_anh_xa.py` *(42 bài)* · `fixture_goc_b.py` | bài + fixture TỔNG HỢP (mốc tiền 5 giá trị × 3 dạng) |
 
 ⛔ KHÔNG sửa: `khuon_anh_xa.py` (bài `test_K1_khong_bi_sua…` canh `git diff` rỗng so với `NEN`) · `skill_ri_thang/` · `tests/nghiem_thu/` · sàn `MONG_PYTEST_*`.
 
@@ -64,7 +64,7 @@
 
 | Lệnh | Kết (nguyên văn dòng cuối) |
 |---|---|
-| `pytest tests/nap_csv` | `92 passed` *(41 của N0 + 51 của làn)* |
+| `pytest tests/nap_csv` | `233 passed` *(sau gộp A0212; 55 bài của làn B)* |
 | `pytest` toàn bộ | xem dòng cuối ở mục G |
 | `lint-imports` | `Contracts: 11 kept, 0 broken.` |
 | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 51 tuyen` |
@@ -76,7 +76,8 @@
 ## F · GIẢ ĐỊNH · chỗ yếu · việc dở
 
 **GIẢ ĐỊNH** *(làm tiếp theo khuyến nghị, chưa có phản hồi)*:
-1. `hang_tieu_de` **1-based** *(= `TepDoc.dong_td = h + 1` của R0)*; `van_tay_khuon` = ĐÚNG thuật toán `ri_thang.van_tay` trên tên đã chuẩn hoá, **có** ô trống, giữ thứ tự *(bài so hai nguồn)*. **Làn A cần dùng cùng thuật toán** — nếu `nhan_khuon` tính khác thì `DA_DUYET` ⛔ bao giờ khớp.
+1. `hang_tieu_de` **1-based** *(= `TepDoc.dong_td = h + 1` của R0, = `nhan_khuon`)*. **[SỬA 02/12 theo orchestrator]** `van_tay_khuon` = CHÍNH hàm `fls.nap_csv.nhan_khuon.van_tay_khuon` của làn A *(sha256 64 hex; `ho_so_cot` nhập lại, ⛔ chép công thức)*; bài ghim `de_xuat(…)["van_tay_khuon"] == nhan(…)["van_tay_khuon"]` + `ten_cot_goc` + `hang_tieu_de` trên 3 tệp. Đã gộp `origin/…/A0212` vào nhánh.
+1b. **[SỬA 02/12]** `ly_do` = `{tên cột RI: một câu}` + `ly_do["*"]` = lý do chung *(mã lùi · lý do cả bản)*; `do_tin` = `{tên cột RI: số ∈ [0,1]}` — nhãn cao/vừa/thấp ⇒ 0,9/0,6/0,3 *(GIẢ ĐỊNH: thang 0–1, ⛔ 0–100; nhãn chung ở `canh.do_tin_chung`)*. Mô hình trả `ly_do` là chữ ⇒ coi là `{"*": chữ}`; `do_tin` là nhãn ⇒ gán mọi cột RI đã chọn. Khoá `ly_do`/`do_tin` ngoài tên cột RI của họ (ngoại lệ `*` ở `ly_do`) ⇒ `SAI_LUOC_DO`.
 2. Bản trả có thêm khoá ngoài K1: `trang_thai` · `thieu` · `canh` · `chi_phi`. Bản chỉ-K1 = lọc `KHOA_BAN`.
 3. `thieu = None` ở họ PLT (chưa khai bản khai RI-cần ⇒ KHÔNG ĐO ĐƯỢC, R-DU-06) — ⛔ coi là đủ.
 4. `BAT_BUOC` khai trong `de_xuat_anh_xa.py` *(`ri_can.py` của AX11 chưa có)*: bank = `KEY7` trừ `Diễn giải` (= 6) · p100 = `ID PMLine` + `Reference number` · h1000 = `KEY7`. Cần đối chiếu với `ri_can.py` khi AX11 tới.
