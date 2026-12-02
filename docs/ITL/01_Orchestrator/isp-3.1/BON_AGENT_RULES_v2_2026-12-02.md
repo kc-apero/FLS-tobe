@@ -31,6 +31,7 @@
 | C-A3-10 | Loại dòng AUDIT = FALSE khỏi tập học |
 | C-A1-10 | H1000 đọc **từng file lương tháng** (sheet `1.3 Ledger`), ⛔ sổ gộp |
 | C-A1-05 | Dạng số khai trong bản ánh xạ theo cột (`dang_so` ∈ US/VN), duyệt một lần mỗi khuôn |
+| C-A2-07 | Dòng bank có HD/CDT1 từ lệnh PM ≠ nhãn H1000 cùng Số CT (4A2 đo kỳ 2026-09: 19 dòng) ⇒ **PM thắng, giữ nguyên**; cờ `R-A2-PM-H1000-LECH` để A4 liệt kê — chủ 02/12: *"PM thắng, giữ nguyên"* |
 
 ## 2 · Luật chung
 | Mã | Luật |
