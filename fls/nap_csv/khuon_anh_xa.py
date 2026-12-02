@@ -14,16 +14,24 @@
 """
 from __future__ import annotations
 
+import re
+
 # ───────────────────────────── K1 · bản ánh xạ ─────────────────────────────
-PHIEN_BAN_LUOC_DO = 1
+#: ⭐ v2 (WO-449 · 4A1 · A1-05): thêm `dang_so` — dạng số US/VN KHAI trong bản, duyệt MỘT lần mỗi khuôn. Bản v1 ⇒ `nhan` trả `KHUON_MOI`.
+PHIEN_BAN_LUOC_DO = 2
 #: Khoá của MỘT bản ánh xạ (JSON). Thiếu khoá ⇒ bản ⛔ hợp lệ.
 KHOA_BAN = ("phien_ban_luoc_do", "ho", "hang_tieu_de", "van_tay_khuon", "ten_cot_goc", "cot", "quy_tac_dau",
-            "cot_no", "cot_co", "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat")
+            "cot_no", "cot_co", "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat", "dang_so_tien")
+#: `dang_so_tien` (v2) = `{tên cột gốc: "US"|"VN"}` cho đúng các cột tiền khai bằng quy tắc dấu (`cot_no` · `cot_co` hoặc `cot_tien_co_dau`) —
+#: `{}` ở họ ⛔ có cặp Nợ/Có. Cột tiền khai bằng phép `SO` mang `dang_so` ở chính phần tử `cot` (`KHOA_COT`).
 #: Khoá của MỘT phần tử `cot` — `ri` = tên cột RI đích *(phải thuộc `tools/ri_thang.LUOC_DO[ho]`)*.
-KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra", "mau")
+KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra", "mau", "dang_so")
+#: `dang_so` ∈ `hop_dong_4a.DANG_SO` (`US`/`VN`) CHỈ ở phần tử phép `SO` (v2: BẮT BUỘC ở phép `SO`, ⛔ ở phép khác).
+#: `HANG` mang `gia_tri` literal; riêng `HANG_KY_LO` = "{KY}" ⇒ `chuan_hoa(..., ky=)` thay bằng kỳ của lô `YYYY-MM` (cột `Kỳ lương` của H1000, A1-10).
 #: Phép trên một cột. `NGAY` mang `thu_tu` ∈ `THU_TU_NGAY`; `HANG` mang `gia_tri`; `TRA` mang `bang_tra`;
 #: `TRICH` mang `mau` ∈ `MAU_TRICH` (mô hình CHỌN tên mẫu trong danh mục, ⛔ tự viết biểu thức).
 #: Hai cột tiền PS Nợ / PS Có ⛔ khai bằng phép: đi qua `quy_tac_dau` + `cot_no`/`cot_co` (hoặc `cot_tien_co_dau` cho SD-5).
+HANG_KY_LO = "{KY}"
 PHEP = ("CHON", "NGAY", "SO", "HANG", "TRA", "TRICH", "BO")
 THU_TU_NGAY = ("DM", "MD", "YMD")
 #: Danh mục mẫu TRÍCH (nhóm bắt số 1 của lần khớp ĐẦU; ⛔ khớp ⇒ ô rỗng + đếm, ⛔ đoán). Mỗi mẫu có nguồn đo.
@@ -43,6 +51,44 @@ QUY_TAC_DAU = {
 TRANG_THAI_BAN = ("DE_XUAT", "DA_DUYET", "TU_CHOI")
 #: Tiền tố tên `bang` trong `fls_cau_hinh_ban` cho bản ánh xạ một khuôn (quyết chủ D6).
 TIEN_TO_BANG_CAU_HINH = "IX.ANHXA:"
+#: ⭐ 4A1 · R1-01 (P0, KQ-451): khoá một bản ánh xạ = (HỌ, vân tay tiêu đề) — `bank` và `cash` CÙNG tiêu đề ⇒ CÙNG vân tay ⇒ trước đây DÙNG CHUNG
+#: một bản (`Sổ` 112 cho dòng quỹ). Khoá chuỗi `"<họ>:<vân tay>"`; tên `bang` ở kho = `IX.ANHXA:<họ>:<vân tay>`. Bản CŨ ⛔ có họ (`IX.ANHXA:<vân tay>`) = `bank`.
+HO_TEN_CU = {"fps": "p100"}                  # `ho` cũ của làn B WIP (K1 gọi họ PM là `fps`) ⇒ `p100`
+
+
+def ho_cua_ban(ban: dict) -> str:
+    """Họ của một bản ánh xạ; ⛔ có họ (bản cũ) ⇒ `bank`."""
+    h = (ban or {}).get("ho")
+    return HO_TEN_CU.get(h, h) if isinstance(h, str) and h else "bank"
+
+
+def khoa_ban(ho: str, van_tay: str) -> str:
+    """Khoá `{họ}:{vân tay}` của bản ánh xạ (⛔ chỉ vân tay)."""
+    return f"{HO_TEN_CU.get(ho, ho)}:{van_tay}"
+
+
+def loi_tai_khoan_ma_tk(cot: list) -> str | None:
+    """⭐ 4A1 · R1-02 (P1, KQ-451): A1-04 chặn Ở MỌI CỬA (đề xuất · LƯU/DUYỆT · thử): `Tài khoản` ⛔ nhận REGEX — CHỈ `CHON` (nguyên chuỗi cột Source);
+    `Mã TK` CHỈ `TRICH` mẫu `TK_TU_SOURCE` từ CÙNG cột gốc với `Tài khoản`. Trả câu lỗi (⛔ giá trị ô) hoặc `None`."""
+    ptu = [c for c in cot if isinstance(c, dict)]
+    tk = next((c for c in ptu if c.get("ri") == "Tài khoản"), None)
+    ma = next((c for c in ptu if c.get("ri") == "Mã TK"), None)
+    if tk is not None and tk.get("phep") != "CHON":
+        return f"`Tài khoản` chỉ được CHON nguyên chuỗi cột Source (A1-04) — ⛔ {tk.get('phep')}"
+    if ma is not None:
+        if ma.get("phep") != "TRICH" or ma.get("mau") != "TK_TU_SOURCE":
+            return "`Mã TK` chỉ được TRICH mẫu TK_TU_SOURCE (A1-04)"
+        if tk is not None and ma.get("goc") != tk.get("goc"):
+            return "`Mã TK` phải trích từ CÙNG cột gốc với `Tài khoản` (A1-04)"
+    return None
+
+
+#: ⭐ 4A1 · R1 (orchestrator quyết 02/12): tiêu đề `bank` ≡ `cash` (đo SA) ⇒ máy luôn HOÀ ⇒ phân xử theo TÊN TỆP, ⛔ phân biệt hoa/thường:
+#: `Cash Ledger` ⇒ cash · `Bank Transactions` ⇒ bank; ⛔ khớp (hoặc khớp CẢ HAI) ⇒ `None` ⇒ giữ `R-HO-02` (người chọn họ). CHỈ dùng khi hoà ĐÚNG bank/cash.
+def ho_theo_ten_tep(ten: str) -> str | None:
+    t = " ".join(re.sub(r"[_\-.]+", " ", (ten or "").casefold()).split())
+    ca, ba = "cash ledger" in t, "bank transactions" in t
+    return "cash" if ca and not ba else "bank" if ba and not ca else None
 
 # ───────────────────────────── K2/K3 · nhận tệp ─────────────────────────────
 #: Kết cục nhận MỘT tệp của lô.
@@ -51,8 +97,9 @@ KET_NHAN = ("RI_KHOP", "DA_DUYET", "KHUON_MOI", "DO")
 # ───────────────────────────── K4 · lô ─────────────────────────────
 #: Vai của một tệp trong `fls_lo_tep`: tệp người tải · RI do mã chuẩn hoá · đầu ra của lượt chạy.
 VAI_TEP = ("goc", "ri", "ra")
-#: Sự kiện lô (chỉ-thêm, theo thứ tự thời gian). `LOI` mang `buoc` + `luat`.
-SU_KIEN_LO = ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI")
+#: Sự kiện lô (chỉ-thêm, theo thứ tự thời gian). `LOI` mang `buoc` + `luat`. `DOI_HO` (WO-431, làn C thêm 02/12) mang `{tep_id, ho_goi_y}`
+#: và ⛔ phải TRẠNG THÁI của lô — trạng thái = sự kiện MỚI NHẤT ⛔ phải `DOI_HO` (`lo_repo.SU_KIEN_KHONG_DOI_TRANG_THAI`).
+SU_KIEN_LO = ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI", "DOI_HO")
 #: Chế độ của Cloud Run Job `fls-staging-lo`.
 BUOC_JOB = ("de_xuat", "chay")
 #: Trần thân yêu cầu của tuyến tải tệp (byte) — CẢ cổng `/login` lẫn cửa (mặc định 1 MiB · 64 KiB giữ nguyên ở tuyến khác).

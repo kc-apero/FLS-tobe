@@ -27,7 +27,7 @@ def _vt(n: int = 1) -> str:
 
 
 def _ban(vt: str, **sua) -> dict:
-    b = {"phien_ban_luoc_do": 1, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt,
+    b = {"phien_ban_luoc_do": 2, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt, "dang_so_tien": {"Debit": "US", "Credit": "US"},
          "ten_cot_goc": ["Transaction date", "Debit", "Credit"],
          "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Transaction date", "thu_tu": "DM"}],
          "quy_tac_dau": "SD-1", "cot_no": "Debit", "cot_co": "Credit", "cot_tien_co_dau": None,
@@ -165,8 +165,8 @@ def test_luu_ban_vao_dung_kho_config_bang_la_tien_to_cong_van_tay_khoa_ban(c):
     r = L.luu_ban_anh_xa(c, _ban(vt), actor="ke.toan")
     assert r == 1
     row = c.execute("SELECT b.bang, b.phien_ban, b.actor, d.khoa, d.gia_tri FROM fls_cau_hinh_ban b "
-                    "JOIN fls_cau_hinh_dong d USING (ban_id) WHERE b.bang = %s", (K.TIEN_TO_BANG_CAU_HINH + vt,)).fetchall()
-    assert len(row) == 1 and row[0][0] == "IX.ANHXA:" + vt and row[0][2] == "ke.toan" and row[0][3] == "ban"
+                    "JOIN fls_cau_hinh_dong d USING (ban_id) WHERE b.bang = %s", (K.TIEN_TO_BANG_CAU_HINH + K.khoa_ban("bank", vt),)).fetchall()
+    assert len(row) == 1 and row[0][0] == "IX.ANHXA:bank:" + vt and row[0][2] == "ke.toan" and row[0][3] == "ban"
     assert row[0][4]["trang_thai"] == "DE_XUAT" and row[0][4]["van_tay_khuon"] == vt
     # ⛔ bảng mới: số bảng `fls_*` KHÔNG thêm vì ánh xạ (ba bảng lô là của T2 — đếm riêng)
     r2 = L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET"), actor="ke.toan")
@@ -180,8 +180,9 @@ def test_ban_da_duyet_lay_phien_ban_MOI_NHAT_DA_DUYET_va_TU_CHOI_sau_cung_thu_ho
     L.luu_ban_anh_xa(c, _ban(vt3, trang_thai="DA_DUYET"), actor="a")
     L.luu_ban_anh_xa(c, _ban(vt3, trang_thai="TU_CHOI"), actor="b")               # TU_CHOI SAU ⇒ ⛔ còn
     da = L.ban_da_duyet(c)
-    assert vt2 in da and vt1 not in da and vt3 not in da
-    assert da[vt2]["trang_thai"] == "DA_DUYET" and da[vt2]["van_tay_khuon"] == vt2
+    k1, k2, k3 = (K.khoa_ban("bank", v) for v in (vt1, vt2, vt3))                  # R1-01: khoá (HỌ, vân tay)
+    assert k2 in da and k1 not in da and k3 not in da
+    assert da[k2]["trang_thai"] == "DA_DUYET" and da[k2]["van_tay_khuon"] == vt2
     mn = L.ban_moi_nhat(c, [vt1, vt3, "0" * 64])
     assert mn[vt1]["ban"]["trang_thai"] == "DE_XUAT" and mn[vt1]["phien_ban"] == 1
     assert mn[vt3]["ban"]["trang_thai"] == "TU_CHOI" and mn[vt3]["phien_ban"] == 2 and mn[vt3]["actor"] == "b"
@@ -202,7 +203,7 @@ def test_luu_ban_hong_LoLa_co_ten_va_0_dong(c, sua, mau):
     b.update(sua)
     with pytest.raises(L.LoLa, match=mau):
         L.luu_ban_anh_xa(c, b, actor="k")
-    assert c.execute("SELECT count(*) FROM fls_cau_hinh_ban WHERE bang = %s", ("IX.ANHXA:" + vt,)).fetchone()[0] == 0
+    assert c.execute("SELECT count(*) FROM fls_cau_hinh_ban WHERE bang LIKE %s", ("IX.ANHXA:%" + vt,)).fetchone()[0] == 0     # mọi họ
 
 
 def test_luu_ban_thieu_khoa_hop_dong_K1_LoLa_nêu_khoa_thieu(c):
@@ -263,3 +264,108 @@ def test_ho_co_PS_No_Co_ma_quy_tac_dau_None_van_bi_chan(c, ho):
     assert any("quy_tac_dau" in x for x in L.kiem_ban(b))
     with pytest.raises(L.LoLa, match="quy_tac_dau"):
         L.luu_ban_anh_xa(c, b, actor="k")
+
+
+# ══ WO-431 · làn C — chọn HỌ khi tải · đổi họ · từ chối bản ═════════════════════════════════════════════════════
+def test_W431_them_tep_ho_goi_y_vao_chi_tiet_TAI_TEP_va_ho_goi_y_cua_lo_doc_lai(c):
+    lo = L.tao_lo(c, "202609", actor="k")
+    a = L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k", ho_goi_y="p100")
+    b = L.them_tep(c, lo, "goc", "b.csv", b"B", actor="k")                       # không gợi ý ⇒ None (máy đoán)
+    L.them_tep(c, lo, "ri", "r.csv", b"R", actor="job")                          # vai ≠ goc ⇒ ⛔ có trong kết quả
+    d = L.doc_lo(c, lo)
+    tai = [s for s in d["su_kien"] if s["loai"] == "TAI_TEP"]
+    assert [s["chi_tiet"]["ho_goi_y"] for s in tai] == ["p100", None]            # khoá có MẶT cả khi None
+    assert L.ho_goi_y_cua_lo(c, lo) == {a: "p100", b: None}
+    assert {t["tep_id"]: t["ho_goi_y"] for t in d["tep"] if t["vai"] == "goc"} == {a: "p100", b: None}
+
+
+@pytest.mark.parametrize("ho", ["fps", "BANK", "", "x", 5, "bank "])
+def test_W431_ho_goi_y_ngoai_khai_ho_HO_la_LoLa_va_0_tep(c, ho):
+    lo = L.tao_lo(c, "202609", actor="k")
+    with pytest.raises(L.LoLa, match="ho_goi_y"):
+        L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k", ho_goi_y=ho)
+    assert L.doc_lo(c, lo)["tep"] == []
+
+
+def test_W431_doi_ho_ghi_DOI_HO_ban_moi_nhat_theo_sk_id_thang_va_KHONG_doi_trang_thai_lo(c):
+    lo = L.tao_lo(c, "202609", actor="k")
+    a = L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k", ho_goi_y="bank")
+    L.them_su_kien(c, lo, "XONG", {}, actor="job")
+    sk1 = L.doi_ho(c, lo, a, "p100", actor="ke.toan")
+    sk2 = L.doi_ho(c, lo, a, "h1000", actor="ke.toan")
+    assert sk2 > sk1 and L.ho_goi_y_cua_lo(c, lo) == {a: "h1000"}
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "XONG"                                              # DOI_HO ⛔ phải trạng thái (⛔ "DOI_HO" kẹt)
+    assert [s["loai"] for s in d["su_kien"]][-2:] == ["DOI_HO", "DOI_HO"]
+    assert d["su_kien"][-1]["chi_tiet"] == {"tep_id": a, "ho_goi_y": "h1000"} and d["su_kien"][-1]["actor"] == "ke.toan"
+    L.doi_ho(c, lo, a, None, actor="ke.toan")                                     # về "để máy đoán"
+    assert L.ho_goi_y_cua_lo(c, lo) == {a: None}
+    assert L.ds_lo(c, 500)[0]["trang_thai"] == "XONG"                             # danh sách cũng ⛔ lấy DOI_HO làm trạng thái
+
+
+@pytest.mark.parametrize("sai", ["tep_la", "tep_lo_khac", "tep_ri", "ho_la", "lo_la"])
+def test_W431_doi_ho_loi_co_ten_va_0_su_kien(c, sai):
+    lo = L.tao_lo(c, "202609", actor="k")
+    lo2 = L.tao_lo(c, "202609", actor="k")
+    a = L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k")
+    ri = L.them_tep(c, lo, "ri", "r.csv", b"R", actor="job")
+    kia = L.them_tep(c, lo2, "goc", "k.csv", b"K", actor="k")
+    truoc = len(L.doc_lo(c, lo)["su_kien"])
+    if sai == "ho_la":
+        with pytest.raises(L.LoLa, match="ho_goi_y"):
+            L.doi_ho(c, lo, a, "fps", actor="k")
+    else:
+        tep, lo_id = {"tep_la": (-5, lo), "tep_lo_khac": (kia, lo), "tep_ri": (ri, lo), "lo_la": (a, -5)}[sai]
+        with pytest.raises(L.KhongCoLo):
+            L.doi_ho(c, lo_id, tep, "bank", actor="k")
+    assert len(L.doc_lo(c, lo)["su_kien"]) == truoc
+
+
+def test_W431_ban_da_duyet_theo_phien_ban_MOI_NHAT_DA_v1_TU_CHOI_v2_khong_tra_DA_v3_tra_v3(c):
+    vt = _vt()
+    kb = K.khoa_ban("bank", vt)                                                    # R1-01: khoá (HỌ, vân tay)
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET", nguon_de_xuat="v1"), actor="a")
+    assert L.ban_da_duyet(c)[kb]["nguon_de_xuat"] == "v1"
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="TU_CHOI", nguon_de_xuat="v1"), actor="b")
+    assert kb not in L.ban_da_duyet(c)                                            # ⛔ gỡ được bản sai
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET", nguon_de_xuat="v3"), actor="a")
+    da = L.ban_da_duyet(c)
+    assert da[kb]["nguon_de_xuat"] == "v3" and da[kb]["trang_thai"] == "DA_DUYET"
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DE_XUAT", nguon_de_xuat="v4"), actor="job")   # đề xuất lại SAU ⇒ cũng thu hồi
+    assert kb not in L.ban_da_duyet(c)
+
+
+# ── R1-01 (4A1, P0): khoá (HỌ, vân tay) — bank ≡ cash CÙNG tiêu đề ⇒ CÙNG vân tay, ⛔ ghi đè nhau ─────────────────────────────────────────
+def test_R1_01_hai_ho_cung_van_tay_cung_ton_tai_duyet_cash_khong_ghi_de_bank(c):
+    vt = _vt(7)
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET"), actor="a")                                  # bank
+    L.luu_ban_anh_xa(c, _ban(vt, ho="cash", trang_thai="DA_DUYET"), actor="b")                        # cash — CÙNG vân tay
+    da = L.ban_da_duyet(c)
+    kb, kc = K.khoa_ban("bank", vt), K.khoa_ban("cash", vt)
+    assert da[kb]["ho"] == "bank" and da[kc]["ho"] == "cash" and len(da) >= 2                         # mẫu số: HAI bản chung vân tay
+    mn = L.ban_moi_nhat(c, [kb, kc])
+    assert mn[kb]["actor"] == "a" and mn[kc]["actor"] == "b"
+    assert L.ban_moi_nhat(c, [vt])[vt]["ban"]["ho"] == "cash"                                          # chỉ vân tay ⇒ bản MỚI nhất qua mọi họ
+
+
+def test_R1_01_tu_choi_theo_ho_va_thieu_ho_khi_hai_ho_thi_LoLa_khong_doan(c):
+    vt = _vt(8)
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET"), actor="a")
+    L.luu_ban_anh_xa(c, _ban(vt, ho="cash", trang_thai="DA_DUYET"), actor="b")
+    with pytest.raises(L.LoLa, match="ho"):
+        L.tu_choi_ban(c, vt, actor="x")                                                              # ⛔ đoán
+    L.tu_choi_ban(c, vt, actor="x", ho="cash")
+    da = L.ban_da_duyet(c)
+    assert K.khoa_ban("bank", vt) in da and K.khoa_ban("cash", vt) not in da                          # chỉ CASH bị thu hồi
+    L.tu_choi_ban(c, vt, actor="x")                                                                  # còn ĐÚNG một họ chưa… (bank DA_DUYET) ⇒ từ chối được
+    assert K.khoa_ban("bank", vt) not in L.ban_da_duyet(c)
+
+
+def test_R1_01_bang_cu_chi_van_tay_doc_nhu_ho_cua_ban_va_ban_moi_hon_thang(c):
+    vt = _vt(9)
+    c.execute("SELECT 1")                                                                            # bản CŨ: ghi thẳng bằng tên `IX.ANHXA:<vân tay>` (như trước R1-01)
+    from fls.repo import cau_hinh_repo as chc
+    chc.nap(c, K.TIEN_TO_BANG_CAU_HINH + vt, [("ban", _ban(vt, trang_thai="DA_DUYET"))], nguon="cu", actor="cu")
+    assert K.khoa_ban("bank", vt) in L.ban_da_duyet(c)                                               # bang cũ ⇒ họ = họ của bản (bank)
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="TU_CHOI"), actor="moi")                                  # bản mới hơn (bang MỚI) thắng bản cũ
+    assert K.khoa_ban("bank", vt) not in L.ban_da_duyet(c)

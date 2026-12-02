@@ -116,6 +116,12 @@ KHOA_LUAT = ("ma", "phien_ban", "khoi", "dieu_kien", "nhan", "ho_tro_hoc", "khop
 #: Đặc trưng (A3-03). `tk` · `source_loai` · token ngoài hạt giống ⇒ băm `h:<10 hex>` bằng khoá `BIEN_KHOA_BAM` (D4).
 DAC_TRUNG = ("tk", "tien_te", "chieu", "source_loai", "token", "dang_so", "ngay", "nhom_plt", "vendor")
 BIEN_KHOA_BAM = "FLS_KHOA_BAM_HEX"
+#: Cổng chéo khoá băm (4A3-R1-01). `bam(CHUOI_KIEM_BAM)` bằng khoá đã băm rule được mang theo rule ở khoá
+#: `KHOA_LUAT_BAM_KIEM` (nạp từ JSON KT). Rule có ≥ 1 điều kiện `h:` mà khoá chạy cho `bam(CHUOI_KIEM_BAM)` ≠
+#: `bam_kiem` của rule, hoặc rule ⛔ mang `bam_kiem` ⇒ A3 DỪNG, ĐỎ `R-A3-KHOA-BAM` (Đ5: ⛔ đo được ≠ "0 khớp").
+#: Rule ⛔ có điều kiện băm ⇒ ⛔ đòi `bam_kiem`. Đặt ngoài `KHOA_LUAT` để rule cũ không băm ⛔ gãy kiểm khoá.
+CHUOI_KIEM_BAM = "FLS-KIEM-BAM"
+KHOA_LUAT_BAM_KIEM = "bam_kiem"
 #: Ngưỡng bật (QC-1 · D3).
 NGUONG_HO_TRO_HOC = 5
 NGUONG_HO_TRO_GIU = 1
@@ -142,6 +148,8 @@ LUAT_4A = {
     "R-A1-TIEN-AM": "sheet R | của Cash có dòng tiền ≤ 0 — A1-15",
     "R-A1-REF-RONG": "dòng PM có Reference number rỗng — A1-16",
     "R-A1-FT-NGAY": "ngày dòng ≠ ngày suy từ Số CT FT — A1-17",
+    "R-A1-PMLINE-TRUNG": "tệp P100 có `ID PMLine` trùng (nguồn đánh số lại ⇒ gắn nhầm trạng thái duyệt) — A1-09 (4A1-R1-03)",
+    "R-A3-KHOA-BAM": "khoá băm của lượt chạy ⛔ khớp `bam_kiem` của rule có điều kiện băm (hoặc rule thiếu `bam_kiem`) — A3 dừng, ⛔ áp rule nào — D4 (4A3-R1-01)",
     "R-A2-LE": "Tài khoản (Source) không có trong Mapping Master — A2-10",
     "R-A2-B-NHIEU-HD": "hình B có PM line khác HD/CDT1 — A2-03",
     "R-A2-H1000-SIGMA": "|Σ H1000 − tiền bank| > 1.000 VND theo Số CT — A2-07",

@@ -72,7 +72,7 @@ def test_tep_ghep_hai_ho_do_R_NHAN_HO_02():
                                           ("mot_cot_co_dau_sd5.csv", "mot_cot_sd5.json")])
 def test_DA_DUYET_khop_van_tay_ban_viet_tay(tep, ban_ten):
     b = ban(ban_ten)
-    r = nk.nhan(doc(CSV_GOC / tep), tep, da_duyet(b))
+    r = nk.nhan(doc(CSV_GOC / tep), tep, da_duyet(b), ho="bank")                    # R1-01: họ chủ chọn (bank ≡ cash ⇒ ⛔ đoán)
     assert r["ket"] == "DA_DUYET", r
     assert r["ho"] == "bank" and r["van_tay_khuon"] == b["van_tay_khuon"]
     assert r["hang_tieu_de"] == b["hang_tieu_de"]
@@ -174,7 +174,7 @@ def test_van_tay_khuon_cung_cong_thuc_voi_tool_sinh_fixture():
 def test_NK_ten_tep_khong_anh_huong_ket_qua():
     nd = doc(CSV_GOC / "bank_transactions_sd1.csv")
     b = ban("bank_sd1.json")
-    assert nk.nhan(nd, "bank_sd1.csv", da_duyet(b)) == nk.nhan(nd, "bất_kỳ_tên_nào.xlsx", da_duyet(b))
+    assert nk.nhan(nd, "bank_sd1.csv", da_duyet(b), ho="bank") == nk.nhan(nd, "bất_kỳ_tên_nào.xlsx", da_duyet(b), ho="bank")   # ⛔ ngoại lệ: tên CHỈ phân xử hoà bank/cash khi ⛔ chọn họ
     ri = doc(CSV_LO / "hop_le" / "bank_l1.csv")
     assert nk.nhan(ri, "A.csv", {}) == nk.nhan(ri, "tep_loi_T1.csv", {})
 
@@ -182,7 +182,7 @@ def test_NK_ten_tep_khong_anh_huong_ket_qua():
 def test_bon_ket_cuc_moi_cai_xuat_hien_it_nhat_mot_lan_va_khop_KET_NHAN():
     gap = {
         nk.nhan(doc(CSV_LO / "hop_le" / "bank_l1.csv"), "", {})["ket"],
-        nk.nhan(doc(CSV_GOC / "bank_transactions_sd1.csv"), "", da_duyet(ban("bank_sd1.json")))["ket"],
+        nk.nhan(doc(CSV_GOC / "bank_transactions_sd1.csv"), "", da_duyet(ban("bank_sd1.json")), ho="bank")["ket"],
         nk.nhan(doc(CSV_GOC / "bank_transactions_sd1.csv"), "", {})["ket"],
         nk.nhan(doc(CSV_GOC / "loi_tieu_de_la.csv"), "", {})["ket"],
     }

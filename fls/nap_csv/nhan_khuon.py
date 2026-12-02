@@ -6,10 +6,14 @@ Thứ tự (WO-415 việc 4):
      ≥ 2 họ khớp cùng lúc (`R-NHAN-HO-02`)                                 ⇒ `DO`
   ② tìm hàng TIÊU ĐỀ bằng `tim_hang_tieu_de` (CÙNG hàm với `de_xuat`): hàng NHIỀU ô chữ nhất trong 10 hàng đầu (≥ 3 ô · ≥ 70 % chữ · còn dữ liệu sau; hoà ⇒ hàng đầu);
      ⛔ có                                                                  ⇒ `DO` `R-ANHXA-01`
-  ③ `van_tay_khuon` (sha256 tên cột NFC · casefold · đúng thứ tự) có trong bản đã duyệt ⇒ `DA_DUYET`
+  ③ `van_tay_khuon` (sha256 tên cột NFC · casefold · đúng thứ tự) có trong bản đã duyệt ⇒ `DA_DUYET` — CHỈ khi bản ấy cùng
+     `PHIEN_BAN_LUOC_DO` (v2, 4A1); bản v1 ⇒ `KHUON_MOI` + `cot_khac.phien_ban_cu` (người duyệt lại, A1-03)
   ④ khác                                                                   ⇒ `KHUON_MOI` `R-ANHXA-02` (+ `R-ANHXA-03` nếu có bản đã duyệt để so)
      `cot_khac` = {so_voi, thieu, thua, doi_cho} so với bản đã duyệt GẦN NHẤT (ít cột khác nhất; hoà ⇒ vân tay nhỏ nhất ⇒ tất định).
-⛔ `ten` (tên tệp) KHÔNG dùng để quyết (bài `NK_ten_tep_khong_anh_huong_ket_qua`). ⛔ giá trị ô: kết quả chỉ mang TÊN cột.
+⛔ `ten` (tên tệp) KHÔNG dùng để quyết — TRỪ MỘT chỗ (orchestrator 02/12, R1-01): bản đã duyệt là bank/cash (tiêu đề ≡ nhau) mà chủ ⛔ chọn họ ⇒
+   phân xử bank/cash theo tên (`khuon_anh_xa.ho_theo_ten_tep`). ⛔ giá trị ô: kết quả chỉ mang TÊN cột.
+⭐ 4A1 · R1-01 (P0): bản đã duyệt khoá theo (HỌ, vân tay) — `ban_da_duyet` = `{"<họ>:<vân tay>": bản}` (khoá CŨ chỉ-vân-tay vẫn đọc được: họ = họ của bản,
+   ⛔ có ⇒ `bank`). `nhan(…, ho=None)`: `ho` = họ chủ chọn. CHỈ áp bản CÙNG họ với họ của tệp; họ ⛔ xác định ⇒ ⛔ áp ⇒ `KHUON_MOI` (⇒ `R-HO-02` ở `de_xuat`).
 ⚠ GIẢ ĐỊNH: "cùng họ gần nhất" — họ của tệp thô chưa biết, nên "gần nhất" đo trên TẤT CẢ bản đã duyệt có ≥ 1 tên cột chung.
 """
 from __future__ import annotations
@@ -22,6 +26,7 @@ import re
 import unicodedata
 
 from fls.nap_csv._doc_ri import SO_HANG_TIM_TIEU_DE, chuan_ten, nhan_ho, phan_cach
+from fls.nap_csv.khuon_anh_xa import PHIEN_BAN_LUOC_DO, ho_cua_ban, ho_theo_ten_tep
 
 
 def van_tay_khuon(ten_cot: list[str]) -> str:
@@ -106,7 +111,18 @@ def _kq(ket, ho=None, hang=None, vt=None, ten=None, luat=None, khac=None) -> dic
             "luat": luat or [], "cot_khac": khac}
 
 
-def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
+def _ban_cua_van_tay(ban_da_duyet: dict[str, dict], vt: str) -> dict[str, dict]:
+    """`{họ: bản}` — mọi bản đã duyệt mang vân tay `vt` (khoá `<họ>:<vân tay>` hoặc khoá CŨ chỉ-vân-tay)."""
+    ra: dict[str, dict] = {}
+    for k, b in ban_da_duyet.items():
+        if k == vt:
+            ra.setdefault(ho_cua_ban(b), b)                       # khoá CŨ: họ = họ của bản (⛔ có ⇒ bank)
+        elif k.endswith(":" + vt):
+            ra[k[:-len(vt) - 1]] = b
+    return ra
+
+
+def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict], ho: str | None = None) -> dict:
     try:
         noi_dung.decode("utf-8-sig")                              # cửa riêng của `nhan`: UTF-8 hỏng ⇒ ĐỎ (B đọc `replace` — chỉ chạy SAU cửa này)
     except UnicodeDecodeError:
@@ -116,10 +132,10 @@ def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
     except csv.Error:
         return _kq("DO", luat=["R-DOC-02"])
     # ① vân tay RI
-    h, _, ho, loi = nhan_ho(rows[:SO_HANG_TIM_TIEU_DE])
+    h, _, ho_ri, loi = nhan_ho(rows[:SO_HANG_TIM_TIEU_DE])      # ⛔ đè tham số `ho` (họ chủ chọn) — R1-01
     if not loi:
         td = ten_cot(rows, h)
-        return _kq("RI_KHOP", ho, h + 1, van_tay_khuon(td), td)
+        return _kq("RI_KHOP", ho_ri, h + 1, van_tay_khuon(td), td)
     if any(x.startswith("R-NHAN-HO-02") for x in loi):
         return _kq("DO", luat=["R-NHAN-HO-02"])
     # ② hàng tiêu đề — MỘT hàm dùng chung với `de_xuat`
@@ -128,9 +144,24 @@ def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
         return _kq("DO", luat=["R-ANHXA-01"])
     td = ten_cot(rows, i)
     vt = van_tay_khuon(td)
-    # ③ đã duyệt
-    if vt in ban_da_duyet:
-        return _kq("DA_DUYET", ban_da_duyet[vt].get("ho"), i + 1, vt, td)
+    # ③ đã duyệt — CHỈ bản CÙNG họ với họ của tệp (R1-01): họ chủ chọn · bank/cash hoà ⇒ theo tên tệp · bản DUY NHẤT ngoài cặp bank/cash
+    ung_vien = _ban_cua_van_tay(ban_da_duyet, vt)
+    if ung_vien:
+        ho_tep = ho_cua_ban({"ho": ho}) if ho else None
+        if ho_tep is None:
+            if set(ung_vien) & {"bank", "cash"}:
+                ho_tep = ho_theo_ten_tep(ten)                      # bank ≡ cash (cùng tiêu đề) ⇒ ⛔ đoán: tên tệp hoặc người chọn
+            elif len(ung_vien) == 1:
+                ho_tep = next(iter(ung_vien))                      # họ khác: tiêu đề tự nói (bản duy nhất)
+        if ho_tep in ung_vien:
+            ban = ung_vien[ho_tep]
+            cu = ban.get("phien_ban_luoc_do")
+            if cu == PHIEN_BAN_LUOC_DO:
+                return _kq("DA_DUYET", ho_tep, i + 1, vt, td)
+            # ⭐ 4A1 (A1-03/05): bản đã duyệt ở lược đồ CŨ (v1 ⛔ có `dang_so`) ⇒ người duyệt LẠI một lần (cùng vân tay, khác phiên bản)
+            return _kq("KHUON_MOI", None, i + 1, vt, td, ["R-ANHXA-02"],
+                       {"so_voi": vt, "thieu": [], "thua": [], "doi_cho": [], "phien_ban_cu": cu})
+        # họ ⛔ xác định HOẶC kho ⛔ có bản của họ ấy ⇒ khuôn mới (bản của họ KHÁC ⛔ được dùng thay)
     # ④ khuôn mới
     khac, luat = None, ["R-ANHXA-02"]
     moi = {t.casefold() for t in td}
@@ -142,6 +173,6 @@ def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
             ung.append((len(d["thieu"]) + len(d["thua"]) + len(d["doi_cho"]), k, d))
     if ung:
         _, k, d = min(ung, key=lambda x: (x[0], x[1]))
-        khac = {"so_voi": k, **d}
+        khac = {"so_voi": k[-64:], **d}                          # khoá `<họ>:<vân tay>` ⇒ chỉ vân tay (hình `cot_khac` ⛔ đổi)
         luat.append("R-ANHXA-03")
     return _kq("KHUON_MOI", None, i + 1, vt, td, luat, khac)

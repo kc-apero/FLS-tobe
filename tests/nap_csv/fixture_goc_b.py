@@ -69,3 +69,15 @@ def bank_tep_so_lien() -> bytes:
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerows(rows)
     return buf.getvalue().encode("utf-8")
+
+
+def so_chi_pm_tep(*, n: int = 8) -> bytes:
+    """Khuôn TỔNG HỢP kiểu "sổ chi PM" (tên cột tiếng Việt như tệp chủ dùng làm FPS, WO-431): ⛔ giá trị thật, mốc tiền = `MOC_TIEN`."""
+    hang = [["Mã dòng PM", "Trạng thái", "Số tiền", "Tiền tệ", "Ngày thanh toán", "Số tham chiếu", "Ghi chú"]]
+    moc = list(MOC_TIEN)
+    for i in range(n):
+        hang.append([f"PM-{i + 1:04d}-01", "Đã chi" if i % 2 else "Chờ chi", moc[i % 5], "VND", f"{13 + i:02d}/09/2026",
+                     f"FT26{300 + i}XYZ{654321 + i}", f"ghi chú {i}"])
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(hang)
+    return buf.getvalue().encode("utf-8")

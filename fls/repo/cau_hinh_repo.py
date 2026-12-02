@@ -136,11 +136,30 @@ def _bang_anh_xa(bang: str) -> bool:
     mới)*. `bang` ⛔ phải một danh mục CỐ ĐỊNH (mỗi khuôn một `bang`) ⇒ nhận theo MẪU: tiền tố + sha256 hex thường 64 ký tự —
     ⛔ tiền tố trần, ⛔ vân tay ngắn/hoa (một `bang` gõ nhầm là một nguồn lạ, ⛔ một bản ánh xạ)."""
     tien = _TIEN_TO_ANH_XA
-    return bang.startswith(tien) and re.fullmatch(r"[0-9a-f]{64}", bang[len(tien):]) is not None
+    # ⭐ R1-01 (4A1): `IX.ANHXA:<họ>:<vân tay>` — khoá (HỌ, vân tay); dạng CŨ `IX.ANHXA:<vân tay>` vẫn hợp lệ (đọc như họ của bản)
+    return bang.startswith(tien) and re.fullmatch(r"(?:[a-z0-9]{2,12}:)?[0-9a-f]{64}", bang[len(tien):]) is not None
+
+
+_TIEN_TO_LUAT = "IX.LUAT:"
+
+
+def _bang_luat(bang: str) -> bool:
+    """`IX.LUAT:<khối>` — kho RULE của Agent 3 (`WO-449` 4A3 · A3-01): MỘT `bang` MỖI khối. Nhận theo MẪU `[a-z0-9_]{1,24}` sau tiền tố;
+    danh mục khối (7 khối hợp đồng + `plt` + `h1000`) do `fls.repo.luat_repo` canh — ⛔ ở đây (tầng này ⛔ biết rule)."""
+    return bang.startswith(_TIEN_TO_LUAT) and re.fullmatch(r"[a-z0-9_]{1,24}", bang[len(_TIEN_TO_LUAT):]) is not None
+
+
+_TIEN_TO_CAHOC = "IX.CAHOC:"
+
+
+def _bang_cahoc(bang: str) -> bool:
+    """`IX.CAHOC:<yyyymm>` — quyết định Nhận/Sửa/Bỏ của NGƯỜI trên đề xuất của Agent 3 (`WO-449` 4A3 · A3-05): MỘT `bang` MỖI kỳ.
+    Nhận theo MẪU kỳ 6 chữ số (tháng 01–12) — ⛔ tiền tố trần, ⛔ kỳ lạ."""
+    return bang.startswith(_TIEN_TO_CAHOC) and re.fullmatch(r"\d{4}(0[1-9]|1[0-2])", bang[len(_TIEN_TO_CAHOC):]) is not None
 
 
 def _soi_bang(bang: str) -> None:
-    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang):
+    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang) and not _bang_luat(bang) and not _bang_cahoc(bang):
         raise BangLa(
             "⛔ `bang=%r` ⛔ trong danh mục config %s — nguồn lạ, ⛔ phải "
             "*'chưa khai'*" % (bang, sorted(BANG_HOP_LE)))
