@@ -76,6 +76,13 @@ def gia(monkeypatch):
     monkeypatch.delenv(hd.BIEN_KHOA_BAM, raising=False)
 
 
+def ghi_truot(lo, ky=KY, n=0, khoa=()):
+    """Tệp danh sách AS-IS trượt SỐNG (WO-463 S2): `{ky, n (mong — số của chính lượt do_a2_voi_raw), khoa_ghep}`."""
+    p = lo["tmp"] / "truot.json"
+    p.write_text(json.dumps({"ky": ky, "n": n, "khoa_ghep": list(khoa)}), encoding="utf-8")
+    return p
+
+
 TC = {"ven": {"VD1": ["thường"]}, "cdt1": ["C1"], "hd_can_phan_bo": {}}
 
 
@@ -298,7 +305,7 @@ def test_dap_an_HD1_doc_o_cua_so_2_khong_vi_pham_va_cho_ra_tep_hd1(lo, monkeypat
     kg = g.khoa(1)
     da.write_text(json.dumps({"dong": [{"ky": {"chu": KY}, "khoa_ghep": {"chu": kg}, "hd_final": {"chu": "HD-A"}, "cdt1_final": {"chu": "C1"}}]}),
                   encoding="utf-8")
-    assert chay(lo, "--dap-an-hd1", str(da)) == 0
+    assert chay(lo, "--dap-an-hd1", str(da), "--as-is-truot", str(ghi_truot(lo))) == 0
     with (lo["ra"] / hd.TEP_RA["hd1"].format(ky=KY)).open(encoding="utf-8") as f:
         r = {x[0]: x for x in csv.reader(f)}
     assert r["TONG"][1] == "2" and r["TONG"][2] == "2"                       # cả hai ô khớp (HD-A · C1)
@@ -412,3 +419,94 @@ def test_doc_dap_an_hd1_mang_theo_classifying_cua_bay_khoi(tmp_path):
     d = c4.doc_dap_an_hd1(da, KY)
     assert d[0]["classifying"]["hd"] == "Need to manual input" and d[0]["classifying"]["cdt1"] == "C1" and d[0]["classifying"]["svc_end"] is None
     assert set(d[0]["classifying"]) == set(s4.KHOI)
+
+
+# ───────────────────────────── WO-463 S2 · danh sách AS-IS trượt sống ─────────────────────────────
+def a2_gia_pm(ri, mm, ky):
+    """Như `a2_gia` + chỉ mục `pm` (hình A xác định được): dòng TEST-1 ↔ PM00001-1 (1 PM) ⇒ hình A; dòng khác ⛔ có PM."""
+    kq = a2_gia(ri, mm, ky)
+    kq["pm"] = [{"ID PMLine": "PM00001-1", "Reference number": "TEST-1", "Tổng số tiền thanh toán (Transaction Amount)": "1",
+                 "Đơn vị tiền tệ (Currency)": "VND", "Status_Final": "Approve", "da_ghep": "TRUE"}]
+    return kq
+
+
+def dap_an_hd1_tep(lo):
+    da = lo["tmp"] / "da.json"
+    da.write_text(json.dumps({"dong": [{"ky": {"chu": KY}, "khoa_ghep": {"chu": g.khoa(n)}, "hd_final": {"chu": "HD-A"}, "cdt1_final": {"chu": "C1"}}
+                                      for n in (1, 2)]}), encoding="utf-8")
+    return da
+
+
+def test_S2_as_is_truot_song_gan_ma_cho_dong_va_BAO_CAO_in_gan_mong(lo, monkeypatch):
+    monkeypatch.setattr(c4, "A2", a2_gia_pm)
+    da = dap_an_hd1_tep(lo)
+    assert chay(lo, "--dap-an-hd1", str(da), "--as-is-truot", str(ghi_truot(lo, n=1, khoa=[g.khoa(1)]))) == 0
+    van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
+    assert "gán cho **1** dòng (mong **1** từ `do_a2_voi_raw`" in van
+    with (lo["ra"] / hd.TEP_RA["hd1"].format(ky=KY)).open(encoding="utf-8") as f:
+        r = {x[0]: x for x in csv.reader(f)}
+    assert r["TONG"][1] == "2" and r["TONG"][5] == "2"                       # dòng 1: hai ô đáp án thành "khác AS-IS" (⛔ tính trượt); dòng 2: hai ô vào mẫu số
+
+
+def test_S2_thieu_as_is_truot_khi_co_dap_an_la_DO_va_BAO_CAO_noi_chua_do(lo, capsys):
+    da = dap_an_hd1_tep(lo)
+    assert chay(lo, "--dap-an-hd1", str(da)) == 1
+    van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
+    assert "A2-02_AS_IS_TRUOT" in van and "chưa đo" in van
+    assert chay(lo) in (0, 1)                                                   # ⛔ đáp án HD1 ⇒ ⛔ đòi danh sách
+
+
+def test_S2_as_is_truot_sai_ky_la_exit_2_co_ten(lo, capsys):
+    da = dap_an_hd1_tep(lo)
+    assert chay(lo, "--dap-an-hd1", str(da), "--as-is-truot", str(ghi_truot(lo, ky="2026-08"))) == 2
+    out = capsys.readouterr().out
+    assert "as-is-truot" in out and "2026-08" not in out
+
+
+def test_S2_as_is_truot_hong_cau_truc_la_exit_2(lo, capsys):
+    da = dap_an_hd1_tep(lo)
+    p = lo["tmp"] / "hong.json"
+    p.write_text(json.dumps({"ky": KY, "khoa_ghep": "khong-phai-list"}), encoding="utf-8")
+    assert chay(lo, "--dap-an-hd1", str(da), "--as-is-truot", str(p)) == 2
+
+
+def test_S2_mong_lech_la_DO(lo, monkeypatch):
+    monkeypatch.setattr(c4, "A2", a2_gia_pm)
+    da = dap_an_hd1_tep(lo)
+    assert chay(lo, "--dap-an-hd1", str(da), "--as-is-truot", str(ghi_truot(lo, n=2, khoa=[g.khoa(1)]))) == 1
+    van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
+    assert "gán 1 dòng thuộc kỳ ≠ mong 2" in van
+
+
+def test_S2_tep_as_is_truot_mo_o_cua_so_2_khong_vi_pham_va_khong_vao_cua_so_1(lo):
+    da = dap_an_hd1_tep(lo)
+    assert chay(lo, "--dap-an-hd1", str(da), "--as-is-truot", str(ghi_truot(lo))) == 0
+    van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
+    assert "VI PHẠM **0**" in van
+
+
+# ───────────────────────────── WO-463 S3 · đầu ra chỉ cho dòng thuộc kỳ ─────────────────────────────
+def a2_hai_ky(ri, mm, ky):
+    kq = a2_gia(ri, mm, ky)
+    kq["hang_cho"] = [{"khoa_ghep": r["khoa_ghep"], "khoi": "hd", "ly_do": "HINH_F", "chi_tiet": "x", "lam_lam": "A2", "lam_boi": "A2"} for r in kq["l1"]]
+    kq["l1_nguon"] = [{"khoa_ghep": r["khoa_ghep"], "A": "RI"} for r in kq["l1"]]
+    return kq
+
+
+def doc_csv(p):
+    with p.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_S3_dau_ra_chi_co_dong_cua_ky(lo, monkeypatch):
+    monkeypatch.setattr(c4, "A2", a2_hai_ky)
+    ghi_csv(lo["ri"] / "bank.ri.csv", hd.RI_TIEN, [bank_hang(1), bank_hang(2, "2026-09-02", "2500000"), bank_hang(3, "2026-08-30", "700000")])
+    chay(lo)
+    ten = {k: v.format(ky=KY) for k, v in hd.TEP_RA.items()}
+    for khoa in ("l1", "l1_nguon", "hang_cho"):
+        rows = doc_csv(lo["ra"] / ten[khoa])
+        assert len(rows) == 2, khoa                                              # mẫu số: 3 dòng RI (2 kỳ 09 + 1 kỳ 08) ⇒ ra 2
+        assert g.khoa(3) not in {r["khoa_ghep"] for r in rows}, khoa
+    assert len(doc_csv(lo["ra"] / ten["itl_adjust"])) == 2
+    van = (lo["ra"] / ten["bao_cao"]).read_text(encoding="utf-8")
+    assert "dòng L1 của kỳ: **2** (ngữ cảnh toàn tập **3**)" in van
