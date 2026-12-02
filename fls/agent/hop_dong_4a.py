@@ -142,6 +142,7 @@ LUAT_4A = {
     "R-A1-TIEN-AM": "sheet R | của Cash có dòng tiền ≤ 0 — A1-15",
     "R-A1-REF-RONG": "dòng PM có Reference number rỗng — A1-16",
     "R-A1-FT-NGAY": "ngày dòng ≠ ngày suy từ Số CT FT — A1-17",
+    "R-A1-PMLINE-TRUNG": "tệp P100 có `ID PMLine` trùng (nguồn đánh số lại ⇒ gắn nhầm trạng thái duyệt) — A1-09 (4A1-R1-03)",
     "R-A2-LE": "Tài khoản (Source) không có trong Mapping Master — A2-10",
     "R-A2-B-NHIEU-HD": "hình B có PM line khác HD/CDT1 — A2-03",
     "R-A2-H1000-SIGMA": "|Σ H1000 − tiền bank| > 1.000 VND theo Số CT — A2-07",
