@@ -464,8 +464,9 @@ def _h1000(rows, dong, hang, nguon, dem, cho) -> list[dict[str, str]]:
                 elif c in ("S", "T") and hang[k][c] != v:
                     xung = True
             dem["h1000_xung_dot_pm"] += xung                 # đếm DÒNG bank, ⛔ đếm ô
+        id_tong = {id(r) for r in tong}
         for r in hr:                                        # chi tiết phân bổ → ITL file 2/2 (⛔ cộng vào file 1/2)
-            if r in tong:
+            if id(r) in id_tong:
                 continue
             ra.append({"khoa_ghep": dong[ks[0]].khoa, "Số chứng từ": _c(r.get("Số chứng từ")) or "",
                        "Kỳ lương": _c(r.get("Kỳ lương")) or "", "Loại sổ": _c(r.get("Loại sổ")) or "",
