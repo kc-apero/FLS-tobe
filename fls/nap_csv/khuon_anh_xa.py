@@ -20,11 +20,17 @@ PHIEN_BAN_LUOC_DO = 1
 KHOA_BAN = ("phien_ban_luoc_do", "ho", "hang_tieu_de", "van_tay_khuon", "ten_cot_goc", "cot", "quy_tac_dau",
             "cot_no", "cot_co", "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat")
 #: Khoá của MỘT phần tử `cot` — `ri` = tên cột RI đích *(phải thuộc `tools/ri_thang.LUOC_DO[ho]`)*.
-KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra")
-#: Phép trên một cột. `NGAY` mang `thu_tu` ∈ `THU_TU_NGAY`; `HANG` mang `gia_tri`; `TRA` mang `bang_tra`.
+KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra", "mau")
+#: Phép trên một cột. `NGAY` mang `thu_tu` ∈ `THU_TU_NGAY`; `HANG` mang `gia_tri`; `TRA` mang `bang_tra`;
+#: `TRICH` mang `mau` ∈ `MAU_TRICH` (mô hình CHỌN tên mẫu trong danh mục, ⛔ tự viết biểu thức).
 #: Hai cột tiền PS Nợ / PS Có ⛔ khai bằng phép: đi qua `quy_tac_dau` + `cot_no`/`cot_co` (hoặc `cot_tien_co_dau` cho SD-5).
-PHEP = ("CHON", "NGAY", "SO", "HANG", "TRA", "BO")
+PHEP = ("CHON", "NGAY", "SO", "HANG", "TRA", "TRICH", "BO")
 THU_TU_NGAY = ("DM", "MD", "YMD")
+#: Danh mục mẫu TRÍCH (nhóm bắt số 1 của lần khớp ĐẦU; ⛔ khớp ⇒ ô rỗng + đếm, ⛔ đoán). Mỗi mẫu có nguồn đo.
+#: `TK_TU_SOURCE` — đo 01/12 bằng SA chỉ-đọc (làn B, WO-419 · RR1): `1.2 Ledger 112`!H3 và `1.1 Ledger 111` =
+#:   `ARRAYFORMULA(IF(G3:G="", "", REGEXEXTRACT(G3:G, "\|\s*([A-Z0-9]+)_") & ""))` với G = `Source` của `Bank Transactions` /
+#:   `Cash Ledger Transactions`; 398 dòng đầu: 13 Source ↔ 13 Tài khoản, 0 Source ứng > 1 Tài khoản.
+MAU_TRICH = {"TK_TU_SOURCE": r"\|\s*([A-Z0-9]+)_"}
 #: Quy tắc dấu — bảng ĐẠI SỐ *(khai MỘT chỗ; A4 dùng để tính Σ mong từ tệp gốc)*. Mỗi quy tắc:
 #: (PS Nợ lấy từ, hệ số) · (PS Có lấy từ, hệ số). `no` = cột Nợ gốc · `co` = cột Có gốc · `x` = một cột có dấu.
 QUY_TAC_DAU = {
