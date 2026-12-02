@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from typing import Any, Mapping, Sequence
 
 from fls.agent import hop_dong_4a as H
@@ -34,6 +35,15 @@ KHOA_PHU = ("phu",)
 _SO = ("ho_tro_hoc", "khop_hoc", "ho_tro_giu", "khop_giu", "ho_tro_them", "khop_them")
 #: Khoá quản trị — `luc` do máy đặt ⇒ ⛔ nhận từ người gọi (bỏ khi lưu); `ly_do_ha` chỉ do `ha` đặt.
 _KHOA_LUU_BO = ("luc",)
+
+
+#: Quyết định của NGƯỜI trên đề xuất (A3-05): `IX.CAHOC:<yyyymm>` — GIẢ ĐỊNH 4A3 (kho config có sẵn). Khối quyết = 7 khối + 4 khối ngoài 7 mà A3 ghi ra.
+TIEN_TO_BANG_QUYET = "IX.CAHOC:"
+QUYET = ("NHAN", "SUA", "BO")
+KHOI_QUYET = tuple(H.KHOI_4A) + ("ghep_pm", "plt_nhom", "plt_vendor", "h1000_loai")
+QUYET_TOI_DA = 2000                     # ô mỗi lần gọi — ⛔ vượt ⇒ LuatLa (một lần bấm "cả trang" ≤ trang)
+GIA_TRI_TOI_DA = 120
+_MA_KY = re.compile(r"\d{4}(0[1-9]|1[0-2])")
 
 
 class LuatLa(ValueError):
@@ -239,3 +249,77 @@ def ha(conn, ma: str, ly_do: str, *, actor: str) -> None:
     if cu["trang_thai"] != "DA_DUYET":
         raise LuatLa(f"rule {ma!r} đang {cu['trang_thai']}, ⛔ phải DA_DUYET mới hạ được")
     _them_ban(conn, cu, {"trang_thai": "DE_XUAT", "nguoi_duyet": None, "ly_do_ha": ly_do.strip()}, "luat_repo.ha", actor)
+
+
+# ══ A3-05 · quyết định Nhận · Sửa · Bỏ (ca học) ═══════════════════════════════════════════════════════════════════
+def _kiem_quyet(i: int, q: Any) -> list[str]:
+    if not isinstance(q, Mapping):
+        return [f"[{i}] phải đối tượng"]
+    loi = []
+    kg = q.get("khoa_ghep")
+    if not isinstance(kg, str) or not kg.strip() or "|" in kg or any(ord(c) < 32 for c in kg):
+        loi.append(f"[{i}] khoa_ghep rỗng / chứa `|` / ký tự điều khiển")
+    if q.get("khoi") not in KHOI_QUYET:
+        loi.append(f"[{i}] khoi={q.get('khoi')!r} ⛔ thuộc {list(KHOI_QUYET)}")
+    qd, cuoi = q.get("quyet"), q.get("gia_tri_cuoi")
+    if qd not in QUYET:
+        loi.append(f"[{i}] quyet={qd!r} ⛔ thuộc {list(QUYET)}")
+    elif qd == "BO":
+        if cuoi is not None:
+            loi.append(f"[{i}] quyet BO ⛔ mang gia_tri_cuoi (Bỏ = ⛔ có giá trị)")
+    elif not isinstance(cuoi, str) or not cuoi.strip() or len(cuoi) > GIA_TRI_TOI_DA or any(ord(c) < 32 for c in cuoi):
+        loi.append(f"[{i}] quyet {qd} đòi gia_tri_cuoi là chuỗi không rỗng ≤ {GIA_TRI_TOI_DA} ký tự, ⛔ ký tự điều khiển")
+    for k in ("de_xuat", "nguon", "ma_luat"):
+        if not isinstance(q.get(k, ""), str):
+            loi.append(f"[{i}] {k} phải chuỗi")
+    return loi
+
+
+def _bang_quyet(ky: str) -> str:
+    return TIEN_TO_BANG_QUYET + ky
+
+
+def ghi_quyet(conn, ky: Any, quyet: Sequence[Mapping[str, Any]], *, actor: str, lo_id: int | None = None) -> dict[str, int]:
+    """Ghi MỘT phiên bản `IX.CAHOC:<ky>` mang các quyết định của lần bấm (ĐỦ cả lô hoặc ⛔ ghi gì). `quyet` mỗi phần tử:
+    `{khoa_ghep, khoi, quyet ∈ NHAN|SUA|BO, gia_tri_cuoi (Bỏ = None), de_xuat, nguon, ma_luat}`. Bản MỚI NHẤT của khoá quyết định (chỉ-thêm)."""
+    actor = _actor(actor)
+    if not isinstance(ky, str) or not _MA_KY.fullmatch(ky):
+        raise LuatLa(f"ky={ky!r} ⛔ phải yyyymm (tháng 01–12), chuỗi 6 chữ số")
+    ds = list(quyet)
+    if not ds:
+        raise LuatLa("danh sách quyết định rỗng — ⛔ ghi bản 0 ô")
+    if len(ds) > QUYET_TOI_DA:
+        raise LuatLa(f"quá {QUYET_TOI_DA} ô một lần ({len(ds)})")
+    loi = [m for i, q in enumerate(ds) for m in _kiem_quyet(i, q)]
+    if loi:
+        raise LuatLa("quyết định ⛔ hợp lệ: " + "; ".join(loi))
+    khoa = [f"{q['khoa_ghep']}|{q['khoi']}" for q in ds]
+    trung = sorted({k for k in khoa if khoa.count(k) >= 2})
+    if trung:
+        raise LuatLa(f"ô trùng trong một lần gửi: {len(trung)} ô")
+    cu = doc_quyet(conn, ky)
+    cap = []
+    for q, k in zip(ds, khoa):
+        pb = int(cu.get((q["khoa_ghep"], q["khoi"]), {}).get("phien_ban", 0)) + 1
+        cap.append((k, {"khoa_ghep": q["khoa_ghep"], "khoi": q["khoi"], "quyet": q["quyet"], "gia_tri_cuoi": q.get("gia_tri_cuoi"),
+                        "de_xuat": q.get("de_xuat", ""), "nguon": q.get("nguon", ""), "ma_luat": q.get("ma_luat", ""),
+                        "lo_id": lo_id, "phien_ban": pb}))
+    chc.nap(conn, _bang_quyet(ky), cap, nguon="luat_repo.ghi_quyet", actor=actor)
+    return {"ghi": len(cap)}
+
+
+def doc_quyet(conn, ky: Any) -> dict[tuple[str, str], dict[str, Any]]:
+    """`{(khoa_ghep, khối): quyết định mới nhất + actor + luc}` của kỳ. Kỳ chưa có quyết định ⇒ `{}` (⛔ lỗi)."""
+    if not isinstance(ky, str) or not _MA_KY.fullmatch(ky):
+        raise LuatLa(f"ky={ky!r} ⛔ phải yyyymm (tháng 01–12), chuỗi 6 chữ số")
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT DISTINCT ON (d.khoa) d.gia_tri, b.actor, b.luc FROM fls_cau_hinh_ban b "
+            "JOIN fls_cau_hinh_dong d ON d.ban_id = b.ban_id WHERE b.bang = %s ORDER BY d.khoa, b.phien_ban DESC",
+            (_bang_quyet(ky),))
+        ra: dict[tuple[str, str], dict[str, Any]] = {}
+        for gt, actor, luc in cur.fetchall():
+            r = dict(gt)
+            r["actor"], r["luc"] = actor, luc
+            ra[(r["khoa_ghep"], r["khoi"])] = r
+    return ra

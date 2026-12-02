@@ -148,8 +148,17 @@ def _bang_luat(bang: str) -> bool:
     return bang.startswith(_TIEN_TO_LUAT) and re.fullmatch(r"[a-z0-9_]{1,24}", bang[len(_TIEN_TO_LUAT):]) is not None
 
 
+_TIEN_TO_CAHOC = "IX.CAHOC:"
+
+
+def _bang_cahoc(bang: str) -> bool:
+    """`IX.CAHOC:<yyyymm>` — quyết định Nhận/Sửa/Bỏ của NGƯỜI trên đề xuất của Agent 3 (`WO-449` 4A3 · A3-05): MỘT `bang` MỖI kỳ.
+    Nhận theo MẪU kỳ 6 chữ số (tháng 01–12) — ⛔ tiền tố trần, ⛔ kỳ lạ."""
+    return bang.startswith(_TIEN_TO_CAHOC) and re.fullmatch(r"\d{4}(0[1-9]|1[0-2])", bang[len(_TIEN_TO_CAHOC):]) is not None
+
+
 def _soi_bang(bang: str) -> None:
-    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang) and not _bang_luat(bang):
+    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang) and not _bang_luat(bang) and not _bang_cahoc(bang):
         raise BangLa(
             "⛔ `bang=%r` ⛔ trong danh mục config %s — nguồn lạ, ⛔ phải "
             "*'chưa khai'*" % (bang, sorted(BANG_HOP_LE)))
