@@ -120,6 +120,33 @@ def test_cash_so_la_111_ngay_luon_MM_dd_yyyy_va_tieu_de_RI_TIEN():
     assert hang[0]["Tài khoản"] == "R | SYNC_cash" and hang[0]["Mã TK"] == "SYNC"
 
 
+def test_cash_ngay_MD_do_ap_cot_co_dinh_ghi_de_ca_khi_nguon_gan_sai_va_ly_do_nói_ro():
+    b = dx.de_xuat(CASH, "x.csv", KY, None, ho="cash")
+    assert "cố định MD" in b["ly_do"]["Ngày chứng từ"]
+    cot = dx.ap_cot_co_dinh("cash", [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Transaction date", "thu_tu": "DM"}])
+    assert next(c for c in cot if c["ri"] == "Ngày chứng từ")["thu_tu"] == "MD"                        # ghi ĐÈ (mô hình trả DM)
+    assert {"ri": "Sổ", "phep": "HANG", "gia_tri": "111"} in cot
+    bank = dx.ap_cot_co_dinh("bank", [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Transaction date", "thu_tu": "DM"}])
+    assert next(c for c in bank if c["ri"] == "Ngày chứng từ")["thu_tu"] == "DM" and {"ri": "Sổ", "phep": "HANG", "gia_tri": "112"} in bank
+
+
+def test_ban_bank_cash_so_sai_hoac_thieu_la_09_ban_cu_phien_ban_la_09():
+    for ho, nd in (("bank", BANK), ("cash", CASH)):
+        b = duyet(nd, ho)
+        assert ch.chuan_hoa(nd, b)[1]["ket"] == "XANH", ho
+        sai = {"bank": "111", "cash": "112"}[ho]
+        b1 = duyet(nd, ho)
+        next(c for c in b1["cot"] if c["ri"] == "Sổ")["gia_tri"] = sai                         # bank mang Sổ 111 (hoặc ngược lại)
+        assert ch.chuan_hoa(nd, b1)[1]["luat"] == ["R-ANHXA-09"], ho
+        b2 = duyet(nd, ho)
+        b2["cot"] = [c for c in b2["cot"] if c["ri"] != "Sổ"]
+        assert ch.chuan_hoa(nd, b2)[1]["luat"] == ["R-ANHXA-09"], ho
+    for v in (1, 3, None, "2"):
+        bv = duyet(BANK, "bank")
+        bv["phien_ban_luoc_do"] = v
+        assert ch.chuan_hoa(BANK, bv)[1]["luat"] == ["R-ANHXA-09"], v                           # ⛔ áp bản lược đồ cũ/lạ — người duyệt LẠI
+
+
 def test_cash_ngay_dang_DM_la_ngoai_dang_08_khong_doc_lang():
     nd = csv_bytes(TD_CASH, [["25/09/2026", "x", "VND", "", "1,500", "PC0001", "R | SYNC_cash", "1", "", "", "9"]])
     csv_ri, d = ch.chuan_hoa(nd, duyet(nd, "cash"))

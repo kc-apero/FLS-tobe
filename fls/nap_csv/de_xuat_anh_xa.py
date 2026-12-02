@@ -501,8 +501,7 @@ def _anh_xa_theo_ho(ho: str, rows: list[list[str]], h: int, ten_cot: list[str], 
         if ri in cot_ngay:
             uv = (c.get("dang_ngay") or {}).get("thu_tu_ung_vien") or []
             tt = uv[0] if len(uv) == 1 else "DM"
-            if ho in THU_TU_NGAY_CO_DINH:
-                tt = THU_TU_NGAY_CO_DINH[ho]
+            if ho in THU_TU_NGAY_CO_DINH:                           # thứ tự do `ap_cot_co_dinh` ghi (MỘT chỗ — cả đường mô hình lẫn heuristic)
                 ly[ri] += f"; {ho} luôn ngày MM/dd/yyyy (script ghi) — thứ tự cố định MD"
             elif len(uv) != 1:
                 mo_ho.append("thứ tự ngày mơ hồ")
