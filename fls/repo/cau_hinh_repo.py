@@ -139,8 +139,17 @@ def _bang_anh_xa(bang: str) -> bool:
     return bang.startswith(tien) and re.fullmatch(r"[0-9a-f]{64}", bang[len(tien):]) is not None
 
 
+_TIEN_TO_LUAT = "IX.LUAT:"
+
+
+def _bang_luat(bang: str) -> bool:
+    """`IX.LUAT:<khối>` — kho RULE của Agent 3 (`WO-449` 4A3 · A3-01): MỘT `bang` MỖI khối. Nhận theo MẪU `[a-z0-9_]{1,24}` sau tiền tố;
+    danh mục khối (7 khối hợp đồng + `plt` + `h1000`) do `fls.repo.luat_repo` canh — ⛔ ở đây (tầng này ⛔ biết rule)."""
+    return bang.startswith(_TIEN_TO_LUAT) and re.fullmatch(r"[a-z0-9_]{1,24}", bang[len(_TIEN_TO_LUAT):]) is not None
+
+
 def _soi_bang(bang: str) -> None:
-    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang):
+    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang) and not _bang_luat(bang):
         raise BangLa(
             "⛔ `bang=%r` ⛔ trong danh mục config %s — nguồn lạ, ⛔ phải "
             "*'chưa khai'*" % (bang, sorted(BANG_HOP_LE)))

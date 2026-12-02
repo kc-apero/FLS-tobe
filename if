@@ -1,0 +1,9 @@
+KHÔNG TÌM THẤY: and r[ho_tro_giu] >= H.NGUONG_HO_TRO_GIU and
+KHÔNG TÌM THẤY: r[ho_tro_hoc] >= H.NGUONG_HO_TRO_HOC
+ĐỎ   |     if not du_dieu_kien(cu): ⇒     if False: | 1 failed, 26 passed in 0.56s
+ĐỎ   |             bo_qua += 1             continue ⇒             pass | 1 failed, 5 passed in 0.39s
+KHÔNG TÌM THẤY:     if cu[trang_thai] != DA_DUYET:
+        raise LuatLa(frul
+XANH ⛔ | {ma!r} ⇒  | 46 passed in 0.77s
+KHÔNG TÌM THẤY: đang=
+KHÔNG TÌM THẤY: False:
