@@ -751,6 +751,17 @@ def _goc_khoa(kg: str) -> tuple[str, int]:
     return (m["b"], int(m["n"])) if m and m["n"] else (kg, 1)
 
 
+KHOI_PM = ("hd", "pay_type", "cdt1")                  # ba khối lấy từ cột PM H · S · T của L1 (nằm trong H…V)
+
+
+def _as_is_truot(d: Dong, x: dict) -> bool:
+    """`A2-02_AS_IS_TRUOT` (hợp đồng fb8ca96): FLS GHÉP dòng (L1 gốc có `ID PMLine` — hình A·B·C) mà AS-IS `#N/A` ở các cột PM dù mã trùng. A2 ⛔ biết AS-IS ⇒
+    A4-12 tự gán. ĐO được qua ảnh: Classifying AS-IS của CẢ BA khối PM (`hd` · `pay_type` · `cdt1`) = `Need to manual input` (= `iferror(#N/A)`).
+    [GIẢ ĐỊNH BG-459] ảnh ⛔ mang 15 cột H…V, chỉ 7 Classifying ⇒ ba khối PM là đại diện; đáp án vắng `classifying` ⇒ ⛔ gán. Đo trên L1 GỐC (trước V1)."""
+    cls = x.get("classifying")
+    return bool(_g(d.r, CHU_PM_LINE)) and isinstance(cls, dict) and all(cls.get(k) == NEED for k in KHOI_PM)
+
+
 def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
     """A4-12 — % ô Final 7 khối khớp đáp án AS-IS; ô "khác AS-IS có tên" ⛔ tính trượt, in riêng theo tên."""
     if dap_an is None:
@@ -776,12 +787,15 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
             continue
         x = ds[n - 1]
         n_dong += 1
+        truot = _as_is_truot(d, x)
         for k in KHOI:
             mong = x["final"].get(k) if isinstance(x.get("final"), dict) else None
             if mong in (None, ""):
                 continue
             o = view[d.kg]["o"][k]
             ten = list(ten_cua.get(d.kg, []))
+            if truot and k in KHOI_PM:
+                ten.append("A2-02_AS_IS_TRUOT")
             if (o.cls_nguon == "PLT" and o.cls != NEED) or (o.final and o.final_nguon == "PLT"):
                 ten.append("A2-08_PLT_N")
             elif (o.cls_nguon == "H1000" and o.cls != NEED) or (o.final and o.final_nguon == "H1000"):

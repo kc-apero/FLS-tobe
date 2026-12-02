@@ -177,14 +177,15 @@ def tham_chieu_tu_fixture() -> dict | None:
 
 
 def doc_dap_an_hd1(p: Path, ky: str) -> list[dict]:
-    """Ảnh `itl_ledge_adjustment_song_*.json` ⇒ `[{khoa_ghep, ky, final:{khối: giá trị}}]` — CHỈ kỳ `ky` (⛔ giữ cả 12.722 dòng)."""
+    """Ảnh `itl_ledge_adjustment_song_*.json` ⇒ `[{khoa_ghep, ky, final:{khối: giá trị}, classifying:{khối: giá trị}}]` — CHỈ kỳ `ky` (⛔ giữ cả 12.722 dòng)."""
     d = doc_json(p, "--dap-an-hd1")
     ra = []
     for x in d.get("dong") or []:
         if (x.get("ky") or {}).get("chu") != ky:
             continue
         ra.append({"khoa_ghep": (x.get("khoa_ghep") or {}).get("chu"), "ky": ky,
-                   "final": {k: (x.get(f"{k}_final") or {}).get("chu") for k in a4_soat.KHOI}})
+                   "final": {k: (x.get(f"{k}_final") or {}).get("chu") for k in a4_soat.KHOI},
+                   "classifying": {k: (x.get(f"{k}_classifying") or {}).get("chu") for k in a4_soat.KHOI}})   # A2-02_AS_IS_TRUOT
     return ra
 
 

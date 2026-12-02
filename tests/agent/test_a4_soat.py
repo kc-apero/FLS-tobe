@@ -800,3 +800,45 @@ def test_BAT_THUONG_ghi_nguon_de_xuat_va_ly_do_cua_mo_hinh_R1_04():
     assert hang[g.khoa(2)][cot.index("nguon_de_xuat")] == "MODEL"
     kq0 = chay(op03())
     assert {h[cot.index("nguon_de_xuat")] for h in ma_cua(kq0, "A4-02")} == {"MA"}
+
+
+# ───────────────────────────── A2-02_AS_IS_TRUOT (hợp đồng fb8ca96): A4-12 tự gán, ⛔ tính trượt HD1 ─────────────────────────────
+def dap_cls(n, cls_khoi=("hd", "pay_type", "cdt1"), **final):
+    d = dap(n, **final)
+    d["classifying"] = {k: (g.NEED if k in cls_khoi else None) for k in g.KHOI}
+    return d
+
+
+def test_A2_02_AS_IS_TRUOT_ghep_hinh_A_ma_AS_IS_N_A_o_PM_thi_tu_gan_nhan_va_khong_tinh_truot():
+    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P")]
+    kq = chay(rows, dap_an_hd1=[dap_cls(1, hd="AS-IS-KHAC", cdt1="AS-IS-KHAC", pay_type="AS-IS-KHAC", id_payee="VD1")])
+    tom = kq["hd1"]["tom_tat"]
+    assert tom["khac_as_is"] == {"A2-02_AS_IS_TRUOT": 3} and "A2-02_AS_IS_TRUOT" in hd.MA_KHAC_AS_IS
+    assert tom["mau_so"] == 1 and tom["lech"] == 0 and tom["trong"] == 1                       # chỉ còn ô `id_payee` (⛔ thuộc ba khối PM)
+
+
+def test_A2_02_AS_IS_TRUOT_khong_gan_khi_AS_IS_co_gia_tri_hoac_FLS_khong_ghep():
+    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P"), g.dong_l1(2)]
+    khong = dap(1, hd="H1", cdt1="C1", pay_type="P")
+    khong["classifying"] = {k: "AS-IS-CO" for k in g.KHOI}                                    # AS-IS KHÔNG #N/A ⇒ ⛔ gán
+    chua = dap_cls(2, hd="X", cdt1="X", pay_type="X")                                          # FLS ⛔ ghép dòng 2 ⇒ ⛔ gán (AS-IS #N/A là ĐÚNG)
+    kq = chay(rows, dap_an_hd1=[khong, chua])
+    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"]
+
+
+def test_A2_02_AS_IS_TRUOT_can_ca_ba_khoi_PM_N_A_chi_hai_khoi_thi_khong_gan():
+    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P")]
+    kq = chay(rows, dap_an_hd1=[dap_cls(1, cls_khoi=("hd", "cdt1"), hd="X", cdt1="X", pay_type="P")])
+    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"]
+
+
+def test_A2_02_AS_IS_TRUOT_vang_classifying_o_dap_an_thi_khong_gan_va_khong_vo():
+    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P")]
+    kq = chay(rows, dap_an_hd1=[dap(1, hd="H1", cdt1="C1", pay_type="P")])                      # đáp án ⛔ mang `classifying`
+    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"] and kq["hd1"]["tom_tat"]["khop"] == 3
+
+
+def test_A2_02_AS_IS_TRUOT_do_tren_dong_goc_ghep_truoc_V1_ke_ca_khi_A4_go_ghep():
+    rows = op03()                                                                              # V1 gỡ ghép cả hai dòng
+    kq = chay(rows, dap_an_hd1=[dap_cls(1, hd="AS-IS-KHAC", cdt1="AS-IS-KHAC", pay_type="AS-IS-KHAC")])
+    assert kq["hd1"]["tom_tat"]["khac_as_is"].get("A2-02_AS_IS_TRUOT") == 3

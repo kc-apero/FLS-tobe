@@ -394,3 +394,12 @@ def test_dung_doi_chieu_a1_ghi_nhan_dong_RI_o_tien_khong_phai_so():
     ri = {"bank": [dict(bank_hang(1), **{"PS Có": "abc"}), bank_hang(2)]}
     dc, ghi = c4.dung_doi_chieu_a1(ri, None)
     assert any("1 dòng RI có ô tiền" in x for x in ghi) and dc["bank"]["sigma"]["co_ri"] == "1000000"
+
+
+def test_doc_dap_an_hd1_mang_theo_classifying_cua_bay_khoi(tmp_path):
+    da = tmp_path / "da.json"
+    da.write_text(json.dumps({"dong": [{"ky": {"chu": KY}, "khoa_ghep": {"chu": "b"}, "hd_final": {"chu": "H"}, "hd_classifying": {"chu": "Need to manual input"},
+                                        "cdt1_classifying": {"chu": "C1"}}]}), encoding="utf-8")
+    d = c4.doc_dap_an_hd1(da, KY)
+    assert d[0]["classifying"]["hd"] == "Need to manual input" and d[0]["classifying"]["cdt1"] == "C1" and d[0]["classifying"]["svc_end"] is None
+    assert set(d[0]["classifying"]) == set(s4.KHOI)
