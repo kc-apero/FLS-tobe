@@ -58,5 +58,5 @@ Ngoài phạm vi (⛔ lọc): `H1000_CHI_TIET` (9.710 dòng, theo `Kỳ lương`
 ## Dở · rủi ro
 - 15 failed / 15 errors **ngoài làn**, KHÔNG chạy lại trên nền sạch để so (hết thời gian) — [Inference] dữ liệu kho thật vắng (cụm 5437 trống) và môi trường trình duyệt; orchestrator đối chiếu bằng `--duong-nen`.
 - Bản đo sống của S2 là SỐNG: một lượt đọc thiếu ⇒ cổng `mong` hàng thô của `do_a2_voi_raw` ĐỎ trước khi tính.
-- `chay_lo_goc` (lô) chưa truyền `--as-is-truot`: HD1 qua lô ra `chưa đo` (ĐỎ) tới khi lô gọi `do_a2_voi_raw --ghi-as-is-truot` — cần quyết định của orchestrator.
+- **P2 BACKLOG** (orchestrator quyết 02/12: giữ, ⛔ sửa giờ): `chay_lo_goc` (lô) chưa truyền `--as-is-truot` ⇒ HD1 qua lô ra `chưa đo` (ĐỎ — Đ5 đúng) tới khi lô gọi `do_a2_voi_raw --ghi-as-is-truot`.
 - Backlog: R1-05 · R1-06 · R1-10 · R1-11 (BG-459 §H) giữ nguyên.
