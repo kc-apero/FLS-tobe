@@ -427,7 +427,8 @@ def test_tieu_de_khac_hoa_thuong_va_khoang_trang_van_nhan_va_doc_dung_cot(tmp_pa
                                            ("1,234", "1234", True), ("0,500", "0.500", True), ("00,500", "00.500", True),
                                            ("01,234", "01.234", True), ("0,5", "0.5", False), ("0,50", "0.50", False),
                                            ("(1,500)", "-1500", True), ("-2,000", "-2000", True), ("1.234", "1234", True),
-                                           ("", "", False), ("1234567", "1234567", False), ("3080.5", "3080.5", False)])
+                                           ("", "", False), ("1234567", "1234567", False), ("3080.5", "3080.5", False),
+                                           ("0.500", "0.500", False), ("0.123", "0.123", False), ("-0.500", "-0.500", False)])   # A0212-R1-01: ⛔ ×1000
 def test_chuan_so_phay_nghin_khong_bi_doc_thanh_thap_phan(chu, mong, mo_ho):
     """Bia: `parse_so("500,000")` = 500 (VN thập phân) ⇒ tiền sai 1000 lần. Chuẩn hoá khi ĐỌC: phẩy + đúng 3 số = NGHÌN."""
     assert rt.chuan_so(chu) == (mong, mo_ho)

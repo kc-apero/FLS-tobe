@@ -1,0 +1,574 @@
+# -*- coding: utf-8 -*-
+"""A1 ĐỀ XUẤT BẢN ÁNH XẠ — `WO-419` (làn B · lát 02/12) · ISP v3.2.3 Step 3 (T1b rút) + Step 45 (AX11 rút) · AP §4.5.2.5 ②.
+
+`de_xuat(noi_dung, ten, ky, ncc) -> dict` — bản K1 *(`khuon_anh_xa.KHOA_BAN`)* trạng thái `DE_XUAT`:
+  · `ncc=None` ⇒ CHỈ heuristic bằng mã *(từ đồng nghĩa tên cột Anh/Việt)* — GIẢ tất định, dùng cho bài.
+  · `ncc` có ⇒ lời gọi = tên cột + hồ sơ cột do MÃ tính + 3 dòng mẫu ĐÃ CHE *(`che_o`)*; mô hình trả JSON theo K1; MÃ kiểm
+    *(`kiem_ban`: `ri` ∈ `LUOC_DO[ho]` · `phep` ∈ `PHEP` · `quy_tac_dau` ∈ `QUY_TAC_DAU` · `mau` ∈ `MAU_TRICH` · cột gốc tồn tại)*.
+    Sai ⇒ lùi về heuristic, `ly_do` mang MÃ LÙI có tên *(`canh["ma_lui"]` ∈ `MA_LUI`)* — ⛔ ngoại lệ trần trụi.
+
+⭐ **Tiền ⛔ bao giờ đi qua mô hình** *(QĐ-ITL-154 · AC26 · R-ANHXA-04)*: canh HAI chiều bằng MÃ:
+   VÀO — `dau_ro(tệp, lời gọi)` đếm số ô tiền/số của tệp xuất hiện trong lời gọi; > 0 ⇒ ⛔ gửi *(0 byte tới mô hình)*.
+   RA  — `dau_ro_dau_ra(tệp, đầu ra)` = rò như trên + chuỗi ≥ 4 chữ số liền / số có dấu nghìn *(AP ②(c))*; > 0 ⇒ bỏ đề xuất.
+   Phép đo ra `0` chỉ có nghĩa khi bắt được khi có rò ⇒ bài `test_B2_*CHUNG_MINH_DO*` phá che / phá canh RA để thấy ĐỎ (Đ5).
+⭐ **Trần USD 0,20/tệp** *(`TRAN_USD_MOI_TEP`)*: ƯỚC trước khi gửi ≥ trần ⇒ ⛔ gửi · USD THẬT sau lời gọi > trần ⇒ bỏ đầu ra.
+   Slug ghim `anthropic/claude-sonnet-5.5` *(`openrouter_mo_hinh.json`, ZDR)*; khoá chỉ từ `OPENROUTER_API_KEY` *(adapter `OpenRouterChat`)*.
+⭐ **Tài khoản** *(RR1 01/12, đo bằng SA chỉ-đọc)*: `Tài khoản` ⛔ tra bảng — là `REGEXEXTRACT(Source, "\\|\\s*([A-Z0-9]+)_")`
+   ⇒ phép `TRICH` mẫu `TK_TU_SOURCE` ∈ `MAU_TRICH` *(orchestrator chốt 02/12)*; heuristic chỉ đề xuất khi ≥ 90% ô `Source` khớp mẫu.
+⭐ **Nhãn Đ4**: `thieu` = cột BẮT BUỘC của họ mà bản ⛔ phủ *(PS Nợ/PS Có coi là phủ khi có `cot_no`+`cot_co` hoặc `cot_tien_co_dau`)* ·
+   `chi_phi.so_goi` = số lời gọi ĐÃ gửi · `canh.dau_ro_*` = số GIÁ TRỊ tiền/số của tệp thấy trong văn bản *(⛔ in giá trị)*.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+import sys
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+from fls.agent import mo_hinh as mh
+from fls.nap_csv import ho_so_cot as hs
+from fls.nap_csv import khai_ho
+from fls.nap_csv import khuon_anh_xa as k
+
+GOC = Path(__file__).resolve().parents[2]
+TEP_PROMPT = Path(__file__).with_name("prompt") / "A1_de_xuat_anh_xa.md"
+SLUG_A1 = "anthropic/claude-sonnet-5.5"
+TRAN_USD_MOI_TEP = 0.20           # WO-419 · chủ 01/12: trần MỖI TỆP của lời gọi đề xuất
+MAX_TOKEN_RA = 4000
+SO_DONG_MAU = 3                   # AP §4.5.2.5 ②b: k = 3 dòng mẫu đã che
+NGUONG_TRICH = (9, 10)            # ≥ 90% ô `Source` khớp mẫu mới đề xuất TRICH
+MA_LUI = ("JSON_HONG", "SAI_LUOC_DO", "VUOT_TRAN", "LOI_API", "CAM_GOI", "LOI_KHAC", "R-ANHXA-04")
+DO_TIN = ("cao", "vừa", "thấp")
+#: Độ tin theo cột RI là SỐ ∈ [0, 1] *(orchestrator 02/12: `do_tin` = `{tên cột RI: số}`)*; nhãn chữ ⇒ số: cao 0,9 · vừa 0,6 · thấp 0,3.
+SO_TIN = {"cao": 0.9, "vừa": 0.6, "thấp": 0.3}
+KHOA_CHUNG = "*"                  # `ly_do["*"]` = lý do chung của cả bản (vd "mô hình trả sai lược đồ")
+
+#: Cột BẮT BUỘC mỗi họ (Q4 chủ chốt 30/11 = A: chỉ khoá giao dịch) — NGUỒN: bank = KEY7 trừ `Diễn giải` (6, AP §4.5.1.5 ②) · FPS =
+#: `ID PMLine` + `Reference number` (2, cùng chỗ) · H1000 = KEY7 · PLT chưa khai (chờ chủ ký — C5) ⇒ `None` ⇒ `thieu = None` (KHÔNG ĐO ĐƯỢC, ⛔ coi là đủ — R-DU-06).
+#: ⭐ R1-01 (KQ-421): DẪN XUẤT = nguồn ∩ `LUOC_DO[ho]` — cột ⛔ thuộc lược đồ RI của họ thì ⛔ có cách phủ ⇒ đòi nó là báo thiếu VĨNH VIỄN
+#:   (H1000: KEY7 7 cột − `Số chứng từ` − `Diễn giải` = 5). Bài ghim `BAT_BUOC[ho] ⊆ LUOC_DO[ho]` ∀ ho. `ri_can.py` (AX11) tới thì thay nguồn, giữ phép ∩.
+_BAT_BUOC_GOC: dict[str, tuple[str, ...] | None] = {
+    "bank": tuple(c for c in khai_ho.KEY7 if c != "Diễn giải"),
+    "p100": ("ID PMLine", "Reference number"),
+    "h1000": khai_ho.KEY7,
+    "plt": None,
+}
+
+
+def _dan_xuat_bat_buoc() -> dict[str, tuple[str, ...] | None]:
+    ld = luoc_do()
+    return {ho: (None if goc is None else tuple(c for c in goc if c in ld[ho])) for ho, goc in _BAT_BUOC_GOC.items()}
+
+
+TEN_NO_CO = ("PS Nợ", "PS Có")
+
+
+# ───────────────────────────── lược đồ RI (đọc muộn từ R0) ─────────────────────────────
+_LUOC_DO: dict[str, tuple[str, ...]] | None = None
+
+
+def luoc_do() -> dict[str, tuple[str, ...]]:
+    """`tools/ri_thang.LUOC_DO` — MỘT nguồn (⛔ chép lần hai). `fls/` ⛔ nhập `tools/` ở đầu tệp ⇒ đọc muộn, đúng một chỗ."""
+    global _LUOC_DO
+    if _LUOC_DO is None:
+        try:
+            import ri_thang                                    # noqa: PLC0415
+        except ImportError:
+            sys.path.insert(0, str(GOC / "tools"))
+            import ri_thang                                    # noqa: PLC0415
+        _LUOC_DO = dict(ri_thang.LUOC_DO)
+    return _LUOC_DO
+
+
+BAT_BUOC: dict[str, tuple[str, ...] | None] = _dan_xuat_bat_buoc()
+
+
+# ───────────────────────────── che ô theo HÌNH DẠNG ─────────────────────────────
+_MAU_NGAY_TRONG_CHU = re.compile(r"(\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b)")
+#: Lớp ký tự gom nhóm: `.` `,` + dấu nháy đơn thẳng/cong (kiểu Thuỵ Sĩ `1'234'567`) + NBSP/NNBSP — MỘT chỗ cho `che_o`, `tap_ro`, `dau_ro` (R1-07).
+_NHOM = "[\\d.,'\u2019\u00a0\u202f]"
+_CUM_SO = re.compile(rf"\d{_NHOM}*\d|\d")
+
+
+def _chu_so_9(s: str) -> str:
+    return "".join("9" if c.isdigit() else c for c in s)
+
+
+def che_o(gia_tri: str, kieu: str) -> str:
+    """Che MỘT ô theo HÌNH DẠNG của ô (⛔ theo danh sách cột): `so` ⇒ chữ số→9 · `ngay` ⇒ chữ số→9 · `chu` ⇒ email · điện thoại · tên
+    người · cụm số ≥ 4 chữ số (kể cả dấu nghìn, kể cả dính chữ) ⇒ thẻ; ngày TRONG chữ giữ hình dạng. `chu` mặc định cho kiểu lạ."""
+    t = gia_tri or ""
+    if kieu in ("so", "ngay"):
+        return _chu_so_9(t)
+    from fls.agent.che import che_noi_dung                     # noqa: PLC0415 — bộ che NFR-I13 dùng lại, ⛔ viết lần hai
+    t, _ = che_noi_dung(t)
+    phan = _MAU_NGAY_TRONG_CHU.split(t)
+    for i in range(0, len(phan), 2):                           # chỉ phần NGOÀI ngày
+        phan[i] = _CUM_SO.sub(lambda m: "<SO>" if len(re.sub(r"\D", "", m.group())) >= 4 else m.group(), phan[i])
+    for i in range(1, len(phan), 2):
+        phan[i] = _chu_so_9(phan[i])
+    return "".join(phan)
+
+
+# ───────────────────────────── canh tiền R-ANHXA-04 ─────────────────────────────
+_RO_RA_SO_LIEN = re.compile(r"\d{4,}")
+_RO_RA_NGHIN = re.compile(r"\d{1,3}(?:[.,]\d{3})+")
+
+
+def _chu_so_cua(m: str) -> set[str]:
+    """Một cụm số ⇒ {chỉ chữ số; phần nguyên (bỏ đuôi thập phân 1–2 chữ số)} — chỉ giữ ≥ 4 chữ số."""
+    d = re.sub(r"\D", "", m)
+    ra = {d}
+    t = re.match(r"^(.*\d)[.,](\d{1,2})$", m)
+    if t:
+        ra.add(re.sub(r"\D", "", t.group(1)))
+    return {x for x in ra if len(x) >= 4}
+
+
+def tap_ro(noi_dung: bytes) -> set[str]:
+    """Tập chuỗi chữ số CỦA TỆP mà mô hình ⛔ được thấy: mọi ô trong cột SỐ + mọi cụm ≥ 4 chữ số trong cột CHỮ (diễn giải · mã · số TK).
+    Cột NGÀY và cột CẤM ⛔ vào (cột cấm đã bị bỏ trước khi đọc). Chỉ ≥ 4 chữ số (≤ 3 chữ số ⇒ ⛔ phân biệt được với chữ thường)."""
+    rows, _ = hs.doc_csv(noi_dung)
+    try:
+        h = hs.tim_hang_tieu_de(rows)
+    except hs.KhongThayTieuDe:
+        return set()
+    p = hs.ho_so(rows, h)
+    ra: set[str] = set()
+    for c in p["cot"]:
+        if c["cam"] or c["kieu"] == "ngay":
+            continue
+        i = c["vi_tri"]
+        for r in rows[h + 1:]:
+            o = (r[i] if i < len(r) else "").strip()
+            if not o:
+                continue
+            if c["kieu"] == "so" and hs.la_so(o):
+                ra |= _chu_so_cua(o)
+            elif c["kieu"] != "so":
+                for m in _CUM_SO.finditer(o):
+                    ra |= _chu_so_cua(m.group())
+                ra |= {x for x in re.findall(r"\d+", o) if len(x) >= 4}
+    return ra
+
+
+def dau_ro(noi_dung: bytes, van_ban: str, an_toan: set[str] | frozenset[str] = frozenset(), *, tap: set[str] | None = None) -> int:
+    """Số GIÁ TRỊ tiền/số của tệp thấy trong `van_ban` (⛔ in giá trị). `an_toan` = chữ số của các số do MÃ tự chèn (đếm · vị trí · kỳ) —
+    ⚠ giá trị tệp TRÙNG ĐÚNG một số an toàn thì ⛔ phân biệt được (chỗ yếu khai ở BG-420)."""
+    rd = tap_ro(noi_dung) if tap is None else tap
+    thay: set[str] = set()
+    for m in _CUM_SO.finditer(van_ban):
+        thay |= _chu_so_cua(m.group())
+    thay |= {x for x in re.findall(r"\d+", van_ban) if len(x) >= 4}
+    return len((rd & thay) - set(an_toan))
+
+
+def dau_ro_dau_ra(noi_dung: bytes, van_ban: str, an_toan: set[str] | frozenset[str] = frozenset(), *, tap: set[str] | None = None) -> int:
+    """CHIỀU RA: rò như `dau_ro` + mọi chuỗi ≥ 4 chữ số liền / số có dấu nghìn trong đầu ra (AP ②(c)). Đầu ra hợp lệ ⛔ cần số ≥ 4 chữ số."""
+    return (dau_ro(noi_dung, van_ban, an_toan, tap=tap)
+            + len(_RO_RA_SO_LIEN.findall(van_ban)) + len(_RO_RA_NGHIN.findall(van_ban)))
+
+
+# ───────────────────────────── từ đồng nghĩa (heuristic) ─────────────────────────────
+def chuan_khoa(s: str) -> str:
+    """Bỏ dấu · hạ chữ · mọi ký tự không phải chữ/số ⇒ cách."""
+    n = unicodedata.normalize("NFD", (s or "").replace("đ", "d").replace("Đ", "D"))
+    n = "".join(c for c in n if unicodedata.category(c) != "Mn").casefold()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", n).split())
+
+
+_NGAY = ("transaction date", "date", "posting date", "booking date", "value date", "txn date", "ngay chung tu", "ngay giao dich",
+         "ngay hach toan", "ngay", "timestamp")
+_SO_CT = ("reference number", "reference", "ref", "ref no", "reference no", "so chung tu", "so tham chieu", "ma giao dich",
+          "transaction id", "transaction number")
+_DIEN_GIAI = ("description", "details", "narrative", "memo", "remarks", "dien giai", "noi dung", "noi dung giao dich")
+_TIEN_TE = ("currency", "ccy", "don vi tien te", "loai tien", "tien te")
+_NO = ("debit", "debit amount", "ps no", "phat sinh no", "no", "ghi no", "withdrawal", "money out", "tien ra", "rut tien")
+_CO = ("credit", "credit amount", "ps co", "phat sinh co", "co", "ghi co", "deposit", "money in", "tien vao", "nop tien")
+_CO_DAU = ("amount", "so tien", "transaction amount", "value", "gia tri")
+_NGUON = ("source", "nguon")
+#: RI → từ đồng nghĩa, THEO HỌ (cùng tên Anh có thể là cột khác nhau ở họ khác: `Reference number` bank = Số chứng từ · FPS = chính nó).
+DONG_NGHIA: dict[str, dict[str, tuple[str, ...]]] = {
+    "bank": {"Ngày chứng từ": _NGAY, "Số chứng từ": _SO_CT, "Diễn giải": _DIEN_GIAI, "Đơn vị tiền tệ": _TIEN_TE},
+    "h1000": {"Ngày chứng từ": _NGAY, "Đơn vị tiền tệ": _TIEN_TE},
+    "p100": {"Timestamp": ("timestamp", "time stamp", "thoi gian"), "ID PMLine": ("id pmline", "pm line id", "pmline"),
+             "Reference number": ("reference number", "reference no"), "Đơn vị tiền tệ (Currency)": _TIEN_TE,
+             "Tổng số tiền thanh toán (Transaction Amount)": ("transaction amount", "amount", "so tien", "tong so tien")},
+    "plt": {"ITL ID": ("itl id",), "PE Amount": ("pe amount",), "PM Amount": ("pm amount",)},
+}
+
+
+def _tim(ten_cot: list[str], tu: tuple[str, ...], da_dung: set[int]) -> int | None:
+    kh = [chuan_khoa(t) for t in ten_cot]
+    for t in tu:                                              # ưu tiên theo thứ tự từ (tên đầy đủ trước tên ngắn)
+        for i, x in enumerate(kh):
+            if x == t and i not in da_dung and ten_cot[i] and not hs.la_cot_cam(ten_cot[i]):
+                return i
+    return None
+
+
+def ty_le_khop_mau_hang(rows: list[list[str]], h: int, ten_goc: str, mau: str) -> tuple[int, int]:
+    """(số ô khớp mẫu, số ô có chữ) của cột `ten_goc` — mẫu ∈ `MAU_TRICH`, nhóm 1 khác rỗng. Cột ⛔ tồn tại ⇒ (0, 0)."""
+    ten = hs.ten_cot(rows, h)
+    if ten_goc not in ten:
+        return 0, 0
+    i = ten.index(ten_goc)
+    re_ = re.compile(k.MAU_TRICH[mau])
+    khop = co = 0
+    for r in rows[h + 1:]:
+        o = (r[i] if i < len(r) else "").strip()
+        if not o:
+            continue
+        co += 1
+        m = re_.search(o)
+        if m and m.group(1):
+            khop += 1
+    return khop, co
+
+
+def ty_le_khop_mau(noi_dung: bytes, ten_goc: str, mau: str) -> tuple[int, int]:
+    rows, _ = hs.doc_csv(noi_dung)
+    return ty_le_khop_mau_hang(rows, hs.tim_hang_tieu_de(rows), ten_goc, mau)
+
+
+# ───────────────────────────── khung bản + kiểm ─────────────────────────────
+def _thieu(ho: str, ban: dict) -> list[str] | None:
+    bb = BAT_BUOC.get(ho)
+    if bb is None:
+        return None
+    phu = {c["ri"] for c in ban["cot"] if c.get("phep") != "BO" and c.get("ri")}
+    if (ban.get("cot_no") and ban.get("cot_co")) or ban.get("cot_tien_co_dau"):
+        phu |= set(TEN_NO_CO)
+    return [c for c in bb if c not in phu]
+
+
+def kiem_ban(ban: Any, ten_cot_goc: list[str]) -> list[str]:
+    """Kiểm LƯỢC ĐỒ ĐÓNG của một bản (từ mô hình HAY heuristic). Trả danh sách MÃ lỗi ngắn — ⛔ lặp lại chuỗi do mô hình viết."""
+    if not isinstance(ban, dict):
+        return ["bản không phải đối tượng JSON"]
+    loi: list[str] = []
+    ten = {t for t in ten_cot_goc if t}
+    ho = ban.get("ho")
+    if ho not in khai_ho.HO:
+        return ["`ho` ngoài danh mục HO"]
+    ld = luoc_do()[ho]
+    cot = ban.get("cot")
+    if not isinstance(cot, list):
+        return ["`cot` không phải danh sách"]
+    thay_ri: set[str] = set()
+    for n, c in enumerate(cot):
+        if not isinstance(c, dict):
+            loi.append(f"cot[{n}] không phải đối tượng")
+            continue
+        if not set(c) <= set(k.KHOA_COT):
+            loi.append(f"cot[{n}] có khoá ngoài KHOA_COT")
+        ph, ri, goc = c.get("phep"), c.get("ri"), c.get("goc")
+        if ph not in k.PHEP:
+            loi.append(f"cot[{n}].phep ngoài PHEP")
+            continue
+        if ph != "BO":
+            if ri in TEN_NO_CO:                                # R1-02 (K1 · R-ANHXA-09): PS Nợ/PS Có ⛔ khai bằng phép — chỉ qua `quy_tac_dau`
+                loi.append(f"cot[{n}].ri là PS Nợ/PS Có — R-ANHXA-09: chỉ khai bằng quy_tac_dau + cot_no/cot_co")
+            elif ri not in ld:
+                loi.append(f"cot[{n}].ri ngoài LUOC_DO[{ho}]")
+            elif ri in thay_ri:
+                loi.append(f"cot[{n}].ri trùng")
+            else:
+                thay_ri.add(ri)
+        if ph != "HANG" and goc not in ten:
+            loi.append(f"cot[{n}].goc không có ở tiêu đề tệp")
+        elif ph != "HANG" and hs.la_cot_cam(goc):
+            loi.append(f"cot[{n}].goc là cột CẤM")
+        if ph == "NGAY" and c.get("thu_tu") not in k.THU_TU_NGAY:
+            loi.append(f"cot[{n}].thu_tu ngoài THU_TU_NGAY")
+        if ph == "HANG" and not isinstance(c.get("gia_tri"), str):
+            loi.append(f"cot[{n}].gia_tri thiếu cho HANG")
+        if ph == "TRA" and not isinstance(c.get("bang_tra"), str):
+            loi.append(f"cot[{n}].bang_tra thiếu cho TRA")
+        if ph == "TRICH" and c.get("mau") not in k.MAU_TRICH:
+            loi.append(f"cot[{n}].mau ngoài MAU_TRICH")
+    qt = ban.get("quy_tac_dau")
+    if qt is None:
+        if ho in ("bank", "h1000"):
+            loi.append("`quy_tac_dau` vắng ở họ có PS Nợ/PS Có")
+    elif qt not in k.QUY_TAC_DAU:
+        loi.append("`quy_tac_dau` ngoài QUY_TAC_DAU")
+    elif qt == "SD-5":
+        if ban.get("cot_tien_co_dau") not in ten:
+            loi.append("SD-5 thiếu `cot_tien_co_dau` hợp lệ")
+    else:
+        no, co = ban.get("cot_no"), ban.get("cot_co")
+        if no not in ten or co not in ten or no == co:
+            loi.append("SD-1…4 cần `cot_no` ≠ `cot_co` đều có ở tiêu đề")
+    for t in ("cot_no", "cot_co", "cot_tien_co_dau"):
+        v = ban.get(t)
+        if v is not None and (v not in ten or hs.la_cot_cam(v)):
+            loi.append(f"`{t}` không hợp lệ")
+    bo = ban.get("bo")
+    if not isinstance(bo, list) or any(b not in ten for b in bo):
+        loi.append("`bo` phải là danh sách tên cột có ở tiêu đề")
+    ri_ok = set(ld) | set(TEN_NO_CO)
+    ly = ban.get("ly_do")
+    if (not isinstance(ly, dict) or not ly or any(not isinstance(a, str) or (a not in ri_ok and a != KHOA_CHUNG) or not isinstance(b, str)
+                                                   or not b.strip() or len(b) > 300 for a, b in ly.items())):
+        loi.append("`ly_do` phải là {tên cột RI hoặc `*`: một câu}")
+    dt = ban.get("do_tin")
+    if (not isinstance(dt, dict) or any(a not in ri_ok or isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
+                                        for a, v in dt.items())):
+        loi.append("`do_tin` phải là {tên cột RI: số ∈ [0, 1]}")
+    return loi
+
+
+def _khung(ho: str, h: int, ten_cot: list[str], cot: list[dict], qt: str | None, no: str | None, co: str | None, ctcd: str | None,
+           bo: list[str], ly_do: dict, do_tin: dict, nguon: str) -> dict:
+    ban = {"phien_ban_luoc_do": k.PHIEN_BAN_LUOC_DO, "ho": ho, "hang_tieu_de": h + 1, "van_tay_khuon": hs.van_tay_khuon(ten_cot),
+           "ten_cot_goc": list(ten_cot), "cot": cot, "quy_tac_dau": qt, "cot_no": no, "cot_co": co, "cot_tien_co_dau": ctcd,
+           "bo": bo, "ly_do": ly_do, "do_tin": do_tin, "nguon_de_xuat": nguon, "trang_thai": "DE_XUAT"}
+    ban["thieu"] = _thieu(ho, ban)
+    return ban
+
+
+# ───────────────────────────── heuristic ─────────────────────────────
+def _chon_ho(ten_cot: list[str]) -> tuple[str, bool]:
+    """(họ, chắc?) — theo SỐ cột RI nhận ra bằng từ đồng nghĩa; ⛔ theo tên tệp. Hoà/không nhận ra ⇒ bank, KHÔNG chắc."""
+    diem = {}
+    for ho in ("p100", "plt", "bank"):
+        diem[ho] = sum(1 for tu in DONG_NGHIA[ho].values() if _tim(ten_cot, tu, set()) is not None)
+    if diem["p100"] >= 2 and _tim(ten_cot, ("id pmline", "pm line id", "pmline"), set()) is not None:
+        return "p100", True
+    if diem["plt"] >= 2:
+        return "plt", True
+    return "bank", diem["bank"] >= 3
+
+
+def nhan_do_tin(tin: dict) -> str:
+    """Nhãn chữ của độ tin CHUNG = số thấp nhất của các cột RI (rỗng ⇒ thấp)."""
+    if not tin:
+        return "thấp"
+    m = min(tin.values())
+    return "cao" if m >= 0.8 else "vừa" if m >= 0.5 else "thấp"
+
+
+def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict, nguon: str = "heuristic",
+                      ly_lui: str | None = None) -> dict:
+    ho, chac = _chon_ho(ten_cot)
+    da: set[int] = set()
+    cot: list[dict] = []
+    mo_ho: list[str] = []
+    ly: dict[str, str] = {}
+    tin: dict[str, float] = {}
+    kieu = {c["vi_tri"]: c for c in profile["cot"]}
+    for ri, tu in DONG_NGHIA[ho].items():
+        i = _tim(ten_cot, tu, da)
+        if i is None:
+            continue
+        da.add(i)
+        c = kieu.get(i, {})
+        ly[ri] = f"Tên cột `{ten_cot[i]}` khớp từ đồng nghĩa của `{ri}`"
+        tin[ri] = SO_TIN["cao"]
+        if ri.startswith("Ngày") or ri == "Timestamp":
+            uv = (c.get("dang_ngay") or {}).get("thu_tu_ung_vien") or []
+            tt = uv[0] if len(uv) == 1 else "DM"
+            if len(uv) != 1:
+                mo_ho.append("thứ tự ngày mơ hồ")
+                ly[ri] += "; thứ tự ngày DM/MD mơ hồ — người duyệt chốt"
+                tin[ri] = SO_TIN["thấp"]
+            cot.append({"ri": ri, "phep": "NGAY", "goc": ten_cot[i], "thu_tu": tt})
+        elif ri.startswith("Tổng số tiền"):
+            cot.append({"ri": ri, "phep": "SO", "goc": ten_cot[i]})
+        else:
+            cot.append({"ri": ri, "phep": "CHON", "goc": ten_cot[i]})
+    qt = no = co = ctcd = None
+    if ho in ("bank", "h1000"):
+        i_no, i_co = _tim(ten_cot, _NO, da), None
+        if i_no is not None:
+            i_co = _tim(ten_cot, _CO, da | {i_no})
+        if i_no is not None and i_co is not None:
+            da |= {i_no, i_co}
+            qt, no, co = "SD-1", ten_cot[i_no], ten_cot[i_co]
+            ly["PS Nợ"], ly["PS Có"] = f"Cột `{no}` (Nợ) giữ nguyên — quy tắc dấu SD-1", f"Cột `{co}` (Có) giữ nguyên — quy tắc dấu SD-1"
+            tin["PS Nợ"] = tin["PS Có"] = SO_TIN["cao"]
+        else:
+            i_x = _tim(ten_cot, _CO_DAU, da)
+            if i_x is not None:
+                da.add(i_x)
+                qt, ctcd = "SD-5", ten_cot[i_x]
+                ly["PS Nợ"] = ly["PS Có"] = f"Một cột có dấu `{ctcd}` — quy tắc dấu SD-5 (dương = Nợ, âm = Có)"
+                tin["PS Nợ"] = tin["PS Có"] = SO_TIN["vừa"]
+    if ho == "bank":                                          # RR1: `Tài khoản` = TRICH mẫu `TK_TU_SOURCE` trên `Source` (≥ 90% khớp)
+        i_s = _tim(ten_cot, _NGUON, da)
+        if i_s is not None:
+            khop, co_chu = ty_le_khop_mau_hang(rows, h, ten_cot[i_s], "TK_TU_SOURCE")
+            if co_chu and khop * NGUONG_TRICH[1] >= co_chu * NGUONG_TRICH[0]:
+                da.add(i_s)
+                cot.append({"ri": "Tài khoản", "phep": "TRICH", "goc": ten_cot[i_s], "mau": "TK_TU_SOURCE"})
+                ly["Tài khoản"] = f"{khop * 100 // co_chu}% ô `{ten_cot[i_s]}` khớp mẫu TK_TU_SOURCE (mã TK giữa `|` và `_`)"
+                tin["Tài khoản"] = SO_TIN["cao"]
+    bo = [t for i, t in enumerate(ten_cot) if t and i not in da]
+    ban = _khung(ho, h, ten_cot, cot, qt, no, co, ctcd, bo, {}, tin, nguon)
+    thieu = ban["thieu"]
+    if not chac:
+        mo_ho.append("họ đoán theo từ đồng nghĩa")
+    chung = (f"Từ đồng nghĩa tên cột khớp {len(cot)} cột RI" + (f"; còn thiếu {len(thieu)} cột bắt buộc" if thieu else "; đủ cột bắt buộc")
+             + (f"; chưa chắc: {', '.join(mo_ho)}" if mo_ho else ""))
+    ly[KHOA_CHUNG] = (ly_lui + " — " if ly_lui else "") + chung
+    ban["ly_do"] = ly
+    return ban
+
+
+# ───────────────────────────── mô hình ─────────────────────────────
+def doc_prompt() -> str:
+    return TEP_PROMPT.read_text(encoding="utf-8")
+
+
+def checksum_prompt() -> str:
+    """16 hex của prompt A1 (đổi prompt = đổi phiên bản đề xuất; ⛔ nằm trong `skill_ri_thang/` để khỏi đổi checksum agent R0)."""
+    return hashlib.sha256(doc_prompt().encode("utf-8")).hexdigest()[:16]
+
+
+def _tom_tat_cot(c: dict) -> dict:
+    return {a: b for a, b in c.items() if b is not None and b != ""}
+
+
+def dung_yeu_cau(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict, ky: str, slug: str) -> tuple[dict, set[str]]:
+    """(yêu cầu gửi mô hình, tập số AN TOÀN do mã chèn). Mẫu: 3 dòng dữ liệu ĐẦU CÓ chữ, mỗi ô che theo hình dạng + kiểu của CỘT."""
+    kieu = {c["vi_tri"]: c.get("kieu", "chu") for c in profile["cot"]}
+    cam = {c["vi_tri"] for c in profile["cot"] if c["cam"]}
+    mau = []
+    for r in [r for r in rows[h + 1:] if any(c.strip() for c in r)][:SO_DONG_MAU]:
+        mau.append([None if i in cam else che_o(r[i] if i < len(r) else "", kieu.get(i, "chu")) for i in range(len(ten_cot))])
+    ld = luoc_do()
+    van = {"ky": ky, "hang_tieu_de": h + 1, "ten_cot": [{"vi_tri": i, "ten": t, "cam": i in cam} for i, t in enumerate(ten_cot) if t],
+           "ho_so": {"so_dong": profile["so_dong"], "cot": [_tom_tat_cot(c) for c in profile["cot"]], "cap_bu_nhau": profile["cap_bu_nhau"]},
+           "mau_da_che": mau,
+           "danh_muc": {"ho": list(khai_ho.HO), "cot_ri": {ho: list(ld[ho]) for ho in khai_ho.HO}, "phep": list(k.PHEP),
+                        "thu_tu_ngay": list(k.THU_TU_NGAY), "quy_tac_dau": sorted(k.QUY_TAC_DAU), "mau_trich": sorted(k.MAU_TRICH),
+                        "bat_buoc": {ho: (list(v) if v else None) for ho, v in BAT_BUOC.items()}}}
+    an_toan = {x for x in re.findall(r"\d+", json.dumps({kk: vv for kk, vv in van.items() if kk != "mau_da_che"}, ensure_ascii=False))
+               if len(x) >= 4}
+    yc = {"model": slug, "system": doc_prompt(), "max_tokens": MAX_TOKEN_RA,
+          "messages": [{"role": "user", "content": json.dumps(van, ensure_ascii=False)}]}
+    return yc, an_toan | {x for x in re.findall(r"\d+", doc_prompt()) if len(x) >= 4}
+
+
+def uoc_usd(yc: dict, slug: str) -> float | None:
+    """ƯỚC USD của lời gọi (vào ≈ ký tự/3, ra = trần `max_tokens`) theo bảng giá có NGÀY TRA — cận TRÊN thô, ⛔ nhãn THẬT."""
+    g = mh.bang_gia_openrouter().get(slug)
+    if not g:
+        return None                                            # R1-05 (Đ5): ⛔ đo được ⇒ ĐỎ, ⛔ coi là 0
+    vao = math.ceil((len(yc["system"]) + sum(len(m["content"]) for m in yc["messages"])) / 3)
+    return (vao * g["vao"] + yc["max_tokens"] * g["ra"]) / 1_000_000
+
+
+def _mo_escape(van: str) -> str:
+    """`\\uXXXX` ⇒ ký tự thật TRƯỚC khi quét số: bản thoát của chữ có dấu (`\\u1ea1`) chứa dãy 4 chữ số giả ⇒ ĐỎ oan."""
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), van)
+
+
+def _boc_json(van: str) -> Any:
+    t = van.strip()
+    m = re.match(r"^```(?:json)?\s*(.*?)\s*```$", t, re.S)
+    return json.loads(m.group(1) if m else t)
+
+
+def dung_ncc_that(moi_truong: dict | None = None, client: Any = None, nhat_ky: list | None = None) -> Any:
+    """Nhà cung cấp THẬT cho A1: Sonnet 5.5 ghim qua OpenRouter ZDR, trần `TRAN_USD_MOI_TEP`/tệp. Chốt `kiem_chot_that` chạy TRƯỚC khi
+    gửi 1 byte; thiếu một ⇒ `CamGoiThat` (⛔ im lặng rơi về GIẢ). Khoá CHỈ từ `OPENROUTER_API_KEY` trong môi trường."""
+    return mh.OpenRouterChat(mh.mo_hinh_openrouter(SLUG_A1), co_that=True, effort="medium", che_do="mo", client=client,
+                             tran_usd=TRAN_USD_MOI_TEP, tran_usd_mo_hinh=TRAN_USD_MOI_TEP, nhat_ky=nhat_ky, moi_truong=moi_truong)
+
+
+def _chi_phi(ncc: Any, truoc: int, da_gui: int) -> dict:
+    ds = list(getattr(ncc, "nhat_ky", None) or [])[truoc:]
+    usd = round(sum(x.chi_phi_usd for x in ds), 6)
+    nguon = ("THẬT" if all(x.nguon_usd == mh.NGUON_USD_THAT for x in ds) else "ƯỚC") if ds else "KHÔNG CÓ NHẬT KÝ"
+    return {"so_goi": da_gui, "usd": usd, "nguon_usd": nguon}
+
+
+def _lui(rows, h, ten_cot, profile, ma: str, mo_ta: str, chi_phi: dict, canh: dict) -> dict:
+    ban = de_xuat_heuristic(rows, h, ten_cot, profile, "heuristic", f"[{ma}] {mo_ta}; đề xuất heuristic thay thế")
+    ban["canh"] = {**canh, "ma_lui": ma, "do_tin_chung": nhan_do_tin(ban["do_tin"])}
+    ban["chi_phi"] = chi_phi
+    return ban
+
+
+class LoiDeXuat(RuntimeError):
+    """Lỗi CÓ TÊN (⛔ giá trị ô) — hiện chỉ `R-ANHXA-01` đi qua `ho_so_cot.KhongThayTieuDe`."""
+
+
+def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any) -> dict:
+    """Bản K1 trạng thái `DE_XUAT` + `thieu` · `canh` · `chi_phi`. `ten` (tên tệp) ⛔ dùng để nhận họ và ⛔ gửi đi.
+    Tệp ⛔ có hàng tiêu đề trong 10 hàng đầu ⇒ `KhongThayTieuDe` (R-ANHXA-01) — chưa có bản để đề xuất."""
+    rows, _ = hs.doc_csv(noi_dung)
+    h = hs.tim_hang_tieu_de(rows)
+    ten_cot = hs.ten_cot(rows, h)
+    profile = hs.ho_so(rows, h)
+    khong_phi = {"so_goi": 0, "usd": 0.0, "nguon_usd": "-"}
+    canh0 = {"ma_lui": None, "dau_ro_vao": 0, "dau_ro_ra": 0, "chat_lieu": "heuristic"}
+    if ncc is None:
+        ban = de_xuat_heuristic(rows, h, ten_cot, profile)
+        ban["canh"], ban["chi_phi"] = {**canh0, "do_tin_chung": nhan_do_tin(ban["do_tin"])}, khong_phi
+        return ban
+    slug = getattr(ncc, "slug", None) or getattr(getattr(ncc, "mo_hinh", None), "ma", None) or SLUG_A1
+    tap = tap_ro(noi_dung)
+    yc, an_toan = dung_yeu_cau(rows, h, ten_cot, profile, ky, slug)
+    van_vao = json.dumps(yc, ensure_ascii=False)
+    n_vao = dau_ro(noi_dung, van_vao, an_toan, tap=tap)
+    canh = {**canh0, "chat_lieu": "mo_hinh", "dau_ro_vao": n_vao}
+    if n_vao:
+        return _lui(rows, h, ten_cot, profile, "R-ANHXA-04", f"R-ANHXA-04 (chiều vào): lời gọi mang {n_vao} giá trị ô tiền/số — ⛔ gửi, 0 byte tới mô hình",
+                    khong_phi, canh)
+    tran = min(TRAN_USD_MOI_TEP, getattr(ncc, "tran_usd", None) or TRAN_USD_MOI_TEP)
+    uoc = uoc_usd(yc, slug)
+    if uoc is None:
+        return _lui(rows, h, ten_cot, profile, "VUOT_TRAN", "không đo được giá của mô hình (ngoài bảng giá ghim) — ⛔ gửi, 0 byte", khong_phi, canh)
+    if uoc >= tran:
+        return _lui(rows, h, ten_cot, profile, "VUOT_TRAN", f"ước lời gọi ~{uoc:.4f} USD ≥ trần {tran} USD/tệp — ⛔ gửi", khong_phi, canh)
+    truoc = len(getattr(ncc, "nhat_ky", None) or [])
+    try:
+        dap = ncc.goi(yc)
+    except mh.VuotTran as e:
+        return _lui(rows, h, ten_cot, profile, "VUOT_TRAN", f"adapter chặn theo trần: {str(e)[:120]}", _chi_phi(ncc, truoc, 1), canh)
+    except mh.CamGoiThat as e:
+        return _lui(rows, h, ten_cot, profile, "CAM_GOI", f"chốt gọi THẬT chặn: {str(e)[:120]}", khong_phi, canh)
+    except mh.LoiApi as e:
+        return _lui(rows, h, ten_cot, profile, "LOI_API", f"lỗi API: {str(e)[:120]}", _chi_phi(ncc, truoc, 1), canh)
+    except Exception as e:                                    # noqa: BLE001 — có TÊN lớp, ⛔ nội dung
+        return _lui(rows, h, ten_cot, profile, "LOI_KHAC", f"lỗi {type(e).__name__} khi gọi mô hình", _chi_phi(ncc, truoc, 1), canh)
+    cp = _chi_phi(ncc, truoc, 1)
+    if cp["usd"] > tran:
+        return _lui(rows, h, ten_cot, profile, "VUOT_TRAN", f"USD {cp['nguon_usd']} {cp['usd']:.4f} > trần {tran} USD/tệp — bỏ đầu ra", cp, canh)
+    chu = "".join(b.get("text", "") for b in dap.get("content", []) if b.get("type") == "text")
+    n_ra = dau_ro_dau_ra(noi_dung, _mo_escape(chu), an_toan, tap=tap)
+    canh["dau_ro_ra"] = n_ra
+    if n_ra:
+        return _lui(rows, h, ten_cot, profile, "R-ANHXA-04", f"R-ANHXA-04 (chiều ra): đầu ra mang {n_ra} chuỗi số/giá trị ô tiền — bỏ đề xuất", cp, canh)
+    try:
+        d = _boc_json(chu)
+    except (ValueError, TypeError):
+        return _lui(rows, h, ten_cot, profile, "JSON_HONG", "mô hình trả sai lược đồ: đầu ra không phải JSON", cp, canh)
+    if not isinstance(d, dict):
+        return _lui(rows, h, ten_cot, profile, "SAI_LUOC_DO", "mô hình trả sai lược đồ: gốc JSON không phải đối tượng", cp, canh)
+    cam = [t for t in ten_cot if t and hs.la_cot_cam(t)]
+    bo_m = d.get("bo", [])
+    if isinstance(bo_m, list):
+        bo_m = bo_m + [t for t in cam if t not in bo_m]         # cột CẤM luôn vào `bo` (mô hình ⛔ phải nhớ)
+    ly_m, tin_m = d.get("ly_do"), d.get("do_tin")
+    if isinstance(ly_m, str):                                 # khoan dung: một câu ⇒ lý do chung
+        ly_m = {KHOA_CHUNG: ly_m}
+    if isinstance(tin_m, str) and tin_m in SO_TIN and isinstance(d.get("cot"), list):      # nhãn chữ ⇒ số cho mọi cột RI đã chọn
+        tin_m = {c["ri"]: SO_TIN[tin_m] for c in d["cot"] if isinstance(c, dict) and c.get("ri")}
+    nhap = {"ho": d.get("ho"), "cot": d.get("cot"), "quy_tac_dau": d.get("quy_tac_dau"), "cot_no": d.get("cot_no"),
+            "cot_co": d.get("cot_co"), "cot_tien_co_dau": d.get("cot_tien_co_dau"), "bo": bo_m, "ly_do": ly_m,
+            "do_tin": tin_m}
+    loi = kiem_ban(nhap, ten_cot)
+    if loi:
+        return _lui(rows, h, ten_cot, profile, "SAI_LUOC_DO", f"mô hình trả sai lược đồ ({len(loi)} lỗi: " + "; ".join(loi[:4]) + ")", cp, canh)
+    ban_m = _khung(nhap["ho"], h, ten_cot, [_tom_tat_cot(c) for c in nhap["cot"]], nhap["quy_tac_dau"], nhap["cot_no"], nhap["cot_co"],
+                   nhap["cot_tien_co_dau"], bo_m, nhap["ly_do"], nhap["do_tin"], f"a1:{slug}")
+    ban_m["canh"], ban_m["chi_phi"] = {**canh, "do_tin_chung": nhan_do_tin(ban_m["do_tin"])}, cp
+    return ban_m

@@ -1,0 +1,7 @@
+Transaction date,Description,Currency,Credit,Debit,Reference number,Branch,Num,Check trùng,","
+01/09/2026,giao dịch giả 0001,VND,,"100,000",FAKE-REF-0001,CN-1,1,OK,
+02/09/2026,giao dịch giả 0002,VND,"1,234,567.89",,FAKE-REF-0002,CN-2,2,,
+03/09/2026,giao dịch giả 0003,VND,,"2,500,000",FAKE-REF-0003,CN-1,3,,
+04/09/2026,giao dịch giả 0004,VND,"75,300.50",,FAKE-REF-0004,CN-2,4,,
+05/09/2026,giao dịch giả 0005,VND,,,FAKE-REF-0005,CN-1,5,OK,
+06/09/2026,giao dịch giả 0006,VND,"9,876,543.21",,FAKE-REF-0006,CN-2,6,,
