@@ -26,6 +26,13 @@ GOC = Path(__file__).resolve().parents[2]
 CSV_GOC = GOC / "tests" / "fixture" / "csv_goc"
 
 
+def _dat_goi_y(c, lo: int, ten: str, ho: str | None) -> int:
+    """Đổi gợi ý họ của tệp `ten` bằng hàm THẬT của làn C: `lo_repo.doi_ho` (sự kiện `DOI_HO`, bản MỚI NHẤT theo `sk_id` thắng)."""
+    tep_id = next(t["tep_id"] for t in L.doc_lo(c, lo)["tep"] if t["ten"] == ten and t["vai"] == "goc")
+    L.doi_ho(c, lo, tep_id, ho, actor="web")
+    return tep_id
+
+
 @pytest.fixture()
 def moi_truong(monkeypatch, tmp_path):
     monkeypatch.setenv("PG_DSN", dsn_test())
@@ -213,3 +220,87 @@ def test_de_xuat_that_tep_giua_h1000_quy_tac_dau_None_2_ban_luu_1_do(moi_truong,
     ct = d["su_kien"][-1]["chi_tiet"]
     assert ct["so_tep"] == 3 and ct["so_khuon_moi"] == 2 and ct["so_tep_do"] == 1 and "b_hr.csv" in ct["tep_do"][0]
     assert len(d["ban_de_xuat"]) == 2                                          # kho THẬT: hai bản hiện ở màn Duyệt
+
+
+# ═════════════════════════ WO-431 · gợi ý HỌ trên KHO THẬT ═════════════════════════
+def _de_xuat_ghi(goi: list):
+    """`de_xuat` THẬT (làn B). `ho=` là tham số MỚI của làn B (WO-431): đã có ⇒ gọi thẳng; CHƯA có ⇒ GIẢ ĐÚNG chữ ký — dựng bản họ ấy từ
+    vân tay THẬT của `nhan` + `LUOC_DO[ho]` (đủ cho bài canh DÂY: họ vào `de_xuat` → họ được LƯU)."""
+    import inspect
+    from fls.nap_csv.de_xuat_anh_xa import de_xuat as that
+    from fls.nap_csv.nhan_khuon import nhan
+    co_ho = "ho" in inspect.signature(that).parameters
+
+    def de_xuat(nd, ten, ky, ncc, **kw):
+        goi.append((ten, dict(kw)))
+        if "ho" in kw and not co_ho:
+            from tests.agent import ham_lan_gia as gg
+            n = nhan(nd, ten, {})
+            return {**gg.ban_cho(n["van_tay_khuon"], kw["ho"], n["hang_tieu_de"]), "nguon_de_xuat": "GIA_CHO_B_WO431"}
+        return that(nd, ten, ky, ncc, **kw)
+    return de_xuat
+
+
+def _ham_that(monkeypatch, goi: list):
+    from fls.nap_csv.chuan_hoa import chuan_hoa
+    from fls.nap_csv.nhan_khuon import nhan
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=nhan, chuan_hoa=chuan_hoa, de_xuat=_de_xuat_ghi(goi)))
+
+
+def _lo_mot_tep_bank(c, ho_goi_y: str | None = None) -> int:
+    goc, _ = _goc_va_fps(SO_BANK, "Ghi chú " + uuid.uuid4().hex[:12])
+    lo = L.tao_lo(c, "202609", actor="thu")
+    L.them_tep(c, lo, "goc", "so-chi-pm.csv", goc, actor="thu", ho_goi_y=ho_goi_y)      # gợi ý ngay lúc TẢI (`TAI_TEP.ho_goi_y`)
+    return lo
+
+
+def test_WO431_goi_y_p100_vao_de_xuat_va_ban_luu_ho_FPS(moi_truong, monkeypatch, capsys):
+    """Ca đo thật: tệp `so-chi-pm` (chủ dùng làm FPS) từng bị đề xuất họ BANK. Chủ chọn p100 ⇒ `de_xuat(…, ho="p100")` ⇒ bản lưu ở kho THẬT
+    là họ FPS (K1: `fps`), qua `lo_repo.kiem_ban`; `doc_lo.ban_de_xuat` thấy bản ấy."""
+    c = moi_truong
+    lo = _lo_mot_tep_bank(c, "p100")
+    goi: list = []
+    _ham_that(monkeypatch, goi)
+    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0, capsys.readouterr().out[-1200:]
+    assert goi == [("so-chi-pm.csv", {"ho": "p100"})]
+    d = L.doc_lo(c, lo)
+    assert len(d["ban_de_xuat"]) == 1 and d["ban_de_xuat"][0]["ban"]["ho"] in ("fps", "p100"), d["ban_de_xuat"]
+    assert d["su_kien"][-1]["loai"] == "DE_XUAT_XONG"
+
+
+def test_WO431_DOI_HO_luot_sau_dung_goi_y_moi(moi_truong, monkeypatch, capsys):
+    """Đổi họ sau khi đã đề xuất ⇒ lượt `de_xuat` SAU gọi `de_xuat(…, ho=<họ mới>)` (bản MỚI NHẤT theo `sk_id` thắng); lượt đầu ⛔ bị sót."""
+    c = moi_truong
+    lo = _lo_mot_tep_bank(c)
+    goi: list = []
+    _ham_that(monkeypatch, goi)
+    _dat_goi_y(c, lo, "so-chi-pm.csv", "p100")
+    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0
+    _dat_goi_y(c, lo, "so-chi-pm.csv", "bank")                       # chủ ĐỔI họ
+    capsys.readouterr()
+    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0, capsys.readouterr().out[-800:]
+    assert [kw for _, kw in goi] == [{"ho": "p100"}, {"ho": "bank"}]  # mẫu số: 2 lượt
+    ban = L.doc_lo(c, lo)["ban_de_xuat"][0]["ban"]
+    assert ban["ho"] == "bank"                                        # phiên bản mới nhất của vân tay là họ MỚI
+
+
+def test_WO431_R_HO_01_tren_kho_that_RI_p100_chu_chon_bank(moi_truong, monkeypatch, capsys):
+    c = moi_truong
+    lo = L.tao_lo(c, "202609", actor="thu")
+    _, fps = _goc_va_fps(SO_BANK)
+    L.them_tep(c, lo, "goc", "fps.csv", fps, actor="thu", ho_goi_y="bank")
+    goi: list = []
+    _ham_that(monkeypatch, goi)
+    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 2
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "LOI" and "R-HO-01: chủ chọn bank · tiêu đề khớp RI p100" in d["su_kien"][-1]["chi_tiet"]["luat"]
+    assert goi == [] and d["ban_de_xuat"] == []                       # ⛔ đi tiếp như RI, ⛔ đề xuất
+
+
+def test_WO431_khong_goi_y_giu_hanh_vi_cu_khong_truyen_ho(moi_truong, monkeypatch, capsys):
+    c = moi_truong
+    lo = _lo_mot_tep_bank(c)
+    goi: list = []
+    _ham_that(monkeypatch, goi)
+    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0
+    assert goi == [("so-chi-pm.csv", {})]
