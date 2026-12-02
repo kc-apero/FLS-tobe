@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Nhánh** | `isp/4A1` → `refs/heads/claude/bold-galileo-zukpaf-isp/4A1` @ `<<SHA>>` (nền `b695176`; ⛔ force · ⛔ PR) |
-| **Phiên** | `session_015KvjqPHybaxNiVNKSNqPQH` · Sonnet 5.5 · cụm PG `5434` |
-| **Trạng thái** | ⚠ **BẢN NHÁP (WIP đẩy lên để khỏi mất)** — mục §3 · §4 · §5 còn giữ chỗ `<<…>>` chờ pytest toàn bộ + cổng trên mã đã đóng băng. ⛔ Coi là BG-450 chỉ khi có tin `send_message` "BG-450 xong @ <sha>". Mã `A1-01…A1-17` đã đẩy: `662f641` |
+| **Nhánh** | `isp/4A1` → `refs/heads/claude/bold-galileo-zukpaf-isp/4A1` @ `7581019` (nền `b695176`; đã merge hợp đồng `85f767c`; ⛔ force · ⛔ PR) |
+| **Phiên** | `session_015KvjqPHybaxNiVNKSNqPQH` · cụm PG `5434` · hạn dời 18:30 UTC *(cụm dừng 429 ~10:57–13:21)* |
+| **Trạng thái** | **XONG** `A1-01…A1-17` ở mức mã + bài + màn *(§1)*. **Một cổng ĐỎ** = sàn `MONG_PYTEST_*` thấp hơn số bài thu thập *(⛔ tôi sửa sàn — §5)*. Việc dở ở §9 |
 | **Câu hỏi đã gửi orchestrator** | 1 tin lúc đo SA *(RI_PE/RI_PI lệch 4 tên + `Khoá B`)*; phần còn lại ở §7 *(GIẢ ĐỊNH — làm theo khuyến nghị)* |
 
 ## 1 · Việc — theo đúng §2 của `WO-449`
@@ -32,15 +32,50 @@
 
 ## 3 · Bài — số · ĐỎ trước
 
-<<BAI>>
+**Bài mới của làn** *(số xanh đo trên HEAD; "ĐỎ trước" = chạy CHÍNH các tệp bài ấy trên cây `f801104` = nền + 4 merge, ⛔ có mã 4A1 — `tests/` chép từ HEAD)*:
+
+| Tệp | Xanh nay | ĐỎ trước *(cây `f801104`)* |
+|---|---|---|
+| `tests/nap_csv/test_4a1_ri_4a.py` | 33 | 29 đỏ · 4 xanh |
+| `tests/nap_csv/test_4a1_dang_so.py` | 36 | 19 đỏ · 17 xanh |
+| `tests/nap_csv/test_4a1_doi_chieu_a1.py` | 22 *(19 + 3 bài `theo_nhom` viết ĐỎ trước: 3/3 ĐỎ)* | 17 đỏ · 2 xanh *(19 bài lúc đo)* |
+| `tests/nap_csv/test_4a1_luoi_giao_dich.py` | 12 | lỗi thu thập *(module `luoi_giao_dich` chưa có)* |
+| `tests/api/test_giao_dich_pg.py` | 6 | lỗi thu thập *(cùng lý do)* |
+| `tests/web/test_man_giao_dich_pg.py` | 5 | 5 đỏ |
+| `tests/web/test_man_lo_ho_tu_choi_pg.py` | 2 | 2 đỏ |
+| **Cộng 7 tệp mới** | **116** | — |
+
+Bài ĐỎ-cố-ý của làn C *(WO-431, 14 bài API)*: xanh. ⚠ "ĐỎ trước" của hai tệp lỗi thu thập là đỏ do THIẾU MODULE, ⛔ do phép so sai — ghi đúng chữ.
+
+**Bài cũ SỬA** *(lý do)*: `test_chay_lo_goc_pg.py` 3 bài *(bank ≡ cash trùng tiêu đề ⇒ hoà ⇒ `R-HO-02`; bài chọn họ `bank` khi tải; bài "không gợi ý" nay kỳ vọng exit 2 + `R-HO-02` + 0 bản lưu)* · `test_wo022_tien_theo_tien_te.py` *(tập tệp gọi `TP.tien` +`man_giao_dich.js`, hai đối số)* · `test_chuan_hoa.py` · `test_de_xuat_anh_xa*.py` · `test_lo_tuyen_pg.py` *(họ 7 · v2)* · bài K1 *(§7.10)*.
 
 ## 4 · Đột biến — phá nguồn → chạy → ĐỎ → trả nguyên *(`git status` sạch sau mỗi lượt)*
 
-<<DOT_BIEN>>
+**52 lượt, 0 sống** *(đo lại TOÀN BỘ trên mã đã merge `85f767c`)*:
+
+| Đợt | Phạm vi | Chết / tổng |
+|---|---|---|
+| 1 | `chuan_so_dang` (3) · `chuan_hoa` Sổ · dang_so · phiên bản lược đồ · bỏ dòng · ngoài kỳ · Σ dấu · `doi_chieu` A1-06/07/14–17 · năm nhuận · dạng số · `de_xuat` gan_dang_so · Tài khoản · Sổ · cash MD · `nhan_khuon` v1 · `luoi` va chạm · Σ cắt · bank/cash | 25/26 *(M21 \"không tìm thấy đoạn gốc\" — mã đã đổi chỗ ghi MD; thay bằng M21b: `THU_TU_NGAY_CO_DINH[cash]=DM` ⇒ ĐỎ ✓)* |
+| 2 | M04 · M06 · M21 · M21b · M27 `{KY}` rỗng · M28 `Loại sổ` | 6/6 |
+| 3 | `lo_repo.tu_choi_ban` · `doi_ho` · `tu_choi` · `giao_dich` (`ky` · `dong_goc`) · `R-HO-02` · shim `Mã TK` · `M/YYYY` · `CHO_PHEP_CHU` · bank MD · màn: ô rỗng xếp cuối · gửi `ho_goi_y` · hộp xác nhận · lọc theo NHÃN trạng thái · `GIOI_HAN` | 15/15 *(M43 SỐNG ở lượt đầu ⇒ thêm bài lọc nhãn `mã tk rỗng`/`bình thường` ⇒ chết)* |
+| 4 | `theo_nhom`: n+=2 · co→no · khoá bỏ tiền tệ · họ khác cũng tính · tiền qua float | 5/5 |
+
+Đã sống ở lượt đầu rồi chết sau khi thêm bài: Sổ HANG · phiên bản lược đồ · cash MD *(đợt 1)* · lọc nhãn *(đợt 3)*. Mọi lượt trả nguyên: `git status` rỗng sau cùng.
 
 ## 5 · Cổng — lệnh + dòng KẾT nguyên văn
 
-<<CONG>>
+Chạy ở cụm `5434`, mã đã merge `85f767c` *(commit BG chỉ thêm tài liệu BG sau `7581019`)*:
+
+| Cổng | Lệnh | Dòng KẾT nguyên văn |
+|---|---|---|
+| Đường nền | `bash tools/dung_moi_truong_isp.sh --cong 5434 --duong-nen` *(14:12 UTC)* | toàn bộ: `13 failed, 6716 passed, 2 xfailed, 14 errors in 2584.31s (0:43:04)` · `[ĐỎ]  đường nền toàn bộ mong: tập đỏ + XFAIL = 28 node id (XFAIL 2) … · chạy ≥ 6528 bài … — đo: 29 (XFAIL 2) · thêm 1 · bớt 0 · chạy 6745` · `+ THÊM  tests/test_dung_moi_truong_isp.py::test_S0_R3_02_hang_mau_so_bang_so_bai_THU_THAP` · web: `[ĐẠT] đường nền tests/web  tập đỏ + XFAIL = đường nền: 3 = 3 node id … chạy 727 bài (mong ≥ 714)` · **`══ KẾT: ĐỎ — 1 phép kiểm khác mong hoặc ⛔ đo được`** |
+| lint-imports | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
+| soi_bang_tuyen | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 62 tuyen` |
+| kiem_tai_lieu | `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (633 file, 3577 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| kiem_thuyet_minh | `python tools/kiem_thuyet_minh.py` | `✅ CONG THUYET MINH DAT — 45/45 nut co mat trong CA 2 ban` |
+
+**Cổng ĐỎ duy nhất** — `test_S0_R3_02`: `MONG_PYTEST_TOAN_BO = 6528 · MONG_PYTEST_WEB = 714 ≠ thu thập 6745 (366 tệp) · tests/web 727`. [Inference] Nguyên nhân: các bài làn 4A1 thêm *(116 ở 7 tệp mới, đo; phần còn lại ở tệp cũ ⛔ đo riêng)* — số thu thập 6745 hơn sàn 6528 là **217**, ⛔ quy hết cho làn. ⛔ Tôi sửa sàn *(luật WO)* ⇒ **orchestrator nâng sàn lên 6745 / 727 khi gộp**. Tập đỏ còn lại = ĐÚNG đường nền *(13 `failed` + 14 `errors` = nhóm `SO_THAT` kho thật · `test_mui_thu_luoi` · `test_g_mod_3_*`; đã chạy cùng danh sách trên worktree `b695176` ⇒ cùng đỏ).*
+**Chưa chạy:** `kiem_so_song` · `dong_bo_so_song` · `khop_owner` *(cần kho thật / đỏ từ nền — §8)*.
 
 ## 6 · Đo SA 02/12 *(hàm canh — ⛔ 0 giá trị ô in; chỉ tên tab/cột · số đếm · HÌNH DẠNG ô: chữ số → `9`, chữ → `a`)*
 
@@ -87,14 +122,15 @@
 * **PE/PI thật sẽ ĐỎ `R-ANHXA-08` ở vài chục ô kỳ dịch vụ** *(PE M: 13 ô nhiễu `9999`/`99999`/`9/9999`/chữ+số; PI H: 6)* — đúng luật A1-05b nhưng chặn duyệt; cần quyết: ô lạ ⇒ rỗng + cờ *(như PLT)* hay sửa nguồn.
 * **Màn duyệt ⛔ có ô sửa** `Loại sổ` · `Nhóm` · thứ tự ngày · `dang_so` — người chỉ DUYỆT/TỪ CHỐI *(gửi `ban` đã sửa qua API được, màn chưa có ô)*.
 * `nhan` nhận RI_KHOP bằng vân tay CŨ *(`khai_ho.LUAT_NHAN`)*: RI mới của `h1000` · `pe` · `pi` · `cash` ⛔ có vân tay ⇒ tệp RI sạch của họ ấy đi đường `KHUON_MOI`.
-* `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` **ĐỎ từ nền `b695176`** *(chính `hop_dong_4a.py` mang cặp `"Reference number"` + `"Currency"`)* — đo trên `b695176` sạch; tôi giữ để `de_xuat_anh_xa.py` · `luoi_giao_dich.py` ⛔ thêm ca ĐỎ mới *(khoá tiền tệ nháy ĐƠN)*; orchestrator cần miễn `hop_dong_4a.py` ở bài ấy.
+* `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI…` — ĐỎ lúc đo ở `b695176`; **XANH ở đường nền `85f767c`** *(⛔ nằm trong tập đỏ)*; sau khi chuyển RI_PE về tên thật, `de_xuat_anh_xa.py` ⛔ cần nháy đơn nữa.
+* **Bank ≡ cash trùng tiêu đề** *(đo SA: cả hai `Transaction date · Description · Currency · Debit · Credit · Reference number · Source · Num …`)* ⇒ `chon_ho` luôn HOÀ ⇒ MỌI tệp bank/cash tải không chọn họ đều ĐỎ `R-HO-02`; ⛔ có đường tự quyết *(đúng luật "⛔ mặc định bank")*. Hệ quả: 3 bài `test_chay_lo_goc_pg` của C/D phải sửa *(§3)*; người dùng PHẢI chọn Họ ở ô khi tải. Nếu orchestrator muốn tự quyết bank khi hoà bank/cash ⇒ đổi `chon_ho` một chỗ + đảo bài.
 * `khop_owner.py --kiem` ĐỎ từ nền *(đo ở worktree `b695176`)*; `kiem_so_song` cần kho thật *(⛔ chạy ở cụm 5434)*.
 * Bài ĐỎ-trước: ghi bằng số lần chạy *(§3)* trên cây TRƯỚC khi thêm mã, ⛔ có commit riêng "chỉ bài" *(1 commit ① mã + bài theo mẫu WO)*.
 
 ## 9 · Việc dở / bước kế
 
 1. R1 → sửa → R2 *(`fls-test`)*; gộp.
-2. **Chạy `--duong-nen`**: <<DUONG_NEN>>
+2. **Đã chạy `--duong-nen`** *(§5)*; chỉ còn nâng sàn `MONG_PYTEST_*` ở bước gộp.
 3. Quyết 3 điểm §8 *(đường cũ vs `chay_4a` · ô lạ PE/PI · miễn `hop_dong_4a.py` ở bài sao kê)*.
 4. Màn: ô sửa `Loại sổ` · `Nhóm` · thứ tự ngày *(UI)*; A1-12 *(bắt buộc bank+p100, cảnh báo thiếu họ)* vẫn ở đường cũ `lap_lo`.
 5. `H1000`: đọc nguyên sổ `1.3 Ledger` của từng file lương tháng *(đã có họ)* — chưa đo file THÁNG *(chỉ đo sổ gộp)*: khối "No-sheet" NIS/INT/COM ↔ PIT ở `Payroll A8–A9 · C1–C3` ⛔ đọc.
