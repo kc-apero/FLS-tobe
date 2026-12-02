@@ -79,8 +79,17 @@ def test_hien_token_hat_giong_in_ro_con_lai_bam():
 
 def test_hat_giong_khong_chua_ten_rieng_tuy_y():
     # hạt giống do WO §3 liệt kê: có thuật ngữ chung + nền tảng lớn; ⛔ tên người
-    for t in ("THU", "PHI", "BHXH", "GOOGLE", "TIKTOK", "NGOAI TE"):
-        assert t in K.HAT_GIONG or all(p in K.HAT_GIONG for p in t.split())
+    for t in ("THU", "PHI", "BHXH", "GOOGLE", "TIKTOK", "NGOAI TE", "DICH VU", "TAM UNG"):
+        assert K.la_hat(t)
+    assert len(K.HAT_GIONG) == 32 + 21 + 3          # 32 hạt đơn nghiệp vụ + 21 tên nền tảng (WO §3) + 3 cụm
+
+
+def test_cum_hat_giong_khong_tach_tu_dung_mot_minh_van_bam():
+    bam = K.tao_bam(KEY_ID_GIA)
+    for dung_mot_minh in ("TAM", "UNG", "NGOAI", "TE", "DICH", "VU"):
+        assert not K.la_hat(dung_mot_minh) and K.hien_token(dung_mot_minh, bam) == bam(dung_mot_minh)
+    assert K.hien_token("TAM UNG", bam) == "TAM UNG" and K.hien_token("NGOAI TE", bam) == "NGOAI TE" and K.hien_token("DICH VU", bam) == "DICH VU"
+    assert K.hien_token("PHI TAM", bam).startswith("h:")                       # `TAM` ⛔ hạt đơn ⇒ cả cụm băm
 
 
 # ───────────────────────── QC-3 · tách tháng ─────────────────────────

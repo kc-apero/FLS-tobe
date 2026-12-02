@@ -36,12 +36,14 @@ TOI_DA_DK = 3
 HOC_TU, HOC_DEN = "2024-10", "2025-09"
 GIU_TU, GIU_DEN = "2025-10", "2025-12"
 
-#: WO-443 §3 — HẠT GIỐNG in RÕ được *(thuật ngữ ngân hàng/kế toán + tên nền tảng lớn)*. Mục nhiều từ = tách từng từ.
-_HAT_NGHIEP_VU = ("THU PHI DICH VU LAI CHUYEN KHOAN NOP RUT HOAN LUONG BHXH BHYT BHTN THUE TNCN GTGT VAT PIT SWF SWIFT IBFT NAPAS "
-                  "PAYMENT FEE CHARGE INTEREST TRANSFER REFUND SALARY TAX INVOICE ADVANCE TAM UNG QUY NGOAI TE")
+#: WO-443 §3 — HẠT GIỐNG in RÕ được *(thuật ngữ ngân hàng/kế toán + tên nền tảng lớn)*. Mục `DICH VU` · `TAM UNG` · `NGOAI TE` là CỤM
+#: *(ngăn cách bằng `·` trong WO)* — ⛔ tách từng từ: `TAM` · `UNG` · `NGOAI` · `TE` đứng một mình ⇒ vẫn BĂM.
+_HAT_DON_NGHIEP_VU = ("THU PHI LAI CHUYEN KHOAN NOP RUT HOAN LUONG BHXH BHYT BHTN THUE TNCN GTGT VAT PIT SWF SWIFT IBFT NAPAS "
+                      "PAYMENT FEE CHARGE INTEREST TRANSFER REFUND SALARY TAX INVOICE ADVANCE QUY")
+_HAT_CUM = ("DICH VU", "TAM UNG", "NGOAI TE")
 _HAT_NEN_TANG = ("GOOGLE APPLE PAYONEER META FACEBOOK TIKTOK BYTEDANCE UNITY APPLOVIN IRONSOURCE MINTEGRAL AMAZON AWS MICROSOFT AZURE "
                  "CLOUDFLARE ADMOB APPSFLYER ADJUST MOLOCO PANGLE")
-HAT_GIONG: frozenset[str] = frozenset((_HAT_NGHIEP_VU + " " + _HAT_NEN_TANG).split())
+HAT_GIONG: frozenset[str] = frozenset((_HAT_DON_NGHIEP_VU + " " + _HAT_NEN_TANG).split()) | frozenset(_HAT_CUM)
 
 _PAT_VD = re.compile(r"VD[0-9]+")
 _PAT_ITL = re.compile(r"ITL#[0-9]+")
@@ -86,10 +88,17 @@ def tap_token(text: Any) -> set[str]:
     return set(t) | set(tach_bigram(t))
 
 
-def hien_token(tok: str, bam: Callable[[Any], str], hat: frozenset[str] | None = None) -> str:
-    """Dạng ĐƯỢC IN: hạt giống ⇒ rõ *(bigram: CẢ HAI thành phần là hạt)* · còn lại ⇒ `h:…`. ⛔ in token gốc."""
+def la_hat(tok: str, hat: frozenset[str] | None = None) -> bool:
+    """Token ĐƯỢC in rõ: chính nó là hạt/cụm hạt giống, hoặc là bigram mà CẢ HAI thành phần là hạt đơn. Hạt đơn một mình của một CỤM
+    *(`TAM` của `TAM UNG`)* ⛔ là hạt."""
     hat = HAT_GIONG if hat is None else hat
-    return tok if all(p in hat for p in tok.split()) else bam(tok)
+    return tok in hat or (" " in tok and all(p in hat for p in tok.split()))
+
+
+def hien_token(tok: str, bam: Callable[[Any], str], hat: frozenset[str] | None = None) -> str:
+    """Dạng ĐƯỢC IN: hạt giống ⇒ rõ *(bigram: chính nó là cụm hạt giống hoặc CẢ HAI thành phần là hạt đơn)* · còn lại ⇒ `h:…`.
+    ⛔ in token gốc."""
+    return tok if la_hat(tok, hat) else bam(tok)
 
 
 def hat_tu_ten(*ten: Any) -> frozenset[str]:
@@ -361,7 +370,7 @@ def soat_rieng_tu(text: str, token_dang_ro: Sequence[str] = ("tu_khoa=", "token=
     for pre in token_dang_ro:
         for m in re.finditer(r"(?<![A-Za-z_])" + re.escape(pre) + r"([^\s`·⇒|,;)]+)", text):
             g = m.group(1)
-            if not (g.startswith("h:") or all(p in hat for p in g.replace("_", " ").split())):
+            if not (g.startswith("h:") or la_hat(g.replace("_", " "), hat)):
                 v.append(f"token ngoài hạt giống: {g}")
     return v
 
@@ -373,7 +382,7 @@ def soat_rules(rules: Iterable[Mapping[str, Any]], hat: frozenset[str] | None = 
     for r in rules:
         for d in r["dieu_kien"]:
             g = str(d["gia_tri"])
-            if d["dac_trung"] == "tok" and not (g.startswith("h:") or all(p in hat for p in g.split())):
+            if d["dac_trung"] == "tok" and not (g.startswith("h:") or la_hat(g, hat)):
                 v.append(f"{r['ma']}: tok ngoài hạt giống: {g}")
             if d["dac_trung"] == "tk" and not g.startswith("h:"):
                 v.append(f"{r['ma']}: tk không băm: {g}")

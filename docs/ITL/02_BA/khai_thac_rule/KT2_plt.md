@@ -1,7 +1,7 @@
 # KT2 · PLT — khai thác rule bằng SA (`WO-443` M2 · `BG-445`)
 
 > **Dòng băm chéo** `bam("FLS-KIEM-BAM")` = `h:d810bc3415` *(WO-443 §2 — ba phiên PHẢI cùng giá trị; orchestrator so)*.
-> **Đọc lúc** 2026-12-02 06:14 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
+> **Đọc lúc** 2026-12-02 06:16 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
 > Báo cáo do `python tools/khai_thac_rule/kt2_plt.py` sinh; `--kiem` đọc lại và so với tệp này *(khác ⇒ mã thoát ≠ 0)*. Rule ứng viên máy đọc: `docs/ITL/02_BA/khai_thac_rule/ung_vien_kt2.json`.
 > ⛔ Đây là phép ĐO — ⛔ bật rule nào, ⛔ sửa `fls/`, ⛔ ghi kho. Chủ duyệt từng rule sau.
 
@@ -486,7 +486,7 @@ Network / tài khoản: MID3 **⛔ có** cột network/tài khoản *(`AG`·`AH`
 
 ## 9 · Từ khoá hạt giống có phủ *(để chủ duyệt lại từng từ)*
 
-Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. Số = DÒNG GL *(thuộc 5 nhóm + HD khác, ⛔ mặc định/rỗng)* có token ở Diễn giải:
+Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **71** từ. Số = DÒNG GL *(thuộc 5 nhóm + HD khác, ⛔ mặc định/rỗng)* có token ở Diễn giải:
 
 | Từ | Dòng GL có từ |
 |---|---|
@@ -496,20 +496,16 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | KHOAN | 410 |
 | CHUYEN | 409 |
 | GOOGLE | 361 |
-| NGOAI | 229 |
 | LUONG | 221 |
 | LAI | 201 |
 | CHUYEN KHOAN | 197 |
-| TE | 192 |
 | NGOAI TE | 190 |
 | FEE | 144 |
 | THUE | 134 |
 | THU | 129 |
 | CHARGE GOOGLE | 123 |
-| UNG | 102 |
 | BHXH | 91 |
 | APPLE | 90 |
-| TAM | 79 |
 | GOOGLE PAYMENT | 75 |
 | TIKTOK | 75 |
 | NOP | 71 |
@@ -518,7 +514,6 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | META | 69 |
 | PAYMENT PHI | 63 |
 | THU PHI | 62 |
-| DICH | 51 |
 | HOAN | 48 |
 | PHI TIKTOK | 48 |
 | TNCN | 43 |
@@ -527,7 +522,6 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | ADS | 34 |
 | FACEBOOK | 34 |
 | QUY | 34 |
-| NGOAI THU | 33 |
 | TRANSFER | 33 |
 | UNITY | 32 |
 | NOP THUE | 29 |
@@ -539,12 +533,10 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | SEARCH ADS | 27 |
 | INTEREST | 26 |
 | PHI FACEBOOK | 25 |
-| HOAN UNG | 21 |
 | VAT | 21 |
 | APPLOVIN | 19 |
 | PHI UNITY | 19 |
 | VAT FEE | 18 |
-| VU | 17 |
 | CHARGE META | 14 |
 | PHI GOOGLE | 14 |
 | DICH VU | 13 |
@@ -555,7 +547,6 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | MICROSOFT | 10 |
 | NATIVEX | 10 |
 | PHI APPLOVIN | 10 |
-| PHI DICH | 10 |
 | BIGO | 9 |
 | BYTEDANCE | 9 |
 | PHI BIGO | 9 |
@@ -575,7 +566,6 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | TNCN CHUYEN | 4 |
 | CHARGE ADJUST | 3 |
 | CHARGE APPLE | 3 |
-| PHI NGOAI | 3 |
 | PHI NOP | 3 |
 | GTGT THUE | 2 |
 | KHOAN GOOGLE | 2 |
@@ -585,17 +575,14 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | TAPJOY | 2 |
 | TAPJOY UNITY | 2 |
 | TIKTOK NATIVEX | 2 |
-| UNG LUONG | 2 |
 | VAT PHI | 2 |
 | APPLE APPLE | 1 |
 | APPLE STORE | 1 |
 | APPSFLYER | 1 |
 | CHARGE FACEBOOK | 1 |
-| HOAN TAM | 1 |
 | KWAI | 1 |
 | KWAI NATIVEX | 1 |
 | MINTEGRAL NATIVEX | 1 |
-| NGOAI THUE | 1 |
 | PAYMENT INVOICE | 1 |
 | PAYMENT REFUND | 1 |
 | PAYMENT TRANSFER | 1 |
@@ -603,15 +590,9 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | PHI NATIVEX | 1 |
 | PHI VAT | 1 |
 | QUY CHUYEN | 1 |
-| STORE VU | 1 |
 | SWIFT | 1 |
-| TAM NOP | 1 |
 | TAX | 1 |
 | TNCN THUE | 1 |
-| UNG TE | 1 |
-| UNG THUE | 1 |
-| VU THU | 1 |
-| VU THUE | 1 |
 
 ### Từ NGOÀI hạt giống dùng trong rule *(chờ chủ duyệt — chỉ dạng băm, ⛔ in chữ)*
 
