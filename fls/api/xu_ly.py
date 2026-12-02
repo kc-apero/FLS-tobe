@@ -1395,6 +1395,7 @@ import urllib.parse as _urlparse
 
 from fls.nap_csv import khuon_anh_xa as _kax
 from fls.repo import lo_repo as lor
+from fls.repo import luat_repo as lur
 
 #: Tên hàm của làn A — `(module, hàm)`. Bài TIÊM bản giả qua `NAP_CSV`; ⛔ cả hai ⇒ `FLS-NAP-CSV-CHUA-NOI` (503 CÓ TÊN, ⛔ im lặng).
 _TEN_MODUL_NAP_CSV: dict[str, tuple[str, str]] = {
@@ -1751,3 +1752,221 @@ def dau_tai_ve(ten: str) -> str:
 
 HAM.update({"ds_lo": ds_lo, "tao_lo": tao_lo, "tai_tep": tai_tep, "mot_lo": mot_lo, "de_xuat": de_xuat,
             "duyet_anh_xa": duyet_anh_xa, "chay_lo": chay_lo, "tai_tep_ve": tai_tep_ve})
+
+
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+# ⭐⭐ `WO-449` 4A3 — AGENT 3: duyệt rule (A3-06) + duyệt đề xuất Nhận/Sửa/Bỏ (A3-05). Router mỏng: luật ở `fls.repo.luat_repo`.
+# ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import csv as _csv
+import io as _io
+
+from fls.agent import hop_dong_4a as _h4a
+
+_MA_LUAT = _re.compile(r"[A-Za-z0-9._-]{1,64}")
+KICH_THUOC_TRANG_MAC_DINH = 100
+KICH_THUOC_TRANG_TOI_DA = 200
+QUYET_TOI_DA_MOT_LAN = 400                 # thân tuyến mặc định 64 KiB — 400 ô × ~150 byte còn dư
+_LOC_DE_XUAT = ("co_de_xuat", "trong", "tat_ca")
+_NGUON_DE_XUAT = ("RULE", "MODEL", "TRONG")
+_COT_NGU_CANH = {"ngay": "Ngày chứng từ", "dien_giai": "Diễn giải", "tien_te": "Đơn vị tiền tệ", "no": "PS Nợ", "co": "PS Có"}
+
+
+def _loai_dieu_kien(r: dict[str, Any]) -> list[dict[str, Any]]:
+    """Mỗi điều kiện: tên đặc trưng · giá trị · `ma_hoa` (giá trị là mã băm `h:<10 hex>` — màn hiện `h:…`, ⛔ giải mã được)."""
+    return [{"dac_trung": x["dac_trung"], "gia_tri": x["gia_tri"], "ma_hoa": str(x["gia_tri"]).startswith("h:")}
+            for x in r["dieu_kien"]]
+
+
+def _luat_ra(r: dict[str, Any]) -> dict[str, Any]:
+    luc = r.get("luc")
+    return {"ma": r["ma"], "phien_ban": r["phien_ban"], "khoi": r["khoi"], "nhan": r["nhan"],
+            "dieu_kien": _loai_dieu_kien(r), "ho_tro_hoc": r["ho_tro_hoc"], "khop_hoc": r["khop_hoc"],
+            "ho_tro_giu": r["ho_tro_giu"], "khop_giu": r["khop_giu"], "ho_tro_them": r["ho_tro_them"],
+            "khop_them": r["khop_them"], "ket": r["ket"], "trang_thai": r["trang_thai"], "nguon": r["nguon"],
+            "nguoi_duyet": r.get("nguoi_duyet"), "luc": luc.isoformat() if hasattr(luc, "isoformat") else luc,
+            "ly_do_ha": r.get("ly_do_ha"), "phu": r.get("phu") or {}, "du_dieu_kien": lur.du_dieu_kien(r)}
+
+
+def ds_luat(yc: YeuCau):
+    """`GET /luat[?khoi=&trang_thai=]` ⇒ `{luat:[…], dem:{tong, du_dieu_kien, theo_trang_thai}}` xếp theo `ma`."""
+    _khong_run_id(yc)
+    try:
+        ds = lur.doc_luat(yc.conn, khoi=yc.q.get("khoi") or None, trang_thai=yc.q.get("trang_thai") or None)
+    except lur.LuatLa as e:
+        raise LoiCua("FLS-BAD-REQUEST", str(e)) from e
+    ra = [_luat_ra(r) for r in ds]
+    tt: dict[str, int] = {}
+    for r in ra:
+        tt[r["trang_thai"]] = tt.get(r["trang_thai"], 0) + 1
+    return {"luat": ra, "dem": {"tong": len(ra), "du_dieu_kien": sum(1 for r in ra if r["du_dieu_kien"]), "theo_trang_thai": tt}}, "flash"
+
+
+def _ma_luat(yc: YeuCau) -> str:
+    ma = yc.tham.get("ma", "")
+    if not _MA_LUAT.fullmatch(ma):
+        raise LoiCua("FLS-BAD-REQUEST", "ma rule chi gom chu, so, `.`, `_`, `-` (toi da 64 ky tu)")
+    return ma
+
+
+def _dich_luat(e: Exception) -> LoiCua:
+    if isinstance(e, lur.KhongCoLuat):
+        return LoiCua("FLS-LUAT-KHONG-CO", str(e))
+    if isinstance(e, lur.KhongDuDieuKien):
+        return LoiCua("FLS-LUAT-CHUA-DU-DIEU-KIEN", str(e))
+    msg = str(e)
+    if "đã DA_DUYET" in msg or "đã TU_CHOI" in msg:
+        return LoiCua("FLS-LUAT-TRANG-THAI", msg)
+    return LoiCua("FLS-BAD-REQUEST", msg)
+
+
+def _doi_trang_thai_luat(yc: YeuCau, lam) -> dict[str, Any]:
+    _khong_run_id(yc)
+    ma = _ma_luat(yc)
+    try:
+        lam(yc.conn, ma, yc.actor)
+        r = next(x for x in lur.doc_luat(yc.conn) if x["ma"] == ma)
+    except (lur.LuatLa, lur.KhongCoLuat) as e:
+        raise _dich_luat(e) from e
+    return {"ma": ma, "trang_thai": r["trang_thai"], "phien_ban": r["phien_ban"], "nguoi_duyet": r.get("nguoi_duyet")}
+
+
+def duyet_luat(yc: YeuCau):
+    """`POST /luat/{ma}/duyet` ⇒ 201 `{ma, trang_thai, phien_ban, nguoi_duyet}`; chưa đủ điều kiện ⇒ 409 (⛔ ghi)."""
+    return _doi_trang_thai_luat(yc, lur.duyet), "flash"
+
+
+def tu_choi_luat(yc: YeuCau):
+    """`POST /luat/{ma}/tu-choi` ⇒ 201 (từ `DA_DUYET` = THU HỒI); đã `TU_CHOI` ⇒ 409."""
+    return _doi_trang_thai_luat(yc, lur.tu_choi), "flash"
+
+
+# ── đề xuất của lô ──
+def _tep_ra_moi_nhat(d: dict[str, Any], mau: str) -> dict[str, Any] | None:
+    ds = [t for t in d["tep"] if t["vai"] == "ra" and _re.fullmatch(mau, t["ten"])]
+    return max(ds, key=lambda t: t["tep_id"]) if ds else None
+
+
+def _doc_csv(nd: bytes) -> tuple[list[str], list[dict[str, str]]]:
+    r = _csv.DictReader(_io.StringIO(nd.decode("utf-8-sig")))
+    return list(r.fieldnames or []), list(r)
+
+
+def _de_xuat_cua_lo(yc: YeuCau, lo_id: int):
+    """`(lô, [hàng DE_XUAT], {khoa_ghep: ngữ cảnh} | None, tên tệp)`; lỗi có tên: 404 · `CHUA-CO-DE-XUAT` · `TEP-HONG`."""
+    try:
+        d = lor.doc_lo(yc.conn, lo_id)
+    except lor.KhongCoLo as e:
+        raise _dich_lo(e) from e
+    t = _tep_ra_moi_nhat(d, r"DE_XUAT_[0-9-]+\.csv")
+    if t is None:
+        raise LoiCua("FLS-DX-CHUA-CO-DE-XUAT", f"lo {lo_id} ⛔ co tep DE_XUAT_*.csv nao (vai `ra`)")
+    cot, hang = _doc_csv(lor.doc_tep(yc.conn, t["tep_id"], lo_id=lo_id)["noi_dung"])
+    if tuple(cot) != tuple(_h4a.COT_DE_XUAT):
+        raise LoiCua("FLS-DX-TEP-HONG", f"tep {t['ten']}: cot {cot} ≠ hop dong {list(_h4a.COT_DE_XUAT)}")
+    nc: dict[str, dict[str, Any]] | None = None
+    l1 = _tep_ra_moi_nhat(d, r"L1_[0-9-]+\.csv")
+    if l1 is not None:
+        c1, h1 = _doc_csv(lor.doc_tep(yc.conn, l1["tep_id"], lo_id=lo_id)["noi_dung"])
+        if "khoa_ghep" in c1:
+            nc = {r["khoa_ghep"]: {k: r.get(v) for k, v in _COT_NGU_CANH.items()} for r in h1}
+    return d, hang, nc, t["ten"]
+
+
+def _so_nguyen_q(yc: YeuCau, ten: str, mac_dinh: int, toi_da: int | None = None) -> int:
+    v = yc.q.get(ten)
+    if v is None or v == "":
+        return mac_dinh
+    if not v.isdigit() or (toi_da is not None and int(v) > toi_da) or (ten == "kich_thuoc" and int(v) < 1):
+        raise LoiCua("FLS-BAD-REQUEST", f"{ten} phai la so nguyen" + (f" ≤ {toi_da}" if toi_da else ""))
+    return int(v)
+
+
+def de_xuat_a3(yc: YeuCau):
+    """`GET /lo/{lo_id}/de-xuat-a3` ⇒ `{lo_id, ky, tep, ngu_canh, dem, so_dong_loc, trang, kich_thuoc, dong:[…]}` (mặc định: ô CÓ đề xuất)."""
+    _khong_run_id(yc)
+    lo_id = _id(yc, "lo_id")
+    khoi, nguon = yc.q.get("khoi") or None, yc.q.get("nguon") or None
+    loc = yc.q.get("loc") or "co_de_xuat"
+    if khoi is not None and khoi not in lur.KHOI_QUYET:
+        raise LoiCua("FLS-BAD-REQUEST", f"khoi phai thuoc {list(lur.KHOI_QUYET)}")
+    if nguon is not None and nguon not in _NGUON_DE_XUAT:
+        raise LoiCua("FLS-BAD-REQUEST", f"nguon phai thuoc {list(_NGUON_DE_XUAT)}")
+    if loc not in _LOC_DE_XUAT:
+        raise LoiCua("FLS-BAD-REQUEST", f"loc phai thuoc {list(_LOC_DE_XUAT)}")
+    trang = _so_nguyen_q(yc, "trang", 0)
+    kt = _so_nguyen_q(yc, "kich_thuoc", KICH_THUOC_TRANG_MAC_DINH, KICH_THUOC_TRANG_TOI_DA)
+    d, hang, nc, ten = _de_xuat_cua_lo(yc, lo_id)
+    quyet = lur.doc_quyet(yc.conn, d["ky"])
+    theo_khoi: dict[str, int] = {}
+    theo_nguon: dict[str, int] = {}
+    for r in hang:
+        theo_khoi[r["khoi"]] = theo_khoi.get(r["khoi"], 0) + 1
+        n = r["nguon"].split(":", 1)[0]
+        theo_nguon[n] = theo_nguon.get(n, 0) + 1
+    dem = {"tong_o": len(hang), "co_de_xuat": sum(1 for r in hang if r["gia_tri"] != ""), "trong": sum(1 for r in hang if r["gia_tri"] == ""),
+           "da_quyet": sum(1 for r in hang if (r["khoa_ghep"], r["khoi"]) in quyet), "ghi_final": sum(1 for r in hang if r["ghi_final"] == "1"),
+           "theo_khoi": theo_khoi, "theo_nguon": theo_nguon}
+
+    def giu(r: dict[str, str]) -> bool:
+        if khoi is not None and r["khoi"] != khoi:
+            return False
+        if nguon is not None and r["nguon"].split(":", 1)[0] != nguon:
+            return False
+        if loc == "co_de_xuat" and r["gia_tri"] == "":
+            return False
+        if loc == "trong" and r["gia_tri"] != "":
+            return False
+        return not (_co(yc.q, yc.than, "chua_quyet") and (r["khoa_ghep"], r["khoi"]) in quyet)
+
+    loc_ds = [r for r in hang if giu(r)]
+    dong = []
+    for r in loc_ds[trang * kt:(trang + 1) * kt]:
+        q = quyet.get((r["khoa_ghep"], r["khoi"]))
+        ctx = (nc or {}).get(r["khoa_ghep"]) or {}
+        luc = q["luc"] if q else None
+        dong.append({**{k: r[k] for k in _h4a.COT_DE_XUAT}, **{k: ctx.get(k) for k in _COT_NGU_CANH},
+                     "quyet": None if q is None else {"quyet": q["quyet"], "gia_tri_cuoi": q["gia_tri_cuoi"], "actor": q["actor"],
+                                                      "luc": luc.isoformat() if hasattr(luc, "isoformat") else luc}})
+    return {"lo_id": lo_id, "ky": d["ky"], "tep": ten, "ngu_canh": nc is not None, "dem": dem, "so_dong_loc": len(loc_ds),
+            "trang": trang, "kich_thuoc": kt, "dong": dong}, "flash"
+
+
+def quyet_a3(yc: YeuCau):
+    """`POST /lo/{lo_id}/quyet-a3 {quyet:[{khoa_ghep, khoi, quyet, gia_tri_cuoi?}]}` ⇒ 201 `{ghi}`. Nhận lấy giá trị của TỆP."""
+    _khong_run_id(yc)
+    lo_id = _id(yc, "lo_id")
+    ds = yc.than.get("quyet")
+    if not isinstance(ds, list) or not ds:
+        raise LoiCua("FLS-BAD-REQUEST", "thieu `quyet` (danh sach o khong rong)")
+    if len(ds) > QUYET_TOI_DA_MOT_LAN:
+        raise LoiCua("FLS-BAD-REQUEST", f"qua {QUYET_TOI_DA_MOT_LAN} o mot lan ({len(ds)})")
+    cho_phep = {"khoa_ghep", "khoi", "quyet", "gia_tri_cuoi"}
+    for i, x in enumerate(ds):
+        if not isinstance(x, dict) or set(x) - cho_phep:
+            raise LoiCua("FLS-BAD-REQUEST", f"quyet[{i}] phai {{khoa_ghep, khoi, quyet, gia_tri_cuoi?}} — ⛔ khoa la")
+    # kiểm HÌNH trước (400), rồi mới đối chiếu với tệp (409): Nhận ⛔ cần `gia_tri_cuoi` của người gọi ⇒ điền chỗ trống bằng chữ giữ chỗ
+    th = [{**x, "gia_tri_cuoi": ("x" if x.get("quyet") == "NHAN" else x.get("gia_tri_cuoi"))} for x in ds]
+    th = [{**x, "gia_tri_cuoi": None if x.get("quyet") == "BO" else x["gia_tri_cuoi"]} for x in th]
+    loi = [m for i, x in enumerate(th) for m in lur._kiem_quyet(i, x)]
+    khoa = [(x.get("khoa_ghep"), x.get("khoi")) for x in th]
+    if loi or len(set(khoa)) != len(khoa):
+        raise LoiCua("FLS-BAD-REQUEST", "quyet dinh ⛔ hop le: " + ("; ".join(loi) or "o trung trong mot lan gui"))
+    d, hang, _nc, _ten = _de_xuat_cua_lo(yc, lo_id)
+    chi_muc = {(r["khoa_ghep"], r["khoi"]): r for r in hang}
+    ra = []
+    for x in ds:
+        r = chi_muc.get((x["khoa_ghep"], x["khoi"]))
+        if r is None:
+            raise LoiCua("FLS-DX-O-NGOAI-DE-XUAT", "co o khong nam trong tep DE_XUAT cua lo")
+        if x["quyet"] == "NHAN" and r["gia_tri"] == "":
+            raise LoiCua("FLS-DX-NHAN-O-TRONG", f"o ({r['khoi']}) dang TRONG — dung Sua")
+        cuoi = r["gia_tri"] if x["quyet"] == "NHAN" else (x.get("gia_tri_cuoi") if x["quyet"] == "SUA" else None)
+        ra.append({"khoa_ghep": r["khoa_ghep"], "khoi": r["khoi"], "quyet": x["quyet"], "gia_tri_cuoi": cuoi,
+                   "de_xuat": r["gia_tri"], "nguon": r["nguon"], "ma_luat": r["ma_luat"]})
+    try:
+        return lur.ghi_quyet(yc.conn, d["ky"], ra, actor=yc.actor, lo_id=lo_id), "flash"
+    except lur.LuatLa as e:
+        raise LoiCua("FLS-BAD-REQUEST", str(e)) from e
+
+
+HAM.update({"ds_luat": ds_luat, "duyet_luat": duyet_luat, "tu_choi_luat": tu_choi_luat, "de_xuat_a3": de_xuat_a3, "quyet_a3": quyet_a3})

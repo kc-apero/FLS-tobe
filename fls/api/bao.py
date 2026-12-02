@@ -60,6 +60,14 @@ MA_LOI: dict[str, tuple[int, str]] = {
     "FLS-LO-DANG-CHAY": (409, "lo dang CHO_CHAY/CHAY — cho XONG hay LOI roi chay lai"),
     "FLS-JOB-CHUA-CAU-HINH": (503, "cua ⛔ duoc cap ham goi Job (`goi_job`) — Job CHUA noi"),
     "FLS-JOB-LOI": (502, "goi Job no — da ghi su kien LOI cua lo"),
+    # ⭐⭐ `WO-449` 4A3 — Agent 3 (rule mồ côi): duyệt rule + duyệt đề xuất. Mỗi mã MỘT đường sửa khác nhau, ⛔ gộp.
+    "FLS-LUAT-KHONG-CO": (404, "⛔ co rule (ma) ay"),
+    "FLS-LUAT-CHUA-DU-DIEU-KIEN": (409, "rule chua du dieu kien duyet: HOC va GIU phai khop 100%, HOC >= 5 dong, GIU >= 1 dong"),
+    "FLS-LUAT-TRANG-THAI": (409, "trang thai hien tai cua rule ⛔ cho buoc nay (da DA_DUYET / da TU_CHOI)"),
+    "FLS-DX-CHUA-CO-DE-XUAT": (409, "lo chua co tep DE_XUAT — Agent 3 chua chay cho lo nay"),
+    "FLS-DX-TEP-HONG": (409, "tep DE_XUAT cua lo ⛔ dung cot hop dong"),
+    "FLS-DX-O-NGOAI-DE-XUAT": (409, "o (khoa_ghep, khoi) ⛔ co trong tep DE_XUAT cua lo"),
+    "FLS-DX-NHAN-O-TRONG": (409, "o TRONG (cho nguoi) ⛔ co gi de Nhan — dung Sua de nhap gia tri"),
     "FLS-NAP-CSV-CHUA-NOI": (503, "ham nhan/chuan hoa/doi chieu (lan A) CHUA co trong ban nay"),
     # ⭐ `CR#11` §4b ⓺ — nhom NAP.
     #

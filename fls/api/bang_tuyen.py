@@ -806,6 +806,27 @@ BANG_TUYEN: tuple[Tuyen, ...] = (
           mo_ta="goi Job `chay`; con tep KHUON_MOI/DO ⇒ 409; lo rong ⇒ 409; dang chay ⇒ 409; Job ⛔ cau hinh ⇒ 503"),
     Tuyen("GET", f"{TIEN_TO}/lo/{{lo_id}}/tep/{{tep_id}}", "tai_tep_ve", ("fls_lo_tep",),
           mo_ta="TAI VE mot tep cua lo (byte nguyen, text/csv | text/markdown, Content-Disposition); tep cua lo khac ⇒ 404"),
+
+    # ── ⭐⭐ `WO-449` 4A3 — AGENT 3 (rule mo coi). Rule + quyet dinh cua nguoi di qua kho config chi-them `fls_cau_hinh_*`
+    #    (`IX.LUAT:<khoi>` · `IX.CAHOC:<yyyymm>`); de xuat doc tu tep `DE_XUAT_*.csv` (vai `ra`) cua lo. `actor` TU THE/phien (Q1).
+    Tuyen("GET", f"{TIEN_TO}/luat", "ds_luat", ("fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          mo_ta="danh sach rule (loc ?khoi= ?trang_thai=) kem so do HOC/GIU/THEM + du_dieu_kien (nut Duyet CHI cho rule du dieu kien); "
+                "gia tri bam hien `h:…`; loc la ⇒ 400"),
+    Tuyen("POST", f"{TIEN_TO}/luat/{{ma}}/duyet", "duyet_luat", ("fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          bang_ghi=("fls_cau_hinh_ban", "fls_cau_hinh_dong"), ghi=True, http_ok=201,
+          mo_ta="duyet MOT rule (nguoi duyet = THE); chua du dieu kien ⇒ 409 (⛔ ghi); da DA_DUYET ⇒ 409; ma la ⇒ 404"),
+    Tuyen("POST", f"{TIEN_TO}/luat/{{ma}}/tu-choi", "tu_choi_luat", ("fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          bang_ghi=("fls_cau_hinh_ban", "fls_cau_hinh_dong"), ghi=True, http_ok=201,
+          mo_ta="TU CHOI MOT rule (tu DA_DUYET = THU HOI); da TU_CHOI ⇒ 409; ma la ⇒ 404"),
+    Tuyen("GET", f"{TIEN_TO}/lo/{{lo_id}}/de-xuat-a3", "de_xuat_a3",
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          mo_ta="cac o Agent 3 de xuat cho lo (tep DE_XUAT_*.csv) + ngu canh dong (L1_*.csv) + quyet dinh da co; "
+                "loc ?khoi= ?nguon= ?loc= ?chua_quyet= ?trang= ?kich_thuoc<=200; lo chua co tep ⇒ 409"),
+    Tuyen("POST", f"{TIEN_TO}/lo/{{lo_id}}/quyet-a3", "quyet_a3",
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          bang_ghi=("fls_cau_hinh_ban", "fls_cau_hinh_dong"), ghi=True, http_ok=201,
+          mo_ta="Nhan · Sua · Bo tung o hoac theo lo (<= 400 o/lan): Nhan lay gia tri cua TEP, ⛔ cua than; o ngoai de xuat ⇒ 409; "
+                "ca lo hoac ⛔ ghi gi; moi quyet dinh = ban ghi chi-them (ca hoc)"),
 )
 
 
