@@ -1,0 +1,1814 @@
+{
+ "bao_cao": "docs/ITL/02_BA/khai_thac_rule/KT2_plt.md",
+ "phieu": "WO-443 M2 · BG-445",
+ "bam_kiem": "h:d810bc3415",
+ "qc": {
+  "nguong_ho_tro_hoc": 5,
+  "dieu_kien_toi_da": 3,
+  "hoc": [
+   "2024-10",
+   "2025-09"
+  ],
+  "giu_rieng": [
+   "2025-10",
+   "2025-12"
+  ],
+  "them": "> 2025-12",
+  "ghi_chu": "ho_tro_giu = 0 ⇒ CHUA_KIEM_DUOC (Đ3); ngưỡng 5 là GIẢ ĐỊNH orchestrator; THÊM chỉ để báo, ⛔ chọn rule"
+ },
+ "so_rule": {
+  "DU_DIEU_KIEN": 35,
+  "CHUA_KIEM_DUOC": 33,
+  "TRUOT": 22
+ },
+ "rules": [
+  {
+   "ma": "PLT-TAB-GI-01",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:2973b07bbe"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:5f03eee49f"
+    }
+   ],
+   "ho_tro_hoc": 92,
+   "khop_hoc": 92,
+   "ho_tro_giu": 16,
+   "khop_giu": 16,
+   "ho_tro_them": 4,
+   "khop_them": 4,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-GI-02",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:20bee89523"
+    }
+   ],
+   "ho_tro_hoc": 63,
+   "khop_hoc": 63,
+   "ho_tro_giu": 19,
+   "khop_giu": 19,
+   "ho_tro_them": 12,
+   "khop_them": 12,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-GI-03",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:6b49d90bb4"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:5f03eee49f"
+    }
+   ],
+   "ho_tro_hoc": 17,
+   "khop_hoc": 17,
+   "ho_tro_giu": 11,
+   "khop_giu": 11,
+   "ho_tro_them": 18,
+   "khop_them": 18,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-GI-04",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e0a1816677"
+    }
+   ],
+   "ho_tro_hoc": 13,
+   "khop_hoc": 13,
+   "ho_tro_giu": 6,
+   "khop_giu": 6,
+   "ho_tro_them": 8,
+   "khop_them": 8,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-GI-05",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:f417cafc90"
+    }
+   ],
+   "ho_tro_hoc": 19,
+   "khop_hoc": 19,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-GI-06",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:016cbf99f1"
+    }
+   ],
+   "ho_tro_hoc": 21,
+   "khop_hoc": 21,
+   "ho_tro_giu": 4,
+   "khop_giu": 4,
+   "ho_tro_them": 14,
+   "khop_them": 11,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-GI-07",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e3976b7c65"
+    }
+   ],
+   "ho_tro_hoc": 15,
+   "khop_hoc": 15,
+   "ho_tro_giu": 6,
+   "khop_giu": 6,
+   "ho_tro_them": 14,
+   "khop_them": 13,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-GI-08",
+   "dich": "plt_tab",
+   "nhan": "GI",
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "le"
+    },
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "dau"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:64b8b68849"
+    }
+   ],
+   "ho_tro_hoc": 16,
+   "khop_hoc": 16,
+   "ho_tro_giu": 2,
+   "khop_giu": 2,
+   "ho_tro_them": 2,
+   "khop_them": 1,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-01",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "le"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e0ce4b8163"
+    }
+   ],
+   "ho_tro_hoc": 71,
+   "khop_hoc": 71,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-OMC-02",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:74cbbcea9f"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:d632b48a9c"
+    }
+   ],
+   "ho_tro_hoc": 40,
+   "khop_hoc": 40,
+   "ho_tro_giu": 5,
+   "khop_giu": 5,
+   "ho_tro_them": 8,
+   "khop_them": 7,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-03",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:a10e28eb19"
+    }
+   ],
+   "ho_tro_hoc": 36,
+   "khop_hoc": 36,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-04",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "SEARCH"
+    }
+   ],
+   "ho_tro_hoc": 26,
+   "khop_hoc": 26,
+   "ho_tro_giu": 1,
+   "khop_giu": 1,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-05",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "le"
+    },
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:d20cba6dcd"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:4a88fa6789"
+    }
+   ],
+   "ho_tro_hoc": 17,
+   "khop_hoc": 17,
+   "ho_tro_giu": 16,
+   "khop_giu": 10,
+   "ho_tro_them": 36,
+   "khop_them": 17,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-OMC-06",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "TIKTOK"
+    }
+   ],
+   "ho_tro_hoc": 42,
+   "khop_hoc": 42,
+   "ho_tro_giu": 10,
+   "khop_giu": 10,
+   "ho_tro_them": 14,
+   "khop_them": 14,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-07",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:f0cb00d723"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 4,
+   "khop_giu": 4,
+   "ho_tro_them": 2,
+   "khop_them": 2,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-08",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:94c7d43bbf"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-OMC-09",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:dcdac6e3af"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-OMC-10",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:b814f60ba7"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 1,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-OMC-11",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "FACEBOOK"
+    }
+   ],
+   "ho_tro_hoc": 14,
+   "khop_hoc": 14,
+   "ho_tro_giu": 7,
+   "khop_giu": 4,
+   "ho_tro_them": 13,
+   "khop_them": 9,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-OMC-12",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "META"
+    }
+   ],
+   "ho_tro_hoc": 20,
+   "khop_hoc": 20,
+   "ho_tro_giu": 9,
+   "khop_giu": 9,
+   "ho_tro_them": 13,
+   "khop_them": 12,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-13",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "APPLOVIN"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 2,
+   "khop_giu": 2,
+   "ho_tro_them": 2,
+   "khop_them": 2,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-14",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "le"
+    },
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "dau"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:4a88fa6789"
+    }
+   ],
+   "ho_tro_hoc": 14,
+   "khop_hoc": 14,
+   "ho_tro_giu": 2,
+   "khop_giu": 0,
+   "ho_tro_them": 6,
+   "khop_them": 2,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-OMC-15",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:b7df3cb2e8"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "APPLE"
+    }
+   ],
+   "ho_tro_hoc": 20,
+   "khop_hoc": 20,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-OMC-16",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:6babf69bd8"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "NATIVEX"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-OMC-17",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "cuoi"
+    },
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:01c8ab1599"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:b2a0e8e945"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-OMC-18",
+   "dich": "plt_tab",
+   "nhan": "OMC",
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "cuoi"
+    },
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "HKD"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:bffe1175c3"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-SC-01",
+   "dich": "plt_tab",
+   "nhan": "SC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "USD"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:131159098b"
+    }
+   ],
+   "ho_tro_hoc": 40,
+   "khop_hoc": 40,
+   "ho_tro_giu": 32,
+   "khop_giu": 32,
+   "ho_tro_them": 37,
+   "khop_them": 37,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-SC-02",
+   "dich": "plt_tab",
+   "nhan": "SC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:ba0a74f45c"
+    }
+   ],
+   "ho_tro_hoc": 16,
+   "khop_hoc": 16,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 10,
+   "khop_them": 10,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-SC-03",
+   "dich": "plt_tab",
+   "nhan": "SC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:f1f536a83f"
+    }
+   ],
+   "ho_tro_hoc": 14,
+   "khop_hoc": 14,
+   "ho_tro_giu": 9,
+   "khop_giu": 9,
+   "ho_tro_them": 10,
+   "khop_them": 10,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-SC-04",
+   "dich": "plt_tab",
+   "nhan": "SC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:4f345007a1"
+    }
+   ],
+   "ho_tro_hoc": 10,
+   "khop_hoc": 10,
+   "ho_tro_giu": 54,
+   "khop_giu": 38,
+   "ho_tro_them": 108,
+   "khop_them": 78,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-SC-05",
+   "dich": "plt_tab",
+   "nhan": "SC",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:bdebc7bce4"
+    }
+   ],
+   "ho_tro_hoc": 7,
+   "khop_hoc": 7,
+   "ho_tro_giu": 7,
+   "khop_giu": 7,
+   "ho_tro_them": 8,
+   "khop_them": 8,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-SC-06",
+   "dich": "plt_tab",
+   "nhan": "SC",
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "le"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "CHARGE GOOGLE"
+    }
+   ],
+   "ho_tro_hoc": 39,
+   "khop_hoc": 39,
+   "ho_tro_giu": 36,
+   "khop_giu": 35,
+   "ho_tro_them": 44,
+   "khop_them": 44,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-PS-01",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "nguyen"
+    },
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:2973b07bbe"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:b2a0e8e945"
+    }
+   ],
+   "ho_tro_hoc": 67,
+   "khop_hoc": 67,
+   "ho_tro_giu": 37,
+   "khop_giu": 35,
+   "ho_tro_them": 1,
+   "khop_them": 0,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-TAB-PS-02",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "cuoi"
+    },
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:6babf69bd8"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:f12db306c5"
+    }
+   ],
+   "ho_tro_hoc": 46,
+   "khop_hoc": 46,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-PS-03",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e8c0623f74"
+    }
+   ],
+   "ho_tro_hoc": 18,
+   "khop_hoc": 18,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-PS-04",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e36fba8ba3"
+    }
+   ],
+   "ho_tro_hoc": 15,
+   "khop_hoc": 15,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-PS-05",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:bdebcee7cf"
+    }
+   ],
+   "ho_tro_hoc": 14,
+   "khop_hoc": 14,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 4,
+   "khop_them": 2,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-PS-06",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:9d7f845f2b"
+    }
+   ],
+   "ho_tro_hoc": 13,
+   "khop_hoc": 13,
+   "ho_tro_giu": 1,
+   "khop_giu": 1,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-TAB-PS-07",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:9f308f9eb7"
+    }
+   ],
+   "ho_tro_hoc": 15,
+   "khop_hoc": 15,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 23,
+   "khop_them": 16,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-PS-08",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:bd7ae524b3"
+    }
+   ],
+   "ho_tro_hoc": 7,
+   "khop_hoc": 7,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 2,
+   "khop_them": 2,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-TAB-PS-09",
+   "dich": "plt_tab",
+   "nhan": "PS",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:d11a1dcdd2"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD108-01",
+   "dich": "plt_vendor",
+   "nhan": "VD108",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:a10e28eb19"
+    }
+   ],
+   "ho_tro_hoc": 36,
+   "khop_hoc": 36,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD108-02",
+   "dich": "plt_vendor",
+   "nhan": "VD108",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "SEARCH"
+    }
+   ],
+   "ho_tro_hoc": 26,
+   "khop_hoc": 26,
+   "ho_tro_giu": 1,
+   "khop_giu": 1,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD108-03",
+   "dich": "plt_vendor",
+   "nhan": "VD108",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "APPLE"
+    }
+   ],
+   "ho_tro_hoc": 29,
+   "khop_hoc": 29,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD109-01",
+   "dich": "plt_vendor",
+   "nhan": "VD109",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:bd3789231d"
+    }
+   ],
+   "ho_tro_hoc": 24,
+   "khop_hoc": 24,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD109-02",
+   "dich": "plt_vendor",
+   "nhan": "VD109",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "PHI MINTEGRAL"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD109-03",
+   "dich": "plt_vendor",
+   "nhan": "VD109",
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "cuoi"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:95edebbd08"
+    }
+   ],
+   "ho_tro_hoc": 7,
+   "khop_hoc": 7,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD120-01",
+   "dich": "plt_vendor",
+   "nhan": "VD120",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:bdebc7bce4"
+    }
+   ],
+   "ho_tro_hoc": 7,
+   "khop_hoc": 7,
+   "ho_tro_giu": 4,
+   "khop_giu": 3,
+   "ho_tro_them": 7,
+   "khop_them": 7,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD125-01",
+   "dich": "plt_vendor",
+   "nhan": "VD125",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e627593a13"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 2,
+   "khop_giu": 2,
+   "ho_tro_them": 3,
+   "khop_them": 2,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD126-01",
+   "dich": "plt_vendor",
+   "nhan": "VD126",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:326fc4e0ac"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD128-01",
+   "dich": "plt_vendor",
+   "nhan": "VD128",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:d11a1dcdd2"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD130-01",
+   "dich": "plt_vendor",
+   "nhan": "VD130",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:f44566f2c6"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD131-01",
+   "dich": "plt_vendor",
+   "nhan": "VD131",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e17eef8b7f"
+    }
+   ],
+   "ho_tro_hoc": 9,
+   "khop_hoc": 9,
+   "ho_tro_giu": 2,
+   "khop_giu": 1,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD17-01",
+   "dich": "plt_vendor",
+   "nhan": "VD17",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e59720c9e5"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 1,
+   "khop_giu": 0,
+   "ho_tro_them": 6,
+   "khop_them": 4,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD178-01",
+   "dich": "plt_vendor",
+   "nhan": "VD178",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:66f1ae4775"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 1,
+   "khop_giu": 1,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD322-01",
+   "dich": "plt_vendor",
+   "nhan": "VD322",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e6e88c5fcc"
+    }
+   ],
+   "ho_tro_hoc": 9,
+   "khop_hoc": 9,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 2,
+   "khop_them": 2,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD326-01",
+   "dich": "plt_vendor",
+   "nhan": "VD326",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:770cd37ff4"
+    }
+   ],
+   "ho_tro_hoc": 9,
+   "khop_hoc": 9,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD328-01",
+   "dich": "plt_vendor",
+   "nhan": "VD328",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:b3cc60ee60"
+    }
+   ],
+   "ho_tro_hoc": 9,
+   "khop_hoc": 9,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD336-01",
+   "dich": "plt_vendor",
+   "nhan": "VD336",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:ec318e5151"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD341-01",
+   "dich": "plt_vendor",
+   "nhan": "VD341",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "cuoi"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "GOOGLE"
+    }
+   ],
+   "ho_tro_hoc": 49,
+   "khop_hoc": 49,
+   "ho_tro_giu": 20,
+   "khop_giu": 20,
+   "ho_tro_them": 32,
+   "khop_them": 27,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD424-01",
+   "dich": "plt_vendor",
+   "nhan": "VD424",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:818048cc94"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD427-01",
+   "dich": "plt_vendor",
+   "nhan": "VD427",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:d82461c10b"
+    }
+   ],
+   "ho_tro_hoc": 7,
+   "khop_hoc": 7,
+   "ho_tro_giu": 4,
+   "khop_giu": 3,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD428-01",
+   "dich": "plt_vendor",
+   "nhan": "VD428",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "APPLE"
+    }
+   ],
+   "ho_tro_hoc": 19,
+   "khop_hoc": 19,
+   "ho_tro_giu": 10,
+   "khop_giu": 9,
+   "ho_tro_them": 20,
+   "khop_them": 12,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD429-01",
+   "dich": "plt_vendor",
+   "nhan": "VD429",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:950caebbed"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD430-01",
+   "dich": "plt_vendor",
+   "nhan": "VD430",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:b12946ebc2"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD444-01",
+   "dich": "plt_vendor",
+   "nhan": "VD444",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:aa27636e35"
+    }
+   ],
+   "ho_tro_hoc": 50,
+   "khop_hoc": 50,
+   "ho_tro_giu": 7,
+   "khop_giu": 7,
+   "ho_tro_them": 11,
+   "khop_them": 11,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD467-01",
+   "dich": "plt_vendor",
+   "nhan": "VD467",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:883387e229"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 1,
+   "khop_giu": 1,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD529-01",
+   "dich": "plt_vendor",
+   "nhan": "VD529",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:305a48e06d"
+    }
+   ],
+   "ho_tro_hoc": 11,
+   "khop_hoc": 11,
+   "ho_tro_giu": 24,
+   "khop_giu": 19,
+   "ho_tro_them": 73,
+   "khop_them": 65,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD55-01",
+   "dich": "plt_vendor",
+   "nhan": "VD55",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:c65ca64554"
+    }
+   ],
+   "ho_tro_hoc": 16,
+   "khop_hoc": 16,
+   "ho_tro_giu": 3,
+   "khop_giu": 2,
+   "ho_tro_them": 7,
+   "khop_them": 7,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD55-02",
+   "dich": "plt_vendor",
+   "nhan": "VD55",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:6b5d9ae2c9"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 1,
+   "khop_giu": 0,
+   "ho_tro_them": 3,
+   "khop_them": 3,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD57-01",
+   "dich": "plt_vendor",
+   "nhan": "VD57",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "UNITY"
+    }
+   ],
+   "ho_tro_hoc": 21,
+   "khop_hoc": 21,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 4,
+   "khop_them": 3,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD58-01",
+   "dich": "plt_vendor",
+   "nhan": "VD58",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:51e6e9614d"
+    }
+   ],
+   "ho_tro_hoc": 29,
+   "khop_hoc": 29,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 10,
+   "khop_them": 8,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD58-02",
+   "dich": "plt_vendor",
+   "nhan": "VD58",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:dc6d95c0ec"
+    }
+   ],
+   "ho_tro_hoc": 7,
+   "khop_hoc": 7,
+   "ho_tro_giu": 7,
+   "khop_giu": 6,
+   "ho_tro_them": 6,
+   "khop_them": 6,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD58-03",
+   "dich": "plt_vendor",
+   "nhan": "VD58",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e206a028eb"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 3,
+   "khop_giu": 3,
+   "ho_tro_them": 5,
+   "khop_them": 3,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD58-04",
+   "dich": "plt_vendor",
+   "nhan": "VD58",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:2973b07bbe"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "TIKTOK"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 7,
+   "khop_giu": 6,
+   "ho_tro_them": 7,
+   "khop_them": 7,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD59-01",
+   "dich": "plt_vendor",
+   "nhan": "VD59",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "APPLOVIN"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 2,
+   "khop_giu": 2,
+   "ho_tro_them": 2,
+   "khop_them": 1,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD61-01",
+   "dich": "plt_vendor",
+   "nhan": "VD61",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "GOOGLE"
+    }
+   ],
+   "ho_tro_hoc": 58,
+   "khop_hoc": 58,
+   "ho_tro_giu": 37,
+   "khop_giu": 25,
+   "ho_tro_them": 49,
+   "khop_them": 12,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD61-02",
+   "dich": "plt_vendor",
+   "nhan": "VD61",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:01c8ab1599"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:f12db306c5"
+    }
+   ],
+   "ho_tro_hoc": 18,
+   "khop_hoc": 18,
+   "ho_tro_giu": 6,
+   "khop_giu": 6,
+   "ho_tro_them": 8,
+   "khop_them": 4,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD61-03",
+   "dich": "plt_vendor",
+   "nhan": "VD61",
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay",
+     "gia_tri": "dau"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:131159098b"
+    }
+   ],
+   "ho_tro_hoc": 31,
+   "khop_hoc": 31,
+   "ho_tro_giu": 26,
+   "khop_giu": 17,
+   "ho_tro_them": 32,
+   "khop_them": 5,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD62-01",
+   "dich": "plt_vendor",
+   "nhan": "VD62",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e0a1816677"
+    }
+   ],
+   "ho_tro_hoc": 13,
+   "khop_hoc": 13,
+   "ho_tro_giu": 6,
+   "khop_giu": 4,
+   "ho_tro_them": 8,
+   "khop_them": 0,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD62-02",
+   "dich": "plt_vendor",
+   "nhan": "VD62",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:6babf69bd8"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:eb275db9ee"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD63-01",
+   "dich": "plt_vendor",
+   "nhan": "VD63",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:caf2113f1b"
+    }
+   ],
+   "ho_tro_hoc": 9,
+   "khop_hoc": 9,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD64-01",
+   "dich": "plt_vendor",
+   "nhan": "VD64",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:ec14793676"
+    }
+   ],
+   "ho_tro_hoc": 11,
+   "khop_hoc": 11,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD654-01",
+   "dich": "plt_vendor",
+   "nhan": "VD654",
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e0a1816677"
+    }
+   ],
+   "ho_tro_hoc": 16,
+   "khop_hoc": 16,
+   "ho_tro_giu": 5,
+   "khop_giu": 5,
+   "ho_tro_them": 8,
+   "khop_them": 7,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD654-02",
+   "dich": "plt_vendor",
+   "nhan": "VD654",
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:74cbbcea9f"
+    },
+    {
+     "dac_trung": "tok",
+     "gia_tri": "FACEBOOK"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 1,
+   "khop_giu": 1,
+   "ho_tro_them": 3,
+   "khop_them": 3,
+   "ket": "DU_DIEU_KIEN"
+  },
+  {
+   "ma": "PLT-VEN-VD73-01",
+   "dich": "plt_vendor",
+   "nhan": "VD73",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:56f1271b2f"
+    }
+   ],
+   "ho_tro_hoc": 8,
+   "khop_hoc": 8,
+   "ho_tro_giu": 3,
+   "khop_giu": 2,
+   "ho_tro_them": 4,
+   "khop_them": 4,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD74-01",
+   "dich": "plt_vendor",
+   "nhan": "VD74",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:b0464b4334"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD77-01",
+   "dich": "plt_vendor",
+   "nhan": "VD77",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:e12d1a18bd"
+    }
+   ],
+   "ho_tro_hoc": 5,
+   "khop_hoc": 5,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD79-01",
+   "dich": "plt_vendor",
+   "nhan": "VD79",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:d30d028c59"
+    }
+   ],
+   "ho_tro_hoc": 10,
+   "khop_hoc": 10,
+   "ho_tro_giu": 1,
+   "khop_giu": 0,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "TRUOT"
+  },
+  {
+   "ma": "PLT-VEN-VD99-01",
+   "dich": "plt_vendor",
+   "nhan": "VD99",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:94c7d43bbf"
+    }
+   ],
+   "ho_tro_hoc": 6,
+   "khop_hoc": 6,
+   "ho_tro_giu": 0,
+   "khop_giu": 0,
+   "ho_tro_them": 0,
+   "khop_them": 0,
+   "ket": "CHUA_KIEM_DUOC"
+  }
+ ]
+}

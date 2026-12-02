@@ -139,7 +139,9 @@ def ban_cho(nd: bytes, **sua):
 
 # ══ bảng tuyến ═════════════════════════════════════════════════════════════════════════════════════════════════
 def test_bang_tuyen_khai_du_muoi_mot_tuyen_lo_va_khong_vi_pham_cong():
-    lo = [t for t in bang_tuyen.BANG_TUYEN if t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/")]
+    # `WO-449` 4A3: hai tuyến Agent 3 cũng nằm dưới `/lo/{id}/…` nhưng là tuyến CỦA A3 (bài ở tests/api/test_luat_tuyen_pg.py)
+    lo = [t for t in bang_tuyen.BANG_TUYEN if (t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/"))
+          and t.ham not in ("de_xuat_a3", "quyet_a3")]
     assert sorted((t.phuong_thuc, t.duong[len(V):]) for t in lo) == sorted([
         ("GET", "/lo"), ("POST", "/lo"), ("POST", "/lo/{lo_id}/tep"), ("GET", "/lo/{lo_id}"),
         ("POST", "/lo/{lo_id}/de-xuat"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/duyet"),
@@ -676,7 +678,9 @@ def test_R1_07_ma_job_chi_la_ten_lan_chay_ngan_khong_lo_project():
 
 # ══ WO-431 · làn C — chọn HỌ · đổi họ · từ chối bản ═══════════════════════════════════════════════════════════════
 def test_W431_bang_tuyen_co_muoi_mot_tuyen_lo_gom_hai_tuyen_moi_cua_WO431_khong_nho_tran_8MiB():
-    lo = [t for t in bang_tuyen.BANG_TUYEN if t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/")]
+    # gộp 4A1 × 4A3 (orchestrator 02/12): hai tuyến Agent 3 dưới `/lo/{id}/…` là tuyến CỦA A3 — bài ở tests/api/test_luat_tuyen_pg.py
+    lo = [t for t in bang_tuyen.BANG_TUYEN if (t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/"))
+          and t.ham not in ("de_xuat_a3", "quyet_a3")]
     moi = {(t.phuong_thuc, t.duong[len(V):]) for t in lo}
     assert len(lo) == 11 and {("POST", "/lo/{lo_id}/tep/{tep_id}/ho"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/tu-choi")} <= moi        # 11 = 8 (WO-423) + 2 (WO-431) + `giao-dich` (4A1)
     assert [t.duong for t in lo if t.than_toi_da is not None] == [f"{V}/lo/{{lo_id}}/tep"]        # ⛔ tuyến mới nới trần

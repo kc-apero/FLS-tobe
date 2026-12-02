@@ -240,6 +240,35 @@ const FLS = (function () {
       cau: 'Gọi tiến trình chạy agent bị lỗi — lô đã ghi sự kiện lỗi.',
       lam_gi: 'Báo người dựng hệ kèm mã yêu cầu bên dưới.'
     },
+    /* ⭐⭐ `WO-449` 4A3 — Agent 3 (rule mồ côi): duyệt rule + duyệt đề xuất. */
+    'FLS-LUAT-KHONG-CO': {
+      cau: 'Không có rule đó.',
+      lam_gi: 'Tải lại danh sách rule rồi chọn lại.'
+    },
+    'FLS-LUAT-CHUA-DU-DIEU-KIEN': {
+      cau: 'Rule chưa đủ điều kiện để duyệt.',
+      lam_gi: 'Cần khớp 100% ở cả tập HỌC và tập GIỮ, mỗi tập đủ số dòng tối thiểu (xem ghi chú đầu màn). Dòng GIỮ bằng 0 nghĩa là chưa kiểm được.'
+    },
+    'FLS-LUAT-TRANG-THAI': {
+      cau: 'Trạng thái hiện tại của rule không cho làm bước này.',
+      lam_gi: 'Tải lại danh sách rule để xem trạng thái mới nhất.'
+    },
+    'FLS-DX-CHUA-CO-DE-XUAT': {
+      cau: 'Lô này chưa có đề xuất của Agent 3.',
+      lam_gi: 'Chạy lô ở màn Lô tệp gốc, đợi xong rồi mở lại.'
+    },
+    'FLS-DX-TEP-HONG': {
+      cau: 'Tệp đề xuất của lô không đúng cột hợp đồng.',
+      lam_gi: 'Báo người dựng hệ — tệp DE_XUAT của lô bị sai hình.'
+    },
+    'FLS-DX-O-NGOAI-DE-XUAT': {
+      cau: 'Có ô không nằm trong đề xuất của lô.',
+      lam_gi: 'Tải lại danh sách đề xuất rồi chọn lại.'
+    },
+    'FLS-DX-NHAN-O-TRONG': {
+      cau: 'Ô này đang trống nên không có gì để Nhận.',
+      lam_gi: 'Bấm Sửa rồi gõ giá trị bạn chọn.'
+    },
     'FLS-NAP-CSV-CHUA-NOI': {
       cau: 'Máy chủ chưa có bộ nhận diện tệp.',
       lam_gi: 'Báo người dựng hệ — bản triển khai thiếu phần đọc tệp gốc.'

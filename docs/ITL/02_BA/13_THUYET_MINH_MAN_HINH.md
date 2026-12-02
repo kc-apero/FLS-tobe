@@ -544,6 +544,36 @@ Một lưới **chỉ đọc** mọi dòng RI của lô *(mọi họ)*: `GET /lo
 
 ---
 
+## §6d · `SCR-A3-LUAT` Duyệt rule · `SCR-A3-DX` Duyệt đề xuất — ✅ **ĐÃ DỰNG** *(`WO-449` làn 4A3 · A3-05 · A3-06; dev KHAI, BA/PO duyệt khi gộp)*
+
+Hai màn của Agent 3 *(ghép mồ côi bằng rule)*. Người duyệt/quyết là **tài khoản phiên** *(cửa lấy từ thẻ — màn ⛔ gửi `actor`)*. Số đo là số **dòng giao dịch**, ⛔ số tiền.
+
+**`SCR-A3-LUAT`** *(`man_luat.js` — `GET /luat`, `POST /luat/{ma}/duyet|tu-choi`)*: một hàng một rule `ĐIỀU KIỆN ⇒ NHÃN`; cột HỌC · GIỮ · THÊM dạng `khớp/hỗ trợ`; giá trị băm hiện `h:…` kèm chip *"băm"*.
+
+| Nút | Nghĩa | `US` |
+|---|---|:--:|
+| ✅ **Lọc rule** | Lọc theo khối · trạng thái *(+ ô "chỉ rule đủ điều kiện duyệt")* ⇒ `GET /luat?khoi=&trang_thai=`. Lọc ra 0 ⇒ chữ *"Không có rule nào khớp bộ lọc"* | *(chưa có `US` — nợ `fls-ba`)* |
+| ✅ **Duyệt rule** | `POST /luat/{ma}/duyet`. **Chỉ mở** khi rule khớp 100% ở HỌC *(từ 5 dòng)* **và** 100% ở GIỮ *(từ 1 dòng; 0 dòng = chưa kiểm được, ⛔ coi là đạt)* — máy chủ **tính lại từ số đo**, ⛔ tin nhãn `ket`. Người duyệt = tài khoản phiên. Rule đã duyệt ⇒ A3 **ghi Final** ở bước ② | *(chưa có `US`)* |
+| ✅ **Từ chối rule** | `POST /luat/{ma}/tu-choi`. Từ rule `Đã duyệt` = **thu hồi**. Bản ghi mới, ⛔ xoá bản cũ | *(chưa có `US`)* |
+
+**`SCR-A3-DX`** *(`man_de_xuat.js` — `GET /lo/{id}/de-xuat-a3`, `POST /lo/{id}/quyet-a3`)*: chọn lô ⇒ các ô Agent 3 đề xuất *(Ngày · Diễn giải · khối · giá trị · nguồn · độ tin · lý do · quyết định)*. Mỗi quyết định là **một bản ghi chỉ-thêm** *(ca học, R3.6)*.
+
+| Nút | Nghĩa | `US` |
+|---|---|:--:|
+| ✅ **Mở đề xuất** | Mở các ô của lô đã chọn theo bộ lọc *(khối · nguồn · có đề xuất / ô trống / tất cả · chỉ ô chưa quyết)*. Lô chưa có tệp đề xuất ⇒ lỗi tiếng Việt nói rõ | *(chưa có `US`)* |
+| ✅ **Nhận** | Nhận giá trị đề xuất của ô: máy chủ lấy giá trị **từ tệp đề xuất**, ⛔ từ màn. Ô **trống** ⇒ nút khoá | *(chưa có `US`)* |
+| ✅ **Sửa** | Mở ô gõ giá trị khác *(≤ 120 ký tự)* ⇒ **Lưu sửa** gửi `quyet = SUA` + giá trị. Dùng được cả cho ô trống | *(chưa có `US`)* |
+| ✅ **Lưu sửa** | Gửi giá trị vừa gõ. Ô gõ rỗng ⇒ chữ *"Chưa gõ giá trị"*, ⛔ gọi cửa | *(chưa có `US`)* |
+| ✅ **Thôi** | Đóng ô gõ, ⛔ gọi cửa | *(chưa có `US`)* |
+| ✅ **Bỏ** | Không dùng đề xuất của ô *(quyết định `BO`, ⛔ mang giá trị)* | *(chưa có `US`)* |
+| ✅ **Nhận cả trang** | Nhận mọi ô **có đề xuất, chưa quyết** đang hiện trên trang *(≤ 100 ô)* — một lần gửi, **cả lô hoặc ⛔ ghi gì** | *(chưa có `US`)* |
+| ✅ **Bỏ cả trang** | Bỏ mọi ô **chưa quyết** đang hiện trên trang — một lần gửi | *(chưa có `US`)* |
+| ✅ **Trang trước** · **Trang sau** | Chuyển trang *(100 ô/trang)*; khoá ở trang đầu/cuối | *(chưa có `US`)* |
+
+⛔ Chưa có: ghi giá trị đã Nhận/Sửa vào ô **Manual input** của `ITL Ledge` *(đầu ra là bản ghi quyết định — bước ghi sổ là việc của chặng sau)* · ⛔ độ dài chữ gốc của giá trị băm *(báo cáo `WO-443` ⛔ lưu độ dài)* · ⛔ huỷ quyết định *(quyết lại = bản ghi mới)*.
+
+---
+
 ## §7 · Nội dung **các hộp thoại** hiện ra
 
 ⭐⭐ **Chỗ đáng nhìn nhất ⛔ không phải cái hộp HỎI, mà cái hộp BÁO LẠI.** Bốn hộp *"Đã …"* tồn tại để nói ra thứ máy **⛔ KHÔNG làm** — và nếu chúng im, kế toán sẽ tưởng máy đã dọn sạch mọi thứ.
