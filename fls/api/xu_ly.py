@@ -1822,10 +1822,11 @@ def _dich_luat(e: Exception) -> LoiCua:
 
 
 def _doi_trang_thai_luat(yc: YeuCau, lam) -> dict[str, Any]:
+    """`lam(ma)` do handler dựng — `actor=yc.actor` nằm Ở handler (cổng AST `test_Q1_1_…` canh từng handler ghi)."""
     _khong_run_id(yc)
     ma = _ma_luat(yc)
     try:
-        lam(yc.conn, ma, yc.actor)
+        lam(ma)
         r = next(x for x in lur.doc_luat(yc.conn) if x["ma"] == ma)
     except (lur.LuatLa, lur.KhongCoLuat) as e:
         raise _dich_luat(e) from e
@@ -1834,12 +1835,12 @@ def _doi_trang_thai_luat(yc: YeuCau, lam) -> dict[str, Any]:
 
 def duyet_luat(yc: YeuCau):
     """`POST /luat/{ma}/duyet` ⇒ 201 `{ma, trang_thai, phien_ban, nguoi_duyet}`; chưa đủ điều kiện ⇒ 409 (⛔ ghi)."""
-    return _doi_trang_thai_luat(yc, lur.duyet), "flash"
+    return _doi_trang_thai_luat(yc, lambda ma: lur.duyet(yc.conn, ma, actor=yc.actor)), "flash"
 
 
 def tu_choi_luat(yc: YeuCau):
     """`POST /luat/{ma}/tu-choi` ⇒ 201 (từ `DA_DUYET` = THU HỒI); đã `TU_CHOI` ⇒ 409."""
-    return _doi_trang_thai_luat(yc, lur.tu_choi), "flash"
+    return _doi_trang_thai_luat(yc, lambda ma: lur.tu_choi(yc.conn, ma, actor=yc.actor)), "flash"
 
 
 # ── đề xuất của lô ──

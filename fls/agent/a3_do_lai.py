@@ -36,7 +36,8 @@ def _phan_loai_o(v: Any) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, str):
-        t = v.strip().upper()
+        t = v.strip()
+        t = t.upper()
         return {"FALSE": "false", "TRUE": "true", "": "rong"}.get(t, "la")
     return "la"
 

@@ -41,6 +41,8 @@ from fls.adapters.pm_join import canon_ref, dung_sai_ghep_tay
 from fls.agent import che as che_mod
 from fls.agent import hop_dong_4a as H
 from fls.agent.chuoi import LoiChuoi, doc_json_tra_loi
+from fls.canon.o_loi import la_o_loi
+from fls.canon.tien_te import ma_tien_te
 from fls.agent.mo_hinh import OPUS_5_5, SONNET_5_5, MoHinh, NhaCungCap  # noqa: F401 — SONNET_5_5 cho `--mo-hinh sonnet`
 from fls.ledger.final_rule import MAC_DINH_THEO_KHOI
 
@@ -122,7 +124,9 @@ def khoa_tu_moi_truong(moi_truong: Mapping[str, str] | None = None) -> bytes:
 
 
 def chuan(x: Any) -> str:
-    return unicodedata.normalize("NFC", str(x)).strip().upper()
+    """`WO-443` §2: NFC · cắt mép · HOA. ⛔ Đây KHÔNG phải mã tiền tệ (tiền tệ đi qua `ma_tien_te` — cổng WO-042 AC-9)."""
+    s = unicodedata.normalize("NFC", str(x)).strip()
+    return s.upper()
 
 
 def _khoa(khoa: Any) -> bytes:
@@ -275,7 +279,7 @@ def _dac_trung_co_ban(d: Mapping[str, Any], khoa: bytes) -> set[tuple[str, str]]
     tk = _tk(d)
     if tk:
         it.add(("tk", bam(tk, khoa)))
-    cur = str(_cot(d, "tien_te") or "").strip().upper()
+    cur = ma_tien_te(_cot(d, "tien_te"))
     if cur:
         it.add(("tien_te", cur))
     no, co = so_tien(_cot(d, "no")), so_tien(_cot(d, "co"))
@@ -294,9 +298,9 @@ def _dac_trung_co_ban(d: Mapping[str, Any], khoa: bytes) -> set[tuple[str, str]]
         it.add(("ngay", _bucket_ngay(ng)))
     nhom, ven = _truong(d, "nhom_plt"), _truong(d, "vendor")
     if isinstance(nhom, str) and nhom.strip():
-        it.add(("nhom_plt", nhom.strip().upper()))
+        it.add(("nhom_plt", chuan(nhom)))
     if isinstance(ven, str) and ven.strip():
-        it.add(("vendor", ven.strip().upper()))
+        it.add(("vendor", chuan(ven)))
     return it
 
 
@@ -402,7 +406,7 @@ def _nhan_hop_le_tu_lo(l1: Sequence[Mapping[str, Any]], cls_dong: Sequence[Mappi
     for c in cls_dong:
         for k in H.KHOI_4A:
             v = c.get(k)
-            if isinstance(v, str) and v.strip() and v.strip() != KHONG_TRA_LOI and not v.strip().startswith("#"):
+            if isinstance(v, str) and v.strip() and v.strip() != KHONG_TRA_LOI and not la_o_loi(v):
                 tap[k].add(v.strip())
     for k, ds in (phu or {}).items():
         if k in tap:
@@ -455,10 +459,10 @@ def _doc_kq_a2(kq: Any) -> list[_Dong]:
         thay.add(kg)
         lk = plt.get(kg)
         ra.append(_Dong(i, d, kg, _doc_classifying(d, i), _ngay(_cot(d, "ngay")),
-                        str(_cot(d, "tien_te") or "").strip().upper(),
+                        ma_tien_te(_cot(d, "tien_te")),
                         so_tien(_cot(d, "no")), so_tien(_cot(d, "co")),
-                        (str(lk.get("Nhóm")).strip().upper() if lk and lk.get("Nhóm") else None),
-                        (str(lk.get("Mã đối tác (ID Payee)")).strip().upper() if lk and lk.get("Mã đối tác (ID Payee)") else None)))
+                        (chuan(lk.get("Nhóm")) if lk and lk.get("Nhóm") else None),
+                        (chuan(lk.get("Mã đối tác (ID Payee)")) if lk and lk.get("Mã đối tác (ID Payee)") else None)))
     return ra
 
 
@@ -476,11 +480,15 @@ class _Pm:
     cdt1: str = ""                        # cột TÙY CHỌN `Chủ dự toán (CDT1)`
 
 
-_COT_PM = H.COT_PM_CHI_MUC
+# 6 cột BẮT BUỘC = sáu cột đầu hợp đồng; 3 cột sau (`COT_PM_THEM`, R3.4) là TÙY CHỌN — thiếu ⇒ ④ không ghép được theo ngày, ⛔ lỗi.
+_COT_PM = H.COT_PM_CHI_MUC[:6]
 
 
 def _la_dung(v: Any) -> bool:
-    return v is True or (isinstance(v, str) and v.strip().upper() in ("1", "TRUE", "YES", "CO"))
+    if not isinstance(v, str):
+        return v is True
+    t = v.strip()
+    return t.upper() in ("1", "TRUE", "YES", "CO")
 
 
 def _doc_pm(kq: Mapping[str, Any]) -> list[_Pm] | None:
@@ -495,11 +503,12 @@ def _doc_pm(kq: Mapping[str, Any]) -> list[_Pm] | None:
         thieu = [c for c in _COT_PM if not isinstance(p, Mapping) or c not in p]
         if thieu:
             raise LoiKqA2(f"pm[{i}] thiếu cột {thieu} (hợp đồng COT_PM_CHI_MUC)")
-        line = str(p[_COT_PM[0]]).strip().upper()
+        line = str(p[_COT_PM[0]]).strip()
+        line = line.upper()
         if not line:
             raise LoiKqA2(f"pm[{i}] `ID PMLine` rỗng")
         ra.append(_Pm(line, line.split("-", 1)[0], str(p[_COT_PM[1]] or "").strip(), _la_dung(p[_COT_PM[5]]), so_tien(p[_COT_PM[2]]),
-                      str(p[_COT_PM[3]] or "").strip().upper(), _ngay(p.get(COT_PM_THEM["ngay"])),
+                      ma_tien_te(p[_COT_PM[3]]), _ngay(p.get(COT_PM_THEM["ngay"])),
                       str(p.get(COT_PM_THEM["hd"]) or "").strip(), str(p.get(COT_PM_THEM["cdt1"]) or "").strip()))
     return ra
 

@@ -137,7 +137,9 @@ def ban_cho(nd: bytes, **sua):
 
 # ══ bảng tuyến ═════════════════════════════════════════════════════════════════════════════════════════════════
 def test_bang_tuyen_khai_du_tam_tuyen_lo_va_khong_vi_pham_cong():
-    lo = [t for t in bang_tuyen.BANG_TUYEN if t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/")]
+    # `WO-449` 4A3: hai tuyến Agent 3 cũng nằm dưới `/lo/{id}/…` nhưng là tuyến CỦA A3 (bài ở tests/api/test_luat_tuyen_pg.py)
+    lo = [t for t in bang_tuyen.BANG_TUYEN if (t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/"))
+          and t.ham not in ("de_xuat_a3", "quyet_a3")]
     assert sorted((t.phuong_thuc, t.duong[len(V):]) for t in lo) == sorted([
         ("GET", "/lo"), ("POST", "/lo"), ("POST", "/lo/{lo_id}/tep"), ("GET", "/lo/{lo_id}"),
         ("POST", "/lo/{lo_id}/de-xuat"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/duyet"),
