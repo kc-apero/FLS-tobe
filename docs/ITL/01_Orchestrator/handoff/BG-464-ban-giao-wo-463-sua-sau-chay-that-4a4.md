@@ -52,11 +52,11 @@ Ngoài phạm vi (⛔ lọc): `H1000_CHI_TIET` (9.710 dòng, theo `Kỳ lương`
 | 6 tệp lõi (`test_a4_wo463` · `test_a4_soat` · `test_chay_4a` · `test_chay_lo_goc_4a` · `test_do_a2_voi_raw` · `test_a2_itl_raw`) | xanh (202 bài ở bốn tệp đầu + `do_a2`) |
 | `pytest` toàn bộ (cụm 5437, cụm TRỐNG) | **7.634 passed · 15 failed · 15 errors · 4 skipped · 2 xfailed** = 7.670 thu thập ≥ sàn `MONG_PYTEST_TOAN_BO` 7.654 |
 | 15 failed | 12 bài `SO_THAT`/`oracle` cần dữ liệu thật trong kho (cụm 5437 trống) · 2 `test_03_dung_app` (`git archive` — clone nông) · 1 `test_S0_R3_02` (sàn của orchestrator) — ⛔ chạm `a4`/`chay_4a`/`do_a2` |
-| 15 errors | tệp `tests/staging` (xem dòng kế) |
-| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | xem dưới |
+| 15 errors | 15 bài giao diện web/trình duyệt lỗi ở bước dựng (`ERROR at setup`: điều hướng phím · kéo xuống · hoàn tác · số kế toán · …) — ⛔ chạm làn; `pytest tests/staging` chạy riêng: **479 passed · 2 failed** (hai bài `test_03_dung_app`) · **0 errors** |
+| `kiem_tai_lieu` · `lint-imports` · `quet_pii_repo` | ĐẠT (662 tệp · 3.756 bảng) · `11 kept, 0 broken` · `0 chỗ số TK cá nhân · 0 tệp` |
 
 ## Dở · rủi ro
-- 15 failed / 15 errors **ngoài làn**, KHÔNG chạy lại trên nền sạch để so (hết thời gian) — [Inference] bẩn cụm / dữ liệu; orchestrator đối chiếu bằng `--duong-nen`.
+- 15 failed / 15 errors **ngoài làn**, KHÔNG chạy lại trên nền sạch để so (hết thời gian) — [Inference] dữ liệu kho thật vắng (cụm 5437 trống) và môi trường trình duyệt; orchestrator đối chiếu bằng `--duong-nen`.
 - Bản đo sống của S2 là SỐNG: một lượt đọc thiếu ⇒ cổng `mong` hàng thô của `do_a2_voi_raw` ĐỎ trước khi tính.
 - `chay_lo_goc` (lô) chưa truyền `--as-is-truot`: HD1 qua lô ra `chưa đo` (ĐỎ) tới khi lô gọi `do_a2_voi_raw --ghi-as-is-truot` — cần quyết định của orchestrator.
 - Backlog: R1-05 · R1-06 · R1-10 · R1-11 (BG-459 §H) giữ nguyên.
