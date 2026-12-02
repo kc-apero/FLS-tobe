@@ -68,11 +68,13 @@ def _o(rec: list[str], j: int | None) -> str:
 
 
 def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
-    ho = {"fps": "p100"}.get(ban.get("ho"), ban.get("ho"))
+    ho, ma = ban.get("ho"), ban.get("quy_tac_dau")
+    if not isinstance(ho, str) or not isinstance(ma, (str, type(None))):
+        return _rong(["R-ANHXA-09"])                          # A0212-R1-06: rác kiểu (list/dict/số) ⇒ 09, ⛔ ngoại lệ
+    ho = {"fps": "p100"}.get(ho, ho)
     hang = ban.get("hang_tieu_de")
     if ho not in LUOC_DO or not isinstance(hang, int) or isinstance(hang, bool) or hang < 1:
         return _rong(["R-ANHXA-09"])
-    ma = ban.get("quy_tac_dau")
     if ho in HO_PS and ma not in QUY_TAC_DAU:
         return _rong(["R-ANHXA-09"])
     try:

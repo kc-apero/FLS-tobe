@@ -301,7 +301,7 @@ def suy_thu_tu_ngay(gia_tri: list[str]) -> tuple[str | None, int, int, int]:
 
 _SO_NGHIN_PHAY = re.compile(r"^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$")        # 1,234,567 · 500,000 · 1,234,567.89 (⛔ bắt đầu bằng 0)
 _SO_THAP_PHAN_PHAY_0 = re.compile(r"^-?0\d*,\d+$")                        # 0,500 · 00,500 · 01,234 ⇒ thập phân kiểu VN (⛔ nghìn)
-_SO_NGHIN_CHAM = re.compile(r"^-?\d{1,3}(\.\d{3})+(,\d+)?$")            # 1.234.567 · 1.234.567,89 · 1.234 (MƠ HỒ)
+_SO_NGHIN_CHAM = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$")       # 1.234.567 · 1.234.567,89 · 1.234 (MƠ HỒ) · ⛔ bắt đầu bằng 0: `0.500` = 0,5 (đối xứng `0,500`; A0212-R1-01)
 _SO_THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d{1,2}$")                      # 12,5 · 12,50
 
 
