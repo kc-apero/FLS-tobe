@@ -46,7 +46,7 @@ def ban_cho(van_tay: str, ho: str = "bank", hang_tieu_de: int = 3) -> dict:
     return {"phien_ban_luoc_do": 1, "ho": ho, "hang_tieu_de": hang_tieu_de, "van_tay_khuon": van_tay,
             "ten_cot_goc": [TIEN_TO + c for c in rt.LUOC_DO[ho]], "cot": cot, "quy_tac_dau": "SD-1",
             "cot_no": TIEN_TO + "PS Nợ", "cot_co": TIEN_TO + "PS Có", "cot_tien_co_dau": None, "bo": [],
-            "ly_do": "bản thử (GIẢ)", "do_tin": 1.0, "nguon_de_xuat": "GIA"}
+            "ly_do": {c: "bản thử (GIẢ)" for c in rt.LUOC_DO[ho]}, "do_tin": 1.0, "nguon_de_xuat": "GIA"}
 
 
 def van_tay_goc(noi_dung: bytes) -> str | None:
@@ -101,7 +101,7 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc) -> dict:
     i = _tim_tieu_de_goc(rows)
     vt = rt.van_tay([c.strip() for c in rows[i]])
     b = ban_cho(vt, "bank", i + 1)
-    b.update({"nguon_de_xuat": "GIA_TAT_DINH" if ncc is None else "MO_HINH", "ly_do": f"đề xuất cho kỳ {ky}"})
+    b.update({"nguon_de_xuat": "GIA_TAT_DINH" if ncc is None else "MO_HINH"})
     return b
 
 

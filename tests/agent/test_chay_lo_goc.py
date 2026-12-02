@@ -228,11 +228,19 @@ def test_khoa_openrouter_khong_lot_ra_dau_ra(lo_goc, tmp_path):
 
 
 # ═════════════════════════ CHẾ ĐỘ KHO (`--lo-id N --buoc …`) — `lo_repo` GIẢ đúng chữ ký đã duyệt ═════════════════════════
+class KhongCoLoGia(LookupError):
+    """Như `lo_repo.KhongCoLo` (LookupError)."""
+
+
+class TepTrung(Exception):
+    """Như `lo_repo.TepTrung` — chỉ cần ĐÚNG TÊN lớp (CLI bắt theo tên, ⛔ import repo)."""
+
+
 class LoRepoGia:
     """Chữ ký do orchestrator DUYỆT 01/12 (làn C làm đúng): `fn(conn, …, *, actor)`; `doc_lo` trả `{"lo_id","ky","tep","su_kien",
     "ban_de_xuat"}`. Bộ nhớ, ghi lại mọi lệnh gọi theo thứ tự."""
 
-    def __init__(self, ky=KY, tep_goc=(), ban_duyet=None, tra_pgpass=None):
+    def __init__(self, ky=KY.replace("-", ""), tep_goc=(), ban_duyet=None, tra_pgpass=None):
         self.ky, self.goc, self.ban = ky, list(tep_goc), dict(ban_duyet or {})
         self.su_kien: list[tuple] = []
         self.tep_ra: list[tuple] = []
@@ -244,13 +252,12 @@ class LoRepoGia:
         if self.tra_pgpass:
             self.pgpass_khi_doc = os.path.exists(self.tra_pgpass)
         if lo_id != 1:
-            return None
+            raise KhongCoLoGia(f"⛔ không có lô lo_id={lo_id}")
         return {"lo_id": 1, "ky": self.ky, "ban_de_xuat": [], "su_kien": [],
                 "tep": [{"tep_id": i, "vai": "goc", "ten": t, "sha256": "x"} for i, (t, _) in enumerate(self.goc, 10)]}
 
-    def doc_tep(self, conn, tep_id):
-        t, nd = self.goc[tep_id - 10]
-        return {"tep_id": tep_id, "lo_id": 1, "vai": "goc", "ten": t, "noi_dung": nd}
+    def tep_goc_cua_lo(self, conn, lo_id):
+        return [{"tep_id": i, "ten": t, "sha256": "x", "kich_thuoc": len(nd), "noi_dung": nd} for i, (t, nd) in enumerate(self.goc, 10)]
 
     def ban_da_duyet(self, conn):
         return dict(self.ban)
@@ -261,11 +268,15 @@ class LoRepoGia:
 
     def them_su_kien(self, conn, lo_id, loai, chi_tiet, *, actor):
         assert loai in clg.k.SU_KIEN_LO and actor.startswith("job-lo:") and "@" not in actor
+        if loai == "LOI":                                   # chữ ký THẬT: `luat` là CHUỖI không rỗng, `buoc` không rỗng
+            assert isinstance(chi_tiet.get("luat"), str) and chi_tiet["luat"].strip() and chi_tiet.get("buoc")
         self.su_kien.append((loai, chi_tiet))
         return len(self.su_kien)
 
     def them_tep(self, conn, lo_id, vai, ten, noi_dung, *, actor):
         assert vai in clg.k.VAI_TEP and isinstance(noi_dung, bytes)
+        if any(v == vai and nd == noi_dung for v, _, nd in self.tep_ra):
+            raise TepTrung(len(self.tep_ra), vai)
         self.tep_ra.append((vai, ten, noi_dung))
         return len(self.tep_ra)
 
@@ -304,6 +315,8 @@ def test_kho_de_xuat_luu_ban_trang_thai_de_xuat_va_su_kien(kho_cli, tep_lo, caps
     assert len(repo.ban_luu) == 1 and repo.ban_luu[0]["trang_thai"] == "DE_XUAT"          # chỉ tệp gốc lạ; FPS là RI_KHOP
     assert [s[0] for s in repo.su_kien] == ["DE_XUAT_XONG"]
     assert repo.su_kien[0][1]["so_khuon_moi"] == 1 and repo.su_kien[0][1]["so_tep"] == 2
+    # `lo_repo.doc_lo` tìm `ban_de_xuat` THEO vân tay nêu ở sự kiện ⇒ phải có `van_tay_s` = vân tay của bản vừa lưu
+    assert repo.su_kien[0][1]["van_tay_s"] == [repo.ban_luu[0]["van_tay_khuon"]] and len(repo.su_kien[0][1]["van_tay_s"]) == 1
     assert repo.tep_ra == []                                                              # bước đề xuất ⛔ ghi tệp RI/ra
 
 
@@ -328,7 +341,7 @@ def test_kho_chay_con_khuon_moi_cho_duyet_exit_3_va_loi(kho_cli, tep_lo, capsys)
     repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
     ma = clg.main(["--lo-id", "1", "--buoc", "chay"])
     assert ma == 3 and "KẾT: CHỜ DUYỆT" in capsys.readouterr().out
-    assert [s[0] for s in repo.su_kien] == ["CHAY", "LOI"] and repo.su_kien[1][1]["luat"] == ["R-ANHXA-02"]
+    assert [s[0] for s in repo.su_kien] == ["CHAY", "LOI"] and repo.su_kien[1][1]["luat"] == "R-ANHXA-02"
     assert repo.tep_ra == []
 
 
@@ -343,10 +356,37 @@ def test_kho_chay_doi_chieu_do_exit_2_su_kien_loi_neu_luat(kho_cli, tep_lo, monk
     assert repo.tep_ra == []
 
 
+def test_kho_chay_lai_cung_noi_dung_tep_trung_la_bo_qua_khong_phai_loi(kho_cli, tep_lo, capsys):
+    """Chỉ-thêm: chạy lại lô cho ra CÙNG ITL ⇒ `lo_repo.TepTrung` ⇒ BỎ QUA có dòng báo, exit 0, vẫn `XONG`."""
+    from tests.agent import ham_lan_gia as gg
+    vt = gg.van_tay_goc(tep_lo[0][1])
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo, ban_duyet={vt: gg.ban_cho(vt)}))
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 0
+    n = len(repo.tep_ra)
+    ra_dau = [(v, t) for v, t, _ in repo.tep_ra if v == "ra"]
+    capsys.readouterr()
+    ma = clg.main(["--lo-id", "1", "--buoc", "chay"])
+    out = capsys.readouterr().out
+    assert ma == 0, out[-1500:]
+    # BAO_CAO có giờ chạy ⇒ nội dung khác ⇒ được thêm; các tệp còn lại giống hệt ⇒ BỎ QUA. Mẫu số: ≥ 1 tệp bị bỏ qua.
+    assert out.count("BỎ QUA") >= 1 and len(repo.tep_ra) < 2 * n
+    assert [s[0] for s in repo.su_kien][-2:] == ["CHAY", "XONG"]
+
+
 def test_kho_lo_khong_co_tep_goc_do_va_ghi_loi(kho_cli, capsys):
     repo = kho_cli(LoRepoGia(tep_goc=[]))
     assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 2
     assert [s[0] for s in repo.su_kien] == ["LOI"]
+
+
+def test_kho_ky_cua_lo_la_YYYYMM_doi_sang_YYYY_MM_va_ky_la_do(kho_cli, tep_lo, capsys):
+    """`fls_lo.ky` = `202609` (chữ ký THẬT của `lo_repo`); CLI đổi MỘT chỗ sang `2026-09`; dạng lạ ⇒ ĐỎ có tên."""
+    assert clg.ky_tu_lo("202609") == "2026-09" and clg.ky_tu_lo("202612") == "2026-12"
+    for xau in ("2026-09", "20269", "202613", "", None):
+        with pytest.raises(clg.LoiLo):
+            clg.ky_tu_lo(xau)
+    kho_cli(LoRepoGia(ky="2026-09", tep_goc=tep_lo))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 2 and "YYYYMM" in capsys.readouterr().out
 
 
 def test_kho_lo_khong_ton_tai_do_ten_ly_do(kho_cli, capsys):
@@ -390,3 +430,35 @@ def test_kho_thieu_ham_lan_ten_ro(monkeypatch, capsys, kho_cli):
     monkeypatch.setattr(builtins, "__import__", chan)
     assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 2
     assert "LAN_CHUA_GOP" in capsys.readouterr().out
+
+
+# ═════════════════════════ lớp vá lệch hợp đồng A·B (`va_ban_de_xuat`) ═════════════════════════
+VT64 = "ab" * 32
+
+
+def test_va_ban_ghi_de_van_tay_nhan_va_boc_ly_do_chuoi():
+    b = {"van_tay_khuon": "a189ddf6b79da6b3", "ly_do": "một câu", "cot": [{"ri": "Ngày chứng từ"}, {"ri": "PS Nợ"}]}
+    v = clg.va_ban_de_xuat(b, VT64)
+    assert v["van_tay_khuon"] == VT64 and v["van_tay_khuon_de_xuat"] == "a189ddf6b79da6b3"
+    assert v["ly_do"] == {"Ngày chứng từ": "một câu", "PS Nợ": "một câu"}
+    assert b["van_tay_khuon"] == "a189ddf6b79da6b3" and b["ly_do"] == "một câu"          # ⛔ sửa đối tượng của làn B
+
+
+def test_va_ban_no_op_khi_da_khop():
+    b = {"van_tay_khuon": VT64, "ly_do": {"PS Nợ": "x"}, "cot": [{"ri": "PS Nợ"}]}
+    assert clg.va_ban_de_xuat(b, VT64) == b and "van_tay_khuon_de_xuat" not in clg.va_ban_de_xuat(b, VT64)
+    assert clg.va_ban_de_xuat(b, None) == b and clg.va_ban_de_xuat("⛔ dict", VT64) == "⛔ dict"
+
+
+def test_phan_loai_luu_ban_de_xuat_voi_van_tay_cua_nhan(tep_lo):
+    """Hàm `de_xuat` lệch (16 hex) ⇒ bản ra khỏi `phan_loai` mang vân tay của `nhan` — khoá mà lần chạy sau sẽ TRA."""
+    from tests.agent import ham_lan_gia as gg
+
+    def de_xuat_lech(nd, ten, ky, ncc):
+        b = gg.de_xuat(nd, ten, ky, ncc)
+        b["van_tay_khuon"] = "a189ddf6b79da6b3"
+        return b
+    ham = clg.HamLan(nhan=lambda nd, t, bd: {**gg.nhan(nd, t, bd), "van_tay_khuon": VT64 if t == "ngan_hang_goc.csv" else gg.nhan(nd, t, bd)["van_tay_khuon"]},
+                     chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat_lech)
+    kq = clg.phan_loai(tep_lo, KY, {}, ham)
+    assert [b["van_tay_khuon"] for _, b in kq.de_xuat] == [VT64]

@@ -165,7 +165,7 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
         elif ket == "DO":
             kq.do.append(f"`{ten}`: ĐỎ nhận khuôn — luật {', '.join(n.get('luat') or ['⛔ nêu luật'])}")
         elif ket == "KHUON_MOI":
-            b = ham.de_xuat(nd, ten, ky, ncc)
+            b = va_ban_de_xuat(ham.de_xuat(nd, ten, ky, ncc), n.get("van_tay_khuon"))
             thieu = kiem_ban_de_xuat(b)
             if thieu:
                 kq.do.append(f"`{ten}`: đề xuất ánh xạ ⛔ hợp lệ — {'; '.join(thieu)}")
@@ -192,6 +192,22 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
     return kq
 
 
+def va_ban_de_xuat(b: Any, van_tay_nhan: str | None) -> Any:
+    """⚠ LỚP VÁ có nhãn (GIẢ ĐỊNH — `BG-428` mục lệch hợp đồng A·B·C, đo 02/12 khi nối ba làn): ① `nhan_khuon.nhan` đặt `van_tay_khuon`
+    = sha256 64 hex còn `de_xuat` (làn B) trả 16 hex ⇒ `ban_da_duyet[van_tay của nhan]` ⛔ bao giờ khớp bản đã lưu ⇒ GHI ĐÈ bằng vân tay
+    của `nhan` (chính khoá sẽ được tra); ② `ly_do` chuỗi ⇒ `{cột RI: câu}` (`lo_repo.kiem_ban`). Đã khớp ⇒ ⛔ đổi gì (no-op) — khi
+    A/B thống nhất, lớp vá tự hết tác dụng; bài canh cả hai chiều. Giá trị ô ⛔ đi qua đây (chỉ tên cột + chuỗi lý do)."""
+    if not isinstance(b, dict):
+        return b
+    b = dict(b)
+    if van_tay_nhan and b.get("van_tay_khuon") != van_tay_nhan:
+        b["van_tay_khuon_de_xuat"] = b.get("van_tay_khuon")      # giữ bản gốc của B để truy vết
+        b["van_tay_khuon"] = van_tay_nhan
+    if isinstance(b.get("ly_do"), str) and isinstance(b.get("cot"), list):
+        b["ly_do"] = {str(c.get("ri")): b["ly_do"] for c in b["cot"] if isinstance(c, dict) and c.get("ri")}
+    return b
+
+
 def _ten_ri(ten: str, stt: int, dung: set[str], tien_to: str) -> str:
     base = ten_an_toan(ten)
     if not base.lower().endswith(".csv"):
@@ -212,14 +228,23 @@ def in_ket_qua(kq: KetQuaLo) -> None:
 
 
 # ───────────────────────────── mô hình (--that) ─────────────────────────────
+DUNG_NCC: Callable[[list], Any] | None = None    # bài tiêm: `nhat_ky ⇒ ncc`; None ⇒ `de_xuat_anh_xa.dung_ncc_that` (làn B)
+
+
 def dung_ncc_de_xuat(a: argparse.Namespace, ra: Path) -> tuple[Any, list]:
-    """GIẢ ⇒ `None` (đề xuất tất định, 0 lời gọi). THẬT ⇒ adapter OpenRouter cho ĐÚNG mô hình chủ chọn (mọi chốt
-    `mo_hinh.kiem_chot_that` chạy TRƯỚC khi gửi 1 byte). Khoá chỉ từ `os.environ`."""
+    """GIẢ ⇒ `None` (đề xuất tất định bằng từ đồng nghĩa, 0 lời gọi). THẬT ⇒ `de_xuat_anh_xa.dung_ncc_that` (làn B: Sonnet 5.5 ghim,
+    OpenRouter ZDR, trần 0,20 USD/tệp; mọi chốt `mo_hinh.kiem_chot_that` chạy TRƯỚC khi gửi 1 byte). Khoá chỉ từ `os.environ`.
+    ⚠ `--mo-hinh` chỉ chọn mô hình của CHUỖI `chay_ri_thang`; bước ĐỀ XUẤT dùng mô hình do làn B ghim (GIẢ ĐỊNH ghi ở BG-428)."""
     nk: list = []
     if not a.that:
         return None, nk
-    import fleet_eval_voi as fev
-    return fev.dung_ncc_ma_tran(a.tran_usd)(crt.SLUG_MO_HINH[a.mo_hinh], nk), nk
+    if DUNG_NCC is not None:
+        return DUNG_NCC(nk), nk
+    try:
+        from fls.nap_csv.de_xuat_anh_xa import dung_ncc_that
+    except ImportError as e:
+        raise LoiLo(f"LAN_CHUA_GOP: thiếu `fls.nap_csv.de_xuat_anh_xa.dung_ncc_that` (làn B) ({e.name or e})") from e
+    return dung_ncc_that(nhat_ky=nk), nk
 
 
 def ghi_nk_de_xuat(ncc: Any, nk: list, ky: str, ra: Path) -> None:
@@ -308,6 +333,14 @@ def actor_job() -> str:
     return "job-lo:" + re.sub(r"[^A-Za-z0-9._-]", "_", os.environ.get("CLOUD_RUN_EXECUTION", "local"))[:60]
 
 
+def ky_tu_lo(ky: str) -> str:
+    """`fls_lo.ky` lưu `YYYYMM` (`lo_repo._ky`); `ri_thang` · `chay_ri_thang` dùng `YYYY-MM` ⇒ đổi ở ĐÂY, MỘT chỗ. Dạng lạ ⇒ `LoiLo`."""
+    m = re.fullmatch(r"(\d{4})(0[1-9]|1[0-2])", ky or "")
+    if not m:
+        raise LoiLo(f"kỳ của lô `{ky}` ⛔ theo khuôn YYYYMM")
+    return f"{m.group(1)}-{m.group(2)}"
+
+
 def xoa_pgpass() -> None:
     """`lo_job.sh` đặt `FLS_XOA_PGPASSFILE=1`: HAI kết nối đã mở ⇒ XOÁ tệp mật khẩu (cả hai vai) TRƯỚC khi chạy chuỗi agent —
     tiến trình con/đọc tệp ⛔ tra được mật khẩu `fls_ghi` (bài học `CHUOI-R1-01`). Mặc định TẮT (chạy tay · bài thử)."""
@@ -327,17 +360,30 @@ def chay_kho(a: argparse.Namespace) -> int:
     cn_doc, cn_ghi = mo_ket_noi(dsn_doc), mo_ket_noi(dsn_ghi)
     xoa_pgpass()
     actor = actor_job()
-    lo = repo.doc_lo(cn_doc, a.lo_id)
+    try:
+        lo = repo.doc_lo(cn_doc, a.lo_id)
+    except LookupError as e:                                  # `lo_repo.KhongCoLo` (bắt theo lớp cha — ⛔ import repo ở tên)
+        raise LoiLo(f"lô {a.lo_id} ⛔ tồn tại ({type(e).__name__})") from e
     if not lo:
         raise LoiLo(f"lô {a.lo_id} ⛔ tồn tại")
-    ky = a.ky = lo["ky"]          # chế độ kho: kỳ là của LÔ (⛔ `--ky`)
-    tep = []
-    for t in lo.get("tep", []):
-        if t["vai"] == "goc":
-            tep.append((t["ten"], bytes(repo.doc_tep(cn_doc, t["tep_id"])["noi_dung"])))
+    ky = a.ky = ky_tu_lo(lo["ky"])   # chế độ kho: kỳ là của LÔ (⛔ `--ky`)
+    # `tep_goc_cua_lo` = mọi tệp vai `goc` KÈM nội dung (cũ → mới); `[]` = lô CÓ nhưng chưa tệp (Đ3 — khác ⛔ có lô)
+    tep = [(t["ten"], bytes(t["noi_dung"])) for t in repo.tep_goc_cua_lo(cn_doc, a.lo_id)]
 
     def sk(loai: str, **ct: Any) -> None:
+        if loai == "LOI":                                     # K4: `LOI` mang `buoc` + `luat` (chuỗi) — `lo_repo` từ chối thiếu
+            luat = ct.get("luat")
+            ct["luat"] = "; ".join(str(x) for x in luat) if isinstance(luat, (list, tuple)) else str(luat or "")
         repo.them_su_kien(cn_ghi, a.lo_id, loai, ct, actor=actor)
+
+    def them_tep(vai: str, ten: str, nd: bytes) -> None:
+        """Chạy lại lô cho ra CÙNG nội dung ⇒ `TepTrung` (cùng lô·vai·sha256) = ĐÃ CÓ, ⛔ lỗi (chỉ-thêm, ⛔ nhân đôi)."""
+        try:
+            repo.them_tep(cn_ghi, a.lo_id, vai, ten, nd, actor=actor)
+        except Exception as e:
+            if type(e).__name__ != "TepTrung":
+                raise
+            print(f"BỎ QUA {vai}/{ten}: nội dung ĐÃ có trong lô (TepTrung) — chỉ-thêm")
 
     if not tep:
         sk("LOI", buoc=a.buoc, luat=["⛔ có tệp gốc nào trong lô (0 tệp)"])
@@ -363,7 +409,9 @@ def chay_kho(a: argparse.Namespace) -> int:
         if a.buoc == "de_xuat":
             for ten, b in kq.de_xuat:
                 repo.luu_ban_anh_xa(cn_ghi, {**b, "trang_thai": "DE_XUAT"}, actor=actor)
-            sk("DE_XUAT_XONG", so_tep=len(tep), so_khuon_moi=len(kq.de_xuat), tep_khuon_moi=[t for t, _ in kq.de_xuat])
+            # `van_tay_s`: `lo_repo.doc_lo` tìm `ban_de_xuat` của lô THEO vân tay nêu ở sự kiện lô ⇒ ⛔ thiếu thì màn Duyệt ⛔ thấy bản
+            sk("DE_XUAT_XONG", so_tep=len(tep), so_khuon_moi=len(kq.de_xuat), tep_khuon_moi=[t for t, _ in kq.de_xuat],
+               van_tay_s=[b["van_tay_khuon"] for _, b in kq.de_xuat])
             print(f"KẾT: ĐẠT — {len(kq.de_xuat)}/{len(tep)} tệp là khuôn mới, đã lưu bản đề xuất")
             return KET_THOAT["DAT"]
         # ── buoc = chay ──
@@ -385,10 +433,10 @@ def chay_kho(a: argparse.Namespace) -> int:
             sk("LOI", buoc="chay", luat=do)
             return ma
         for t in sorted(ri_dir.glob("*")):
-            repo.them_tep(cn_ghi, a.lo_id, "ri", t.name, t.read_bytes(), actor=actor)
+            them_tep("ri", t.name, t.read_bytes())
         dau_ra = [p for p in sorted(ra_ngoai.glob("*")) if p.is_file() and not p.name.startswith("DE_XUAT_")]
         for p in dau_ra:
-            repo.them_tep(cn_ghi, a.lo_id, "ra", p.name, p.read_bytes(), actor=actor)
+            them_tep("ra", p.name, p.read_bytes())
         sk("XONG", so_tep_ri=len(kq.ri), tep_ra=[p.name for p in dau_ra])
         return KET_THOAT["DAT"]
     finally:
