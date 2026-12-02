@@ -95,7 +95,8 @@ COT_PM_CHI_MUC = ("ID PMLine", "Reference number", "Tổng số tiền thanh to�
 #: `pe_cdt1` ⇒ A4-08 ghi `chưa đo được` nếu lô có dòng PLT (Đ5) — trả 4A4 Q3.
 COT_PLT_PHAN_BO = ("Mã đối tác (ID Payee)", "yyyymm", "cdt1", "pe", "pm", "chia_pe", "chia_pm")
 #: `khac_as_is` = {mã: [khoa_ghep, …]} — ô/dòng CỐ Ý khác AS-IS, A4-12 ⛔ tính trượt HD1 (trả 4A4 Q6).
-MA_KHAC_AS_IS = ("A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI", "A2-08_PLT_N", "A4-14_LUONG_HAI_LAN")
+MA_KHAC_AS_IS = ("A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-02_HANG_CHO_DEF", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI",
+                 "A2-07_H1000", "A2-08_PLT_N", "A4-14_LUONG_HAI_LAN")   # +HANG_CHO_DEF · +H1000: trả 4A2 02/12 09:32
 
 # ───────────────────────────── A3 · rule ─────────────────────────────
 #: Bảy khối (cùng thứ tự `tools/khuon_dong_bang/itl_ledge_adjustment.py:47`).
@@ -140,6 +141,7 @@ LUAT_4A = {
     "R-A2-B-NHIEU-HD": "hình B có PM line khác HD/CDT1 — A2-03",
     "R-A2-H1000-SIGMA": "|Σ H1000 − tiền bank| > 1.000 VND theo Số CT — A2-07",
     "R-A2-PM-CHUA-DUYET": "dòng PM ghép được có Status_Final ≠ Approve — A2-11",
+    "R-A2-PM-H1000-LECH": "dòng bank có HD/CDT1 từ PM ≠ nhãn H1000 cùng Số CT — PM thắng, báo — A2-07",
     "R-A4-01": "Σ / số dòng xuyên suốt lệch — chặn xuất ITL_ADJUST — A4-01",
     "R-A4-MAC-DINH": "Final mang giá trị mặc định cũ — A4-05",
 }
