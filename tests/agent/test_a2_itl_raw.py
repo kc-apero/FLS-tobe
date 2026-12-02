@@ -591,7 +591,8 @@ def test_khac_as_is_ma_dung_lai_la_F_co_tu_2_dong_PM_cung_ma_con_F_1_PM_la_hang_
     assert kq["khac_as_is"]["A2-02_MA_DUNG_LAI"] == [by["FTX9"]]            # mã dùng lại, Σ ⛔ khớp
     assert kq["khac_as_is"]["A2-02_HANG_CHO_DEF"] == [by["FTY9"]]           # F nhưng chỉ 1 dòng PM
     assert set(kq["khac_as_is"]) == {"A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-02_HANG_CHO_DEF", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI",
-                                     "A2-07_H1000", "A2-08_PLT_N"}          # mọi mã A2 của hợp đồng, luôn đủ khoá
+                                     "A2-07_H1000", "A2-08_PLT_N", "A2-02_AS_IS_TRUOT"}   # mọi mã A2 của hợp đồng, luôn đủ khoá
+    assert kq["khac_as_is"]["A2-02_AS_IS_TRUOT"] == []                      # A2 ⛔ biết AS-IS ⇒ chỉ công cụ đo/HD1 gán mã này
 
 
 def test_khac_as_is_A2_07_H1000_la_dong_duoc_gan_nhan_tu_H1000():

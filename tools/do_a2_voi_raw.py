@@ -377,6 +377,8 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
                     ten = "A2-05:W-X"
                 else:
                     ten = next((m for m in ma_khoa.get(k, []) if m != "A2-04_PAYEE_PI" or c == "Y"), None)
+                    if ten is None and m is not None and kq["l1"][i]["N"] is not None and _chu(hang_nguon[i][7]) == "ERR":
+                        ten = "A2-02_AS_IS_TRUOT"      # FLS ghép hình A đúng khoá, AS-IS `#N/A` (nguyên nhân [Unverified]) — A2 ⛔ biết AS-IS nên chỉ công cụ đo gán mã
                 if ten:
                     ct += 1
                     tn[ten] += 1

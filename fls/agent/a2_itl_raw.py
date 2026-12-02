@@ -21,7 +21,7 @@
 ⛔ Tiền là `Decimal` (C-01) · ⛔ tiền qua mô hình · ⛔ giá trị ô vào thông điệp lỗi (C-04: chỉ tên cột / số đếm).
 
 GIẢ ĐỊNH (ghi ở BG-453): ① `HD_DONG_TONG` = tiền tố HD của dòng tổng H1000 (KT3: "HD ∈ NIS·INT·COM·PIT") · ② Σ H1000 so với bank =
-Σ(PS Nợ + PS Có) của DÒNG TỔNG, cùng phép `tien = Nợ + Có` của `_bank_tu_canon` · ③ H1000 chỉ điền ô L1 còn TRỐNG (⛔ đè PM) ·
+Σ(PS Nợ + PS Có) của DÒNG TỔNG, cùng phép `tien = Nợ + Có` của `_bank_tu_canon` · ③ H1000 chỉ điền ô L1 còn TRỐNG, PM thắng + cờ `R-A2-PM-H1000-LECH` *(chủ chốt 02/12 `C-A2-07`)* ·
 ④ PLT điền `S` (HD nhóm) và `T` (khi RATE chỉ còn đúng 1 CDT1) vào ô TRỐNG · ⑤ Classifying: ô tra được mà rỗng GIỮ RỖNG (luật B đo
 100% ở `fls.ledger.classifying`), chỉ ô `TRONG` mới `Need to manual input`.
 """

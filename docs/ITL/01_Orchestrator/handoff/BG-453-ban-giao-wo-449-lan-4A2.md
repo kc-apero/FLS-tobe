@@ -10,7 +10,7 @@
 | **Trạng thái** | **XONG** A2-01…A2-11 + 3 khoá mới của hợp đồng (`pm` · `plt_phan_bo` · `khac_as_is`) + `noi_plt` (A2-08 chạy lại sau A3) + 3 phép đo SA (L1 kỳ 9/2026 · H1000 · MID 3). **DỞ** §J |
 
 **Một câu:** `dung_itl_raw(ri, mapping_master, ky, *, pe_cdt1=None)` trả 9 khoá `hop_dong_4a.KHOA_KQ_A2`; trên sổ RAW thật kỳ **2026-09** (737 dòng L1 × 31 cột H…AL = **22.847 ô**):
-khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**; trên ảnh repo (S·T, 12.601 dòng) khớp **11.954**, lệch **647** (642 có tên · 5 `ANH-LECH-CHUA-GIAI-THICH`).
+khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**; trên ảnh repo (S·T, 12.601 dòng) khớp **11.954**, lệch **647**, **cả 647 đều có tên** (5 dòng là `A2-02_AS_IS_TRUOT`).
 
 ## A · Việc đã làm (rule → bài)
 
@@ -53,7 +53,7 @@ Q1 (a) · Q2 (a) · Q3 (có bổ sung) — **làm đúng như duyệt**; ảnh P
 GIẢ ĐỊNH (⛔ đã hỏi):
 1. `HD_DONG_TONG = NIS·INT·COM·PIT` = tiền tố trước `|` của HD ⇒ **ĐÃ ĐO**: 228 dòng tổng (COM 22 · INT 69 · NIS 86 · PIT 51) trên 12.074 dòng H1000 có ngày; mã dạng `NIS | …` (khớp `kt3.loai_tu_hd`).
 2. Σ H1000 ↔ bank = `Σ(PS Nợ + PS Có)` của **dòng tổng** ↔ `tien = Nợ + Có`. ĐO: 168/176 Số CT khớp (≤ 1.000 VND). [Inference] `Có` thuần ⛔ dùng được: 176/176 lệch (dòng tổng H1000 ghi ở **PS Nợ**).
-3. H1000/PLT chỉ điền ô **TRỐNG**, ⛔ đè PM. **ĐÃ DUYỆT** (PM thắng + báo): 19 dòng bank có HD/CDT1 của PM ≠ H1000 ⇒ cờ `R-A2-PM-H1000-LECH` (`dem["luat"]`) + `dem["pm_h1000_lech_khoa"]` (băm `khoa_ghep`) cho A4 liệt kê.
+3. H1000/PLT chỉ điền ô **TRỐNG**, ⛔ đè PM. **chủ chốt `C-A2-07`** ("PM thắng, giữ nguyên", rules v2 `45cbb26`; PM thắng + báo): 19 dòng bank có HD/CDT1 của PM ≠ H1000 ⇒ cờ `R-A2-PM-H1000-LECH` (`dem["luat"]`) + `dem["pm_h1000_lech_khoa"]` (băm `khoa_ghep`) cho A4 liệt kê.
 4. PLT: HD nhóm từ KT2 §0; `T` chỉ điền khi RATE còn 1 CDT1; `plt_phan_bo.pe`/`.pm` = Σ vendor-tháng (hợp đồng ⛔ nói rõ).
 5. Classifying: ô tra được mà rỗng GIỮ RỖNG (luật B 100% ở `classifying.py`); ô `TRONG` ⇒ `Need to manual input`.
 6. **ĐÃ DUYỆT** (orchestrator 09:32, hợp đồng `434ded6`): `A2-02_HANG_CHO_DEF` = dòng hình D/E/F; `A2-02_MA_DUNG_LAI` tách riêng. Hiện thực: `MA_DUNG_LAI` = hình **F có ≥ 2 dòng PM cùng mã** (mã dùng lại mà Σ ⛔ khớp, đúng chữ A2-02); mọi dòng D/E/F còn lại (D · E · F chỉ 1 dòng PM) = `HANG_CHO_DEF`. [GIẢ ĐỊNH] ranh giới `≥ 2 dòng PM` — orchestrator ⛔ định nghĩa; đổi ở một chỗ (`ma_cho`).
@@ -91,7 +91,7 @@ Lệch có tên theo MÃ hợp đồng (`MA_KHAC_AS_IS`): `A2-02_HANG_CHO_DEF` 1
 1. `AI`/`AJ` lệch 26 ô: `SPLIT(L, " - ")` của Google Sheets tách theo **từng ký tự** của chuỗi (`split_by_each` mặc định) — mỗi khoảng trắng và gạch nối là dấu tách. Tách đúng chuỗi `" - "` ⇒ 26 ô lệch; tách từng ký tự ⇒ 0. (`_split_sheets`, bài `test_A2_06_SPLIT_Sheets…`.) Hệ quả: `AK = (AG = AH)` so LE với **mảnh đầu**.
 2. `AK` lệch 616 ô: AS-IS chỉ có `AK` ở dòng đã có pháp nhân trả (86); FLS cũ ghi `FALSE` cho dòng ⛔ PM (702). Sửa: `AK` chỉ khi `AH` ≠ rỗng (bài `test_A2_06_AK_chi_co_khi…`).
 
-**Kỳ khác (cùng công cụ, đo thêm):** 2026-08: 22.444 ô = khớp 22.023 + có tên 421 + **chưa giải thích 0** (`HANG_CHO_DEF` 283 · `MA_DUNG_LAI` 42 · `PAYEE_PI` 96). 2026-10: 32.178 ô = khớp 32.021 + có tên 143 (`HANG_CHO_DEF` 118 · `MA_DUNG_LAI` 15 · `PAYEE_PI` 10) + **chưa giải thích 14** — đều là MỘT dòng L1 (14 ô) mà FLS ghép PM còn AS-IS L1 `#N/A`; cùng kiểu với 5 dòng trong ảnh (§G). Đo nguyên nhân (lượt sau, §E4): đây là 1 trong **6** dòng toàn tập — FLS ghép được, AS-IS `#N/A` ở **cả 15/15 cột H…V**.
+**Kỳ khác (cùng công cụ, đo thêm):** 2026-08: 22.444 ô = khớp 22.023 + có tên 421 + **chưa giải thích 0** (`HANG_CHO_DEF` 283 · `MA_DUNG_LAI` 42 · `PAYEE_PI` 96). 2026-10: 32.178 ô = khớp 32.021 + có tên 157 (`HANG_CHO_DEF` 118 · `MA_DUNG_LAI` 15 · `PAYEE_PI` 10 · `AS_IS_TRUOT` 14) + **chưa giải thích 0** — 14 ô `AS_IS_TRUOT` là MỘT dòng L1 mà FLS ghép PM còn AS-IS L1 `#N/A`; cùng kiểu với 5 dòng trong ảnh (§G). Đo nguyên nhân (lượt sau, §E4): đây là 1 trong **6** dòng toàn tập — FLS ghép được, AS-IS `#N/A` ở **cả 15/15 cột H…V**.
 
 ## F · Phép đo SA — H1000 (A2-07) — sổ H1000, 6 tab `1.3 Ledger`
 
@@ -119,7 +119,8 @@ Toàn tập 13.153 dòng L1: **6** dòng mà FLS ghép PM (hình A: 1 bank × 1 
 - AS-IS lỗi **15/15** cột H…V (và 10 cột W…AL): `VLOOKUP` trượt hẳn, ⛔ phải một cột lẻ.
 - Mã tham chiếu: `str` ở cả L1 `B` lẫn `PM_Unpivot!Z` (⛔ kiểu số/chữ lệch — 2.591 dòng khớp cũng `str`/`str`); ⛔ ký tự ngoài ASCII; mỗi mã đúng 1 dòng PM; chuỗi y hệt (⛔ chuẩn hoá mới khớp).
 - 5 dòng PM `Status_Final = Approve` ở vị trí PM < 3.800; dòng thứ 6 (kỳ 10) `Status_Final` rỗng, PM dòng ≥ 3.800 (gần cuối: PM có 3.909 dòng, dòng ghép khớp lớn nhất 3.902).
-- ⇒ ⛔ giải thích được từ dữ liệu; [Unverified] nguyên nhân nằm ở trạng thái tính của L1/`IMPORTRANGE` lúc AS-IS chạy. FLS ghép đúng theo mã; 6 dòng thuộc "khác AS-IS" nhưng `MA_KHAC_AS_IS` ⛔ có mã (đề xuất `A2-02_AS_IS_TRUOT`) — hiện tính vào `ANH-LECH-CHUA-GIAI-THICH`.
+- ⇒ ⛔ giải thích được từ dữ liệu; [Unverified] nguyên nhân nằm ở trạng thái tính của L1/`IMPORTRANGE` lúc AS-IS chạy. FLS ghép hình A đúng khoá; đây là AS-IS **trượt** — mã `A2-02_AS_IS_TRUOT` (orchestrator duyệt, hợp đồng `fb8ca96`). A2 ⛔ biết AS-IS nên `kq["khac_as_is"]["A2-02_AS_IS_TRUOT"]` luôn `[]` ở A2; công cụ đo (`do_a2_voi_raw`) và bài parity gán mã; A4-12 (nối ảnh AS-IS) gán khi chấm HD1.
+- ⚠ Độ ổn định của phép đo: dữ liệu SA là sổ SỐNG. Kỳ 9 nhiều lượt liền cho đúng 22.610/237/0; MỘT lượt cho 22.414/213/220 (HANG_CHO_DEF 118 thay vì 136) rồi 3 lượt sau lại 22.610 — [Unverified] một lần đọc tab `[Importrange]` trả dữ liệu thiếu; công cụ in số hàng thô để so, ⛔ có cổng chặn.
 
 ## E3 · Phép đo SA — PLT (A2-08) — sổ P&L, 4 tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger`
 
@@ -147,7 +148,7 @@ Số khoá khớp CHỈ phụ thuộc cỡ nhóm Payee-tháng (cùng tập `No1�
 | trùng AS-IS | **11.954** |
 | `A2-02:HINH-F` 410 · `HINH-E` 190 · `HINH-D` 27 · `A2-03:B-NHIEU-HD` 14 | 641 |
 | `A2-02:CANON-REF` (FLS ghép nhờ `canon_ref`; chuỗi ⛔ trùng ngoài hoa/thường · khoảng trắng) | 1 |
-| `ANH-LECH-CHUA-GIAI-THICH` (ref y hệt ở PM, AS-IS L1 `#N/A`) | 5 |
+| `A2-02_AS_IS_TRUOT` (ref y hệt ở PM, AS-IS L1 `#N/A`) | 5 |
 | `KHONG-GIAI-THICH` | **0** *(bài ĐỎ nếu ≠ 0)* |
 
 Cột H·Y·AB·AC·AD khai `KHONG_DO_DUOC_TREN_ANH` (ảnh L1 có giá trị ở 5 vị trí ấy, ảnh PM ⛔ có nguồn) — **đã được phép đo SA §E thay thế**; bài ảnh giữ để chạy offline.
