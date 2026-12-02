@@ -15,6 +15,7 @@
 | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.3.0_Mapping-ITL_2026-12-02.html` | v3.2.3 GIỮ NGUYÊN + **Part 7 — MAP · Mapping ITL** (9 đơn vị mới, mọi cái `review`) |
 | `docs/ITL/_tools/sinh_ap_voi_v330.py` | bộ sinh: đọc v3.2.3 đóng băng, chèn Part 7 ở ranh giới, tính số từ `voi_so_luong.json`, khai `MONG_SO` (Đ5), chứng minh hash diff + soát riêng tư |
 | `docs/ITL/01_Orchestrator/handoff/BG-448-voi-mapping-itl.md` | phiếu này |
+| artifact riêng tư | **CHƯA xuất bản** — lệnh xuất bản bị bộ phân loại quyền tự động của phiên từ chối (lý do ghi: *Sensitive Information Leakage*); ⛔ lách. Chủ / orchestrator quyết: cho phép rồi chạy lại, hoặc chủ tự mở tệp HTML trong repo |
 
 Part 7 trả lời sáu ý ở năm mục:
 
