@@ -94,3 +94,24 @@ Mã lỗi: `FLS-LO-KHONG-CO` 404 · `-TEP-TRUNG` 409 · `-KHUON-LA` 404 · `-ANH
 - **Dở: không.** Làm đủ BE + ①②③④⑤⑥.
 - Gộp: ① đặt sàn `MONG_PYTEST_*` (6150/713 + phần các làn khác); ② nối `fls.agent.goi_job` (làn D) — `tools/chay_cua.py::_tim_goi_job` tự nhận khi module có; ③ chạy `--duong-nen`; ④ **sinh lại hiện vật nếu gộp làn đổi `schema.py`** (`erd_export` · `sync_erd_doc` · `sinh_ban_do_tang` · `--update-golden`) — số bảng 34 / FK 29 là của RIÊNG làn C trên NEN.
 - `tools/staging/` cần chạy lại bước 02 (quyền) sau `pg_migrate` — `02b` đã thu UPDATE/DELETE cho 3 bảng lô.
+
+---
+
+## J · Vòng sửa sau R1 (`KQ-425` TRƯỢT P0 0 · P1 4 · P2 6 @ `20f132c`) — 02/12
+
+Mỗi mục: bài ĐỎ trước → sửa → XANH → **đột biến** (phá nguồn, chạy, xem ĐỎ, trả nguyên) — 7/7 đột biến ĐỎ (kịch bản `scratchpad/mut.py`, ⛔ vào repo).
+
+| Mã | Sửa | Bài | Đột biến ĐỎ |
+|---|---|---|---|
+| **R1-01** P1 | `_doi_chieu_thu` giữ `canh_bao` của A; `_anh_xa_cua_lo` + `duyet` gộp theo `(ma, cot)` cộng `so_o`; màn ③ khung `note warn` *"Ô số mơ hồ — kiểm lại trước khi duyệt: Cột Nợ: N ô dạng 1.234 đang được coi là nghìn"* TRÊN nút Duyệt, ⛔ khoá nút | `test_R1_01_*` (2 bài API: cộng 2 tệp; rỗng = `[]` ⛔ vắng khoá) + web `AC_C4` (đúng 1/2 khối có cảnh báo, nút ⛔ khoá) | M8 (API bỏ `canh_bao`) · M14 (màn bỏ khung) |
+| **R1-02** P1 | `_goi_job` nhận `ChuaCauHinhJob` THEO TÊN LỚP ⇒ **503 `FLS-JOB-CHUA-CAU-HINH`**, `detail` = `str(e)` (tên biến); vẫn ghi `LOI{luat:FLS-JOB-CHUA-CAU-HINH}` (theo orchestrator — lô ⛔ kẹt `CHO_*`; sửa biến xong chạy lại được); lỗi khác giữ 502 | `test_R1_02_*` (2) | M12 |
+| **R1-03** P1 | sigma phẳng: màn ghép `X_mong`↔`X_ri` (`no`·`co`·`tong`); bản giả trả ĐÚNG hình A; bài ghim hình giả ⊂ hình `_sigma` THẬT (hai nguồn, Đ2) | `test_R1_03_*` + web `AC_C4` (hai hàng `no`/`co`, ⛔ `no_mong` lẻ) | *(sửa từ `c8439d3`; đột biến hình ở bài ghim)* |
+| **R1-04** P1 | `HAN_JOB_PHUT = 30` (`13_job_lo.sh --task-timeout=1800s`, đọc ở `D0212`); `GET` trả `qua_han`·`tuoi_phut`·`han_phut`; `de-xuat`/`chay` khi sự kiện cuối `CHO_*`/`CHAY` > hạn ⇒ ghi `LOI{buoc, luat:QUA_HAN, tuoi_phut}` rồi kích lại; chưa hạn ⇒ vẫn 409; `XONG` cũ ⛔ bị coi quá hạn. Màn: *"Quá hạn — bấm lại … N phút"*, nút Chạy/Đề xuất MỞ, **DỪNG tự làm mới** | `test_R1_04_*` (3, đồng hồ giả `xu_ly._bay_gio`: 29' ⇒ 409, 31' ⇒ ghi LOI+202) + web `R1_04` (0 yêu cầu `?nhe=1` trong 900 ms) | M13 · M11 |
+| R1-06 P2 | bài tải về: khẳng định DƯƠNG (`filename` ASCII `[A-Za-z0-9._-]+`; `filename*` giải mã = `a"b;c ñ.csv`) | `test_tai_ve_ten_tep_doc_hai_khong_chen_header` | M10 (tên thô) — trước sửa **sống sót**, nay ĐỎ |
+| R1-07 P2 | `ma_job` = đoạn sau `/executions/` (dict D ⇒ khoá `execution`); số/lạ ⇒ `None`; ⛔ `projects/…` | `test_R1_07_*` | M9 |
+| R1-10 P2 | lời hướng dẫn: *"Bấm Đề xuất ánh xạ để máy soạn lại, hoặc tải tệp đúng hơn."* (`goi_cua.js` + tooltip nút) | — (chữ) | — |
+| ngoài R1 | `lo_repo.kiem_ban`: `ho` nhận `p100`; `quy_tac_dau=None` hợp lệ cho họ ⛔ có cặp Nợ/Có (`p100`·`fps`·`plt`) — **bank/h1000 mà `None` vẫn 400** (orchestrator) | `test_ban_THAT_*` · `test_ho_co_PS_No_Co_*` | — |
+
+**Backlog P2 (không làm lượt này, theo orchestrator):** `R1-05` (cổng IAP kiểm phiên FLS trước khi đọc thân) · `R1-08` (khoá tư vấn giữa kiểm-trạng-thái và ghi `CHO_*`) · `R1-09` (`chay` chặn khi đối chiếu ĐỎ của khuôn `DA_DUYET` trên tệp lô này). **P2 mới (orchestrator):** bỏ lần gọi `doi_chieu` thứ hai ở cửa (`chuan_hoa` thật đã gọi nó bên trong).
+**Cổng sau sửa:** `tests/api` + `tests/web` + `tests/repo/test_lo_repo_pg.py` + `tests/db` + `test_cong_iap_tai_tep` + `test_ban_do_*` — số cuối ở tin nhắn; `lint-imports` 11 kept · `soi_bang_tuyen` 59 khớp · `kiem_tai_lieu` ✅ · `kiem_thuyet_minh` 39/39 ✅. *(⛔ sót: bẫy `|` trần trong ô bảng ở `07_API_CONTRACT.md` — cổng `K3` bắt, đã thoát.)*
+**Đo hàm A/B THẬT** *(02/12, `BG` nhắn orchestrator)*: ba chữ ký khớp; hai chênh lệch (`ho=p100`/`quy_tac_dau=None`, sigma phẳng) đã sửa như trên.
