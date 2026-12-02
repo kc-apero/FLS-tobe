@@ -145,6 +145,26 @@ def doc_tham_chieu(p: Path) -> dict:
         raise LoiChay4A(f"--tham-chieu: thiếu/sai khoá `ven` · `cdt1` · `cach_tinh` · `hd_can_phan_bo` ({type(e).__name__})") from e
 
 
+def tham_chieu_tu_fixture() -> dict | None:
+    """Danh mục A4-09/A4-15 từ ẢNH cấu hình ĐÃ CÓ trong repo (`tests/fixture/cau_hinh/` — không PII; có trong ảnh Docker): vendor · `cach_tinh` ← `ix_ven.json` ·
+    CDT1 ← `cdt_correct.json` (`cdt1_chuan` khác nhau) · HD cần phân bổ + Method ← `mapping_master_cfg.json`. Đọc TRƯỚC hai cửa sổ cách ly (đây là
+    cấu hình của A4, ⛔ dữ liệu của A2/A3). Thiếu tệp ⇒ `None` (⇒ A4-09/A4-15 `chưa đo được`). `--tham-chieu` đè."""
+    d = GOC / "tests" / "fixture" / "cau_hinh"
+    try:
+        ven = json.loads((d / "ix_ven.json").read_text(encoding="utf-8"))["dong"]
+        cdt = json.loads((d / "cdt_correct.json").read_text(encoding="utf-8"))["dong"]
+        mm = json.loads((d / "mapping_master_cfg.json").read_text(encoding="utf-8"))["dong"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+    def chu(o: Any) -> str:
+        return str((o or {}).get("chu") or "").strip() if isinstance(o, dict) else ""
+    return {"ven": {chu(r.get("vendor")) for r in ven} - {""}, "cach_tinh": {chu(r.get("cach_tinh")) for r in ven} - {""},
+            "cdt1": {chu(r.get("cdt1_chuan")) for r in cdt} - {""},
+            "hd_can_phan_bo": {chu(r.get("hd_code")): chu(r.get("method_cfa2")) for r in mm
+                               if chu(r.get("need_cfa2")).lower() == "need to allocate to cfa2" and chu(r.get("hd_code"))}}
+
+
 def doc_dap_an_hd1(p: Path, ky: str) -> list[dict]:
     """Ảnh `itl_ledge_adjustment_song_*.json` ⇒ `[{khoa_ghep, ky, final:{khối: giá trị}}]` — CHỈ kỳ `ky` (⛔ giữ cả 12.722 dòng)."""
     d = doc_json(p, "--dap-an-hd1")
@@ -223,7 +243,7 @@ def dung_doi_chieu_a1(ri: dict[str, list[dict]], a1: dict | None) -> tuple[dict,
             g["no"] += a
             g["co"] += b
         dc = {"so_dong_ri": len(dong), "sigma": {"no_ri": format(n_no, "f"), "co_ri": format(n_co, "f")},
-              "theo_nhom": {k: {"n": v["n"], "no": format(v["no"], "f"), "co": format(v["co"], "f")} for k, v in nhom.items()},
+              hd.KHOA_DOI_CHIEU_THEO_NHOM: {k: {"n": v["n"], "no": format(v["no"], "f"), "co": format(v["co"], "f")} for k, v in nhom.items()},
               "o_tien_xau": xau}
         g1 = (a1 or {}).get(ho)
         if g1:
@@ -328,6 +348,9 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
         ncc3 = dung_ncc_that(a.mo_hinh, MA_MO_HINH[a.mo_hinh], a.tran_usd, nk)
         ncc4 = dung_ncc_that(chon_mo_hinh_a4(a.mo_hinh), mo_hinh_a4, a.tran_usd, nk)
     # ── cửa sổ ①: A2 · A3 ──
+    tc_mac_dinh = tham_chieu_tu_fixture() if not a.tham_chieu else None
+    if tc_mac_dinh is not None:
+        b["ghi_nhan"].append("danh mục A4-09/A4-15 lấy từ ảnh cấu hình `tests/fixture/cau_hinh/` (⛔ `--tham-chieu`)")
     xet1 = crt.cho_phep(tep_cfg, [ra, ri_dir])
     with crt.CanhDoc() as canh1:
         ri, b["tep_ri"], do, cb = doc_ri(ri_dir)
@@ -343,7 +366,7 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
             raise LoiChay4A(f"có luật mà ⛔ có `{hd.BIEN_KHOA_BAM}` — ⛔ băm đặc trưng (A3-03)")
         a1 = doc_json(Path(a.doi_chieu), "--doi-chieu") if a.doi_chieu else None
         lich_su = doc_json(Path(a.lich_su), "--lich-su") if a.lich_su else []
-        tc = doc_tham_chieu(Path(a.tham_chieu)) if a.tham_chieu else None
+        tc = doc_tham_chieu(Path(a.tham_chieu)) if a.tham_chieu else tc_mac_dinh
         kq2 = nap_a2()(ri, mm, a.ky)
         kq3 = nap_a3()(kq2, luat, kb, ncc3)
     b["canh1"] = crt.phan_loai_doc(canh1, xet1, may_cho)
@@ -351,7 +374,8 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
     xet2 = crt.cho_phep(tep_cfg + ([Path(a.dap_an_hd1)] if a.dap_an_hd1 else []), [ra, ri_dir])
     with crt.CanhDoc() as canh2:
         dap_an = doc_dap_an_hd1(Path(a.dap_an_hd1), a.ky) if a.dap_an_hd1 else None
-        dc1, b["ghi_nhan"] = dung_doi_chieu_a1(ri, a1)
+        dc1, gn = dung_doi_chieu_a1(ri, a1)
+        b["ghi_nhan"] += gn
         kq4 = a4_soat.soat(dc1, kq2, kq3, ncc4, ky=a.ky, lich_su=lich_su, tham_chieu=tc, dap_an_hd1=dap_an,
                            khac_as_is=kq2.get("khac_as_is"), mo_hinh_a4=mo_hinh_a4, mo_hinh_lam=mo_hinh_lam)
         b["da_ghi"] = ghi_ra(ra, a.ky, kq2, kq3, kq4)
@@ -408,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ra", required=True, help="thư mục ra NGOÀI repo (tạo 700)")
     ap.add_argument("--mapping-master", required=True, help="`{Source: LE}` — JSON hoặc CSV (`Bank Sheet`, `LE`)")
     ap.add_argument("--luat", help="JSON danh sách rule (khoá `hop_dong_4a.KHOA_LUAT`); vắng ⇒ không rule")
-    ap.add_argument("--tham-chieu", help="JSON `{ven, cdt1, cach_tinh, hd_can_phan_bo}` (A4-09 · A4-15); vắng ⇒ hai phép ĐỎ `chưa đo được`")
+    ap.add_argument("--tham-chieu", help="JSON `{ven, cdt1, cach_tinh, hd_can_phan_bo}` (A4-09 · A4-15) ĐÈ ảnh cấu hình trong repo; vắng cả hai ⇒ hai phép ĐỎ `chưa đo được`")
     ap.add_argument("--lich-su", help="JSON quyết định NGƯỜI `[{khoa_ghep, khoi, loai:'manual', gia_tri}]`")
     ap.add_argument("--doi-chieu", help="JSON `{họ: doi_chieu}` của A1 (phía gốc của A4-01); vắng ⇒ gốc := RI")
     ap.add_argument("--dap-an-hd1", help="ảnh đáp án HD1 (`tests/fixture/itl_ledge_adjustment_song_*.json`) — nạp SAU A2/A3 (A4-12)")

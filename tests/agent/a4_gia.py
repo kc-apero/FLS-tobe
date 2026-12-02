@@ -9,7 +9,29 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from fls.agent.a4_soat import cot_l1
+from fls.canon.spec import CANON_COLS
+
+#: Hàng L1 khoá theo CHỮ CÁI canon `A…AL` (hợp đồng `hop_dong_4a` c13c841). Bài viết cột bằng TÊN cho dễ đọc ⇒ `k(tên)` đổi sang chữ (tên TRÙNG ⇒ lỗi: dùng chữ).
+_TEN_SANG_CHU: dict[str, str] = {}
+for _c in CANON_COLS:
+    if _c.name:
+        _TEN_SANG_CHU[_c.name] = "" if _c.name in _TEN_SANG_CHU else _c.letter
+CHU = {c.letter for c in CANON_COLS}
+
+
+def k(ten: str) -> str:
+    """Tên cột canon (duy nhất) hoặc chữ cái ⇒ chữ cái."""
+    if ten in CHU:
+        return ten
+    chu = _TEN_SANG_CHU.get(ten)
+    if not chu:
+        raise KeyError(f"tên cột `{ten}` ⛔ duy nhất trong canon — dùng chữ cái")
+    return chu
+
+
+def hang(**d: str) -> dict[str, str]:
+    return {(x if x in ("khoa_ghep", "Sổ", "Mã TK") else k(x)): v for x, v in d.items()}
+
 
 KY = "2026-09"
 KHOI = ("hd", "pay_type", "cdt1", "svc_start", "svc_end", "id_payee", "invoice")
@@ -23,21 +45,19 @@ def khoa(n: int) -> str:
 def dong_l1(n: int, ngay: str = "2026-09-01", no: str = "0", co: str = "1000000", cur: str = "VND", tk: str = "R | TESTACC_1",
             ma_tk: str = "TESTACC", so: str = "112", le: str = "LE1", **them: str) -> dict[str, str]:
     """MỘT dòng L1 (38 cột + 3 cột kỹ thuật) — mọi cột PM trống, `AK` = TRUE."""
-    r: dict[str, str] = {
+    r: dict[str, str] = hang(**{
         "khoa_ghep": khoa(n), "Sổ": so, "Mã TK": ma_tk,
         "Ngày chứng từ": ngay, "Số chứng từ": f"TEST-{n}", "Diễn giải": f"DG-bia-{n}", "Đơn vị tiền tệ": cur,
-        "PS Nợ": no, "PS Có": co, "Tài khoản": tk, "LE": le,
-        cot_l1("AK"): "TRUE",
-    }
-    r.update(them)
+        "PS Nợ": no, "PS Có": co, "Tài khoản": tk, "LE": le, "AK": "TRUE"})
+    r.update(hang(**them))
     return r
 
 
 def ghep_pm(r: dict[str, str], slip: str = "PM00001", line: str = "PM00001-1", hd: str = "HD-A", cdt1: str = "C1",
             pay: str = "Thanh toán (Advance)") -> dict[str, str]:
     r = dict(r)
-    r.update({"ID PMSlip": slip, "ID PMLine": line, "Budget Code (HDCode)": hd, "Chủ dự toán (CDT1)": cdt1,
-              "Loại giao dịch (Payment Type)": pay, "Status_Final": "Approve"})
+    r.update(hang(**{"ID PMSlip": slip, "ID PMLine": line, "Budget Code (HDCode)": hd, "Chủ dự toán (CDT1)": cdt1,
+                     "Loại giao dịch (Payment Type)": pay, "Status_Final": "Approve"}))
     return r
 
 
@@ -48,8 +68,8 @@ def a1(rows: list[dict[str, str]], **them: Any) -> dict[str, dict]:
             return Decimal(v or "0")
         except Exception:                                   # noqa: BLE001 — ô hỏng cố ý (bài ĐỎ): A1 vẫn "khớp" ở phần còn lại
             return Decimal(0)
-    no = sum((so(r["PS Nợ"]) for r in rows), Decimal(0))
-    co = sum((so(r["PS Có"]) for r in rows), Decimal(0))
+    no = sum((so(r[k("PS Nợ")]) for r in rows), Decimal(0))
+    co = sum((so(r[k("PS Có")]) for r in rows), Decimal(0))
     dc = {"ket": "XANH", "luat": [], "so_dong_goc": len(rows), "so_dong_ri": len(rows), "so_dong_rong": 0,
           "so_dong_co_tien_goc": len(rows), "so_dong_co_tien_ri": len(rows),
           "sigma": {"no_mong": format(no, "f"), "co_mong": format(co, "f"), "no_ri": format(no, "f"), "co_ri": format(co, "f")},

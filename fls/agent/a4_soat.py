@@ -75,24 +75,20 @@ MA_SUA_DUOC = ("A4-02", "A4-03", "A4-04", "A4-05", "A4-06", "A4-09")
 MA_CAP_DONG = ("A4-02", "A4-03", "A4-04", "A4-05", "A4-06", "A4-09")           # chạy lại ở V2
 
 # ───────────────────────────── cột L1 ─────────────────────────────
-_TEN_TRUNG = {n for n, c in __import__("collections").Counter(c.name for c in CANON_COLS if c.name).items() if c > 1}
-_TEN_THEO_CHU = {c.letter: c.name for c in CANON_COLS if c.name}
+_CHU_HOP_LE = frozenset(c.letter for c in CANON_COLS)
 
 
 def cot_l1(chu: str) -> str:
-    """Khoá của cột L1 theo CHỮ CỘT canon: tên trùng (W X AB AC AH…AK) ⇒ `<tên> [<chữ>]`; còn lại ⇒ tên. (GIẢ ĐỊNH 1 — BG-459)"""
-    ten = _TEN_THEO_CHU[chu]
-    return f"{ten} [{chu}]" if ten in _TEN_TRUNG else ten
+    """Khoá của cột L1 = CHỮ CÁI canon `A…AL` (hợp đồng `hop_dong_4a` c13c841, quyết orchestrator 02/12: ⛔ khoá theo tên — tên TRÙNG ở W/X≡AB/AC · AH–AK)."""
+    if chu not in _CHU_HOP_LE:
+        raise LoiA4(f"chữ cột `{chu}` ⛔ thuộc canon A…AL")
+    return chu
 
 
 def _lay(r: dict, chu: str) -> tuple[bool, str]:
-    """(có cột?, giá trị đã rửa) — thử `<tên> [<chữ>]` → chữ cột trần → tên trần (chỉ khi tên ⛔ trùng)."""
-    ten = _TEN_THEO_CHU[chu]
-    ung_vien = [cot_l1(chu), chu] + ([ten] if ten not in _TEN_TRUNG else [])
-    for k in ung_vien:
-        if k in r:
-            return True, _s(r[k])
-    return False, ""
+    """(có cột?, giá trị đã rửa) — CHỈ khoá chữ cái."""
+    k = cot_l1(chu)
+    return (True, _s(r[k])) if k in r else (False, "")
 
 
 def _s(v: Any) -> str:
@@ -109,7 +105,7 @@ def _g(r: dict, chu: str) -> str:
 
 CHU_NGAY, CHU_SO_CT, CHU_DG, CHU_CUR, CHU_NO, CHU_CO, CHU_TK = "A", "B", "C", "D", "E", "F", "G"
 CHU_PM_SLIP, CHU_PM_LINE, CHU_LE, CHU_AK, CHU_NO_DONG = "M", "N", "AG", "AK", "AL"
-CHU_KHOI = {"hd": "S", "pay_type": "H", "cdt1": "T", "svc_start": "AB", "svc_end": "AC", "id_payee": "Y", "invoice": "AD"}
+CHU_KHOI = hd.COT_KHOI_L1                       # MỘT chỗ khai (hợp đồng)
 CHU_ITL_A_R = ("A", "B", "C", "D", "E", "F", "G", "H", "S", "T", "AB", "AC", "Y", "AD", "AE", "AG", "AL", None)
 CHU_GO_GHEP = tuple(_l for _l in (c.letter for c in CANON_COLS[7:22])) + ("AH", "AI", "AJ", "AK")       # H…V + AH…AK
 CHU_GO_GHEP_NEU_ENGINE = ("Y", "AB", "AC", "AD", "AE", "AF")
@@ -261,7 +257,8 @@ class Ctx:
             self.khac_as_is_hang[ten] |= {_s(k) for k in ds}
         for h in self.k2.get("hang_cho") or []:
             if _s(h.get("ly_do")) == "B_NHIEU_HD":
-                self.khac_as_is_hang["A2-03"].add(_s(h.get("khoa_ghep")))
+                self.khac_as_is_hang["A2-03_B_NHIEU_HD"].add(_s(h.get("khoa_ghep")))
+        self.khac_as_is_la = sorted(set(self.khac_as_is_hang) - set(hd.MA_KHAC_AS_IS))
 
     def _suy_ky(self) -> str:
         c = Counter(d.ngay[:7] for d in self.dongs if _ngay(d.ngay))
@@ -275,22 +272,18 @@ def _hang_l1(d: Dong, st: State) -> dict:
         return d.r
     r = dict(d.r)
     for chu in CHU_GO_GHEP:
-        for k in {cot_l1(chu), chu, _TEN_THEO_CHU[chu]}:
-            if k in r and (cot_l1(chu) == k or chu == k or _TEN_THEO_CHU[chu] not in _TEN_TRUNG):
-                r[k] = ""
+        if chu in r:
+            r[chu] = ""
     for chu in CHU_GO_GHEP_NEU_ENGINE:
-        if _nhan_nguon(d.nguon.get(cot_l1(chu)) or d.nguon.get(_TEN_THEO_CHU[chu]), "ENGINE") == "ENGINE":
-            for k in {cot_l1(chu), chu, _TEN_THEO_CHU[chu]}:
-                if k in r:
-                    r[k] = ""
+        if chu in r and _nhan_nguon(d.nguon.get(chu), "ENGINE") == "ENGINE":
+            r[chu] = ""
     return r
 
 
 def _nguon_o_l1(d: Dong, chu: str, v: str) -> str:
     if not v:
         return "TRONG"
-    lb = d.nguon.get(cot_l1(chu)) or d.nguon.get(chu) or (d.nguon.get(_TEN_THEO_CHU[chu]) if _TEN_THEO_CHU[chu] not in _TEN_TRUNG else None)
-    return _nhan_nguon(lb, "RI" if chu in ("A", "B", "C", "D", "E", "F", "G") else "ENGINE")
+    return _nhan_nguon(d.nguon.get(chu), "RI" if chu in ("A", "B", "C", "D", "E", "F", "G") else "ENGINE")
 
 
 def dung_o(ctx: Ctx, d: Dong, k: str, st: State, r: dict) -> O:
@@ -428,7 +421,7 @@ def phep_a4_01(ctx: Ctx, itl: list[list[str]]) -> tuple[list[BatThuong], str]:
             do(f"nhóm {_bam8(k)}: L1 ≠ ITL_ADJUST (số dòng · Σ Nợ · Σ Có)")
     nhom_ri = {}
     for h in ho:
-        nhom_ri.update(ctx.dc1[h].get("theo_nhom") or {})
+        nhom_ri.update(ctx.dc1[h].get(hd.KHOA_DOI_CHIEU_THEO_NHOM) or {})
     if nhom_ri:
         ctx.dem["a4_01_nhom_ri"] = len(nhom_ri)
         for k in sorted(set(nhom_ri) | set(g_l1)):
@@ -569,20 +562,22 @@ def phep_a4_07(ctx: Ctx, view) -> tuple[list[BatThuong], dict, str]:
 
 
 def phep_a4_08(ctx: Ctx) -> tuple[list[BatThuong], str]:
-    """A4-08 — Σ phân bổ PLT = PE / PM từng vendor-tháng (1e-6)."""
+    """A4-08 — Σ phân bổ PLT = PE / PM từng vendor-tháng (1e-6). Đọc `kq_a2["plt_phan_bo"]` (`COT_PLT_PHAN_BO`); rỗng mà lô có hàng PLT ⇒ `chưa đo được` (ĐỎ — Đ5)."""
     plt = ctx.k2.get("plt") or []
-    if not plt:
-        ctx.dem["a4_08_vendor_thang"] = 0
+    pb = ctx.k2.get("plt_phan_bo") or []
+    ctx.dem["a4_08_vendor_thang"] = 0
+    if not plt and not pb:
         return [], "KHONG_AP_DUNG"
-    cot_can = ("cdt1", "chia_pe", "chia_pm", "pe", "pm")
-    if not all(c in plt[0] for c in cot_can) or not all(all(c in r for c in cot_can) for r in plt):
-        ctx.chua_do.append(f"A4-08: {len(plt)} hàng PLT mà ⛔ mang cột phân bổ {list(cot_can)} — ⛔ đo được (GIẢ ĐỊNH 3, BG-459)")
-        ctx.dem["a4_08_vendor_thang"] = 0
+    if not pb:
+        ctx.chua_do.append(f"A4-08: {len(plt)} hàng PLT mà `plt_phan_bo` RỖNG — ⛔ đo được (A2 chưa có `pe_cdt1`; Đ5)")
+        return [], "CHUA_DO"
+    cot_can = hd.COT_PLT_PHAN_BO
+    if not all(all(c in r for c in cot_can) for r in pb):
+        ctx.chua_do.append(f"A4-08: `plt_phan_bo` thiếu cột trong {list(cot_can)} — ⛔ đo được")
         return [], "CHUA_DO"
     nhom: dict[tuple, list] = defaultdict(list)
-    for r in plt:
-        m = _RE_KHOA_B.match(_s(r.get("Khoá B")))
-        nhom[(m["payee"], m["ym"]) if m else ("?", _s(r.get("Khoá B")))].append(r)
+    for r in pb:
+        nhom[(_s(r["Mã đối tác (ID Payee)"]), _s(r["yyyymm"]))].append(r)
     ra = []
     try:
         for k, rs in sorted(nhom.items()):
@@ -692,6 +687,9 @@ def phep_a4_14(ctx: Ctx) -> tuple[list[BatThuong], str]:
         lap = sum(n - 1 for n in c.values() if n > 1)
         if lap:
             ra.append(BatThuong("A4-14", "CO", chi_tiet=f"{loai} {ky}: {lap} dòng H1000 nạp lặp (khác AS-IS)"))
+            for r in h1:                                       # dòng bank mà dòng H1000 lặp trỏ tới ⇒ ô "khác AS-IS có tên" của HD1
+                if (_s(r.get("Loại sổ")), _s(r.get("Kỳ lương"))) == (loai, ky) and _s(r.get("khoa_ghep")):
+                    ctx.khac_as_is_hang["A4-14_LUONG_HAI_LAN"].add(_s(r["khoa_ghep"]))
     return ra, ("BAT_THUONG" if ra else "XANH")
 
 
@@ -727,6 +725,8 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
     """A4-12 — % ô Final 7 khối khớp đáp án AS-IS; ô "khác AS-IS có tên" ⛔ tính trượt, in riêng theo tên."""
     if dap_an is None:
         return {"cot": [], "hang": [], "tom_tat": {}}, "KHONG_AP_DUNG"
+    if ctx.khac_as_is_la:
+        ctx.chua_do.append(f"A4-12: {len(ctx.khac_as_is_la)} nhãn `khac_as_is` ⛔ thuộc `MA_KHAC_AS_IS` ({', '.join(ctx.khac_as_is_la)}) — ⛔ đo được")
     theo: dict[str, list[dict]] = defaultdict(list)
     for x in dap_an:
         if not ctx.ky or _s(x.get("ky")) == ctx.ky:
@@ -752,10 +752,8 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
                 continue
             o = view[d.kg]["o"][k]
             ten = list(ten_cua.get(d.kg, []))
-            if o.cls_nguon in ("H1000", "PLT") and o.cls != NEED:
-                ten.append("A2-07" if o.cls_nguon == "H1000" else "A2-08")
-            elif o.final and o.final_nguon in ("H1000", "PLT"):
-                ten.append("A2-07" if o.final_nguon == "H1000" else "A2-08")
+            if (o.cls_nguon == "PLT" and o.cls != NEED) or (o.final and o.final_nguon == "PLT"):
+                ten.append("A2-08_PLT_N")
             if ten:
                 khac[ten[0]] += 1
                 khac_theo_khoi[k] += 1
@@ -885,14 +883,12 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
     for ma in ("A4-03", "A4-09", "A4-07", "A4-08", "A4-10", "A4-13", "A4-14", "A4-15", "A4-01"):
         if tt_phep[ma] in ("XANH", "BAT_THUONG"):
             tt_phep[ma] = _tt_phep(True, bt, ma)
-    hd1, tt_phep["A4-12"] = phep_a4_12(ctx, view, dap_an_hd1)
 
     # ── A4-11: sửa ──
     sua: list[dict] = []
     hang_cho: list[list[str]] = []
     sua_duoc = [b for b in bt if b.ma in MA_SUA_DUOC and b.kg]
     ctx.dem["vong_toi_da"] = SO_VONG_TOI_DA
-    ctx.dem["a4_goi_mo_hinh"] += 0
     phep_mh: dict[int, dict] = {}
     if ncc is not None and sua_duoc and tu_ap:
         phep_mh = _hoi_mo_hinh(ctx, ncc, mo_hinh_a4, sua_duoc, che_do)
@@ -956,7 +952,9 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
         elif s["phep"] == "DUA_HANG_CHO":
             for k in ([s["khoi"]] if s["khoi"] else list(KHOI)):
                 if view[s["khoa_ghep"]]["o"][k].final and not view2[s["khoa_ghep"]]["o"][k].final:
-                    hang_cho.append([s["khoa_ghep"], k, "CHO_NGUOI", ",".join(s["ma_bat_thuong"]), "A4"])
+                    hang_cho.append([s["khoa_ghep"], k, "A4_DUA_HANG_CHO", ",".join(s["ma_bat_thuong"]), "A4"])
+
+    hd1, tt_phep["A4-12"] = phep_a4_12(ctx, view2, dap_an_hd1)               # trên BẢN ĐÃ XUẤT (sau V2), ⛔ trên bản V1
 
     # ── chặn xuất + đầu ra ──
     chan = [m for m in ("A4-01",) if tt_phep[m] in ("BAT_THUONG", "CHUA_DO")]

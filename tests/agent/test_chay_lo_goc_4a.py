@@ -24,6 +24,7 @@ KY = "2026-09"
 
 @pytest.fixture(autouse=True)
 def moi(monkeypatch):
+    monkeypatch.setattr(c4, "tham_chieu_tu_fixture", lambda: None)
     monkeypatch.delenv("FLS_DUONG_CU", raising=False)
     for b, _ in clg.ENV_4A:
         monkeypatch.delenv(b, raising=False)

@@ -72,6 +72,7 @@ def a3_gia(kq_a2, luat, khoa_bam, ncc=None):
 def gia(monkeypatch):
     monkeypatch.setattr(c4, "A2", a2_gia)
     monkeypatch.setattr(c4, "A3", a3_gia)
+    monkeypatch.setattr(c4, "tham_chieu_tu_fixture", lambda: None)             # mặc định bài ⛔ phụ thuộc ảnh cấu hình trong repo (bài riêng ở dưới)
     monkeypatch.delenv(hd.BIEN_KHOA_BAM, raising=False)
 
 
@@ -335,9 +336,36 @@ def test_that_A3_dung_mo_hinh_lam_A4_dung_mo_hinh_khac_va_soat_nhan_ncc(lo, monk
 
     def a2(ri, mm, ky):
         kq = a2_gia(ri, mm, ky)
-        kq["l1"][1]["Số chứng từ"] = kq["l1"][0]["Số chứng từ"]
+        kq["l1"][1][g.k("Số chứng từ")] = kq["l1"][0][g.k("Số chứng từ")]
         return kq
     monkeypatch.setattr(c4, "A2", a2)
     assert chay(lo, "--that", "--mo-hinh", "sonnet") == 0
     assert dung == [("sonnet", "claude-sonnet-5-5"), ("opus", "claude-opus-5-5")]
     assert got["ncc"] is not None and Gia.goi_ds and Gia.goi_ds[0]["model"] == "claude-opus-5-5"
+
+
+# ───────────────────────────── danh mục A4-09/A4-15 từ ảnh cấu hình trong repo (quyết orchestrator 02/12 · 5a7bd0d) ─────────────────────────────
+def test_tham_chieu_tu_anh_cau_hinh_repo_khong_pii_du_ba_khoa(monkeypatch):
+    monkeypatch.undo()                                                          # bỏ vá autouse: đọc ảnh THẬT trong repo
+    tc = c4.tham_chieu_tu_fixture()
+    assert tc is not None and set(tc) == {"ven", "cdt1", "cach_tinh", "hd_can_phan_bo"}
+    assert len(tc["cdt1"]) == 7 and "SHQ2 | Headquarters2" in tc["cdt1"]        # `vendor.SO_CDT1` = 7 (đo, ⛔ rỗng — Đ3)
+    assert len(tc["ven"]) == 91 and all(isinstance(v, str) and v for v in tc["ven"])
+    assert tc["hd_can_phan_bo"] and "API | API" in tc["hd_can_phan_bo"]         # 91 = số mã vendor KHÁC NHAU của 359 dòng IX.VEN (đo 02/12) · HD cần phân bổ, Method rỗng = A4-15
+    assert not tc["hd_can_phan_bo"]["API | API"]
+
+
+def test_khong_co_tham_chieu_thi_dung_anh_cau_hinh_repo_va_ghi_nhan(lo, monkeypatch, capsys):
+    monkeypatch.setattr(c4, "tham_chieu_tu_fixture", lambda: {"ven": set(), "cdt1": {"C1"}, "cach_tinh": set(), "hd_can_phan_bo": {}})
+    assert chay(lo, tham_chieu=False) == 0
+    van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
+    assert "ảnh cấu hình" in van and "CHƯA ĐO ĐƯỢC" not in capsys.readouterr().out
+
+
+def test_tham_chieu_cli_de_len_anh_cau_hinh(lo, monkeypatch, capsys):
+    monkeypatch.setattr(c4, "tham_chieu_tu_fixture", lambda: pytest.fail("⛔ đọc ảnh khi đã có --tham-chieu"))
+    assert chay(lo) == 0
+
+
+def test_nan_ho_pe_pi_theo_tieu_de_that_hop_dong_b0fad1f():
+    assert "Loại giao dịch (Payment Type)" in hd.RI_PE and "Số tiền cần thanh toán" in hd.RI_PI
