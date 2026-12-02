@@ -428,6 +428,9 @@ MONG: dict[str, Any] = {
     "gl_final_hd": {"GI": 378, "OMC": 637, "SC": 367, "PS": 297, "API": 20},       # dòng GL theo Final HD (cột V)
     "gl_final_hd_mac_dinh": 1383,
     "khoa_noi_dong_B": {"GI": 408, "OMC": 890, "SC": 740, "PS": 1215},             # dòng MID3 có `Diễn giải = H-F-No<L>` (SC: 9 hàng ⛔ F/L ⇒ ⛔ dựng được khoá)
+    "khoa_B_du_H_F_L": {"GI": 408, "OMC": 890, "SC": 740, "PS": 1215},             # dòng MID3 có đủ H · F số · L số
+    "mid3_o_cong_thuc_A_AD_hang_ge9": {"GI": 0, "OMC": 0, "SC": 0, "PS": 0},       # A:AD là GIÁ TRỊ DÁN
+    "mid3_o_importrange": {"GI": 0, "OMC": 0, "SC": 0, "PS": 0},
     "mid3_noi_duoc_gl": {"GI": 232, "OMC": 331, "SC": 131, "PS": 146},             # dòng có ITL#n mà GL có
     "gl_itl_tro_gt1_dong": 0,                                                      # ID phân biệt mà GL có > 1 dòng
     "khoa_noi_payee_bang_vendor": {"GI": 225, "OMC": 327, "SC": 115, "PS": 135},   # dòng nối được có GL!AP = MID3!H
@@ -513,6 +516,8 @@ def doc_tho(cache: pathlib.Path | None = None) -> dict[str, Any]:
     tho["pl_meta"] = lay("pl_meta", lambda: _meta(ID_PL))
     tho["mid3"] = {t: lay(f"mid3_{t}", lambda t=t: {
         "V": _vals(ID_PL, f"'{TAB_MID3[t]}'!A1:AH2100"), "F": _vals(ID_PL, f"'{TAB_MID3[t]}'!A1:AH14", "FORMULA")}) for t in TAB}
+    for t in TAB:                                            # công thức TOÀN lưới `A1:BK` — để ĐO "A:AD là giá trị dán", ⛔ khẳng định suông
+        tho["mid3"][t]["F_full"] = lay(f"mid3f_{t}", lambda t=t: _vals(ID_PL, f"'{TAB_MID3[t]}'!A1:BK2100", "FORMULA"))
 
     def gl() -> list[list[Any]]:
         out: list[list[Any]] = []
@@ -559,6 +564,15 @@ def _ix(c: str) -> int:
     for ch in c:
         n = n * 26 + ord(ch) - 64
     return n - 1
+
+
+def _col(n: int) -> str:
+    out = ""
+    n += 1
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(65 + r) + out
+    return out
 
 
 def _cell(r: Sequence[Any], c: str) -> Any:
@@ -652,11 +666,12 @@ def plt_dong(tho: Mapping[str, Any]) -> tuple[dict[str, list[dict[str, Any]]], d
                 totals[t] += 1
                 continue
             f, l, h, m = _cell(r, "F"), _cell(r, "L"), str(_cell(r, "H")), _cell(r, "M")
-            khoa_ok = (_num(f) is not None and _num(l) is not None and str(_cell(r, "B")) == f"{h}-{int(f)}-No{int(l)}")
+            du_khoa = _num(f) is not None and _num(l) is not None and h != ""
+            khoa_ok = du_khoa and str(_cell(r, "B")) == f"{h}-{int(f)}-No{int(l)}"
             rows.append({
                 "tab": t, "hang": i, "thang": thang_cua(f), "vendor": h, "no": l, "hd": str(_cell(r, "D")), "cdt1": str(_cell(r, "E")),
                 "itl_id": m if la_itl_id(m) else None, "itl_loai": "itl" if la_itl_id(m) else ("rong" if str(m).strip() == "" else "khong_tim_thay"),
-                "ccy": str(_cell(r, "N")), "pe": _cell(r, "O"), "pm": _cell(r, "P"), "pm_date": _num(_cell(r, "R")), "khoa_ok": khoa_ok,
+                "ccy": str(_cell(r, "N")), "pe": _cell(r, "O"), "pm": _cell(r, "P"), "pm_date": _num(_cell(r, "R")), "khoa_ok": khoa_ok, "du_khoa": du_khoa,
             })
         out[t] = rows
     return out, totals
@@ -719,7 +734,7 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
                   "cdt1": sorted({r["cdt1"] if r["cdt1"] in wl else "ẩn" for r in R}), "cdt1_so_gia_tri": len({r["cdt1"] for r in R}),
                   "vendor_phan_biet": len({r["vendor"] for r in R}), "dong_theo_thang": _bang_dem(Counter(r["thang"] for r in R)),
                   "co_itl": sum(1 for r in R if r["itl_id"]), "itl_loai": _bang_dem(Counter(r["itl_loai"] for r in R)),
-                  "khoa_B_dung": sum(1 for r in R if r["khoa_ok"])}
+                  "khoa_B_du": sum(1 for r in R if r["du_khoa"]), "khoa_B_dung": sum(1 for r in R if r["khoa_ok"])}
     kq["nen"] = nen
 
     # ── nhóm ở GL ──
@@ -763,7 +778,8 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
     allp = [r for t in TAB for r in plt[t]]
     ct = phu_itl_id(allp, gl_cnt)
     kq["r215_tab_thang"] = {f"{k[0]}|{k[1]}": v for k, v in sorted(ct.items(), key=lambda kv: (kv[0][0], str(kv[0][1])))}
-    kq["r215_tab"] = phu_itl_id_tong(allp, gl_cnt)
+    tong_tab = phu_itl_id_tong(allp, gl_cnt)
+    kq["r215_tab"] = {t: tong_tab.get(t, {"dong": 0, "co_itl": 0, "noi_duoc": 0, "id_tro_gt1_gl": 0, "id_lap_gt1_plt": 0}) for t in TAB}   # tab RỖNG vẫn có hàng 0 (Đ3)
     lk = []
     for r in allp:
         if r["itl_id"] and r["itl_id"] in gl_by:
@@ -915,6 +931,23 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
                   "acc_ngoai_fixture_so_dong": (sum(v for k, v in acc.items() if k not in ac) if ac else None)}
     kq["r49_nguon"] = src
     kq["ix_ven"] = {"so_dong": ix["so_dong"], "vendor": {k: len(v) for k, v in sorted(ix["ven"].items())}}
+    ct = {}
+    for t in TAB:
+        o_ad = o_ae = o_ir = 0
+        cot_ae: set[str] = set()
+        for i, r in enumerate(tho["mid3"][t]["F_full"], 1):
+            if i < 9:
+                continue
+            for j, c in enumerate(r):
+                if isinstance(c, str) and c.startswith("="):
+                    if j <= _ix("AD"):
+                        o_ad += 1
+                    else:
+                        o_ae += 1
+                        cot_ae.add(_col(j))
+                    o_ir += "IMPORTRANGE" in c.upper()
+        ct[t] = {"o_cong_thuc_A_AD_hang_ge9": o_ad, "o_cong_thuc_ngoai_AD_hang_ge9": o_ae, "cot_cong_thuc_ngoai_AD": sorted(cot_ae, key=_ix), "o_importrange": o_ir}
+    kq["mid3_cong_thuc"] = ct
     kq["quet_tu"] = _quet_tu(tho)
     kq["sc_server_cot_D"] = sum(1 for i, r in enumerate(tho["mid3"]["SC"]["V"], 1) if i >= 9 and re.search(r"\bserver\b", str(_cell(r, "D")), re.I))
     kq["nguon"] = _nguon(tho)
@@ -1005,6 +1038,9 @@ def kiem_mong(kq: Mapping[str, Any]) -> list[tuple[str, Any, Any, bool]]:
         "gl_final_hd": g["final_hd"],
         "gl_final_hd_mac_dinh": g["final_hd_mac_dinh"],
         "khoa_noi_dong_B": {t: kq["nen"][t]["khoa_B_dung"] for t in TAB},
+        "khoa_B_du_H_F_L": {t: kq["nen"][t]["khoa_B_du"] for t in TAB},
+        "mid3_o_cong_thuc_A_AD_hang_ge9": {t: kq["mid3_cong_thuc"][t]["o_cong_thuc_A_AD_hang_ge9"] for t in TAB},
+        "mid3_o_importrange": {t: kq["mid3_cong_thuc"][t]["o_importrange"] for t in TAB},
         "mid3_noi_duoc_gl": {t: kq["r215_tab"][t]["noi_duoc"] for t in TAB},
         "gl_itl_tro_gt1_dong": g["itl_tro_gt1_dong"],
         "khoa_noi_payee_bang_vendor": {t: kq["khoa_noi"][t]["payee_bang_vendor"] for t in TAB},
@@ -1073,7 +1109,12 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     A("")
     A("### 1.1 Chuỗi dẫn xuất — đọc CHỮ CÔNG THỨC")
     A("")
-    A("Tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger` của sổ P&L `%s`: cột `A:AD` là **GIÁ TRỊ DÁN** *(0 công thức `IMPORTRANGE` trong 4 tab — đo ở cả 4)*; chỉ cột `AE…AU` có công thức *(CHECK ALLOCATE · tra `Vendor & {Network|Channel} Mapping`)*. ⇒ MID3 ⛔ có tham chiếu ngược; nguồn phải lần qua **tên sổ ghi ở tab `Index` (hàng 41–44)**:" % ID_PL)
+    A("Tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger` của sổ P&L `%s` — đọc `FORMULA` toàn lưới `A1:BK`, đếm ô bắt đầu bằng `=` ở HÀNG ≥ 9 *(hàng 1–8 là tiêu đề/đánh số)*:" % ID_PL)
+    A("")
+    A(bang(["Tab", "Ô công thức ở cột `A:AD`", "Ô công thức ngoài `A:AD`", "Cột có công thức ngoài `A:AD`", "Ô chứa `IMPORTRANGE`"],
+           [[t, kq["mid3_cong_thuc"][t]["o_cong_thuc_A_AD_hang_ge9"], kq["mid3_cong_thuc"][t]["o_cong_thuc_ngoai_AD_hang_ge9"], ", ".join(kq["mid3_cong_thuc"][t]["cot_cong_thuc_ngoai_AD"]), kq["mid3_cong_thuc"][t]["o_importrange"]] for t in TAB]))
+    A("")
+    A("⇒ cột `A:AD` của MID3 là **GIÁ TRỊ DÁN** *(0 ô công thức ở hàng dữ liệu)*; công thức chỉ ở vùng kiểm *(CHECK ALLOCATE · tra `Vendor & {Network|Channel} Mapping`)*. MID3 ⛔ có tham chiếu ngược ⇒ nguồn phải lần qua **tên sổ ghi ở tab `Index` (hàng 41–44)**:")
     A("")
     A(bang(["Tab ở `Index`", "Tên sổ nguồn ghi ở cột E"], [[r["tab"], r["ten_so_nguon"]] for r in kq["nguon"]["index"]]))
     A("")
@@ -1108,7 +1149,7 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     A("")
     A("### 1.3 Cách ITL ID được gán *(đã đo — nguồn của §3)*")
     A("")
-    A("`MID3` cột `B` *(Diễn giải)* **= `<ID Payee>-<yyyymm>-No<n>`** trên 100% dòng có đủ `H` · `F` · `L` *(`H`=Mã đối tác · `F`=tháng · `L`=No Transactions Per Vendor; đếm ở §3 bảng \"khoá B\")*. `CFA1!R` = `VLOOKUP(khoá, {Import!AY, Import!R})`; `Import!AU` = `AP & \"-\" & AH` *(= **Final ID Payee & \"-\" & Final thời điểm bắt đầu DV** của dòng ngân hàng)*, `AX` = thứ tự trong cùng khoá, `AY` = `AU & \"-No\" & AX`. ⇒ **ITL ID của PLT KHÔNG ghép bằng tiền/ngày; nó ghép bằng `ID Payee` + tháng dịch vụ + số thứ tự** — cả hai vế do kế toán điền ở khối Manual input của `ITL Ledge`. *(R2.15)*")
+    A("`MID3` cột `B` *(Diễn giải)* **= `<ID Payee>-<yyyymm>-No<n>`** trên **mọi** dòng có đủ `H` · `F` · `L` *(`H`=Mã đối tác · `F`=tháng · `L`=No Transactions Per Vendor; số dòng đủ khoá / số dòng đúng — bảng ở §3, cột \"Dòng đủ\" · \"có `B` =\")*. `CFA1!R` = `VLOOKUP(khoá, {Import!AY, Import!R})`; `Import!AU` = `AP & \"-\" & AH` *(= **Final ID Payee & \"-\" & Final thời điểm bắt đầu DV** của dòng ngân hàng)*, `AX` = thứ tự trong cùng khoá, `AY` = `AU & \"-No\" & AX`. ⇒ **ITL ID của PLT KHÔNG ghép bằng tiền/ngày; nó ghép bằng `ID Payee` + tháng dịch vụ + số thứ tự** — cả hai vế do kế toán điền ở khối Manual input của `ITL Ledge`. *(R2.15)*")
     A("")
     A("### 1.4 Ứng viên \"bộ thống kê để mapping\"")
     A("")
@@ -1151,8 +1192,8 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     A("`mong` *(WO §6.3 / R2.15 \"⚠ độ phủ chưa đo\")*: mỗi dòng có `ITL#n` nối được 1 dòng GL; ⛔ ID lặp ở 2 dòng PLT; ⛔ ID trỏ > 1 dòng GL. Số đếm = DÒNG PLT (tab × tháng `F`); `id…` = ID phân biệt.")
     A("")
     tot = kq["r215_tab"]
-    A(bang(["Tab", "Dòng PLT", "Dòng có `ITL#n`", "…nối được GL", "Dòng `Ko tìm thấy`", "Dòng ITL rỗng", "ID trỏ >1 dòng GL", "ID lặp >1 dòng PLT", "Dòng có khoá B = `H-F-No<L>`"],
-           [[t, tot[t]["dong"], tot[t]["co_itl"], tot[t]["noi_duoc"], n[t]["itl_loai"].get("khong_tim_thay", 0), n[t]["itl_loai"].get("rong", 0), tot[t]["id_tro_gt1_gl"], tot[t]["id_lap_gt1_plt"], n[t]["khoa_B_dung"]] for t in TAB]))
+    A(bang(["Tab", "Dòng PLT", "Dòng có `ITL#n`", "…nối được GL", "Dòng `Ko tìm thấy`", "Dòng ITL rỗng", "ID trỏ >1 dòng GL", "ID lặp >1 dòng PLT", "Dòng đủ `H`·`F`·`L`", "…có `B` = `H-F-No<L>`"],
+           [[t, tot[t]["dong"], tot[t]["co_itl"], tot[t]["noi_duoc"], n[t]["itl_loai"].get("khong_tim_thay", 0), n[t]["itl_loai"].get("rong", 0), tot[t]["id_tro_gt1_gl"], tot[t]["id_lap_gt1_plt"], n[t]["khoa_B_du"], n[t]["khoa_B_dung"]] for t in TAB]))
     A("")
     A(f"GL: {g['dong_co_ngay']} dòng có ngày · {g['dong_co_itl']} dòng có `ITL#n` · {g['itl_phan_biet']} ID phân biệt · **{g['itl_tro_gt1_dong']}** ID trỏ >1 dòng GL · ID lặp giữa HAI tab PLT: **{kq['r215_id_lap_giua_tab']}**.")
     A("")

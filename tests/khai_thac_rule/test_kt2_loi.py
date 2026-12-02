@@ -344,6 +344,7 @@ def test_an_ten_nguoi_trong_tieu_de_tab_va_so():
 def test_an_yyyymm_chi_doi_chuoi_dung_rieng_khong_dung_id_so():
     assert K.an_yyyymm("tab 202507 và '202512'!A2") == "tab 2025-07 và '2025-12'!A2"
     assert K.an_yyyymm("id 1rciS4fMaBAWsqf202507x") == "id 1rciS4fMaBAWsqf202507x"       # id lẫn chữ ⇒ giữ
+    assert K.an_yyyymm("id Ab202507") == "id Ab202507" and K.an_yyyymm("Xy_202507") == "Xy_202507"   # chữ/`_` đứng TRƯỚC ⇒ giữ
     assert K.an_yyyymm("124280") == "124280"                                            # không phải yyyymm
 
 
@@ -369,7 +370,8 @@ def test_dac_trung_bank_gia_tri_in_duoc_va_chieu():
 
 
 def test_kiem_mong_bat_lech_hai_chieu():
-    kq = {"nen": {t: {"chi_tiet": m, "total": 0, "co_itl": 0, "khoa_B_dung": 0} for t, m in K.MONG["mid3_dong_chi_tiet"].items()},
+    kq = {"nen": {t: {"chi_tiet": m, "total": 0, "co_itl": 0, "khoa_B_dung": 0, "khoa_B_du": 0} for t, m in K.MONG["mid3_dong_chi_tiet"].items()},
+          "mid3_cong_thuc": {t: {"o_cong_thuc_A_AD_hang_ge9": 0, "o_importrange": 0} for t in K.TAB},
           "gl": {"dong_co_ngay": K.MONG["gl_dong_co_ngay"], "method": dict(K.MONG["gl_method"]), "final_hd": dict(K.MONG["gl_final_hd"]),
                  "final_hd_mac_dinh": K.MONG["gl_final_hd_mac_dinh"], "itl_tro_gt1_dong": 0, "final_hd_x_method": {}},
           "r215_tab": {t: {"noi_duoc": 0} for t in K.TAB}, "khoa_noi": {t: {"payee_bang_vendor": 0} for t in K.TAB},

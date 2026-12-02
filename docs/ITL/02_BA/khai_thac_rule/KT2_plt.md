@@ -1,7 +1,7 @@
 # KT2 · PLT — khai thác rule bằng SA (`WO-443` M2 · `BG-445`)
 
 > **Dòng băm chéo** `bam("FLS-KIEM-BAM")` = `h:d810bc3415` *(WO-443 §2 — ba phiên PHẢI cùng giá trị; orchestrator so)*.
-> **Đọc lúc** 2026-12-02 06:09 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
+> **Đọc lúc** 2026-12-02 06:14 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
 > Báo cáo do `python tools/khai_thac_rule/kt2_plt.py` sinh; `--kiem` đọc lại và so với tệp này *(khác ⇒ mã thoát ≠ 0)*. Rule ứng viên máy đọc: `docs/ITL/02_BA/khai_thac_rule/ung_vien_kt2.json`.
 > ⛔ Đây là phép ĐO — ⛔ bật rule nào, ⛔ sửa `fls/`, ⛔ ghi kho. Chủ duyệt từng rule sau.
 
@@ -27,7 +27,16 @@ Sổ P&L khai **6 nhóm** ở vùng ALLOCATED STATUS của tab `Report I General
 
 ### 1.1 Chuỗi dẫn xuất — đọc CHỮ CÔNG THỨC
 
-Tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger` của sổ P&L `19NNTbXJ6SmwA8AFnaUQlc0-WKjM_YPAkUaa2-shEU2g`: cột `A:AD` là **GIÁ TRỊ DÁN** *(0 công thức `IMPORTRANGE` trong 4 tab — đo ở cả 4)*; chỉ cột `AE…AU` có công thức *(CHECK ALLOCATE · tra `Vendor & {Network|Channel} Mapping`)*. ⇒ MID3 ⛔ có tham chiếu ngược; nguồn phải lần qua **tên sổ ghi ở tab `Index` (hàng 41–44)**:
+Tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger` của sổ P&L `19NNTbXJ6SmwA8AFnaUQlc0-WKjM_YPAkUaa2-shEU2g` — đọc `FORMULA` toàn lưới `A1:BK`, đếm ô bắt đầu bằng `=` ở HÀNG ≥ 9 *(hàng 1–8 là tiêu đề/đánh số)*:
+
+| Tab | Ô công thức ở cột `A:AD` | Ô công thức ngoài `A:AD` | Cột có công thức ngoài `A:AD` | Ô chứa `IMPORTRANGE` |
+|---|---|---|---|---|
+| GI | 0 | 0 |  | 0 |
+| OMC | 0 | 121 | AE, AF, AG, AH, AI, AJ, AK, AL, AM, AN, AO, AP, AQ, AS, AT, AU, AW | 0 |
+| SC | 0 | 2230 | AE, AF, AG, AH, AI, AJ, AK, AL, AM, AN, AO, AP, AQ, AS, AT, AU | 0 |
+| PS | 0 | 8278 | AE, AF, AG, AH, AI, AJ, AK, AL, AM, AN, AO, AP, AQ, AS, AT, AU | 0 |
+
+⇒ cột `A:AD` của MID3 là **GIÁ TRỊ DÁN** *(0 ô công thức ở hàng dữ liệu)*; công thức chỉ ở vùng kiểm *(CHECK ALLOCATE · tra `Vendor & {Network|Channel} Mapping`)*. MID3 ⛔ có tham chiếu ngược ⇒ nguồn phải lần qua **tên sổ ghi ở tab `Index` (hàng 41–44)**:
 
 | Tab ở `Index` | Tên sổ nguồn ghi ở cột E |
 |---|---|
@@ -130,7 +139,7 @@ GI · OMC: ⛔ có sổ nguồn thứ hai — nguồn là **tab tháng dán xu�
 
 ### 1.3 Cách ITL ID được gán *(đã đo — nguồn của §3)*
 
-`MID3` cột `B` *(Diễn giải)* **= `<ID Payee>-<yyyymm>-No<n>`** trên 100% dòng có đủ `H` · `F` · `L` *(`H`=Mã đối tác · `F`=tháng · `L`=No Transactions Per Vendor; đếm ở §3 bảng "khoá B")*. `CFA1!R` = `VLOOKUP(khoá, {Import!AY, Import!R})`; `Import!AU` = `AP & "-" & AH` *(= **Final ID Payee & "-" & Final thời điểm bắt đầu DV** của dòng ngân hàng)*, `AX` = thứ tự trong cùng khoá, `AY` = `AU & "-No" & AX`. ⇒ **ITL ID của PLT KHÔNG ghép bằng tiền/ngày; nó ghép bằng `ID Payee` + tháng dịch vụ + số thứ tự** — cả hai vế do kế toán điền ở khối Manual input của `ITL Ledge`. *(R2.15)*
+`MID3` cột `B` *(Diễn giải)* **= `<ID Payee>-<yyyymm>-No<n>`** trên **mọi** dòng có đủ `H` · `F` · `L` *(`H`=Mã đối tác · `F`=tháng · `L`=No Transactions Per Vendor; số dòng đủ khoá / số dòng đúng — bảng ở §3, cột "Dòng đủ" · "có `B` =")*. `CFA1!R` = `VLOOKUP(khoá, {Import!AY, Import!R})`; `Import!AU` = `AP & "-" & AH` *(= **Final ID Payee & "-" & Final thời điểm bắt đầu DV** của dòng ngân hàng)*, `AX` = thứ tự trong cùng khoá, `AY` = `AU & "-No" & AX`. ⇒ **ITL ID của PLT KHÔNG ghép bằng tiền/ngày; nó ghép bằng `ID Payee` + tháng dịch vụ + số thứ tự** — cả hai vế do kế toán điền ở khối Manual input của `ITL Ledge`. *(R2.15)*
 
 ### 1.4 Ứng viên "bộ thống kê để mapping"
 
@@ -201,12 +210,12 @@ Số dòng GL *(7.883 dòng có ngày ở tab `Report I General Ledger`)* theo *
 
 `mong` *(WO §6.3 / R2.15 "⚠ độ phủ chưa đo")*: mỗi dòng có `ITL#n` nối được 1 dòng GL; ⛔ ID lặp ở 2 dòng PLT; ⛔ ID trỏ > 1 dòng GL. Số đếm = DÒNG PLT (tab × tháng `F`); `id…` = ID phân biệt.
 
-| Tab | Dòng PLT | Dòng có `ITL#n` | …nối được GL | Dòng `Ko tìm thấy` | Dòng ITL rỗng | ID trỏ >1 dòng GL | ID lặp >1 dòng PLT | Dòng có khoá B = `H-F-No<L>` |
-|---|---|---|---|---|---|---|---|---|
-| GI | 408 | 232 | 232 | 176 | 0 | 0 | 0 | 408 |
-| OMC | 890 | 331 | 331 | 559 | 0 | 0 | 0 | 890 |
-| SC | 749 | 131 | 131 | 476 | 142 | 0 | 0 | 740 |
-| PS | 1215 | 146 | 146 | 1069 | 0 | 0 | 0 | 1215 |
+| Tab | Dòng PLT | Dòng có `ITL#n` | …nối được GL | Dòng `Ko tìm thấy` | Dòng ITL rỗng | ID trỏ >1 dòng GL | ID lặp >1 dòng PLT | Dòng đủ `H`·`F`·`L` | …có `B` = `H-F-No<L>` |
+|---|---|---|---|---|---|---|---|---|---|
+| GI | 408 | 232 | 232 | 176 | 0 | 0 | 0 | 408 | 408 |
+| OMC | 890 | 331 | 331 | 559 | 0 | 0 | 0 | 890 | 890 |
+| SC | 749 | 131 | 131 | 476 | 142 | 0 | 0 | 740 | 740 |
+| PS | 1215 | 146 | 146 | 1069 | 0 | 0 | 0 | 1215 | 1215 |
 
 GL: 7883 dòng có ngày · 7879 dòng có `ITL#n` · 7879 ID phân biệt · **0** ID trỏ >1 dòng GL · ID lặp giữa HAI tab PLT: **0**.
 
@@ -684,6 +693,9 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | gl_final_hd | {'GI': 378, 'OMC': 637, 'SC': 367, 'PS': 297, 'API': 20} | {'GI': 378, 'OMC': 637, 'SC': 367, 'PS': 297, 'API': 20} | khớp |
 | gl_final_hd_mac_dinh | 1383 | 1383 | khớp |
 | khoa_noi_dong_B | {'GI': 408, 'OMC': 890, 'SC': 740, 'PS': 1215} | {'GI': 408, 'OMC': 890, 'SC': 740, 'PS': 1215} | khớp |
+| khoa_B_du_H_F_L | {'GI': 408, 'OMC': 890, 'SC': 740, 'PS': 1215} | {'GI': 408, 'OMC': 890, 'SC': 740, 'PS': 1215} | khớp |
+| mid3_o_cong_thuc_A_AD_hang_ge9 | {'GI': 0, 'OMC': 0, 'SC': 0, 'PS': 0} | {'GI': 0, 'OMC': 0, 'SC': 0, 'PS': 0} | khớp |
+| mid3_o_importrange | {'GI': 0, 'OMC': 0, 'SC': 0, 'PS': 0} | {'GI': 0, 'OMC': 0, 'SC': 0, 'PS': 0} | khớp |
 | mid3_noi_duoc_gl | {'GI': 232, 'OMC': 331, 'SC': 131, 'PS': 146} | {'GI': 232, 'OMC': 331, 'SC': 131, 'PS': 146} | khớp |
 | gl_itl_tro_gt1_dong | 0 | 0 | khớp |
 | khoa_noi_payee_bang_vendor | {'GI': 225, 'OMC': 327, 'SC': 115, 'PS': 135} | {'GI': 225, 'OMC': 327, 'SC': 115, 'PS': 135} | khớp |
