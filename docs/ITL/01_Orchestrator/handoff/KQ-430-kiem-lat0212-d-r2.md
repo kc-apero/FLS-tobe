@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Kết** | **ĐẠT (R2b @ `b0ca405`)** — P0 **0** · P1 **0** · P2 **1** · *(R2 @ `20d25b0` là TRƯỢT P0 0 · P1 1 · P2 1; N1 · N2 nay ĐÃ SỬA ĐÚNG)* |
+| **Kết** | **ĐẠT (R2c @ `6edff75`)** — P0 **0** · P1 **0** · P2 **2** *(mới ở R2c)* · lịch sử: R2 @ `20d25b0` TRƯỢT → R2b @ `b0ca405` ĐẠT P2 1 |
 | **Báo cáo** | `docs/ITL/04_Test/review/R2_LAT0212_D0212.md` |
 | **Phát bởi** | `fls-test` (phiên con của orchestrator `session_015KvjqM1x8KQUwywqYDqfCD`) |
 
@@ -29,3 +29,15 @@ Cổng: `158 passed in 95.18s` · `lint-imports` `Contracts: 11 kept, 0 broken.`
 | D0212-R2b-N3 P2 | `ky_tu_lo:346` in nguyên `fls_lo.ky` (`text`, ⛔ CHECK) — an toàn nhờ `lo_repo.py:67`; ghi backlog |
 
 Cổng: `166 passed in 97.43s` · `lint-imports` `Contracts: 11 kept, 0 broken.` · đột biến R2b 6/6 ĐỎ. Chi tiết: `R2_LAT0212_D0212.md` §6.
+
+## R2c (`KQ-430c`) — lỗi đo thật #2 · diff `4c0893b..6edff75`
+| Điểm | Kết |
+|---|---|
+| Lô 43582: tệp hỏng làm chết cả lượt | **ĐÃ SỬA ĐÚNG** — E6: tệp hỏng ĐỎ có tên, tệp sau vẫn đề xuất + lưu, `DE_XUAT_XONG` |
+| ① câu ĐỎ ⛔ giá trị ô | ĐẠT — tên tệp + enum của bản (`lo_repo.py:100-126`); ghi nhận `R2c-N1` P2 |
+| ② kho đứt ⇒ `JOB_NGOAI_LE` | ĐẠT — E6-kho `OperationalError` ⇒ `LOI`, ⛔ nuốt |
+| ③ màn làn C đọc `DE_XUAT_XONG` + `tep_do` | ĐẠT — `test_man_lo_pg.py` xanh; `man_lo.js:451` ⛔ vỡ |
+| ④ đột biến | 7/7 ĐỎ |
+| P2 mới | `R2c-N1` (`kiem_ban` echo enum `!r`) · `R2c-N2` (exit 0 + màn chỉ "Đã có đề xuất"; khuyến nghị B ở làn C) |
+
+Cổng: `131 passed in 43.74s` · `lint-imports` `Contracts: 11 kept, 0 broken.` Chi tiết: `R2_LAT0212_D0212.md` §7.
