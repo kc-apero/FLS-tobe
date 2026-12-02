@@ -90,7 +90,9 @@
     // ⭐ `WO-383` — kết quả chạy agent (CHỈ ĐỌC).
     'man-agent': { than: '#than-agent', ve: () => KQA.ve(TP.$('#than-agent')) },
     // ⭐ LÁT 02/12 · `WO-423` — lô tệp gốc (GHI qua `POST /lo*`).
-    'man-lo': { than: '#than-lo', ve: () => LO.ve(TP.$('#than-lo')) }
+    'man-lo': { than: '#than-lo', ve: () => LO.ve(TP.$('#than-lo')) },
+    // ⭐ 4A1 · A1-13 — lưới Giao dịch của lô (CHỈ ĐỌC). `GD.chon(lo_id)` do màn Lô gọi trước khi chuyển tab.
+    'man-gd': { than: '#than-gd', ve: () => GD.ve(TP.$('#than-gd')) }
   };
 
   /* ⭐ Mo mot man **tu ma khac** — `F04` bam *"Mo hang cho"* thi phai sang

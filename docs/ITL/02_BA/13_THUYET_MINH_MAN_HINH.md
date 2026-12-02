@@ -519,9 +519,28 @@ Sáu khối theo đúng thứ tự người kế toán đi: ① tải · ② nh�
 | ✅ **Đề xuất ánh xạ** | Khối ④: có tệp **khuôn mới** ⇒ `POST /lo/{id}/de-xuat` gọi Job `de_xuat` *(A1 soạn bản ánh xạ từ TÊN cột, ⛔ giá trị tiền)*. ⛔ có tệp mới ⇒ nút khoá | *(chưa có `US`)* |
 | ✅ **Duyệt ánh xạ này** | Khối ③, mỗi khuôn một nút: `POST /lo/{id}/anh-xa/{vân tay}/duyet`. **Khoá khi đối chiếu ĐỎ** *(quyết chủ D4)* — màn nêu luật bằng chữ; người duyệt = tài khoản phiên. Duyệt xong ⇒ tệp thành *"Khuôn đã duyệt"* | *(chưa có `US`)* |
 | ✅ **Chạy lô** | Khối ④: `POST /lo/{id}/chay` — chỉ mở khi **mọi tệp** đã nhận *(RI khớp hoặc khuôn đã duyệt)* và lô ⛔ đang chạy. Còn tệp khuôn mới / đỏ ⇒ khoá và nêu tên tệp | *(chưa có `US`)* |
+| ✅ **Đổi họ** | Khối ②, mỗi tệp một ô chọn họ + nút *(họ chủ chọn: `bank` · `cash` · `p100` · `pe` · `pi` · `h1000` · `plt`, hoặc "để máy đoán")*: `POST /lo/{id}/tep/{tep_id}/ho` ghi sự kiện `DOI_HO` *(⛔ đổi trạng thái lô)*. Lần `Đề xuất` kế tiếp dùng họ mới | *(chưa có `US`)* |
+| ✅ **Đề xuất lại** | Khối ②, mỗi tệp **khuôn mới**: như **Đề xuất ánh xạ** *(cùng `POST /lo/{id}/de-xuat`)* nhưng nằm ngay hàng tệp, sau khi đổi họ hoặc từ chối bản. Tệp đã `RI khớp`/`khuôn đã duyệt` ⇒ khoá | *(chưa có `US`)* |
+| ✅ **Từ chối bản này** | Khối ③ + hộp xác nhận: `POST /lo/{id}/anh-xa/{vân tay}/tu-choi` ghi bản MỚI `TU_CHOI` *(chỉ-thêm, bản cũ còn)*; tệp cùng khuôn về **khuôn mới**, lô ⛔ chạy được cho tới khi duyệt bản mới. Người từ chối = tài khoản phiên | *(chưa có `US`)* |
+| ✅ **Xem giao dịch của lô** | Khối ④: chuyển sang màn **Giao dịch** *(§6d)* với lô đang mở | *(chưa có `US`)* |
 | ✅ **Tải <tên tệp>** *(liên kết, khối ⑥)* | `GET /lo/{id}/tep/{tep_id}` bằng `fetch` có thẻ ⇒ lưu **byte nguyên** *(ITL_ADJUST · NGUON · CCR · BAO_CAO)*. Khối ⑤ tự làm mới **5 giây** khi lô đang chờ/chạy | *(chưa có `US`)* |
 
 ⛔ Chưa có: sửa ánh xạ trên màn *(chỉ duyệt/khoá)* · ⛔ huỷ duyệt · ⛔ ghi sổ `fls_itl` *(`T5` đã HOÃN — đầu ra là TỆP)*. Spec cửa: `BA-07 §4i`.
+
+Màn còn thêm ở khối ①: mỗi tệp đã chọn có ô **Họ** *(mặc định "để máy đoán")* — gửi `ho_goi_y` ở `POST /lo/{id}/tep` **chỉ khi** người chọn. Khối ③ nêu thêm **dòng bỏ** *(không có ngày)* và **dòng ngoài kỳ** *(đếm + tổng, ⛔ chặn)* và các cờ `R-A1-*` của agent 1.
+
+---
+
+## §6d · `SCR-GD` Giao dịch của lô — ✅ **ĐÃ DỰNG** *(4A1 · `A1-13` · `WO-449`; dev KHAI, BA/PO duyệt khi gộp)*
+
+Một lưới **chỉ đọc** mọi dòng RI của lô *(mọi họ)*: `GET /lo/{lo_id}/giao-dich`. **11 cột cố định** = 7 cột lõi *(ngày · số chứng từ · diễn giải · tiền tệ · PS Nợ · PS Có · tài khoản)* + **Họ** + **Tệp** + **Dòng gốc** + **Trạng thái** *(`OK` · mã TK rỗng · va chạm khoá · số CT lệch ngày · không có tiền dương · số tham chiếu rỗng)*. Tiêu đề cố định khi cuộn · lọc và sắp từng cột · ô tìm chung · số kiểu kế toán *(phân nhóm nghìn, số âm màu đỏ)* · phím `←` `→` `↑` `↓` di chuyển ô, `Enter` mở khung chi tiết dòng. ⛔ Màn ⛔ tính tiền *(tổng theo tiền tệ là chuỗi do máy chủ trả)*, ⛔ có ô nhập dữ liệu giao dịch.
+
+| Nút | Nghĩa | `US` |
+|---|---|:--:|
+| ✅ **Mở lưới** | Chọn lô ở ô danh sách rồi bấm: nạp `GET /lo/{id}/giao-dich`. Từ màn **Lô tệp gốc**, nút **Xem giao dịch của lô** mở thẳng | *(chưa có `US`)* |
+| ✅ **Xoá bộ lọc** | Bỏ mọi lọc cột, ô tìm và thứ tự sắp — lưới về đủ dòng | *(chưa có `US`)* |
+
+⛔ Chưa có: sửa dòng · xuất tệp từ lưới · tab riêng cho từng họ.
 
 ---
 

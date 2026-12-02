@@ -39,7 +39,27 @@ const LO = (function () {
     RI_KHOP: 'Đúng khuôn RI', DA_DUYET: 'Khuôn đã duyệt', KHUON_MOI: 'Khuôn mới — chờ duyệt ánh xạ', DO: 'Đỏ — máy không nhận được'
   };
   const LOP_KET = { RI_KHOP: 'ok', DA_DUYET: 'ok', KHUON_MOI: 'warn', DO: 'crit' };
-  const TEN_HO = { bank: 'Sao kê ngân hàng', fps: 'Lệnh chi FPS', h1000: 'H1000', plt: 'PLT' };
+  /* Bảy họ của agent 1 (`hop_dong_4a.HO_4A`) + bí danh `fps` của bản ánh xạ cũ. Thứ tự = thứ tự hiện ở ô chọn họ. */
+  const HO_CHON = ['bank', 'cash', 'p100', 'pe', 'pi', 'h1000', 'plt'];
+  const TEN_HO = { bank: 'Sao kê ngân hàng (sổ 112)', cash: 'Sổ quỹ tiền mặt (sổ 111)', p100: 'Lệnh chi PM (P100)', fps: 'Lệnh chi PM (P100)',
+                   pe: 'Đề nghị chi (PE)', pi: 'Hoá đơn (PI)', h1000: 'H1000 lương', plt: 'PLT' };
+  const DE_MAY_DOAN = 'để máy đoán';
+
+  /* Ô chọn họ: giá trị rỗng = để máy đoán (gửi `ho_goi_y` CHỈ khi người chọn một họ). */
+  function _o_chon_ho(lop, nhan, gia_tri) {
+    const sel = _c('select', lop);
+    sel.setAttribute('aria-label', nhan);
+    const o0 = _c('option', null, DE_MAY_DOAN);
+    o0.value = '';
+    sel.appendChild(o0);
+    HO_CHON.forEach(function (h) {
+      const o = _c('option', null, TEN_HO[h]);
+      o.value = h;
+      sel.appendChild(o);
+    });
+    sel.value = gia_tri || '';
+    return sel;
+  }
 
   /* Câu tiếng Việt cho từng mã luật đỏ của ánh xạ (`fls/nap_csv/khuon_anh_xa.py` · LUAT). Bài `test_man_lo_pg.py` đọc
      chính tệp hợp đồng và đòi MỌI mã có mặt ở đây. */
@@ -53,6 +73,15 @@ const LO = (function () {
     'R-ANHXA-07': 'Số dòng sau chuẩn hoá cộng dòng rỗng khác số dòng gốc, hoặc có dòng mang tiền bị loại.',
     'R-ANHXA-08': 'Có ô ngày hoặc ô số ngoài dạng đã duyệt, hoặc cột một dấu gặp giá trị 0.',
     'R-ANHXA-09': 'Quy tắc dấu hoặc phép ngoài danh mục cho phép.'
+  };
+
+  /* Cờ KHÔNG đỏ của agent 1 (A1-04 · A1-14…17): máy báo số ô, người duyệt xem trước khi chạy. */
+  const CO_A1 = {
+    'R-A1-TK': 'ô cột nguồn không khớp mẫu mã tài khoản, nên Mã TK để trống',
+    'R-A1-VA-CHAM': 'dòng trùng cả ngày, Nợ, Có và số chứng từ ở từ hai tài khoản trở lên (sổ cũ ghi đè lẫn nhau, hệ thống này giữ đủ dòng)',
+    'R-A1-TIEN-AM': 'dòng sổ quỹ không có tiền dương (sổ cũ bỏ im lặng)',
+    'R-A1-REF-RONG': 'dòng lệnh chi không có số tham chiếu',
+    'R-A1-FT-NGAY': 'số chứng từ dạng FT mang ngày khác ngày của dòng (có thể đảo ngày và tháng)'
   };
 
   /* Quy tắc dấu BẰNG CHỮ (quyết chủ D4: hiện chữ, ⛔ bắt tick từng quy tắc). Khai tương ứng `QUY_TAC_DAU`. */
@@ -184,6 +213,8 @@ const LO = (function () {
         lo_id = (await FLS.ghi('/lo', { ky: ky })).data.lo_id;
       } catch (e) { _loi(_kq_tai, e); return; }
     }
+    const ho_theo = {};
+    o.querySelectorAll('.lo-ho-chon .lo-ho').forEach(function (e) { ho_theo[e.dataset.ten] = e.value; });
     let nhan = 0;
     for (const f of Array.from(chon)) {
       if (Math.ceil(f.size / 3) * 4 + VO_JSON > THAN_TOI_DA) {
@@ -193,7 +224,9 @@ const LO = (function () {
       }
       const dong = _dong_kq(f.name, 'Đang tải', 'warn');
       try {
-        const kq = (await FLS.ghi('/lo/' + lo_id + '/tep', { ten: f.name, noi_dung_b64: await _b64(f) })).data;
+        const than = { ten: f.name, noi_dung_b64: await _b64(f) };
+        if (ho_theo[f.name]) than.ho_goi_y = ho_theo[f.name];            // WO-431: họ CHỦ chọn; vắng = để máy đoán
+        const kq = (await FLS.ghi('/lo/' + lo_id + '/tep', than)).data;
         dong.firstChild.className = 'chip ok';
         dong.firstChild.textContent = 'Đã nhận';
         dong.appendChild(_c('span', 'muted mono', ' ' + kq.kich_thuoc + ' byte · ' + String(kq.sha256).slice(0, 12)));
@@ -227,8 +260,18 @@ const LO = (function () {
     ch.type = 'file';
     ch.multiple = true;
     ch.setAttribute('aria-label', 'Chọn các tệp gốc của lô');
+    const ho_chon = _c('div', 'stack lo-ho-chon');
     ch.addEventListener('change', function () {
       _kq_tai.textContent = ch.files.length ? ch.files.length + ' tệp đã chọn, chưa tải.' : '';
+      ho_chon.textContent = '';
+      Array.from(ch.files).forEach(function (f) {
+        const d = _c('div', 'lo-ho-dong');
+        d.appendChild(_c('span', 'mono', f.name + '  ·  họ: '));
+        const sel = _o_chon_ho('lo-ho', 'Họ của tệp ' + f.name, '');
+        sel.dataset.ten = f.name;
+        d.appendChild(sel);
+        ho_chon.appendChild(d);
+      });
     });
     dong.appendChild(ky);
     dong.appendChild(ch);
@@ -237,7 +280,9 @@ const LO = (function () {
     them.disabled = true;
     dong.appendChild(them);
     pad.appendChild(dong);
-    _ghi(pad, 'Trình duyệt đọc tệp rồi gửi lên; mỗi tệp tối đa khoảng 6 MiB. Người tải lấy từ tài khoản đang đăng nhập.');
+    pad.appendChild(ho_chon);
+    _ghi(pad, 'Trình duyệt đọc tệp rồi gửi lên; mỗi tệp tối đa khoảng 6 MiB. Người tải lấy từ tài khoản đang đăng nhập. ' +
+              'Biết tệp thuộc họ nào thì chọn ở ô Họ; để máy đoán khi chưa chắc (hoà hoặc điểm thấp, máy báo chưa chắc chứ không tự chọn).');
     _kq_tai = _c('div', 'stack');
     _kq_tai.className = 'stack lo-kq-tai';
     pad.appendChild(_kq_tai);
@@ -262,18 +307,38 @@ const LO = (function () {
   }
 
   /* ═══ ② NHẬN DIỆN ═══════════════════════════════════════════════════════ */
+  function _doi_ho(pad, lo_id, tep_id, ho, nut) {
+    nut.disabled = true;
+    FLS.ghi('/lo/' + lo_id + '/tep/' + tep_id + '/ho', { ho_goi_y: ho === '' ? null : ho }).then(function () { mo_lo(lo_id); }, function (e) {
+      nut.disabled = false;
+      pad.querySelectorAll('[data-loi]').forEach(x => x.remove());
+      _loi(pad, e);
+    });
+  }
+
   function _ve_nhan_dien(o, d) {
     const pad = _khoi(o, 'nhan-dien', '② Nhận diện — máy đọc từng tệp');
     const goc = d.tep.filter(t => t.vai === 'goc');
     if (!goc.length) { _ghi(pad, 'Lô chưa có tệp nào. Tải tệp ở khối ①.', 'note warn'); return; }
     const hang = goc.map(function (t) {
       const n = t.nhan;
-      if (!n) return [t.ten, '—', '—', '—', t.kich_thuoc + ' byte'];
+      const chu_chon = t.ho_goi_y ? TEN_HO[t.ho_goi_y] || t.ho_goi_y : DE_MAY_DOAN;
+      const doi = _c('span', 'lo-doi-ho-vung');
+      const sel = _o_chon_ho('lo-doi-ho-chon', 'Đổi họ của tệp ' + t.ten, t.ho_goi_y || '');
+      doi.appendChild(sel);
+      doi.appendChild(document.createTextNode(' '));
+      const nd = _nut('Đổi họ', 'lo-doi-ho', function () { _doi_ho(pad, d.lo_id, t.tep_id, sel.value, nd); });
+      doi.appendChild(nd);
+      const lai = _nut('Đề xuất lại', 'lo-de-xuat-lai', function () { _hanh_dong(pad, d.lo_id, '/de-xuat', lai); });
+      lai.disabled = !(n && n.ket === 'KHUON_MOI') || (d.trang_thai === 'CHO_DE_XUAT' && !d.qua_han);
+      if (lai.disabled) lai.title = 'Chỉ tệp khuôn mới mới đề xuất lại được. Tệp khuôn đã duyệt: từ chối bản ở khối ③ trước.';
+      doi.appendChild(lai);
+      if (!n) return [t.ten, '—', chu_chon, '—', '—', doi, t.kich_thuoc + ' byte'];
       const luat = (n.luat || []).map(m => m + (LUAT[m] ? ' — ' + LUAT[m] : '')).join(' · ');
-      return [t.ten, TEN_HO[n.ho] || _x(n.ho), _chip(LOP_KET[n.ket] || 'crit', TEN_KET[n.ket] || _x(n.ket)),
-              luat || '—', t.kich_thuoc + ' byte'];
+      return [t.ten, TEN_HO[n.ho] || _x(n.ho), chu_chon, _chip(LOP_KET[n.ket] || 'crit', TEN_KET[n.ket] || _x(n.ket)),
+              luat || '—', doi, t.kich_thuoc + ' byte'];
     });
-    pad.appendChild(_bang(['Tệp', 'Họ', 'Kết cục nhận', 'Luật', 'Cỡ'], hang,
+    pad.appendChild(_bang(['Tệp', 'Họ máy thấy', 'Họ chủ chọn', 'Kết cục nhận', 'Luật', 'Đổi họ · đề xuất lại', 'Cỡ'], hang,
                           (tr, i) => { tr.dataset.tep = String(goc[i].tep_id); tr.dataset.ket = (goc[i].nhan || {}).ket || ''; }));
     const dem = {};
     goc.forEach(t => { const k = (t.nhan || {}).ket || '?'; dem[k] = (dem[k] || 0) + 1; });
@@ -325,6 +390,39 @@ const LO = (function () {
     });
   }
 
+  /* Dòng gốc KHÔNG vào RI (A1-06 dòng bỏ · A1-07 ngoài kỳ): máy chủ trả SỐ ĐẾM + tổng, màn chỉ hiện. */
+  function _ve_dong_loai(o, dc) {
+    const bo = dc.dong_bo, ngoai = dc.ngoai_ky;
+    const co = (bo && bo.so_dong) || (ngoai && ngoai.so_dong);
+    if (!co) return;
+    const n = _c('div', 'note');
+    n.dataset.khoi = 'dong-loai';
+    n.appendChild(_c('b', null, 'Dòng gốc không vào RI của kỳ (chỉ báo, không chặn):'));
+    const ul = _c('ul');
+    const tong = x => 'Nợ ' + _x(x.sigma && x.sigma.no) + ' · Có ' + _x(x.sigma && x.sigma.co);
+    if (bo && bo.so_dong) ul.appendChild(_c('li', null, bo.so_dong + ' dòng không có ngày (dòng bỏ) — ' + tong(bo)));
+    if (ngoai && ngoai.so_dong) ul.appendChild(_c('li', null, ngoai.so_dong + ' dòng ngoài kỳ của lô — ' + tong(ngoai)));
+    n.appendChild(ul);
+    o.appendChild(n);
+  }
+
+  function _tu_choi(lo_id, ax, nut, vung) {
+    HT.mo('Từ chối bản ánh xạ này?',
+      '<p>Khuôn <b>' + TP.chu(ax.van_tay.slice(0, 12)) + '</b> sẽ về trạng thái <b>khuôn mới</b>: tệp cùng khuôn không còn được chuẩn hoá '
+      + 'bằng bản này, và lô không chạy được cho tới khi có bản mới được duyệt.</p>'
+      + '<p>Bản cũ vẫn lưu trong kho (chỉ thêm, không xoá). Người từ chối lấy từ tài khoản đăng nhập.</p>',
+      [['Thôi', null],
+       ['Từ chối bản này', async function () {
+          try {
+            await FLS.ghi('/lo/' + lo_id + '/anh-xa/' + ax.van_tay + '/tu-choi', {});
+          } catch (e) {
+            HT.loi_trong_hop(e);
+            return false;
+          }
+          mo_lo(lo_id);
+        }, { pri: true, danger: true }]]);
+  }
+
   function _ve_mot_anh_xa(pad, d, ax) {
     const k = _c('div', 'stack lo-anh-xa');
     k.dataset.vanTay = ax.van_tay;
@@ -361,14 +459,16 @@ const LO = (function () {
     k.appendChild(qt);
     if ((b.bo || []).length) _ghi(k, 'Cột gốc bị bỏ: ' + b.bo.join(', ') + '.');
     _ve_sigma(k, dc);
+    _ve_dong_loai(k, dc);
     if ((dc.canh_bao || []).length) {       /* R1-01: cảnh báo KHÔNG đỏ — hiện TRÊN nút Duyệt, ⛔ khoá nút */
       const w = _c('div', 'note warn');
       w.dataset.khoi = 'canh-bao';
-      w.appendChild(_c('b', null, 'Ô số mơ hồ — kiểm lại trước khi duyệt:'));
+      w.appendChild(_c('b', null, 'Ô số mơ hồ và cờ của máy — kiểm lại trước khi duyệt:'));
       const wl = _c('ul');
       dc.canh_bao.forEach(function (x) {
         wl.appendChild(_c('li', null, x.ma === 'W-SO-MO-HO'
           ? 'Cột ' + _x(x.cot) + ': ' + _x(x.so_o) + ' ô dạng 1.234 đang được coi là nghìn (' + x.ma + ').'
+          : CO_A1[x.ma] ? _x(x.so_o) + ' ' + CO_A1[x.ma] + ' (cột ' + _x(x.cot) + ', ' + x.ma + ').'
           : _x(x.ma) + ' — cột ' + _x(x.cot) + ', ' + _x(x.so_o) + ' ô.'));
       });
       w.appendChild(wl);
@@ -389,6 +489,11 @@ const LO = (function () {
     nut.disabled = da_duyet || dc.ket !== 'XANH';
     if (nut.disabled && !da_duyet) nut.title = 'Đối chiếu đang ĐỎ — Đề xuất ánh xạ lại hoặc đổi tệp trước khi duyệt';
     k.appendChild(nut);
+    if (ax.trang_thai !== 'TU_CHOI') {
+      k.appendChild(document.createTextNode(' '));
+      const tc = _nut('Từ chối bản này', 'lo-tu-choi', function () { _tu_choi(d.lo_id, ax, tc, k); });
+      k.appendChild(tc);
+    }
     pad.appendChild(k);
   }
 
@@ -427,6 +532,11 @@ const LO = (function () {
     ch.disabled = !goc.length || chua.length > 0 || dang;
     row.appendChild(dx);
     row.appendChild(ch);
+    const gd = _nut('Xem giao dịch của lô', 'lo-xem-giao-dich', function () {
+      if (typeof GD !== 'undefined') GD.chon(d.lo_id);
+      if (typeof UD !== 'undefined') UD.mo('man-gd');
+    });
+    row.appendChild(gd);
     pad.appendChild(row);
     if (d.qua_han) _ghi(pad, 'Quá hạn — bấm lại. Lô nằm ở "' + (TEN_TT[d.trang_thai] || d.trang_thai) + '" ' + _x(d.tuoi_phut) +
       ' phút, vượt hạn ' + _x(d.han_phut) + ' phút; tiến trình có thể đã dừng.', 'note warn').dataset.khoi = 'qua-han';

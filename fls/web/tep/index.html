@@ -54,6 +54,8 @@
     <button data-s="man-agent">⑦ Kết quả agent</button>
     <!-- ⭐ LÁT 02/12 · `WO-423` — lô tệp gốc: tải · nhận diện · duyệt ánh xạ · chạy · tải đầu ra. Mã màn: BA đăng ký. -->
     <button data-s="man-lo">⑧ Lô tệp gốc</button>
+    <!-- ⭐ 4A1 · A1-13 (WO-449) — lưới Giao dịch của lô (CHỈ ĐỌC): mọi dòng RI, 11 cột cố định. Mã màn: BA đăng ký. -->
+    <button data-s="man-gd">⑨ Giao dịch</button>
     <button data-s="man-f06" disabled>⑤ Danh mục · F06 <span class="faint">(B6)</span></button>
   </div>
 
@@ -292,6 +294,18 @@
     </div>
   </section>
 
+  <!-- ⭐ GIAO DỊCH CỦA LÔ (`WO-449` · A1-13) — một lưới chỉ đọc; `GET /lo/{lo_id}/giao-dich`. -->
+  <section class="screen" id="man-gd">
+    <div class="stack">
+      <div class="card">
+        <header><h3>Giao dịch của lô · mọi dòng RI · chỉ đọc</h3>
+          <span class="spacer"></span>
+          <span class="muted" style="font-size:12px"><span class="mono">/lo/{id}/giao-dich</span></span></header>
+        <div class="pad stack" id="than-gd"></div>
+      </div>
+    </div>
+  </section>
+
 <!-- ⭐ SINH TU `fls/api/cot_so.py` — 23 tieu de luoi + 38 vi tri canon.
      ⛔ Khong mot ten cot tieng Viet nao go tay trong `man_f02.js`. -->
 <script src="/cot.js"></script>
@@ -310,6 +324,7 @@
 <script src="/man_f08.js"></script>
 <script src="/man_agent.js"></script>
 <script src="/man_lo.js"></script>
+<script src="/man_giao_dich.js"></script>
 <script src="/ung_dung.js"></script>
 </body>
 </html>

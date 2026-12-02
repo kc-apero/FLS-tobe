@@ -808,7 +808,7 @@ BANG_TUYEN: tuple[Tuyen, ...] = (
           bang_ghi=("fls_cau_hinh_ban", "fls_cau_hinh_dong"), ghi=True,
           mo_ta="TU CHOI ban anh xa moi nhat cua mot khuon (ghi ban MOI TU_CHOI, chi-them; nguoi tu choi = THE); khuon la ⇒ 404; chua co ban ⇒ 404; da TU_CHOI ⇒ 409"),
     Tuyen("GET", f"{TIEN_TO}/lo/{{lo_id}}/giao-dich", "giao_dich",
-          ("fls_lo", "fls_lo_tep", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
           mo_ta="LUOI GIAO DICH cua lo (A1-13): moi dong RI · 11 cot co dinh (7 cot loi + Ho + Tep + Dong goc + Trang thai) · chi doc; tep ⛔ nhan duoc ⇒ tep_do"),
     Tuyen("POST", f"{TIEN_TO}/lo/{{lo_id}}/chay", "chay_lo",
           ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
