@@ -39,9 +39,9 @@
     },
     {
       "ri": "Tài khoản",
-      "phep": "TRA",
+      "phep": "TRICH",
       "goc": "Source",
-      "bang_tra": "TK_NGUON"
+      "mau": "TK_TU_SOURCE"
     },
     {
       "ri": "LE",

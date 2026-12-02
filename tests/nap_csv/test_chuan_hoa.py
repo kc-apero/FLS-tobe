@@ -325,6 +325,36 @@ def test_ho_p100_dung_SO_cho_cot_tien_duy_nhat_va_khong_dung_quy_tac_dau():
     assert [x["Tổng số tiền thanh toán (Transaction Amount)"] for x in hang] == ["1234567", "-500"]
 
 
+# ───────────────────────────── phép TRICH (hợp đồng đổi 9dc345f) ─────────────────────────────
+def test_phep_TRICH_khop_lay_nhom_1_cua_lan_khop_DAU_va_khong_khop_ra_rong_co_dem():
+    b = ban_mini(cot=[{"ri": "Tài khoản", "phep": "TRICH", "goc": "Mã", "mau": "TK_TU_SOURCE"}])
+    hang, d = chay(mini("01/09/2026,a,b,1,,a | AB12_xxx yyy_zzz", "01/09/2026,a,b,1,,x | AA_ | BB_",
+                        "01/09/2026,a,b,1,,khong co gach doc", "01/09/2026,a,b,1,,", "01/09/2026,a,b,1,,a | ab12_thuong"), b)
+    assert [h["Tài khoản"] for h in hang] == ["AB12", "AA", "", "", ""]      # lần khớp ĐẦU · ô rỗng ⛔ tính · chữ thường ⛔ khớp
+    assert d["trich_khong_khop"] == {"Mã": 2}                                   # Đ4: số Ô có chữ mà mẫu ⛔ khớp
+    assert d["ket"] == "XANH"                                                   # ⛔ khớp ⇒ ô rỗng + đếm, ⛔ ĐỎ (hợp đồng)
+
+
+def test_phep_TRICH_mau_ngoai_danh_muc_hoac_thieu_mau_do_R_ANHXA_09():
+    for cot in ({"ri": "Tài khoản", "phep": "TRICH", "goc": "Mã", "mau": "BIEU_THUC_TU_DO"},
+                {"ri": "Tài khoản", "phep": "TRICH", "goc": "Mã"},
+                {"ri": "Tài khoản", "phep": "TRICH", "mau": "TK_TU_SOURCE"}):
+        csv_ri, d = ch.chuan_hoa(mini("01/09/2026,a,b,1,,a | AB12_x_y"), ban_mini(cot=[cot]))
+        assert csv_ri == "" and d["luat"] == ["R-ANHXA-09"], cot
+
+
+def test_fixture_Source_hinh_a_bar_MA_ten_hau_to_ra_Tai_khoan_SYN00n_va_khong_o_nao_khong_khop():
+    csv_ri, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"))     # ⛔ bang_tra: TRICH không cần
+    _, hang = doc_ri(csv_ri)
+    assert sorted({x["Tài khoản"] for x in hang}) == ["SYN001", "SYN002", "SYN003"]
+    assert d["trich_khong_khop"] == {} and d["ket"] == "XANH"
+
+
+def test_phep_TRICH_nhom_so_vao_MAU_TRICH_cua_hop_dong_khong_viet_lai_bieu_thuc_o_chuan_hoa():
+    nguon = (GOC / "fls/nap_csv/chuan_hoa.py").read_text(encoding="utf-8")
+    assert "MAU_TRICH" in nguon and "REGEXEXTRACT" not in nguon and "A-Z0-9" not in nguon      # biểu thức sống ở MỘT chỗ (hợp đồng)
+
+
 # ───────────────────────────── AC-A3 · đột biến ⇒ doi_chieu ĐỎ ─────────────────────────────
 def doi_dau_SD4(monkeypatch):
     """Đột biến: hệ số SD-4 ở `quy_tac_dau` đổi `−Có` thành `+Có` (đúng lỗi AC-A3). Chỉ thay hàm áp, ⛔ đụng bảng đại số."""

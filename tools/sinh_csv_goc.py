@@ -20,7 +20,8 @@ BỐ CỤC (mỗi tệp một MỤC ĐÍCH; tên tệp nói khiếm khuyết n�
   loi_ngay_ngoai_dang.csv          (d) khuôn (a), ĐÚNG 2 ô ngày ngoài 7 dạng ⇒ R-ANHXA-08 (cột `Transaction date` · 2 ô)
   loi_sd5_x_bang_0.csv             (d) khuôn (c), ĐÚNG 2 ô `Amount` = 0 ⇒ R-ANHXA-08 (SD-5 x = 0)
   anh_xa/bank_sd1.json · bank_sd4.json · mot_cot_sd5.json   bản ánh xạ K1 VIẾT TAY (`nguon_de_xuat: "nguoi"`, `DA_DUYET`)
-  anh_xa/bang_tra.json             bảng tra `TK_NGUON` (Source → Tài khoản) — đưa vào `chuan_hoa(..., bang_tra=…)`
+  anh_xa/bang_tra.json             bảng tra `TK_NGUON` (Source → Tài khoản) cho TỆP (c) (phép TRA) — đưa vào `chuan_hoa(..., bang_tra=…)`
+  (a)(b)(e): `Source` theo hình `a | MÃ_tên_hậu tố` ⇒ phép TRICH `TK_TU_SOURCE` (hợp đồng đổi 9dc345f)
 """
 from __future__ import annotations
 
@@ -45,7 +46,9 @@ SO_DONG = 24                            # số dòng dữ liệu của (a) · (b
 DONG_RONG_A = 10                        # chỉ số (0-based) trong các bản ghi dữ liệu của (a) nơi chèn dòng RỖNG HẲN
 SO_MAU = ("100,000", "1,234,567.89", "2,500,000", "75,300.50", "310,000", "9,876,543.21",
           "450,000", "1,000,000", "66,666.66", "820,000.5", "12,345,678", "5,000")
-NGUON = ("SRC-A", "SRC-B", "SRC-C")     # mã nguồn tổng hợp ⇒ TRA
+NGUON = ("SRC-A", "SRC-B", "SRC-C")     # mã nguồn tổng hợp ⇒ TRA (tệp (c))
+#: `Source` của (a)(b)(e) theo HÌNH đo ở `Bank Transactions` — `<nhãn> | <MÃ>_<tên>_<hậu tố>` — để phép `TRICH` `TK_TU_SOURCE` bắt MÃ.
+NGUON_BANK = ("a | SYN001_aaa aaa_aaaaaaaaa", "a | SYN002_bbb bbb_bbbbbbbbb", "a | SYN003_ccc ccc_ccccccccc")
 BANG_TRA = {"TK_NGUON": {"SRC-A": "1121.01", "SRC-B": "1121.02", "SRC-C": "1121.03"}}   # Tài khoản: mã tổng hợp (có ở mẫu N0)
 TD_C = (KHUON_RA[I_NGAY], KHUON_RA[I_MOTA], KHUON_RA[I_TE], "Amount", KHUON_RA[I_MA], KHUON_RA[I_XUAT_XU])
 TD_E = (KHUON_RA[I_NGAY], KHUON_RA[I_MOTA], KHUON_RA[I_TE], KHUON_RA[I_CO], KHUON_RA[I_NO], KHUON_RA[I_MA], "Branch",
@@ -72,7 +75,7 @@ def _dong_bank(i: int, *, am_co: bool, co_ve: tuple[str, str] = ("Debit", "Credi
     tien = SO_MAU[i % len(SO_MAU)]
     no = tien if i % 2 == 0 and i % 5 != 4 else ""
     co = ("-" + tien if am_co else tien) if i % 2 == 1 and i % 5 != 4 else ""
-    return [_ngay_dm(i), f"giao dịch giả {i + 1:04d}", "VND", no, co, f"FAKE-REF-{i + 1:04d}", NGUON[i % 3], str(i + 1),
+    return [_ngay_dm(i), f"giao dịch giả {i + 1:04d}", "VND", no, co, f"FAKE-REF-{i + 1:04d}", NGUON_BANK[i % 3], str(i + 1),
             "OK" if i % 4 == 0 else "", ""]
 
 
@@ -157,7 +160,7 @@ def ban_a(quy_tac: str = "SD-1") -> dict:
         _cot("Số chứng từ", "CHON", goc=KHUON_RA[I_MA]),
         _cot("Diễn giải", "CHON", goc=KHUON_RA[I_MOTA]),
         _cot("Đơn vị tiền tệ", "CHON", goc=KHUON_RA[I_TE]),
-        _cot("Tài khoản", "TRA", goc=KHUON_RA[I_XUAT_XU], bang_tra="TK_NGUON"),
+        _cot("Tài khoản", "TRICH", goc=KHUON_RA[I_XUAT_XU], mau="TK_TU_SOURCE"),
         _cot("LE", "HANG", gia_tri="LE-GIA"),
     ]
     return _ban(KHUON_RA, 1, cot, quy_tac, [KHUON_RA[7], KHUON_RA[8], KHUON_RA[9]], cot_no=KHUON_RA[I_NO], cot_co=KHUON_RA[I_CO])
