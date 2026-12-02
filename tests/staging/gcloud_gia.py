@@ -433,6 +433,34 @@ elif lenh("run", "jobs", "execute"):
     if rc != 0 and "--wait" in a:
         print(f"ERROR: (gcloud.run.jobs.execute) The execution failed.", file=sys.stderr)
         sys.exit(1)
+elif lenh("run", "jobs", "add-iam-policy-binding"):
+    # ⭐ bước 13 (WO-427): IAM Ở MỨC JOB. Job ⛔ có ⇒ NOT_FOUND; vai ngoài `vai_ton_tai` ⇒ INVALID_ARGUMENT (đúng lời gcloud).
+    if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
+        print("ERROR: (gcloud.run.jobs.add-iam-policy-binding) NOT_FOUND: Job not found", file=sys.stderr)
+        sys.exit(1)
+    if co("--role") not in S.get("vai_ton_tai", ["roles/run.jobsExecutorWithOverrides", "roles/run.invoker"]):
+        print("ERROR: (gcloud.run.jobs.add-iam-policy-binding) INVALID_ARGUMENT: role does not exist", file=sys.stderr)
+        sys.exit(1)
+    if S.get("job_iam_hong"):
+        print("ERROR: (gcloud.run.jobs.add-iam-policy-binding) PERMISSION_DENIED", file=sys.stderr)
+        sys.exit(1)
+    S.setdefault("job_iam", []).append({"role": co("--role"), "members": [co("--member")]})
+    luu()
+elif lenh("run", "jobs", "get-iam-policy"):
+    if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
+        sys.exit(1)
+    xuat_json({"bindings": S.get("job_iam", [])})
+elif lenh("iam", "roles", "describe"):
+    # vai predefined: `quyen_vai` = {vai: [quyền…]} (mặc định: vai ghi-đè CÓ `run.jobs.runWithOverrides`)
+    qv = S.get("quyen_vai", {"roles/run.jobsExecutorWithOverrides": ["run.jobs.run", "run.jobs.runWithOverrides"],
+                             "roles/run.invoker": ["run.jobs.run"]})
+    if a[3] not in qv:
+        print("ERROR: (gcloud.iam.roles.describe) NOT_FOUND: role not found", file=sys.stderr)
+        sys.exit(1)
+    xuat_json({"name": a[3], "includedPermissions": qv[a[3]]})
+elif lenh("iam", "service-accounts", "add-iam-policy-binding"):
+    S.setdefault("sa_iam", []).append({"sa": a[3], "role": co("--role"), "members": [co("--member")]})
+    luu()
 elif lenh("run", "jobs", "executions", "list"):
     if co("--job") is None:
         sys.exit(99)
