@@ -668,3 +668,138 @@ def test_R1_07_ma_job_chi_la_ten_lan_chay_ngan_khong_lo_project():
         lo = tao(m)
         tai(m, lo, "ri.csv", RI)
         assert goi(m, "POST", f"/lo/{lo}/chay", {})[1]["data"]["ma_job"] is None             # ⛔ số/dict lạ ⇒ bỏ
+
+
+# ══ WO-431 · làn C — chọn HỌ · đổi họ · từ chối bản ═══════════════════════════════════════════════════════════════
+def test_W431_bang_tuyen_co_muoi_tuyen_lo_va_hai_tuyen_moi_khong_nho_tran_8MiB():
+    lo = [t for t in bang_tuyen.BANG_TUYEN if t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/")]
+    moi = {(t.phuong_thuc, t.duong[len(V):]) for t in lo}
+    assert len(lo) == 10 and {("POST", "/lo/{lo_id}/tep/{tep_id}/ho"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/tu-choi")} <= moi
+    assert [t.duong for t in lo if t.than_toi_da is not None] == [f"{V}/lo/{{lo_id}}/tep"]        # ⛔ tuyến mới nới trần
+    assert bang_tuyen.kiem_bang_tuyen() == []
+
+
+def test_W431_tai_tep_ho_goi_y_vao_TAI_TEP_va_GET_tra_ho_goi_y_moi_tep():
+    with _may() as (m, _):
+        lo = tao(m)
+        s, j = goi(m, "POST", f"/lo/{lo}/tep", {"ten": "a.csv", "noi_dung_b64": b64(MOI_1), "ho_goi_y": "p100"})
+        assert s == 201
+        s2, j2 = tai(m, lo, "b.csv", MOI_2)                                          # không gửi ⇒ None
+        assert s2 == 201
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert {t["ten"]: t["ho_goi_y"] for t in d["tep"]} == {"a.csv": "p100", "b.csv": None}
+        assert [x["chi_tiet"]["ho_goi_y"] for x in d["su_kien"] if x["loai"] == "TAI_TEP"] == ["p100", None]
+
+
+@pytest.mark.parametrize("ho", ["fps", "BANK", "", 5, ["bank"]])
+def test_W431_tai_tep_ho_goi_y_sai_400_va_0_tep(ho):
+    with _may() as (m, _):
+        lo = tao(m)
+        s, j = goi(m, "POST", f"/lo/{lo}/tep", {"ten": "a.csv", "noi_dung_b64": b64(MOI_1), "ho_goi_y": ho})
+        assert (s, j["error"]["code"]) == (400, "FLS-BAD-REQUEST") and "ho_goi_y" in j["error"]["detail"]
+        assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["tep"] == []
+
+
+def test_W431_doi_ho_200_ghi_DOI_HO_actor_tu_the_va_GET_thay_ho_moi_trang_thai_khong_doi():
+    with _may() as (m, _):
+        lo = tao(m)
+        _, j = tai(m, lo, "a.csv", MOI_1)
+        tep = j["data"]["tep_id"]
+        s, r = goi(m, "POST", f"/lo/{lo}/tep/{tep}/ho", {"ho_goi_y": "h1000"})
+        assert s == 200 and r["data"] == {"tep_id": tep, "ho_goi_y": "h1000"}
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert d["tep"][0]["ho_goi_y"] == "h1000" and d["trang_thai"] == "TAI_TEP"      # ⛔ "DOI_HO"
+        assert d["su_kien"][-1]["loai"] == "DOI_HO" and d["su_kien"][-1]["actor"] == NGUOI
+        assert goi(m, "POST", f"/lo/{lo}/tep/{tep}/ho", {"ho_goi_y": None})[0] == 200    # về "để máy đoán"
+        assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["tep"][0]["ho_goi_y"] is None
+
+
+def test_W431_doi_ho_loi_co_ten():
+    with _may() as (m, _):
+        lo, lo2 = tao(m), tao(m)
+        _, j = tai(m, lo, "a.csv", MOI_1)
+        _, k = tai(m, lo2, "b.csv", MOI_2)
+        tep = j["data"]["tep_id"]
+        for duong, than, mong in ((f"/lo/{lo}/tep/{tep}/ho", {"ho_goi_y": "fps"}, (400, "FLS-BAD-REQUEST")),
+                                  (f"/lo/{lo}/tep/{tep}/ho", {}, (400, "FLS-BAD-REQUEST")),                   # thiếu khoá ≠ None
+                                  (f"/lo/{lo}/tep/{tep}/ho", {"ho_goi_y": "bank", "actor": "x"}, (400, "FLS-BAD-REQUEST")),
+                                  (f"/lo/{lo}/tep/999999999/ho", {"ho_goi_y": "bank"}, (404, "FLS-LO-KHONG-CO")),
+                                  (f"/lo/{lo}/tep/{k['data']['tep_id']}/ho", {"ho_goi_y": "bank"}, (404, "FLS-LO-KHONG-CO")),
+                                  (f"/lo/999999999/tep/{tep}/ho", {"ho_goi_y": "bank"}, (404, "FLS-LO-KHONG-CO")),
+                                  (f"/lo/{lo}/tep/abc/ho", {"ho_goi_y": "bank"}, (400, "FLS-BAD-REQUEST"))):
+            s, r = goi(m, "POST", duong, than)
+            assert (s, r["error"]["code"]) == mong, (duong, than, s, r)
+        assert [x["loai"] for x in goi(m, "GET", f"/lo/{lo}")[1]["data"]["su_kien"]] == ["TAO", "TAI_TEP"]          # 0 DOI_HO
+
+
+def test_W431_doi_ho_cua_chi_doc_403():
+    with _may(ghi=False) as (m, _):
+        s, j = goi(m, "POST", "/lo/1/tep/1/ho", {"ho_goi_y": "bank"})
+        assert (s, j["error"]["code"]) == (403, "FLS-CHE-DO-DOC")
+
+
+def test_W431_tu_choi_ban_da_duyet_ghi_TU_CHOI_nhan_ve_KHUON_MOI_va_chay_bi_chan():
+    with _may() as (m, job):
+        lo = tao(m)
+        tai(m, lo, "a.csv", MOI_1)
+        vt = _van_tay(MOI_1)
+        assert goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201
+        assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["tep"][0]["nhan"]["ket"] == "DA_DUYET"
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/tu-choi", {})
+        assert s == 200 and j["data"]["trang_thai"] == "TU_CHOI" and j["data"]["phien_ban"] == 2 and j["data"]["van_tay"] == vt
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert d["tep"][0]["nhan"]["ket"] == "KHUON_MOI"                              # ⛔ gỡ được bản sai (tải lại ⛔ tự DA_DUYET)
+        assert d["anh_xa"][0]["trang_thai"] == "TU_CHOI"
+        s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
+        assert (s, j["error"]["code"]) == (409, "FLS-LO-CON-KHUON-MOI") and job.goi == []
+        with psycopg.connect(dsn_test(), autocommit=True) as c:                         # kho: actor = người trong thẻ, bản gốc còn
+            r = c.execute("SELECT b.phien_ban, b.actor, d.gia_tri->>'trang_thai' FROM fls_cau_hinh_ban b JOIN fls_cau_hinh_dong d "
+                          "USING (ban_id) WHERE b.bang = %s ORDER BY b.phien_ban", (K.TIEN_TO_BANG_CAU_HINH + vt,)).fetchall()
+        assert [x[2] for x in r] == ["DA_DUYET", "TU_CHOI"] and r[1][1] == NGUOI
+
+
+def test_W431_tu_choi_ban_de_xuat_va_duyet_lai_sau_tu_choi_van_duoc_neu_XANH():
+    with _may() as (m, _):
+        lo = tao(m)
+        tai(m, lo, "a.csv", MOI_1)
+        vt = _van_tay(MOI_1)
+        with psycopg.connect(dsn_test(), autocommit=True) as c:
+            L.luu_ban_anh_xa(c, ban_cho(MOI_1), actor="job")                             # bản DE_XUAT do Job ghi
+        assert goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/tu-choi", {})[0] == 200
+        assert goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201      # duyệt bản MỚI
+        assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["tep"][0]["nhan"]["ket"] == "DA_DUYET"
+
+
+def test_W431_tu_choi_loi_co_ten():
+    with _may() as (m, _):
+        lo = tao(m)
+        tai(m, lo, "a.csv", MOI_1)
+        vt, la = _van_tay(MOI_1), _van_tay(MOI_2)
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/tu-choi", {})                       # khuôn CÓ ở lô nhưng chưa có bản nào
+        assert (s, j["error"]["code"]) == (404, "FLS-LO-CHUA-CO-BAN")
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{la}/tu-choi", {})                       # vân tay ⛔ thuộc tệp nào của lô
+        assert (s, j["error"]["code"]) == (404, "FLS-LO-KHUON-LA")
+        assert goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201
+        assert goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/tu-choi", {})[0] == 200
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/tu-choi", {})                       # đã TU_CHOI rồi
+        assert (s, j["error"]["code"]) == (409, "FLS-LO-DA-TU-CHOI")
+        s, j = goi(m, "POST", "/lo/999999999/anh-xa/" + vt + "/tu-choi", {})
+        assert (s, j["error"]["code"]) == (404, "FLS-LO-KHONG-CO")
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/abc/tu-choi", {})
+        assert (s, j["error"]["code"]) == (400, "FLS-BAD-REQUEST")
+    with _may(ghi=False) as (m, _):
+        s, j = goi(m, "POST", f"/lo/1/anh-xa/{vt}/tu-choi", {})
+        assert (s, j["error"]["code"]) == (403, "FLS-CHE-DO-DOC")
+
+
+def test_W431_doi_ho_sau_QUA_HAN_khong_lam_moi_tuoi_su_kien_cuoi(monkeypatch):
+    with _may() as (m, job):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        _, j = tai(m, lo, "b.csv", MOI_1)
+        assert goi(m, "POST", f"/lo/{lo}/chay", {})[1] is not None
+        _DongHo(monkeypatch, 31)
+        # DOI_HO là sự kiện MỚI nhất — nhưng ⛔ phải làm "tươi" lại dòng CHO_CHAY cũ (tuổi tính từ sự kiện ĐỔI TRẠNG THÁI)
+        goi(m, "POST", f"/lo/{lo}/tep/{j['data']['tep_id']}/ho", {"ho_goi_y": "bank"})
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert d["trang_thai"] in ("CHO_CHAY",) and d["qua_han"] is True
