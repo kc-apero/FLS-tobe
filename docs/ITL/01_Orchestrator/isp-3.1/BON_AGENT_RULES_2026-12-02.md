@@ -19,8 +19,9 @@
 | QC-2 | Riêng tư phương án **A**: bước khai thác đọc `Diễn giải` trong bộ nhớ qua SA, ⛔ lưu bản thô; rule chỉ lưu **từ khoá chung** theo danh sách chủ duyệt; tên đối tác (người lẫn công ty ngoài danh sách) lưu dạng **băm** | "đồng ý khuyến nghị" |
 | QC-3 | Chia tháng: **học 10/2024–09/2025 · giữ riêng 10–12/2025** (PLT có dữ liệu tới 12/2025) | "đồng ý khuyến nghị" |
 | QC-4 | Chạy bước khai thác rule bằng SA (chỉ-đọc) ⇒ danh sách rule ứng viên kèm độ phủ + độ khớp, chủ duyệt TRƯỚC khi bật | "chạy bước khai thác rule bằng SA" |
+| QC-5 | Sổ PLT `PS` = **Profit Share** (khớp bằng chứng M2: tab `CFA2 \| MID 3 \| PS Platform Data Ledger` mang đúng 1 Budget Code `PS \| Profit Share`) | "PS là profit share." (02/12) |
 
-Còn mở: (a) số dư sao kê (tệp thứ 5) cho DIF của CCR — chưa trả lời; (b) đối chiếu tên nhóm PLT `GI · OMC · Platform · Server · API` ↔ bốn sổ AS-IS `GI · OMC · SC · PS` — `WO-443` M2 đo, ⛔ đoán; (c) "bộ thống kê để mapping" PLT là sheet nào — M2 dò.
+Còn mở: (a) số dư sao kê (tệp thứ 5) cho DIF của CCR — chưa trả lời; (b) tên nhóm PLT: `PS` = Profit Share (QC-5); M2 đo `SC` = `SC \| Server Cost`, `API` có khai nhưng 0 dòng `API Ledger` ở bản `[COPY]`; **"Platform"** trong năm nhóm chủ gọi ứng với sổ nào — CHƯA chốt (chữ "Platform" chỉ thấy ở đuôi tên cả bốn tab `… Platform Data Ledger`); (c) "bộ thống kê để mapping" PLT là sheet nào — M2 dò.
 
 ## 2 · Nguyên tắc chung
 
