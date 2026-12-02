@@ -147,3 +147,12 @@ Mỗi sửa: bài ĐỎ trước (8 bài mới ĐỎ ở lượt đầu: R1-01 �
 | R1-11 (P2) | **BACKLOG**: bài tích hợp "rule `DE_XUAT` ⇒ `ghi_final = FALSE`" ở R2 lượt gộp 4 làn (cần A3 thật) | `chay_lo_goc.py` `nap_luat_4a` | — | — |
 
 Cổng sau vòng sửa (cụm PG 5437): `308 passed in 44.97s` (9 tệp §E) · `Contracts: 11 kept, 0 broken.` · `✅ ban khai KHOP SQL that o ca 59 tuyen` · `✅ cong tai lieu DAT …` · `✅ CONG THUYET MINH DAT — 39/39 nut co mat trong CA 2 ban`. Đường nền KHÔNG chạy lại (41 phút/lượt) — số "THÊM 4" của §E vẫn là của cây `45bf5f1`.
+
+### I.2 · Thêm sau R1 — `A2-02_AS_IS_TRUOT` (hợp đồng `fb8ca96`) + `C-A2-07` (rules v2 `45cbb26`)
+
+| Việc | Đã làm | Tệp | Bài (ĐỎ trước) · đột biến |
+|---|---|---|---|
+| `A2-02_AS_IS_TRUOT` | A4-12 TỰ gán mã cho ba khối PM (`hd` · `pay_type` · `cdt1`) của dòng mà FLS ghép (L1 GỐC có `ID PMLine`, trước V1) và Classifying AS-IS của CẢ BA khối = `Need to manual input` (= `#N/A`); ⛔ tính các ô đó vào trượt HD1, in riêng theo tên. `chay_4a.doc_dap_an_hd1` mang thêm `classifying` của 7 khối. **GIẢ ĐỊNH 15:** ảnh ⛔ mang 15 cột H…V (chỉ 7 Classifying) ⇒ ba khối PM là đại diện của cột H·S·T; đáp án vắng `classifying` ⇒ ⛔ gán | `a4_soat.py` `_as_is_truot` · `KHOI_PM` · `phep_a4_12` · `chay_4a.py` `doc_dap_an_hd1` | `test_A2_02_AS_IS_TRUOT_ghep_hinh_A_…` · `…_khong_gan_khi_AS_IS_co_gia_tri_hoac_FLS_khong_ghep` · `…_can_ca_ba_khoi_PM_…` · `…_vang_classifying_…` · `…_do_tren_dong_goc_ghep_truoc_V1_…` · `test_doc_dap_an_hd1_mang_theo_classifying_…` (3 ĐỎ trước, 4 bài âm bắt bằng đột biến) · M63…M68 (6/6 ĐỎ) |
+| `C-A2-07` | ĐÃ khớp từ trước: `R-A2-PM-H1000-LECH` chỉ LIỆT KÊ (mã `A4-10`, cờ, PM thắng, ⛔ ĐỎ, ⛔ sửa) — bài `test_R_A2_PM_H1000_LECH_…`. ⛔ đọc `kq_a2["dem"]["pm_h1000_lech_khoa"]` (A4 tự tính từ L1 + H1000) | — | — |
+
+Đột biến tổng: **68/68 ĐỎ** (đợt này 6 mới). Cổng: `314 passed in 44.11s` (9 tệp) · `Contracts: 11 kept, 0 broken.`
