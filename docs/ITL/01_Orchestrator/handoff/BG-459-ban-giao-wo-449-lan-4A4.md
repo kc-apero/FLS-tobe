@@ -18,10 +18,10 @@
 
 | Việc (WO §5) | Kết | Bằng chứng |
 |---|---|---|
-| 1 · `a4_soat.soat` A4-01…10 · 13…15 bằng mã | **XONG** | `test_a4_soat.py` 95 bài; mỗi phép có bài ĐỎ (dữ liệu hỏng đúng 1 chỗ) + bài XANH (mẫu số in cạnh, Đ3) |
+| 1 · `a4_soat.soat` A4-01…10 · 13…15 bằng mã | **XONG** | `test_a4_soat.py` 105 bài; mỗi phép có bài ĐỎ (dữ liệu hỏng đúng 1 chỗ) + bài XANH (mẫu số in cạnh, Đ3) |
 | 1 · V1/V2 (A4-11) mô hình KHÁC; tự áp gỡ ghép + đưa hàng chờ; đổi nhãn ⇒ người; ⛔ vòng 3 | **XONG** | `LoiA4` nếu `mo_hinh_a4 ∈ mo_hinh_lam`; `chay_4a.chon_mo_hinh_a4` kiểm bằng CHÍNH `chuoi.kiem_a4_khac_mo_hinh`; `dem["vong_toi_da"]==2` |
 | 1 · HD1 (A4-12) trên ảnh `…song_20261123.json` nối `khoa_ghep` | **XONG** | `doc_dap_an_hd1` (chỉ kỳ cần) + `phep_a4_12`; ô "khác AS-IS có tên" tách riêng, ⛔ tính trượt; đáp án ⛔ vào mô hình (bài `test_A4_12_hd1_khong_vao_mo_hinh`) |
-| 2 · `tools/chay_4a.py` + nối `chay_lo_goc --buoc chay` | **XONG** | `test_chay_4a.py` 40 · `test_chay_lo_goc_4a.py` 18; đường cũ còn (`--duong-cu` · `FLS_DUONG_CU=1`) |
+| 2 · `tools/chay_4a.py` + nối `chay_lo_goc --buoc chay` | **XONG** | `test_chay_4a.py` 41 · `test_chay_lo_goc_4a.py` 18; đường cũ còn (`--duong-cu` · `FLS_DUONG_CU=1`) |
 | 3 · ITL_ADJUST A–R + 7 khối × Cls/Manual/MID/Final · CCR · BAO_CAO | **XONG** | 46 cột = 18 + 28; nguồn ô cùng lưới (`itl_adjust_nguon`); CCR Treasury · EBA · DIF = `chưa đo được` (D8) |
 | 4 · khối lệnh staging cho CHỦ | **XONG** (⛔ chạy GCP thật) | `docs/ITL/01_Orchestrator/handoff/LAT-0212-4a-staging.md` · `tools/staging/14_khoa_bam_4a.sh` · `tools/in_khoa_bam.py` · `lo_job.sh`; `test_14_khoa_bam_4a.py` 34 bài |
 
@@ -36,18 +36,18 @@
 | `tools/staging/14_khoa_bam_4a.sh` *(mới)* | secret `fls-staging-khoa-bam` (STDIN, `read -s`) · `secretAccessor` mức BÍ MẬT · Job mang TÊN bí mật · BÁO CÁO 6 mục |
 | `tools/staging/app/lo_job.sh` | đọc khoá băm CHỈ khi Job có `FLS_4A_KHOA_BAM_BI_MAT` + bước `chay`; mặc định hành vi cũ nguyên |
 | `docs/ITL/01_Orchestrator/handoff/LAT-0212-4a-staging.md` *(mới)* | khối lệnh CHỦ (0→6) + bảng `LOI(chay)` thường gặp |
-| `tests/agent/{a4_gia,test_a4_soat,test_chay_4a,test_chay_lo_goc_4a}.py` · `tests/staging/test_14_khoa_bam_4a.py` *(mới)* | 187 bài |
+| `tests/agent/{a4_gia,test_a4_soat,test_chay_4a,test_chay_lo_goc_4a}.py` · `tests/staging/test_14_khoa_bam_4a.py` *(mới)* | 198 bài |
 | `tests/agent/{test_chay_lo_goc,test_chay_lo_goc_pg,chay_lo_goc_gia}.py` | thêm fixture/dòng đặt `DUONG_MAC_DINH = "cu"` — các bài WO-427 canh ĐƯỜNG CŨ (⛔ đổi nội dung bài nào) |
 
 ## C · Bài (số mới · ĐỎ trước)
 
 | Tệp bài | Số | ĐỎ trước |
 |---|---|---|
-| `tests/agent/test_a4_soat.py` | 95 | `ImportError: cannot import name 'a4_soat'` trước khi có mã; sau đó 2 bài ĐỎ thật ở lượt xanh đầu (`A4-09` thiếu danh mục · `A4-12` mẫu số 0) ⇒ sửa mã/bài |
-| `tests/agent/test_chay_4a.py` | 40 | viết sau mã; lượt đầu xanh ⇒ chứng minh ĐỎ bằng đột biến (§D) |
+| `tests/agent/test_a4_soat.py` | 105 | `ImportError: cannot import name 'a4_soat'` trước khi có mã; sau đó 2 bài ĐỎ thật ở lượt xanh đầu (`A4-09` thiếu danh mục · `A4-12` mẫu số 0) ⇒ sửa mã/bài |
+| `tests/agent/test_chay_4a.py` | 41 | viết sau mã; lượt đầu xanh ⇒ chứng minh ĐỎ bằng đột biến (§D) |
 | `tests/agent/test_chay_lo_goc_4a.py` | 18 | lượt đầu ĐỎ 2 bài (thiếu `FLS_4A_THAM_CHIEU` ⇒ A4-09/15 `chưa đo được` — ĐÚNG; p100 một dòng rỗng) ⇒ sửa bài |
 | `tests/staging/test_14_khoa_bam_4a.py` | 34 | lượt đầu ĐỎ 1 bài (đếm mục BÁO CÁO) ⇒ sửa bản khai |
-| Tổng mới | **187** (95 + 40 + 18 + 34) | |
+| Tổng mới | **198** (105 + 41 + 18 + 34) | |
 
 ## D · Đột biến chứng minh ĐỎ — 62/62 bị bài cắn (phá nguồn, chạy, xem, trả nguyên)
 
@@ -156,3 +156,16 @@ Cổng sau vòng sửa (cụm PG 5437): `308 passed in 44.97s` (9 tệp §E) · 
 | `C-A2-07` | ĐÃ khớp từ trước: `R-A2-PM-H1000-LECH` chỉ LIỆT KÊ (mã `A4-10`, cờ, PM thắng, ⛔ ĐỎ, ⛔ sửa) — bài `test_R_A2_PM_H1000_LECH_…`. ⛔ đọc `kq_a2["dem"]["pm_h1000_lech_khoa"]` (A4 tự tính từ L1 + H1000) | — | — |
 
 Đột biến tổng: **68/68 ĐỎ** (đợt này 6 mới). Cổng: `314 passed in 44.11s` (9 tệp) · `Contracts: 11 kept, 0 broken.`
+
+### I.3 · R2-05 BẮT BUỘC SỬA (orchestrator nâng sau `KQ-461` ĐẠT P0 0 · P1 0 · P2 6 @ `a1d35a8`) — vị từ `A2-02_AS_IS_TRUOT` quá rộng
+
+Vấn đề đo được: vị từ cũ (L1 gốc có `ID PMLine` ∧ Classifying AS-IS ba khối PM = `Need to manual input`) thoả **643/737** dòng tháng 2026-09 trong khi 4A2 đo thật **6** dòng ⇒ giấu ~87% trượt HD1. Sửa (bài ĐỎ trước — 7 bài ĐỎ ở lượt đầu, gồm ca 643-vs-6):
+
+| Điều kiện (mã chỉ gán khi CẢ…) | Cách đo | Bài · đột biến ĐỎ |
+|---|---|---|
+| (a) dòng FLS ghép **hình A bởi ENGINE** | `_hinh_a`: nguồn ô `N` (`ID PMLine`) của `l1_nguon` = `ENGINE` ∧ Số CT chỉ MỘT dòng L1 ∧ `ID PMLine` chỉ MỘT dòng L1 ∧ chỉ mục `kq_a2["pm"]` có ĐÚNG MỘT dòng PM mang `Reference number` ấy (⛔ 1 bank × N PM = hình B; ⛔ N bank × 1 PM = hình C) | `test_R2_05_ca_643_vs_6_…` (6 dòng đều NEED + PMLine, CHỈ 2 hình A ENGINE ⇒ gán 2, 4 dòng còn lại × 3 ô VẪN nằm trong mẫu số) · `…hinh_C_N_bank_mot_PM_…` (cô lập từng vế) · M67 (bỏ hình A) · M69 (bỏ ENGINE) · M70 (bỏ ref duy nhất) · M71 (bỏ PMLine duy nhất) · M72 (bỏ chỉ mục pm) |
+| (b) AS-IS Classifying ba khối PM = `Need to manual input` | như trước (GIẢ ĐỊNH 15, đã chấp nhận) | M65 (`any` thay `all`) · M66 (áp mọi khối) |
+| (c) AS-IS ⛔ có ID PMLine cho dòng ấy — KHI ảnh có cột | khoá `pm_line` của đáp án (ảnh hiện tại ⛔ có cột ấy ⇒ vế ⛔ cắn; `doc_dap_an_hd1` ⛔ đọc khoá này vì ảnh ⛔ có) | `test_A2_02_AS_IS_TRUOT_AS_IS_co_ID_PMLine_…` · M75 |
+
+Thêm: **in số dòng gán vào HD1** (`dem["a4_12_as_is_truot_dong"]` · `dem["a4_12_hinh_a_dong"]`, BAO_CAO §4 dòng "`A2-02_AS_IS_TRUOT` gán cho N dòng (hình A của tháng theo A2: M …)"); **cổng**: số dòng gán > số dòng hình A (`kq_a2["dem"]["dong_theo_hinh"]["A"]`, vắng ⇒ tự đếm `_hinh_a`) ⇒ `chua_do` ĐỎ (M73, M76); có ứng viên mà `kq_a2["pm"]` rỗng ⇒ `chưa đo được` ĐỎ, ⛔ gán (M74). Đột biến tổng **77 phép**: 76 ĐỎ + 1 tương đương (M64: bỏ `bool(d.pm_line)` ở `_ung_vien_truot` — dư vì `_hinh_a` đã đòi PMLine).
+Cổng: `256 passed in 42.82s` (6 tệp làn + PG) + `3 tệp còn lại xanh` · `Contracts: 11 kept, 0 broken.` [Ghi: một lượt chạy đầu `6 failed · 7 errors` do cụm PG 5437 bị tắt giữa lượt (`pg_isready` = no response); bật lại bằng `dung_moi_truong_isp.sh --cong 5437`, chạy lại xanh.]
