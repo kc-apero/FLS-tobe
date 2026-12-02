@@ -22,8 +22,8 @@ import sinh_csv_goc as sg  # noqa: I001  (tools/ ở sys.path nhờ conftest)
 
 GOC = Path(__file__).resolve().parents[2]
 THU_MUC = GOC / "tests" / "fixture" / "csv_goc"
-MONG_SO_TEP = 11            # 7 csv + 4 json (3 bản ánh xạ + 1 bảng tra)
-MONG_SO_CSV = 7
+MONG_SO_TEP = 13            # 9 csv + 4 json (3 bản ánh xạ + 1 bảng tra)
+MONG_SO_CSV = 9
 
 
 def sha_cay(d: Path) -> dict[str, str]:

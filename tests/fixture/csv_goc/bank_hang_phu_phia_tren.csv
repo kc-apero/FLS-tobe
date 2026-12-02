@@ -1,0 +1,11 @@
+Sao kê ngân hàng,Chi nhánh tổng hợp,Ghi chú,,,,,,,
+01/09/2026,,,,,,,,,
+Transaction date,Description,Currency,Debit,Credit,Reference number,Source,Num,Check trùng,","
+01/09/2026,giao dịch giả 0001,VND,"100,000",,FAKE-REF-0001,a | SYN001_aaa aaa_aaaaaaaaa,1,OK,
+02/09/2026,giao dịch giả 0002,VND,,"1,234,567.89",FAKE-REF-0002,a | SYN002_bbb bbb_bbbbbbbbb,2,,
+03/09/2026,giao dịch giả 0003,VND,"2,500,000",,FAKE-REF-0003,a | SYN003_ccc ccc_ccccccccc,3,,
+04/09/2026,giao dịch giả 0004,VND,,"75,300.50",FAKE-REF-0004,a | SYN001_aaa aaa_aaaaaaaaa,4,,
+05/09/2026,giao dịch giả 0005,VND,,,FAKE-REF-0005,a | SYN002_bbb bbb_bbbbbbbbb,5,OK,
+06/09/2026,giao dịch giả 0006,VND,,"9,876,543.21",FAKE-REF-0006,a | SYN003_ccc ccc_ccccccccc,6,,
+07/09/2026,giao dịch giả 0007,VND,"450,000",,FAKE-REF-0007,a | SYN001_aaa aaa_aaaaaaaaa,7,,
+08/09/2026,giao dịch giả 0008,VND,,"1,000,000",FAKE-REF-0008,a | SYN002_bbb bbb_bbbbbbbbb,8,,

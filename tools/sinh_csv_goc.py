@@ -16,6 +16,8 @@ BỐ CỤC (mỗi tệp một MỤC ĐÍCH; tên tệp nói khiếm khuyết n�
   bank_transactions_sd4.csv        (b) CÙNG khuôn (a), cột Credit ÂM ⇒ SD-4
   mot_cot_co_dau_sd5.csv           (c) một cột `Amount` có dấu ⇒ SD-5; 2 hàng đệm trên tiêu đề; ngày ISO; có `(1,500)` âm kế toán
   bank_khuon_doi.csv               (e) khuôn (a) mà ĐỔI CHỖ Debit⇄Credit · THIẾU `Source` · THÊM `Branch` ⇒ KHUON_MOI + cột khác
+  bank_hang_phu_phia_tren.csv      (f) xuất Sheets: hàng GHI CHÚ ≥ 3 ô chữ + hàng "Từ ngày" TRÊN tiêu đề thật (heuristic hàng-đầu chọn nhầm)
+  bank_duoi_cot_rong.csv           (g) xuất Sheets: 3 ô RỖNG ở ĐUÔI mọi hàng (vân tay ⛔ đổi)
   loi_tieu_de_la.csv               (d) 10 hàng đầu ⛔ có hàng nào ≥ 3 ô chữ + hàng sau có số/ngày ⇒ R-ANHXA-01
   loi_ngay_ngoai_dang.csv          (d) khuôn (a), ĐÚNG 2 ô ngày ngoài 7 dạng ⇒ R-ANHXA-08 (cột `Transaction date` · 2 ô)
   loi_sd5_x_bang_0.csv             (d) khuôn (c), ĐÚNG 2 ô `Amount` = 0 ⇒ R-ANHXA-08 (SD-5 x = 0)
@@ -109,6 +111,21 @@ def sinh_e() -> bytes:
     return _csv(list(TD_E), dong)
 
 
+def sinh_hang_phu() -> bytes:
+    """(f) mô phỏng XUẤT SHEETS: MỘT hàng ghi chú có ≥ 3 ô chữ nằm TRÊN tiêu đề thật, hàng liền sau nó có NGÀY (ô "Từ ngày"), rồi mới
+    tiêu đề `KHUON_RA` (10 ô chữ) và dữ liệu. Heuristic "hàng ĐẦU ≥ 3 chữ + hàng sau có ngày" chọn nhầm hàng ghi chú."""
+    n = len(KHUON_RA)
+    dem = [["Sao kê ngân hàng", "Chi nhánh tổng hợp", "Ghi chú"] + [""] * (n - 3),
+           ["01/09/2026"] + [""] * (n - 1)]
+    return _csv(list(KHUON_RA), [_dong_bank(i, am_co=False) for i in range(8)], dem=dem)
+
+
+def sinh_duoi_rong() -> bytes:
+    """(g) mô phỏng XUẤT SHEETS: mọi hàng (kể cả tiêu đề) mang 3 ô RỖNG ở ĐUÔI — vân tay phải ⛔ đổi."""
+    th = list(KHUON_RA) + ["", "", ""]
+    return _csv(th, [_dong_bank(i, am_co=False) + ["", "", ""] for i in range(8)])
+
+
 def sinh_loi_tieu_de_la() -> bytes:
     b = io.StringIO()
     w = csv.writer(b, lineterminator="\n")
@@ -188,6 +205,8 @@ def sinh_tat_ca() -> dict[str, bytes]:
         "bank_transactions_sd4.csv": sinh_b(),
         "mot_cot_co_dau_sd5.csv": sinh_c(),
         "bank_khuon_doi.csv": sinh_e(),
+        "bank_hang_phu_phia_tren.csv": sinh_hang_phu(),
+        "bank_duoi_cot_rong.csv": sinh_duoi_rong(),
         "loi_tieu_de_la.csv": sinh_loi_tieu_de_la(),
         "loi_ngay_ngoai_dang.csv": sinh_loi_ngay(),
         "loi_sd5_x_bang_0.csv": sinh_loi_x0(),

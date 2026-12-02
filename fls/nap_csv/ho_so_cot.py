@@ -42,46 +42,18 @@ def la_cot_cam(ten: str) -> bool:
     return n in {chuan_ten(c).casefold() for c in COT_CAM_CHINH} or n.startswith("email")
 
 
-def _phan_cach(mau: str) -> str:
-    dong = [d for d in mau.splitlines() if d.strip()][:SO_HANG_TIM_TIEU_DE]
-    dem = {c: sum(d.count(c) for d in dong) for c in (",", ";", "\t")}
-    return max(dem, key=lambda c: dem[c]) if any(dem.values()) else ","
-
-
-def doc_csv(noi_dung: bytes) -> tuple[list[list[str]], str]:
-    """Bytes ⇒ (mọi hàng, dấu phân cách). `utf-8-sig` bóc BOM; ký tự lạ thay `�` (⛔ ngoại lệ — đếm ở nơi dùng)."""
-    van = noi_dung.decode("utf-8-sig", errors="replace")
-    ph = _phan_cach(van[:16384])
-    return [list(r) for r in csv.reader(io.StringIO(van, newline=""), delimiter=ph)], ph
+# `doc_csv` · `dang_ngay_cua` · `la_so` · `ten_cot` SỐNG Ở `nhan_khuon` (MỘT bản dùng chung `nhan` ↔ `de_xuat` — lỗi đo thật 02/12).
+from fls.nap_csv import nhan_khuon  # noqa: E402
+from fls.nap_csv.nhan_khuon import dang_ngay_cua, la_so, ten_cot  # noqa: E402,F401
+from fls.nap_csv.nhan_khuon import doc_dau as doc_csv  # noqa: E402,F401
 
 
 # ───────────────────────────── nhận dạng ô ─────────────────────────────
-_NGAY = (
-    ("YMD", "9999-99-99", re.compile(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$")),
-    ("DMY", "99/99/9999", re.compile(r"^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$")),
-    ("DMON", "99-Aaa-9999", re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})$")),
-)
-_SO = re.compile(r"^\(?-?\d[\d.,]*\)?$")
 _NGHIN_PHAY = re.compile(r"^-?\d{1,3}(,\d{3})+(\.\d+)?$")
 _NGHIN_CHAM = re.compile(r"^-?\d{1,3}(\.\d{3})+(,\d+)?$")
 _THAP_PHAN_CHAM = re.compile(r"^-?\d+\.\d+$")
 _THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d+$")
 _NGUYEN = re.compile(r"^-?\d+$")
-
-
-def dang_ngay_cua(o: str) -> tuple[str, str, tuple[int, int] | None] | None:
-    """Ô → (loại, hình dạng, (a, b) của `a/b/YYYY`) | None. Loại ∈ YMD · DMY · DMON."""
-    t = (o or "").strip()
-    for loai, hinh, mau in _NGAY:
-        m = mau.match(t)
-        if m:
-            return loai, hinh, ((int(m.group(1)), int(m.group(2))) if loai == "DMY" else None)
-    return None
-
-
-def la_so(o: str) -> bool:
-    t = (o or "").strip().replace(" ", "")
-    return bool(_SO.match(t)) and dang_ngay_cua(t) is None
 
 
 def dang_so_cua(o: str) -> str:
@@ -112,31 +84,11 @@ def hinh_dang(o: str, toi_da: int = 40) -> str:
 
 # ───────────────────────────── hàng tiêu đề ─────────────────────────────
 def tim_hang_tieu_de(rows: list[list[str]]) -> int:
-    """Chỉ số (0-based) hàng tiêu đề trong 10 hàng đầu: hàng có NHIỀU ô chữ nhất, ≥ 3 ô, ≥ 70% ô là chữ (⛔ số/ngày), và còn ít nhất
-    một hàng có dữ liệu phía sau. Hoà ⇒ hàng ĐẦU. ⛔ tìm ra ⇒ `KhongThayTieuDe` (R-ANHXA-01). ⛔ nhận theo tên tệp."""
-    tot: tuple[int, int] | None = None
-    for i, r in enumerate(rows[:SO_HANG_TIM_TIEU_DE]):
-        co = [c.strip() for c in r if c.strip()]
-        if len(co) < 3:
-            continue
-        chu = [c for c in co if not la_so(c) and dang_ngay_cua(c) is None]
-        if len(chu) < 3 or Decimal(len(chu)) / len(co) < Decimal("0.7"):
-            continue
-        if not any(any(c.strip() for c in r2) for r2 in rows[i + 1:]):
-            continue
-        if tot is None or len(chu) > tot[0]:
-            tot = (len(chu), i)
-    if tot is None:
+    """Hàng tiêu đề — QUY TẮC của `nhan_khuon.tim_hang_tieu_de` (MỘT bản). ⛔ tìm ra ⇒ `KhongThayTieuDe` (R-ANHXA-01)."""
+    h = nhan_khuon.tim_hang_tieu_de(rows)
+    if h is None:
         raise KhongThayTieuDe("R-ANHXA-01: ⛔ tìm ra hàng tiêu đề trong 10 hàng đầu (cần ≥ 3 ô chữ và còn dòng dữ liệu phía sau)")
-    return tot[1]
-
-
-def ten_cot(rows: list[list[str]], h: int) -> list[str]:
-    """Tên cột theo VỊ TRÍ (ô trống giữ `""`; đuôi trống bị cắt). Đã chuẩn hoá khoảng trắng."""
-    t = [chuan_ten(c) for c in rows[h]]
-    while t and not t[-1]:
-        t.pop()
-    return t
+    return h
 
 
 # `van_tay_khuon`: DÙNG hàm của làn A (`fls.nap_csv.nhan_khuon`) — sha256 64 hex, MỘT công thức cho `nhan` lẫn `de_xuat`

@@ -111,3 +111,20 @@ Mỗi mục ĐỎ trước, rồi sửa. Bài mới (số thu thập): **+12** �
 | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
 
 ⚠ `tools/ri_thang.py` bị chạm ĐÚNG MỘT dòng regex (+ chú thích cùng dòng) — làn D cũng sửa tệp này (cờ D3): xung đột khi gộp, nếu có, chỉ ở dòng 304. Lượt toàn bộ `pytest` KHÔNG chạy lại ở vòng sửa (R2 chỉ quét phần sửa); sàn `MONG_PYTEST_TOAN_BO` tăng thêm số bài mới của vòng này.
+
+## H · Sửa lỗi đo thật 02/12 (lô 43582) — MỘT heuristic tiêu đề cho `nhan` ↔ `de_xuat`
+
+**Lỗi:** Job `de_xuat` ĐỎ `LOI_HOP_DONG`, `de_xuat`.van_tay ≠ `nhan`.van_tay ở Bank và Payroll. **Gốc (đã đọc mã + tái hiện):** `nhan` chọn hàng ĐẦU có ≥ 3 ô chữ + hàng sau có số/ngày; B chọn hàng NHIỀU ô chữ nhất — tệp xuất Sheets có hàng ghi chú ≥ 3 ô chữ trên tiêu đề thật làm hai bên khác hàng.
+
+| Việc | Chi tiết |
+|---|---|
+| Một hàm | `fls/nap_csv/nhan_khuon.py`: `doc_dau(noi_dung) -> (rows, phan_cach)` · `tim_hang_tieu_de(rows) -> int \| None` (quy tắc của B: NHIỀU ô chữ nhất · ≥ 3 · ≥ 70 % chữ · còn dữ liệu sau · hoà ⇒ hàng đầu; `chữ·10 < 7·ô` thay `Decimal`) · `ten_cot(rows, h)` (cắt ô rỗng ĐUÔI) · `dang_ngay_cua` · `la_so`. `nhan` dùng chúng; UTF-8 hỏng vẫn `R-DOC-01` ở cửa riêng của `nhan` (B đọc `errors="replace"`) |
+| B nhập lại | `ho_so_cot.py`: `doc_csv` = `nhan_khuon.doc_dau` · `dang_ngay_cua` · `la_so` · `ten_cot` nhập lại (cùng ĐỐI TƯỢNG); `tim_hang_tieu_de` còn là vỏ MỎNG: gọi `nhan_khuon.tim_hang_tieu_de`, `None` ⇒ `KhongThayTieuDe` (giữ ngoại lệ của B). Đã xoá regex ngày/số + `_phan_cach` + vòng chọn tiêu đề ở B |
+| Fixture mới | `bank_hang_phu_phia_tren.csv` (hàng ghi chú 3 ô chữ + hàng "Từ ngày" trên tiêu đề thật) · `bank_duoi_cot_rong.csv` (3 ô rỗng ĐUÔI mọi hàng) — `tools/sinh_csv_goc.py` (csv_goc: 9 csv + 4 json = 13 tệp) |
+| Bài ghim chung | `tests/nap_csv/test_nhan_de_xuat_cung_van_tay.py` (**19 bài**): MỌI tệp `csv_goc/*.csv` (9) + `csv_lo/hop_le/*.csv` (5) = **14** ⇒ `de_xuat(…, None)` và `nhan(…)` cùng `hang_tieu_de` · `van_tay_khuon` · `ten_cot_goc` (tệp `nhan` = DO ⇒ B ném `KhongThayTieuDe`); (f) ⇒ hàng 3 không phải hàng ghi chú; (g) cùng vân tay tệp không đuôi; `hs.doc_csv is nk.doc_dau` (MỘT đối tượng) |
+| ĐỎ trước | trước refactor: `4 failed, 15 passed` — `…[bank_hang_phu_phia_tren.csv]` ĐỎ (vân tay `de_xuat` ≠ `nhan` — đúng lỗi đo thật), `…hang_phu_phia_tren_nhan_chon…`, `…MOT_ham…`, `…ghim_CAN_do…` |
+| Đột biến (trả nguyên) | `nhan_khuon.tim_hang_tieu_de`: bỏ "nhiều ô chữ nhất" (`if tot is None or len(chu) > tot[0]` ⇒ `if tot is None`, tức lấy hàng đầu thoả điều kiện) ⇒ `2 failed, 38 passed` (`…hang_phu_phia_tren_nhan_chon…`, `…ghim_CAN_do…`). ⚠ Do `nhan` VÀ B giờ dùng CÙNG hàm, phép so `de_xuat == nhan` KHÔNG tự bắt đột biến này (cả hai cùng đổi) — bắt bởi bài tính chất (hàng 3) |
+| Bài đổi | `test_nhan_khuon.py::test_hang_tieu_de_can_hang_sau_co_o_so_hoac_ngay` (đòi hàng sau có số/ngày — luật CŨ) ⇒ `…theo_quy_tac_chung_can_con_du_lieu_phia_sau_va_70_phan_tram_chu`; `test_csv_goc_fixture.py` mẫu số 11 → 13 tệp, 7 → 9 csv |
+| Cổng | `.venv/bin/python -m pytest tests/nap_csv tests/agent/test_chay_lo_goc*.py` ⇒ `324 passed` · `tests/nap_csv` ⇒ `277 passed` · `lint-imports` ⇒ `Contracts: 11 kept, 0 broken.` · `kiem_tai_lieu` ĐẠT · `quet_pii_repo` `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` · `soi_bang_tuyen` `✅ ban khai KHOP SQL that o ca 59 tuyen` |
+
+⚠ Hệ quả đã biết: luật CŨ của `nhan` (đòi hàng sau có số/ngày) bỏ ⇒ tệp toàn chữ (tiêu đề + dữ liệu chữ) nay nhận `KHUON_MOI` thay vì `DO`. ⚠ `de_xuat`/`nhan` vẫn lệch ở Payroll nếu nguyên nhân KHÔNG phải hàng tiêu đề (chưa tái hiện tệp thật — tệp thật ⛔ vào repo): bài ghim chỉ phủ 14 tệp tổng hợp.

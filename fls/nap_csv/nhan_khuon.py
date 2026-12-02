@@ -4,7 +4,7 @@
 Thứ tự (WO-415 việc 4):
   ① hàng nào trong 10 hàng đầu khớp VÂN TAY RI (`ri_thang.nhan_ho`)        ⇒ `RI_KHOP`   (tệp đã là RI — đi thẳng, ⛔ ánh xạ)
      ≥ 2 họ khớp cùng lúc (`R-NHAN-HO-02`)                                 ⇒ `DO`
-  ② tìm hàng TIÊU ĐỀ: hàng đầu tiên trong 10 hàng đầu có ≥ 3 ô CHỮ mà hàng liền sau có ≥ 1 ô số/ngày;
+  ② tìm hàng TIÊU ĐỀ bằng `tim_hang_tieu_de` (CÙNG hàm với `de_xuat`): hàng NHIỀU ô chữ nhất trong 10 hàng đầu (≥ 3 ô · ≥ 70 % chữ · còn dữ liệu sau; hoà ⇒ hàng đầu);
      ⛔ có                                                                  ⇒ `DO` `R-ANHXA-01`
   ③ `van_tay_khuon` (sha256 tên cột NFC · casefold · đúng thứ tự) có trong bản đã duyệt ⇒ `DA_DUYET`
   ④ khác                                                                   ⇒ `KHUON_MOI` `R-ANHXA-02` (+ `R-ANHXA-03` nếu có bản đã duyệt để so)
@@ -18,9 +18,10 @@ import csv
 import hashlib
 import io
 import json
+import re
 import unicodedata
 
-from fls.nap_csv._doc_ri import SO_HANG_TIM_TIEU_DE, chuan_so, chuan_ten, nhan_ho, phan_cach, phan_tich_ngay
+from fls.nap_csv._doc_ri import SO_HANG_TIM_TIEU_DE, chuan_ten, nhan_ho, phan_cach
 
 
 def van_tay_khuon(ten_cot: list[str]) -> str:
@@ -30,33 +31,63 @@ def van_tay_khuon(ten_cot: list[str]) -> str:
     return hashlib.sha256(json.dumps(chuan, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
-def _la_so_hoac_ngay(s: str) -> bool:
-    s = (s or "").strip()
-    if not s:
-        return False
-    t, _ = chuan_so(s)
-    if t.lstrip("-").replace(".", "", 1).isdigit():
-        return True
-    return phan_tich_ngay(s, None)[0] is not None
+# ───────────────────────────── MỘT bộ đọc đầu tệp + tìm hàng tiêu đề (dùng chung `nhan` ↔ `de_xuat`) ─────────────────────────────
+# ⭐ Lỗi đo thật 02/12 (lô 43582): `nhan` và `ho_so_cot` (làn B) mỗi bên giữ MỘT heuristic ⇒ vân tay `de_xuat` ≠ `nhan` ⇒ Job ĐỎ
+#    `LOI_HOP_DONG`. Nay chỉ còn bản dưới đây; `ho_so_cot.py` NHẬP LẠI (⛔ hai bản). Bài ghim: `test_nhan_de_xuat_cung_van_tay.py`.
+_NGAY = (
+    ("YMD", "9999-99-99", re.compile(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$")),
+    ("DMY", "99/99/9999", re.compile(r"^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?$")),
+    ("DMON", "99-Aaa-9999", re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{2}|\d{4})$")),
+)
+_SO = re.compile(r"^\(?-?\d[\d.,]*\)?$")
 
 
-def _la_chu(s: str) -> bool:
-    s = (s or "").strip()
-    return bool(s) and not _la_so_hoac_ngay(s)
-
-
-def _cat_duoi_rong(hang: list[str]) -> list[str]:
-    ten = [chuan_ten(c) for c in hang]
-    while ten and not ten[-1]:
-        ten.pop()
-    return ten
-
-
-def _tim_hang_tieu_de(dau: list[list[str]]) -> int | None:
-    for i in range(min(len(dau) - 1, SO_HANG_TIM_TIEU_DE)):
-        if sum(1 for c in dau[i] if _la_chu(c)) >= 3 and any(_la_so_hoac_ngay(c) for c in dau[i + 1]):
-            return i
+def dang_ngay_cua(o: str) -> tuple[str, str, tuple[int, int] | None] | None:
+    """Ô → (loại, hình dạng, (a, b) của `a/b/YYYY`) | None. Loại ∈ YMD · DMY · DMON."""
+    t = (o or "").strip()
+    for loai, hinh, mau in _NGAY:
+        m = mau.match(t)
+        if m:
+            return loai, hinh, ((int(m.group(1)), int(m.group(2))) if loai == "DMY" else None)
     return None
+
+
+def la_so(o: str) -> bool:
+    t = (o or "").strip().replace(" ", "").replace("\u00a0", "")
+    return bool(_SO.match(t)) and dang_ngay_cua(t) is None
+
+
+def doc_dau(noi_dung: bytes) -> tuple[list[list[str]], str]:
+    """Bytes ⇒ (MỌI hàng, dấu phân cách). `utf-8-sig` bóc BOM; ký tự lạ thay `�` (⛔ ngoại lệ — `nhan` tự chặn UTF-8 hỏng ở cửa riêng)."""
+    van = noi_dung.decode("utf-8-sig", errors="replace")
+    ph = phan_cach(van[:16384])
+    return [list(r) for r in csv.reader(io.StringIO(van, newline=""), delimiter=ph)], ph
+
+
+def tim_hang_tieu_de(rows: list[list[str]]) -> int | None:
+    """Chỉ số (0-based) hàng tiêu đề trong 10 hàng đầu: hàng có NHIỀU ô chữ nhất, ≥ 3 ô, ≥ 70 % ô là chữ (⛔ số/ngày), và còn ít nhất
+    một hàng có dữ liệu phía sau. Hoà ⇒ hàng ĐẦU. ⛔ có ⇒ `None` (R-ANHXA-01). ⛔ nhận theo tên tệp."""
+    tot: tuple[int, int] | None = None
+    for i, r in enumerate(rows[:SO_HANG_TIM_TIEU_DE]):
+        co = [c.strip() for c in r if c.strip()]
+        if len(co) < 3:
+            continue
+        chu = [c for c in co if not la_so(c) and dang_ngay_cua(c) is None]
+        if len(chu) < 3 or len(chu) * 10 < 7 * len(co):                       # ≡ chu/co < 0,7 (số nguyên, ⛔ Decimal)
+            continue
+        if not any(any(c.strip() for c in r2) for r2 in rows[i + 1:]):
+            continue
+        if tot is None or len(chu) > tot[0]:
+            tot = (len(chu), i)
+    return None if tot is None else tot[1]
+
+
+def ten_cot(rows: list[list[str]], h: int) -> list[str]:
+    """Tên cột theo VỊ TRÍ (ô trống giữa giữ `""`; ĐUÔI trống bị cắt). Đã chuẩn hoá khoảng trắng."""
+    t = [chuan_ten(c) for c in rows[h]]
+    while t and not t[-1]:
+        t.pop()
+    return t
 
 
 def _khac(moi: list[str], cu: list[str]) -> dict:
@@ -77,31 +108,25 @@ def _kq(ket, ho=None, hang=None, vt=None, ten=None, luat=None, khac=None) -> dic
 
 def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
     try:
-        van = noi_dung.decode("utf-8-sig")
+        noi_dung.decode("utf-8-sig")                              # cửa riêng của `nhan`: UTF-8 hỏng ⇒ ĐỎ (B đọc `replace` — chỉ chạy SAU cửa này)
     except UnicodeDecodeError:
         return _kq("DO", luat=["R-DOC-01"])
     try:
-        rd = csv.reader(io.StringIO(van, newline=""), delimiter=phan_cach(van[:16384]))
-        dau = []
-        for _ in range(SO_HANG_TIM_TIEU_DE + 1):                   # +1: hàng liền sau tiêu đề ở hàng 10
-            try:
-                dau.append(next(rd))
-            except StopIteration:
-                break
+        rows, _ = doc_dau(noi_dung)
     except csv.Error:
         return _kq("DO", luat=["R-DOC-02"])
     # ① vân tay RI
-    h, _, ho, loi = nhan_ho(dau[:SO_HANG_TIM_TIEU_DE])
+    h, _, ho, loi = nhan_ho(rows[:SO_HANG_TIM_TIEU_DE])
     if not loi:
-        td = _cat_duoi_rong(dau[h])
+        td = ten_cot(rows, h)
         return _kq("RI_KHOP", ho, h + 1, van_tay_khuon(td), td)
     if any(x.startswith("R-NHAN-HO-02") for x in loi):
         return _kq("DO", luat=["R-NHAN-HO-02"])
-    # ② hàng tiêu đề
-    i = _tim_hang_tieu_de(dau)
+    # ② hàng tiêu đề — MỘT hàm dùng chung với `de_xuat`
+    i = tim_hang_tieu_de(rows)
     if i is None:
         return _kq("DO", luat=["R-ANHXA-01"])
-    td = _cat_duoi_rong(dau[i])
+    td = ten_cot(rows, i)
     vt = van_tay_khuon(td)
     # ③ đã duyệt
     if vt in ban_da_duyet:

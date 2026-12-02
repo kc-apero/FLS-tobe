@@ -143,11 +143,12 @@ def test_DO_tep_rong_va_tep_khong_phai_utf8():
     assert r["ket"] == "DO" and r["luat"] in (["R-DOC-01"], ["R-ANHXA-01"])
 
 
-def test_hang_tieu_de_can_hang_sau_co_o_so_hoac_ngay():
-    van = "Cột một,Cột hai,Cột ba\nchữ,chữ,chữ\nchữ,chữ,chữ\n"              # hai hàng toàn chữ
+def test_hang_tieu_de_theo_quy_tac_chung_can_con_du_lieu_phia_sau_va_70_phan_tram_chu():
+    """Quy tắc CHUNG `nhan` ↔ `de_xuat` (02/12): nhiều ô chữ nhất · ≥ 3 · ≥ 70 % chữ · CÒN dữ liệu sau (⛔ đòi hàng sau có số/ngày)."""
+    assert nk.nhan(b"Cot mot,Cot hai,Cot ba\n", "x", {})["ket"] == "DO"                     # chỉ tiêu đề, 0 hàng sau
+    assert nk.nhan("Cột một,Cột hai,Cột ba\nchữ,chữ,chữ\n".encode(), "x", {})["ket"] == "KHUON_MOI"
+    van = "Cột một,Cột hai,5,6,7\nchữ,chữ,1,2,3\n"                                        # 2/5 chữ = 40 % < 70 %
     assert nk.nhan(van.encode(), "x", {})["ket"] == "DO"
-    van2 = "Cột một,Cột hai,Cột ba\nchữ,chữ,5\n"
-    assert nk.nhan(van2.encode(), "x", {})["ket"] == "KHUON_MOI"
 
 
 # ───────────────────────────── vân tay · tên tệp · tập kết cục ─────────────────────────────
