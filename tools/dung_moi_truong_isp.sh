@@ -435,8 +435,9 @@ MONG_HD1_CHAY=9845
 # ISP v3.2.2 · Q1 (WO-399, actor = tài khoản /login): nền 5.594 + 19 bài `tests/api/test_actor_phien.py` (15 bài Q1-1/2/3 + UI + 4 bài biên: cổng↔cửa giả · CLI `chay_cua` ×2 · script Cloud Run); `pytest --collect-only` đo 30/11 = 5613; tests/web 690 (⛔ thêm bài web; 5 bài cũ chỉ đổi 405→403).
 # ISP v3.2.2 · Q1 vòng sửa sau R1 `KQ-401` (WO-399): + 37 bài `tests/api/test_actor_phien.py` (19 → 56: loopback NO ×9 · thân xấu ×4 · gạch dưới/obs-fold/biến thể tên header ×13 · phien.js ×7 · GET qua chuỗi · tên thật); gộp THANG 5647 + 19 + 37: `pytest --collect-only` đo 30/11 = 5703; tests/web 690.
 # Nền lát 02/12 (orchestrator phiên session_015KvjqM1x8KQUwywqYDqfCD): gộp Q1 + CHUOI + N0 lên 8c71e8b+2f0b4da ⇒ đếm thu thập THẬT cây gộp: toàn bộ 6041 · tests/web 699 (⛔ cộng tay).
-MONG_PYTEST_TOAN_BO=6041
-MONG_PYTEST_WEB=699
+# Gộp lát 02/12 (orchestrator session_015KvjqM1x8KQUwywqYDqfCD): + A0212 + B0212 + D0212 + C0212 lên nền 6041/699 ⇒ đếm thu thập THẬT cây gộp c8a88a6: toàn bộ 6501 · tests/web 714 (⛔ cộng tay).
+MONG_PYTEST_TOAN_BO=6501
+MONG_PYTEST_WEB=714
 
 echo
 echo "══ KIỂM"
