@@ -50,6 +50,7 @@ sys.path.insert(0, str(GOC / "tools"))
 import chay_ri_thang as crt  # noqa: E402
 import ri_thang as rt  # noqa: E402
 from fls.nap_csv import khuon_anh_xa as k  # noqa: E402
+from fls.nap_csv.khai_ho import HO as HO_HOP_LE  # noqa: E402   # (bank, p100, h1000, plt) — họ của `ho_goi_y` (≠ `lo_repo.HO` dùng `fps`)
 
 THU_MUC_RI = "ri_chuan_hoa"
 HO_CHO_THIEU_CLI = "h1000,plt"          # quyết chủ D3 — CHỈ do CLI này bật (mặc định của `chay_ri_thang` giữ R0)
@@ -151,11 +152,15 @@ class KetQuaLo:
 
 
 def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dict], ham: HamLan, ncc: Any = None,
-              chuan_hoa_ca: bool = True, goi_de_xuat: bool = True) -> KetQuaLo:
+              chuan_hoa_ca: bool = True, goi_de_xuat: bool = True, ho_goi_y: dict[str, str | None] | None = None) -> KetQuaLo:
     """⭐ Một lượt qua TOÀN BỘ tệp (⛔ dừng ở tệp ĐỎ đầu tiên — người dùng thấy MỌI lỗi một lần).
     `chuan_hoa_ca=False` (bước `de_xuat` của Job) ⇒ chỉ nhận + đề xuất; ⛔ chép RI · ⛔ chuẩn hoá.
     `goi_de_xuat=False` (bước `chay` của Job) ⇒ tệp KHUON_MOI chỉ được GHI TÊN (`khuon_moi`) — ⛔ gọi `de_xuat` (tốn tiền khi THẬT, vô ích
-    vì bước `chay` dừng ở «chờ duyệt»)."""
+    vì bước `chay` dừng ở «chờ duyệt»).
+    `ho_goi_y` (WO-431) = `{tên tệp: họ chủ chọn | None}`, họ theo `khai_ho.HO` (bank · p100 · h1000 · plt):
+      · gợi ý ⛔ thuộc `HO` ⇒ tệp ĐỎ `R-HO-02`;
+      · tệp nhận `RI_KHOP` mà họ KHÁC gợi ý ⇒ tệp ĐỎ `R-HO-01: chủ chọn <họ> · tiêu đề khớp RI <họ>` (⛔ đi tiếp như RI);
+      · tệp `KHUON_MOI` có gợi ý ⇒ `de_xuat(…, ho=<gợi ý>)` (CHỈ truyền `ho` khi CÓ gợi ý — `None` ⇒ hành vi cũ)."""
     kq = KetQuaLo()
     dung: set[str] = set()
     for stt, (ten, nd) in enumerate(sorted(tep, key=lambda x: x[0]), 1):
@@ -163,7 +168,12 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
         ket = n.get("ket")
         kq.nhan.append({"ten": ten, "ket": ket, "ho": n.get("ho"), "luat": list(n.get("luat") or []),
                         "van_tay_khuon": n.get("van_tay_khuon", "")})
-        if ket not in k.KET_NHAN:
+        h = (ho_goi_y or {}).get(ten)
+        if h is not None and h not in HO_HOP_LE:
+            kq.do.append(f"`{ten}`: R-HO-02: gợi ý họ `{h}` ⛔ thuộc {list(HO_HOP_LE)}")
+        elif ket == "RI_KHOP" and h is not None and n.get("ho") != h:
+            kq.do.append(f"`{ten}`: R-HO-01: chủ chọn {h} · tiêu đề khớp RI {n.get('ho')}")
+        elif ket not in k.KET_NHAN:
             kq.do.append(f"`{ten}`: nhận khuôn trả kết cục `{ket}` ⛔ thuộc {k.KET_NHAN} (⛔ đo được ⇒ ĐỎ)")
         elif ket == "DO":
             kq.do.append(f"`{ten}`: ĐỎ nhận khuôn — luật {', '.join(n.get('luat') or ['⛔ nêu luật'])}")
@@ -171,7 +181,7 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
             kq.khuon_moi.append(ten)
             if not goi_de_xuat:
                 continue
-            b = ham.de_xuat(nd, ten, ky, ncc)
+            b = ham.de_xuat(nd, ten, ky, ncc, **({"ho": h} if h is not None else {}))
             thieu = kiem_ban_de_xuat(b) or kiem_hop_dong_de_xuat(b, n.get("van_tay_khuon"))
             if thieu:
                 kq.do.append(f"`{ten}`: đề xuất ánh xạ ⛔ hợp lệ — {'; '.join(thieu)}")
@@ -376,6 +386,17 @@ def ngoai_le(e: Exception, buoc: str, sk: Callable[..., None]) -> int:
     return KET_THOAT["DO_CHAY"]
 
 
+def doc_ho_goi_y(repo: Any, cn_doc: Any, lo_id: int, tep_ct: list[dict]) -> dict[str, str | None]:
+    """WO-431: gợi ý HỌ của chủ — `lo_repo.ho_goi_y_cua_lo(conn, lo_id) -> {tep_id: họ | None}` (làn C; bản mới nhất theo `sk_id` thắng:
+    `TAI_TEP` rồi `DOI_HO`) ⇒ đổi sang `{tên tệp: họ}`. `tep_id` ⛔ thuộc lô ⇒ bỏ qua (⛔ gán nhầm); hai tệp trùng TÊN ⇒ gợi ý của tệp
+    SAU (cũ → mới) thắng. `lo_repo` ⛔ có hàm ⇒ `LoiLo LAN_CHUA_GOP` (⛔ lặng lẽ bỏ qua lời chọn của chủ — Đ5)."""
+    ham = getattr(repo, "ho_goi_y_cua_lo", None)
+    if ham is None:
+        raise LoiLo("LAN_CHUA_GOP: thiếu `lo_repo.ho_goi_y_cua_lo` (làn C · WO-431) — gộp `isp/C0212` mới nhất vào nhánh này")
+    theo_id = ham(cn_doc, lo_id) or {}
+    return {t["ten"]: theo_id[t["tep_id"]] for t in tep_ct if t["tep_id"] in theo_id}
+
+
 def buoc_de_xuat(a: argparse.Namespace, repo: Any, kq: KetQuaLo, tep: list, sk: Callable[..., None], cn_ghi: Any, actor: str) -> int:
     """⭐ Đo thật #2 (lô 43582, 4 tệp): MỘT tệp hỏng đã làm chết CẢ lượt (`LoLa` ở `luu_ban_anh_xa` ⇒ ngoại lệ ⇒ tệp SAU ⛔ được đề xuất; bản của
     HR họ h1000 bảng lương rộng mang `quy_tac_dau=None`). Nay xử lý THEO TỪNG TỆP:
@@ -447,7 +468,9 @@ def chay_kho(a: argparse.Namespace) -> int:
     try:
         ky = a.ky = ky_tu_lo(lo["ky"])   # chế độ kho: kỳ là của LÔ (⛔ `--ky`)
         # `tep_goc_cua_lo` = mọi tệp vai `goc` KÈM nội dung (cũ → mới); `[]` = lô CÓ nhưng chưa tệp (Đ3 — khác ⛔ có lô)
-        tep = [(t["ten"], bytes(t["noi_dung"])) for t in repo.tep_goc_cua_lo(cn_doc, a.lo_id)]
+        tep_ct = repo.tep_goc_cua_lo(cn_doc, a.lo_id)
+        tep = [(t["ten"], bytes(t["noi_dung"])) for t in tep_ct]
+        ho_goi_y = doc_ho_goi_y(repo, cn_doc, a.lo_id, tep_ct)
         if not tep:
             sk("LOI", buoc=a.buoc, luat=["⛔ có tệp gốc nào trong lô (0 tệp)"])
             print(f"ĐỎ: lô {a.lo_id} ⛔ có tệp gốc nào")
@@ -460,7 +483,8 @@ def chay_kho(a: argparse.Namespace) -> int:
         ra_ngoai = rt.thu_muc_ngoai_repo(ra)
         ncc, nk = dung_ncc_de_xuat(a, ra_ngoai)
         try:
-            kq = phan_loai(tep, ky, ban, ham, ncc, chuan_hoa_ca=(a.buoc == "chay"), goi_de_xuat=(a.buoc == "de_xuat"))
+            kq = phan_loai(tep, ky, ban, ham, ncc, chuan_hoa_ca=(a.buoc == "chay"), goi_de_xuat=(a.buoc == "de_xuat"),
+                           ho_goi_y=ho_goi_y)
         finally:
             ghi_nk_de_xuat(ncc, nk, ky, ra_ngoai)
         in_ket_qua(kq)
