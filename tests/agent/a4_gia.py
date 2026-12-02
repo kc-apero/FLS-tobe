@@ -2,7 +2,7 @@
 """Dữ liệu BỊA RÕ RÀNG cho bài của `fls.agent.a4_soat` (WO-449 · làn 4A4) — ⛔ giá trị thật, ⛔ số TK, ⛔ tên người, ⛔ Số CT thật.
 
 Số CT dạng `TEST-<n>`, Diễn giải `DG-bia-<n>`, Source `R | TESTACC_<n>`. Đầu vào A1 · A2 · A3 GIẢ LẬP đúng `hop_dong_4a` + bảng chữ ký §1 của
-`WO-449`: khoá L1 theo TÊN canon; cột trùng tên theo `<tên> [<chữ cột>]` (GIẢ ĐỊNH 1 ghi ở BG-459).
+`WO-449`: hàng L1 khoá theo CHỮ CÁI canon `A…AL` + `khoa_ghep`/`Sổ`/`Mã TK` (hợp đồng c13c841); bài viết cột bằng TÊN cho dễ đọc ⇒ `k(tên)`.
 """
 from __future__ import annotations
 

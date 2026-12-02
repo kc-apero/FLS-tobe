@@ -28,6 +28,7 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
@@ -38,6 +39,7 @@ from fls.agent import hop_dong_4a as hd
 from fls.agent.chuoi import doc_json_tra_loi
 from fls.canon.o_loi import la_o_loi
 from fls.canon.spec import CANON_COLS
+from fls.cau_hinh.vendor import NHAN_RIENG, NHAN_THUONG
 from fls.ledger.final_rule import KHONG_TRA_LOI, MAC_DINH_THEO_KHOI, tinh_final, tinh_mid
 
 MAC_DINH = MAC_DINH_THEO_KHOI                      # MỘT chỗ khai (hop_dong_4a.py:10) — bài `is`
@@ -67,13 +69,12 @@ CCR_DONG_LUY_KE = "Accounting — Lũy kế biến động từ đầu kỳ"
 CCR_DONG_TRONG = ("EBT — số dư cuối ngày (Treasury)", "EBA — số dư cuối ngày (Accounting)", "DIF = Treasury − Accounting")
 CCR_CHUA_DO = "chưa đo được"
 THANG_ANH = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-COT_BAT_THUONG = ("ma", "muc_do", "khoa_ghep", "khoi", "chi_tiet", "phep_goi_y", "trang_thai")
+COT_BAT_THUONG = ("ma", "muc_do", "khoa_ghep", "khoi", "chi_tiet", "phep_goi_y", "trang_thai", "nguon_de_xuat", "ly_do_de_xuat")
 COT_HD1 = ("khoi", "so_o", "khop", "lech", "trong", "khac_as_is", "ty_le")
 MA_PHEP = ("A4-01", "A4-02", "A4-03", "A4-04", "A4-05", "A4-06", "A4-07", "A4-08", "A4-09", "A4-10", "A4-12", "A4-13", "A4-14", "A4-15")
 #: Phép sửa mặc định của MÃ theo mã bất thường (bảng — ⛔ nằm trong prompt). Phép hợp lệ xem `_hop_le`.
 PHEP_MAC_DINH = {"A4-02": "GO_GHEP", "A4-03": "GO_GHEP", "A4-06": "GO_GHEP"}
-MA_SUA_DUOC = ("A4-02", "A4-03", "A4-04", "A4-05", "A4-06", "A4-09")
-MA_CAP_DONG = ("A4-02", "A4-03", "A4-04", "A4-05", "A4-06", "A4-09")           # chạy lại ở V2
+MA_SUA_DUOC = ("A4-02", "A4-03", "A4-04", "A4-05", "A4-06")                   # A4-09 = lỗi CẤU HÌNH ⇒ ⛔ tự sửa (R1-02)
 
 # ───────────────────────────── cột L1 ─────────────────────────────
 _CHU_HOP_LE = frozenset(c.letter for c in CANON_COLS)
@@ -186,13 +187,15 @@ class BatThuong:
     phep_goi_y: str = ""
     trang_thai: str = "CHI_BAO"
     nguon_o: str = ""                                # nguồn ô (cho chọn phép)
+    nguon_de_xuat: str = ""                          # R1-04: AI đề xuất phép (`MA` | `MODEL`) — ghi ra BAT_THUONG vì `sua` ⛔ có tệp ra
+    ly_do_de_xuat: str = ""
     co_pm: bool = False
 
     def khoa(self) -> tuple[str, str, str]:
         return (self.ma, self.kg, self.khoi)
 
     def hang(self) -> list[str]:
-        return [self.ma, self.muc_do, self.kg, self.khoi, self.chi_tiet, self.phep_goi_y, self.trang_thai]
+        return [self.ma, self.muc_do, self.kg, self.khoi, self.chi_tiet, self.phep_goi_y, self.trang_thai, self.nguon_de_xuat, self.ly_do_de_xuat]
 
 
 @dataclass
@@ -381,8 +384,9 @@ def phep_a4_01(ctx: Ctx, itl: list[list[str]]) -> tuple[list[BatThuong], str]:
             do(f"{h}: số dòng gốc ≠ RI + rỗng + bỏ + ngoài kỳ ({n_goc} ≠ {n_ri}+{n_rong}+{n_bo}+{n_ng})")
         try:
             for ve, mong, ri_v in (("no", sg.get("no_mong"), no_ri), ("co", sg.get("co_mong"), co_ri)):
-                if mong is None:
-                    continue
+                if mong is None:                         # R1-01: vế Σ gốc↔RI ⛔ được biến mất im lặng ⇒ `chưa đo được` (Đ5)
+                    ctx.chua_do.append(f"A4-01: `doi_chieu_a1[{h}]` thiếu `sigma.{ve}_mong` — ⛔ đo được vế Σ gốc↔RI")
+                    return bt, "CHUA_DO"
                 phu = Decimal(str(bo.get(ve, 0) or 0)) + Decimal(str(ng.get(ve, 0) or 0))
                 if Decimal(str(mong)) != ri_v + phu:
                     do(f"{h}: Σ {'Nợ' if ve == 'no' else 'Có'} gốc ≠ RI + bỏ + ngoài kỳ (lệch khác 0)")
@@ -596,27 +600,39 @@ def phep_a4_08(ctx: Ctx) -> tuple[list[BatThuong], str]:
     return ra, ("BAT_THUONG" if ra else "XANH")
 
 
-def phep_a4_09(ctx: Ctx, view, chi: set | None) -> tuple[list[BatThuong], str]:
-    """A4-09 — Vendor ngoài IX.VEN · CDT1 lạ · `cach_tinh` lạ (ĐỎ có tên)."""
+def phep_a4_09(ctx: Ctx, view) -> tuple[list[BatThuong], str]:
+    """A4-09 — lỗi CẤU HÌNH có tên (ĐỎ), ⛔ tự sửa (R1-02: `DUA_HANG_CHO` dòng L1 ⛔ xoá được lỗi cấu hình; ⛔ V2; `ket` ⛔ DAT tới khi cấu hình sửa).
+    · (a) vendor của hàng PLT ∉ IX.VEN · (b) dòng IX.VEN có `cach_tinh` ∉ {Max · VD341 · VD428 · VD444 · VD62 · thường} hay CDT1 ∉ danh sách CDT1
+      — `cach_tinh` là thuộc tính của dòng IX.VEN (⛔ cột PLT; quyết orchestrator R1-03, ⛔ đổi hợp đồng) nên TRA theo vendor.
+    · (c) ô Final có vendor ∉ IX.VEN hoặc CDT1 ∉ danh sách (chỉ báo, kèm `khoa_ghep`).
+    `tham_chieu`: `ven` = {vendor: [cach_tinh của các dòng IX.VEN]} · `cdt1` · `cach_tinh` (tập hợp lệ; vắng ⇒ `NHAN_RIENG` + `thường`) · `ven_cdt1` (tuỳ chọn)."""
     tc = ctx.tc or {}
-    if not all(tc.get(x) is not None for x in ("ven", "cdt1", "cach_tinh")):
-        if chi is None:
-            ctx.chua_do.append("A4-09: ⛔ có danh mục `ven` · `cdt1` · `cach_tinh` (`--tham-chieu`) — ⛔ đo được")
+    ctx.dem["a4_09_ven_dong"] = ctx.dem["a4_09_plt_dong"] = 0
+    ven = tc.get("ven")
+    if not isinstance(ven, Mapping) or not ven or tc.get("cdt1") is None:
+        ctx.chua_do.append("A4-09: ⛔ có danh mục `ven` ({vendor: [cach_tinh]}, không rỗng) · `cdt1` (`--tham-chieu` hay ảnh cấu hình) — ⛔ đo được")
         return [], "CHUA_DO"
-    ra = []
-    for d in ctx.dongs:
-        if chi is not None and d.kg not in chi:
-            continue
-        for k, ten, ds in (("cdt1", "cdt1", tc["cdt1"]), ("id_payee", "vendor", tc["ven"])):
+    hop_le = set(tc.get("cach_tinh") or (*NHAN_RIENG, NHAN_THUONG))
+    ra: list[BatThuong] = []
+    for v, cts in sorted(ven.items()):                                   # (b) cấu hình IX.VEN
+        for ct in sorted(set(map(str, cts or ()))):
+            ctx.dem["a4_09_ven_dong"] += 1
+            if ct not in hop_le:
+                ra.append(BatThuong("A4-09", "DO", chi_tiet=f"IX.VEN: vendor {v} có cach_tinh ngoài tập hợp lệ: {ct}"))
+    for v, cs in sorted((tc.get("ven_cdt1") or {}).items()):
+        for c in sorted(set(map(str, cs or ()))):
+            if c not in tc["cdt1"]:
+                ra.append(BatThuong("A4-09", "DO", chi_tiet=f"IX.VEN: vendor {v} có cdt1 ngoài danh sách CDT1: {c}"))
+    for r in ctx.k2.get("plt") or []:                                    # (a) vendor của hàng PLT
+        ctx.dem["a4_09_plt_dong"] += 1
+        pv = _s(r.get("Mã đối tác (ID Payee)"))
+        if pv and pv not in ven:
+            ra.append(BatThuong("A4-09", "DO", _s(r.get("khoa_ghep")), "", f"PLT: vendor ngoài IX.VEN: {pv}"))
+    for d in ctx.dongs:                                                  # (c) ô Final
+        for k, ten, ds in (("cdt1", "cdt1", tc["cdt1"]), ("id_payee", "vendor", ven)):
             o = view[d.kg]["o"][k]
             if o.final and o.final not in ds:
-                ra.append(BatThuong("A4-09", "DO", d.kg, k, f"{ten} ngoài danh mục: {o.final}", "DUA_HANG_CHO" if o.final_nguon.split(':')[0] != "NGUOI" else "DOI_NHAN",
-                                    o.final_nguon.split(":")[0], co_pm=bool(_g(view[d.kg]["r"], CHU_PM_LINE))))
-    if chi is None:
-        for r in ctx.k2.get("plt") or []:
-            ct = _s(r.get("cach_tinh"))
-            if ct and ct not in tc["cach_tinh"]:
-                ra.append(BatThuong("A4-09", "DO", _s(r.get("khoa_ghep")), "", f"cach_tinh ngoài danh mục: {ct}", ""))
+                ra.append(BatThuong("A4-09", "DO", d.kg, k, f"{ten} ngoài danh mục: {o.final}", "", nguon_o=o.final_nguon.split(":")[0]))
     return ra, ("BAT_THUONG" if ra else "XANH")
 
 
@@ -852,12 +868,10 @@ def chay_phep_cap_dong(ctx: Ctx, view, chi: set | None) -> tuple[list[BatThuong]
     bt += phep_a4_04(ctx, view, chi)
     bt += phep_a4_05(ctx, view, chi)
     bt += phep_a4_06(ctx, view, chi)
-    r09, tt["A4-09"] = phep_a4_09(ctx, view, chi)
-    bt += r09
     return bt, tt
 
 
-def _tt_phep(co: bool, bt: list[BatThuong], ma: str) -> str:
+def _tt_phep(bt: list[BatThuong], ma: str) -> str:
     return "BAT_THUONG" if any(b.ma == ma for b in bt) else "XANH"
 
 
@@ -884,6 +898,8 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
     cap_dong, t_cd = chay_phep_cap_dong(ctx, view, None)
     bt += cap_dong
     tt_phep.update(t_cd)
+    r09, tt_phep["A4-09"] = phep_a4_09(ctx, view)
+    bt += r09
     r07, ccr, tt_phep["A4-07"] = phep_a4_07(ctx, view)
     bt += r07
     r08, tt_phep["A4-08"] = phep_a4_08(ctx)
@@ -895,10 +911,10 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
     bt += r15
     bt += phep_nguon(ctx)
     for ma in ("A4-02", "A4-04", "A4-05", "A4-06"):
-        tt_phep[ma] = _tt_phep(True, bt, ma)
+        tt_phep[ma] = _tt_phep(bt, ma)
     for ma in ("A4-03", "A4-09", "A4-07", "A4-08", "A4-10", "A4-13", "A4-14", "A4-15", "A4-01"):
         if tt_phep[ma] in ("XANH", "BAT_THUONG"):
-            tt_phep[ma] = _tt_phep(True, bt, ma)
+            tt_phep[ma] = _tt_phep(bt, ma)
 
     # ── A4-11: sửa ──
     sua: list[dict] = []
@@ -927,7 +943,7 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
         if b.ma not in s["ma_bat_thuong"]:
             s["ma_bat_thuong"].append(b.ma)
         b.trang_thai = "DA_SUA" if phep in hd.PHEP_SUA_A4_TU_AP else "CHO_NGUOI"
-        b.phep_goi_y = phep
+        b.phep_goi_y, b.nguon_de_xuat, b.ly_do_de_xuat = phep, nguon, ly
         if phep == "GO_GHEP":
             st.go_ghep.add(b.kg)
             da_ap.add(b.kg)
@@ -938,9 +954,6 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
     sua = list(chon.values())
     ctx.dem["v1_tu_ap"] = sum(1 for s in sua if s["trang_thai"] == "DA_AP")
     ctx.dem["v1_cho_nguoi"] = sum(1 for s in sua if s["trang_thai"] == "CHO_NGUOI")
-    for b in bt:
-        if b.trang_thai == "CHI_BAO" and b.ma in MA_SUA_DUOC and not b.kg:
-            b.trang_thai = "CHI_BAO"
 
     # ── V2: chạy lại CHỈ trên dòng vừa sửa; còn lỗi ⇒ hàng chờ (⛔ vòng 3) ──
     view2 = dung_view(ctx, st) if da_ap else view

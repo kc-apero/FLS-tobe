@@ -44,7 +44,7 @@ bash tools/staging/07_link_web.sh --project fp-a-project --che-do ghi --nguoi-ky
 Cờ `--that` **là lời xác nhận của chủ** rằng dữ liệu sổ đi qua OpenRouter (bên thứ ba, ZDR).
 
 ```bash
-bash tools/staging/13_job_lo.sh --project fp-a-project --kiem                       # chỉ ĐỌC — xem BÁO CÁO; ĐỎ ở mục ảnh/job cũ là bình thường trước khi dựng
+bash tools/staging/13_job_lo.sh --project fp-a-project --kiem                       # chỉ ĐỌC; ⛔ có `mong` số mục ĐỎ (chưa đo ở GCP thật) — gửi nguyên BÁO CÁO cho orchestrator đối chiếu
 bash tools/staging/13_job_lo.sh --project fp-a-project --that --mo-hinh sonnet      # mong: KẾT: ĐẠT · "chế độ job: THẬT (sonnet)"
 ```
 
@@ -63,7 +63,7 @@ FLS_KT_CHO_TRA=1 python tools/in_khoa_bam.py --in-khoa --sa-json <tệp khoá SA
 
 ```bash
 bash tools/staging/14_khoa_bam_4a.sh --project fp-a-project --kiem
-# mong: KẾT: ĐỎ lần đầu — ĐỎ ĐÚNG ở "bí mật có ≥ 1 phiên bản", "SA là người đọc", "Job mang biến FLS_4A_KHOA_BAM_BI_MAT" (chưa nạp)
+# mong lần đầu: KẾT: ĐỎ (4 mục ĐỎ) — ĐÚNG ở "bí mật có ≥ 1 phiên bản" (0), và ba mục ⛔ đo được vì bí mật chưa có/Job chưa mang biến: "SA là người đọc" · "chỉ có đúng MỘT người đọc" · "Job mang biến FLS_4A_KHOA_BAM_BI_MAT"
 bash tools/staging/14_khoa_bam_4a.sh --project fp-a-project
 # hỏi khoá bằng `read -s` (⛔ hiện): dán 64 hex. mong: KẾT: ĐẠT · "0 mục ĐỎ" · 6 mục (1 thông tin + 5 ĐẠT)
 bash tools/staging/14_khoa_bam_4a.sh --project fp-a-project --kiem
@@ -101,6 +101,8 @@ gcloud run jobs executions list --job fls-staging-lo --region asia-southeast1 --
 
 ```bash
 bash tools/staging/13_job_lo.sh --project fp-a-project --that --mo-hinh sonnet --sa-tu-actas    # mong: KẾT: ĐẠT; bấm lại
+bash tools/staging/14_khoa_bam_4a.sh --project fp-a-project --kiem     # ⭐ BẮT BUỘC sau khi chạy lại 13 (`--set-env-vars` xoá FLS_4A_KHOA_BAM_BI_MAT); mong KẾT: ĐẠT
+# ĐỎ ở "Job mang biến …" ⇒ chạy `14` KHÔNG `--kiem` (bí mật còn ⇒ ⛔ hỏi lại khoá, ⛔ thêm phiên bản)
 ```
 
 ## Gửi lại cho orchestrator

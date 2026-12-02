@@ -139,14 +139,21 @@ def doc_mapping(p: Path) -> dict[str, str]:
 def doc_tham_chieu(p: Path) -> dict:
     d = doc_json(p, "--tham-chieu")
     try:
-        return {"ven": set(d["ven"]), "cdt1": set(d["cdt1"]), "cach_tinh": set(d["cach_tinh"]),
-                "hd_can_phan_bo": {str(k): str(v or "") for k, v in dict(d["hd_can_phan_bo"]).items()}}
-    except (KeyError, TypeError, ValueError) as e:
-        raise LoiChay4A(f"--tham-chieu: thiếu/sai khoá `ven` · `cdt1` · `cach_tinh` · `hd_can_phan_bo` ({type(e).__name__})") from e
+        if not isinstance(d["ven"], dict):
+            raise TypeError("ven ⛔ phải {vendor: [cach_tinh]}")
+        tc = {"ven": {str(k): [str(x) for x in v] for k, v in d["ven"].items()}, "cdt1": set(d["cdt1"]),
+              "hd_can_phan_bo": {str(k): str(v or "") for k, v in dict(d["hd_can_phan_bo"]).items()}}
+        if d.get("cach_tinh") is not None:
+            tc["cach_tinh"] = set(d["cach_tinh"])
+        if d.get("ven_cdt1") is not None:
+            tc["ven_cdt1"] = {str(k): [str(x) for x in v] for k, v in d["ven_cdt1"].items()}
+        return tc
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise LoiChay4A(f"--tham-chieu: thiếu/sai khoá `ven` ({{vendor: [cach_tinh]}}) · `cdt1` · `hd_can_phan_bo` ({type(e).__name__})") from e
 
 
 def tham_chieu_tu_fixture() -> dict | None:
-    """Danh mục A4-09/A4-15 từ ẢNH cấu hình ĐÃ CÓ trong repo (`tests/fixture/cau_hinh/` — không PII; có trong ảnh Docker): vendor · `cach_tinh` ← `ix_ven.json` ·
+    """Danh mục A4-09/A4-15 từ ẢNH cấu hình ĐÃ CÓ trong repo (`tests/fixture/cau_hinh/` — không PII; có trong ảnh Docker): {vendor: [cach_tinh]} ← `ix_ven.json` ·
     CDT1 ← `cdt_correct.json` (`cdt1_chuan` khác nhau) · HD cần phân bổ + Method ← `mapping_master_cfg.json`. Đọc TRƯỚC hai cửa sổ cách ly (đây là
     cấu hình của A4, ⛔ dữ liệu của A2/A3). Thiếu tệp ⇒ `None` (⇒ A4-09/A4-15 `chưa đo được`). `--tham-chieu` đè."""
     d = GOC / "tests" / "fixture" / "cau_hinh"
@@ -159,7 +166,11 @@ def tham_chieu_tu_fixture() -> dict | None:
 
     def chu(o: Any) -> str:
         return str((o or {}).get("chu") or "").strip() if isinstance(o, dict) else ""
-    return {"ven": {chu(r.get("vendor")) for r in ven} - {""}, "cach_tinh": {chu(r.get("cach_tinh")) for r in ven} - {""},
+    theo_ven: dict[str, set[str]] = {}
+    for r in ven:
+        if chu(r.get("vendor")):
+            theo_ven.setdefault(chu(r.get("vendor")), set()).add(chu(r.get("cach_tinh")))
+    return {"ven": {v: sorted(c - {""}) for v, c in theo_ven.items()},             # vendor → cach_tinh của các dòng IX.VEN (A4-09 b)
             "cdt1": {chu(r.get("cdt1_chuan")) for r in cdt} - {""},
             "hd_can_phan_bo": {chu(r.get("hd_code")): chu(r.get("method_cfa2")) for r in mm
                                if chu(r.get("need_cfa2")).lower() == "need to allocate to cfa2" and chu(r.get("hd_code"))}}
@@ -243,8 +254,9 @@ def dung_doi_chieu_a1(ri: dict[str, list[dict]], a1: dict | None) -> tuple[dict,
             g["no"] += a
             g["co"] += b
         dc = {"so_dong_ri": len(dong), "sigma": {"no_ri": format(n_no, "f"), "co_ri": format(n_co, "f")},
-              hd.KHOA_DOI_CHIEU_THEO_NHOM: {k: {"n": v["n"], "no": format(v["no"], "f"), "co": format(v["co"], "f")} for k, v in nhom.items()},
-              "o_tien_xau": xau}
+              hd.KHOA_DOI_CHIEU_THEO_NHOM: {k: {"n": v["n"], "no": format(v["no"], "f"), "co": format(v["co"], "f")} for k, v in nhom.items()}}
+        if xau:
+            ghi.append(f"họ `{ho}`: {xau} dòng RI có ô tiền ⛔ phải số (bỏ khỏi Σ RI)")
         g1 = (a1 or {}).get(ho)
         if g1:
             sg = g1.get("sigma") or {}
@@ -443,8 +455,6 @@ def main(argv: list[str] | None = None) -> int:
     if a.that and not a.mo_hinh:
         print("⛔ `--that` đòi `--mo-hinh sonnet|opus`")
         return KET_THOAT["DO_DAU_VAO"]
-    if not a.that and a.mo_hinh:
-        a.mo_hinh = a.mo_hinh                                       # GIẢ: bỏ qua (0 lời gọi)
     for ten in ("thu_muc", "ra", "mapping_master", "luat", "tham_chieu", "lich_su", "doi_chieu", "dap_an_hd1"):
         v = getattr(a, ten)
         if v:

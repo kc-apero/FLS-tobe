@@ -17,7 +17,7 @@ from tests.agent import a4_gia as g
 
 CHAM = ("fls.db", "fls.repo", "fls.api", "fls.web", "psycopg")
 #: Danh mục tham chiếu ĐỦ cho dữ liệu bịa (gồm 5 mặc định cũ của `final_rule` để bài A4-05 ⛔ vướng A4-09).
-TC_MAC_DINH = {"ven": {"VD0", "VD1", "VD3", "VD7", "VD9"}, "cdt1": {"C1", "C2", "SHQ2 | Headquarters2"}, "cach_tinh": {"thường"},
+TC_MAC_DINH = {"ven": {v: ["thường"] for v in ("VD0", "VD1", "VD3", "VD7", "VD9")}, "cdt1": {"C1", "C2", "SHQ2 | Headquarters2"}, "cach_tinh": {"Max", "VD341", "VD428", "VD444", "VD62", "thường"},
                "hd_can_phan_bo": {}}
 
 
@@ -154,6 +154,17 @@ def test_A4_01_thieu_sigma_la_DO_khong_do_duoc_D5():
     dc["bank"]["sigma"] = {}
     kq = chay(rows, dc=dc)
     assert kq["ket"] == "DO" and any("A4-01" in c for c in kq["chua_do"])
+
+
+@pytest.mark.parametrize("khoa", ["no_mong", "co_mong"])
+def test_A4_01_vang_sigma_no_mong_hoac_co_mong_la_chua_do_DO_R1_01(khoa):
+    """R1-01: vế Σ gốc↔RI ⛔ được biến mất im lặng — vắng khai ⇒ `chưa đo được` (cùng khuôn `so_dong_goc` vắng), ⛔ `DAT`."""
+    rows = sach()
+    dc = g.a1(rows)
+    del dc["bank"]["sigma"][khoa]
+    kq = chay(rows, dc=dc)
+    assert kq["ket"] == "DO" and kq["trang_thai_phep"]["A4-01"] == "CHUA_DO" and any("A4-01" in c and khoa in c for c in kq["chua_do"])
+    assert kq["itl_adjust"]["chan"] == ["A4-01"] and kq["itl_adjust"]["hang"] == []
 
 
 def test_A4_01_doi_chieu_A1_rong_la_DO_mau_so_0_D3():
@@ -440,16 +451,56 @@ def test_cot_phan_bo_PLT_dung_hop_dong():
     assert set(pb("a", "b", "c", "1", "1", "1", "1")) == set(hd.COT_PLT_PHAN_BO)
 
 
-TC = {"ven": {"VD1", "VD7"}, "cdt1": {"C1", "C2"}, "cach_tinh": {"thường"}, "hd_can_phan_bo": {"HD-API": "Method-X", "HD-BUT": ""}}
+TC = {"ven": {"VD1": ["thường"], "VD7": ["thường", "VD341"]}, "cdt1": {"C1", "C2"}, "cach_tinh": {"Max", "VD341", "VD428", "VD444", "VD62", "thường"}, "hd_can_phan_bo": {"HD-API": "Method-X", "HD-BUT": ""}}
 
 
-def test_A4_09_vendor_ngoai_IX_VEN_cdt1_la_cach_tinh_la_do_co_ten():
+def _chi_tiet_09(kq):
+    return " | ".join(b[kq["bat_thuong"]["cot"].index("chi_tiet")] for b in ma_cua(kq, "A4-09"))
+
+
+def test_A4_09_vendor_cdt1_ngoai_danh_muc_la_loi_CAU_HINH_co_ten_khong_tu_sua_va_ket_DO_R1_02():
+    """R1-02: A4-09 là lỗi CẤU HÌNH — `DUA_HANG_CHO` dòng L1 ⛔ xoá được nó; sau V2 vẫn ĐỎ, ⛔ `ket = DAT`, ⛔ xoá ô Final."""
     rows = [g.ghep_pm(g.dong_l1(1), cdt1="C9"), g.dong_l1(2)]
-    k3 = g.a3([g.de_xuat(2, "id_payee", "VD404")])
-    k2 = g.a2(rows, plt=[plt_hang(1, cdt1="C1", chia_pe="1", chia_pm="1", pe="1", pm="1", cach_tinh="la-hoac")])
-    kq = chay(rows, k2=k2, k3=k3, tham_chieu=TC, tu_ap=False)
-    chi = " ".join(b[kq["bat_thuong"]["cot"].index("chi_tiet")] for b in ma_cua(kq, "A4-09"))
-    assert "cdt1" in chi and "vendor" in chi and "cach_tinh" in chi and kq["ket"] == "DO"
+    kq = chay(rows, k3=g.a3([g.de_xuat(2, "id_payee", "VD404")]), tham_chieu=TC)
+    assert "cdt1" in _chi_tiet_09(kq) and "vendor" in _chi_tiet_09(kq) and kq["ket"] == "DO"
+    assert tt(kq, "A4-09") == ["CHI_BAO", "CHI_BAO"] and kq["sua"] == [] and kq["hang_cho_a4"]["hang"] == []
+    assert o_itl(kq, 0, "Chủ dự toán (CDT1) | Final") == "C9" and o_itl(kq, 1, "Mã đối tác (ID Payee) | Final") == "VD404"      # ô ⛔ bị xoá
+
+
+def test_A4_09_a_vendor_cua_dong_PLT_ngoai_IX_VEN_la_DO_co_ten():
+    rows = [g.dong_l1(1, Y="VD7")]
+    kq = chay(rows, k2=g.a2(rows, plt=[plt_hang(1, payee="VD404")]), tham_chieu=TC)
+    assert "PLT: vendor" in _chi_tiet_09(kq) and kq["ket"] == "DO" and kq["dem"]["a4_09_plt_dong"] == 1
+    assert ma_cua(chay(rows, k2=g.a2(rows, plt=[plt_hang(1, payee="VD7")]), tham_chieu=TC), "A4-09") == []
+
+
+def test_A4_09_b_cach_tinh_cua_dong_IX_VEN_ngoai_tap_la_DO_co_ten_va_tra_theo_vendor():
+    rows = [g.dong_l1(1)]
+    tc = {**TC, "ven": {"VD1": ["thường"], "VD7": ["CACH-LA"]}}
+    kq = chay(rows, tham_chieu=tc)
+    assert "IX.VEN: vendor" in _chi_tiet_09(kq) and "cach_tinh" in _chi_tiet_09(kq) and kq["ket"] == "DO"
+    assert kq["dem"]["a4_09_ven_dong"] == 2                                        # mẫu số: số (vendor, cach_tinh) ĐÃ đo (Đ3)
+    assert ma_cua(chay(rows, tham_chieu=TC), "A4-09") == [] and chay(rows, tham_chieu=TC)["dem"]["a4_09_ven_dong"] == 3
+
+
+def test_A4_09_b_cdt1_cua_dong_IX_VEN_ngoai_danh_sach_CDT1_la_DO():
+    rows = [g.dong_l1(1)]
+    kq = chay(rows, tham_chieu={**TC, "ven_cdt1": {"VD1": ["C9"]}})
+    assert "IX.VEN: vendor" in _chi_tiet_09(kq) and "cdt1" in _chi_tiet_09(kq) and kq["ket"] == "DO"
+
+
+def test_A4_09_ven_khong_phai_anh_xa_vendor_cach_tinh_la_chua_do_khong_xanh_ngam():
+    rows = [g.dong_l1(1)]
+    kq = chay(rows, tham_chieu={**TC, "ven": {"VD1", "VD7"}})
+    assert kq["ket"] == "DO" and any("A4-09" in c for c in kq["chua_do"])
+    kq = chay(rows, tham_chieu={**TC, "ven": {}})
+    assert kq["ket"] == "DO" and any("A4-09" in c for c in kq["chua_do"])           # IX.VEN rỗng ⇒ mẫu số 0
+
+
+def test_A4_09_khong_doc_cot_cach_tinh_o_hang_PLT():
+    rows = [g.dong_l1(1, Y="VD7")]
+    kq = chay(rows, k2=g.a2(rows, plt=[plt_hang(1, cach_tinh="la-hoac")]), tham_chieu=TC)
+    assert ma_cua(kq, "A4-09") == []                                                # `cach_tinh` ⛔ phải cột PLT (hợp đồng ⛔ khai)
 
 
 def test_A4_09_xanh_khi_trong_danh_muc_va_DO_chua_do_duoc_khi_thieu_danh_muc():
@@ -738,3 +789,14 @@ def test_o_L1_la_o_loi_N_A_thanh_Need_to_manual_input_iferror():
     rows = [g.ghep_pm(g.dong_l1(1), hd="#N/A (Did not find value)")]
     kq = chay(rows)
     assert o_itl(kq, 0, "Budget Code (HDCode) | Classifying") == g.NEED and o_itl(kq, 0, "Budget Code (HDCode) | Final") == ""
+
+
+def test_BAT_THUONG_ghi_nguon_de_xuat_va_ly_do_cua_mo_hinh_R1_04():
+    kq = chay(op03(), ncc=GiaA4({"x1": {"phep": "GO_GHEP", "ly_do": "ly-do-mo-hinh-bia"}}), mo_hinh_a4="claude-opus-5-5", mo_hinh_lam=("claude-sonnet-5-5",))
+    cot = kq["bat_thuong"]["cot"]
+    assert cot[-2:] == ["nguon_de_xuat", "ly_do_de_xuat"] and list(cot) == list(s4.COT_BAT_THUONG)
+    hang = {h[cot.index("khoa_ghep")]: h for h in ma_cua(kq, "A4-02")}
+    assert hang[g.khoa(1)][cot.index("nguon_de_xuat")] == "MODEL" and hang[g.khoa(1)][cot.index("ly_do_de_xuat")] == "ly-do-mo-hinh-bia"
+    assert hang[g.khoa(2)][cot.index("nguon_de_xuat")] == "MODEL"
+    kq0 = chay(op03())
+    assert {h[cot.index("nguon_de_xuat")] for h in ma_cua(kq0, "A4-02")} == {"MA"}

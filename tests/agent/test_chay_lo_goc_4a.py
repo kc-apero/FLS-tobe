@@ -123,7 +123,7 @@ def test_dau_cuoi_thu_muc_ri_khop_ra_ITL_ADJUST_qua_chay_4a(tmp_path, monkeypatc
     monkeypatch.setattr(c4, "A2", t4.a2_gia)
     monkeypatch.setattr(c4, "A3", t4.a3_gia)
     tc = tmp_path / "tc.json"
-    tc.write_text(json.dumps({"ven": [], "cdt1": ["C1"], "cach_tinh": [], "hd_can_phan_bo": {}}), encoding="utf-8")
+    tc.write_text(json.dumps({"ven": {"VD1": ["thường"]}, "cdt1": ["C1"], "hd_can_phan_bo": {}}), encoding="utf-8")
     monkeypatch.setenv("FLS_4A_MAPPING_MASTER", str(mm))
     monkeypatch.setenv("FLS_4A_THAM_CHIEU", str(tc))
     ra = tmp_path / "ra"
@@ -179,7 +179,7 @@ def test_nap_cau_hinh_4a_dung_hai_tep_700_tu_kho_va_khong_chua_khoa(tmp_path, mo
     assert set(p) == {"FLS_4A_MAPPING_MASTER", "FLS_4A_THAM_CHIEU"}
     assert json.loads(Path(p["FLS_4A_MAPPING_MASTER"]).read_text(encoding="utf-8")) == {t4.SOURCE: "LE1"}
     tc = json.loads(Path(p["FLS_4A_THAM_CHIEU"]).read_text(encoding="utf-8"))
-    assert tc == {"ven": ["VD1", "VD7"], "cdt1": ["C1", "C2"], "cach_tinh": ["thường"], "hd_can_phan_bo": {"HD-API": "Method-X", "HD-BUT": ""}}
+    assert tc == {"ven": {"VD1": ["thường"], "VD7": ["thường"]}, "cdt1": ["C1", "C2"], "hd_can_phan_bo": {"HD-API": "Method-X", "HD-BUT": ""}}
     for f in p.values():
         assert oct(Path(f).stat().st_mode & 0o777) == "0o600"
 
@@ -260,7 +260,7 @@ def test_kho_chay_4a_dung_cau_hinh_tu_kho_ghi_ra_ITL_va_su_kien_XONG(tmp_path, m
     def cau(cn, tam):
         mm, tc = tam / "mm.json", tam / "tc.json"
         mm.write_text(json.dumps({t4.SOURCE: "LE1"}), encoding="utf-8")
-        tc.write_text(json.dumps({"ven": [], "cdt1": ["C1"], "cach_tinh": [], "hd_can_phan_bo": {}}), encoding="utf-8")
+        tc.write_text(json.dumps({"ven": {"VD1": ["thường"]}, "cdt1": ["C1"], "hd_can_phan_bo": {}}), encoding="utf-8")
         vet["tam"] = tam
         return {"FLS_4A_MAPPING_MASTER": str(mm), "FLS_4A_THAM_CHIEU": str(tc)}
     monkeypatch.setattr(clg, "nap_cau_hinh_4a", cau)

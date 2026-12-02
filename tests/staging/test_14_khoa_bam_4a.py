@@ -213,7 +213,7 @@ def test_lenh_ghi_nam_trong_tap_cho_phep_khong_xoa_khong_compute(g14):
 
 def test_kiem_lan_dau_DO_chi_doc_khong_ghi_gi(g14):
     r = g14.chay("--kiem")
-    assert r.returncode == 1 and "KẾT: ĐỎ" in r.stdout
+    assert r.returncode == 1 and "KẾT: ĐỎ" in r.stdout and "(4 mục ĐỎ)" in r.stdout                  # R1-07: `mong` = 4 (đo), ⛔ chỉ "ĐỎ"
     assert all(_doc_lenh(l) for l in g14.lenh()), g14.lenh()
     assert not g14.stdin.exists()
 

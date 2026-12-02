@@ -76,7 +76,7 @@ def gia(monkeypatch):
     monkeypatch.delenv(hd.BIEN_KHOA_BAM, raising=False)
 
 
-TC = {"ven": [], "cdt1": ["C1"], "cach_tinh": [], "hd_can_phan_bo": {}}
+TC = {"ven": {"VD1": ["thường"]}, "cdt1": ["C1"], "hd_can_phan_bo": {}}
 
 
 def chay(lo, *them, tham_chieu=True):
@@ -348,15 +348,18 @@ def test_that_A3_dung_mo_hinh_lam_A4_dung_mo_hinh_khac_va_soat_nhan_ncc(lo, monk
 def test_tham_chieu_tu_anh_cau_hinh_repo_khong_pii_du_ba_khoa(monkeypatch):
     monkeypatch.undo()                                                          # bỏ vá autouse: đọc ảnh THẬT trong repo
     tc = c4.tham_chieu_tu_fixture()
-    assert tc is not None and set(tc) == {"ven", "cdt1", "cach_tinh", "hd_can_phan_bo"}
+    assert tc is not None and set(tc) == {"ven", "cdt1", "hd_can_phan_bo"}
     assert len(tc["cdt1"]) == 7 and "SHQ2 | Headquarters2" in tc["cdt1"]        # `vendor.SO_CDT1` = 7 (đo, ⛔ rỗng — Đ3)
     assert len(tc["ven"]) == 91 and all(isinstance(v, str) and v for v in tc["ven"])
+    from fls.cau_hinh.vendor import NHAN_RIENG, NHAN_THUONG
+    cts = {c for v in tc["ven"].values() for c in v}
+    assert cts and cts <= {*NHAN_RIENG, NHAN_THUONG}                      # A4-09 (b) trên ảnh THẬT: cấu hình IX.VEN hợp lệ (mẫu số = số cach_tinh khác nhau, ≠ 0)
     assert tc["hd_can_phan_bo"] and "API | API" in tc["hd_can_phan_bo"]         # 91 = số mã vendor KHÁC NHAU của 359 dòng IX.VEN (đo 02/12) · HD cần phân bổ, Method rỗng = A4-15
     assert not tc["hd_can_phan_bo"]["API | API"]
 
 
 def test_khong_co_tham_chieu_thi_dung_anh_cau_hinh_repo_va_ghi_nhan(lo, monkeypatch, capsys):
-    monkeypatch.setattr(c4, "tham_chieu_tu_fixture", lambda: {"ven": set(), "cdt1": {"C1"}, "cach_tinh": set(), "hd_can_phan_bo": {}})
+    monkeypatch.setattr(c4, "tham_chieu_tu_fixture", lambda: {"ven": {"VD1": ["thường"]}, "cdt1": {"C1"}, "hd_can_phan_bo": {}})
     assert chay(lo, tham_chieu=False) == 0
     van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
     assert "ảnh cấu hình" in van and "CHƯA ĐO ĐƯỢC" not in capsys.readouterr().out
@@ -369,3 +372,25 @@ def test_tham_chieu_cli_de_len_anh_cau_hinh(lo, monkeypatch, capsys):
 
 def test_nan_ho_pe_pi_theo_tieu_de_that_hop_dong_b0fad1f():
     assert "Loại giao dịch (Payment Type)" in hd.RI_PE and "Số tiền cần thanh toán" in hd.RI_PI
+
+
+def test_a4_09_tren_anh_cau_hinh_that_xanh_phia_IX_VEN(lo, monkeypatch):
+    """Chạy A4-09 với danh mục THẬT của repo: phía cấu hình IX.VEN (b) ⛔ có lỗi; mẫu số (vendor, cach_tinh) > 0."""
+    monkeypatch.undo()
+    tc = c4.tham_chieu_tu_fixture()
+    from fls.agent import a4_soat as s4
+    kq = s4.soat({}, {"l1": []}, {}, tham_chieu=tc)
+    assert kq["dem"]["a4_09_ven_dong"] > 0 and not [b for b in kq["bat_thuong"]["hang"] if b[0] == "A4-09"]
+
+
+def test_tham_chieu_cli_ven_la_danh_sach_thi_do_ten_ro(lo, capsys):
+    tc = lo["tmp"] / "tc_cu.json"
+    tc.write_text(json.dumps({"ven": ["VD1"], "cdt1": ["C1"], "cach_tinh": [], "hd_can_phan_bo": {}}), encoding="utf-8")
+    assert chay(lo, "--tham-chieu", str(tc), tham_chieu=False) == 2
+    assert "ven" in capsys.readouterr().out
+
+
+def test_dung_doi_chieu_a1_ghi_nhan_dong_RI_o_tien_khong_phai_so():
+    ri = {"bank": [dict(bank_hang(1), **{"PS Có": "abc"}), bank_hang(2)]}
+    dc, ghi = c4.dung_doi_chieu_a1(ri, None)
+    assert any("1 dòng RI có ô tiền" in x for x in ghi) and dc["bank"]["sigma"]["co_ri"] == "1000000"

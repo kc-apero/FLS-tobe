@@ -379,7 +379,10 @@ def nap_cau_hinh_4a(cn: Any, tam: Path) -> dict[str, str]:
         mm = cur.fetchall()
     if not org.tk_le or not ven.dong or not mm:
         raise LoiLo(f"CAU_HINH_4A: kho có IX.ORG {len(org.tk_le)} TK · IX.VEN {len(ven.dong)} dòng · Mapping Master {len(mm)} dòng — ⛔ có gì để soát (mẫu số 0)")
-    tc = {"ven": sorted({d.vendor for d in ven.dong}), "cdt1": sorted(ven.cdt1), "cach_tinh": sorted({d.cach_tinh for d in ven.dong}),
+    theo_ven: dict[str, set[str]] = {}
+    for d in ven.dong:
+        theo_ven.setdefault(d.vendor, set()).add(d.cach_tinh)
+    tc = {"ven": {v: sorted(c) for v, c in sorted(theo_ven.items())}, "cdt1": sorted(ven.cdt1),
           "hd_can_phan_bo": {str(h).strip(): str(m or "").strip() for h, n, m in mm if h and str(n or "").strip().lower() == NEED_CFA2}}
     p1, p2 = tam / "mapping_master_4a.json", tam / "tham_chieu_4a.json"
     rt.ghi_600(p1, json.dumps(dict(org.tk_le), ensure_ascii=False, sort_keys=True))
