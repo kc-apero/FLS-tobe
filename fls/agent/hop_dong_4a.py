@@ -66,8 +66,12 @@ LY_DO_HANG_CHO = (
     "CHO_NGUOI",                             # A3-04 ⑥
     "A4_GO_GHEP",                            # A4-11 tự gỡ ghép
 )
-#: Cột của tệp ra A2 (CSV — một dòng mỗi dòng giao dịch): 38 cột L1 theo tên tiêu đề L1 (hàng 3 sổ RAW) + 3 cột kỹ thuật.
+#: Hàng L1 của A2 = dict KHOÁ THEO CHỮ CÁI CANON `A`…`AL` (đúng `fls.canon.spec.CANON_COLS[i].letter` — tên tiêu đề L1 TRÙNG nhau
+#: ở W/X≡AB/AC · AH–AK, Z/AA rỗng nên ⛔ khoá theo tên; quyết orchestrator 02/12 trả 4A2 Q1) + 3 cột kỹ thuật dưới đây.
+#: CSV ra: hàng tiêu đề = chữ cái canon rồi cột kỹ thuật.
 COT_KY_THUAT_L1 = ("khoa_ghep", "Sổ", "Mã TK")
+#: Khối → chữ cái L1 cấp Classifying (FPM:375 · `ITL Ledge` I:O ← L1 S,T,AB,AC,Y,AD; Loại GD ← H).
+COT_KHOI_L1 = {"hd": "S", "pay_type": "H", "cdt1": "T", "svc_start": "AB", "svc_end": "AC", "id_payee": "Y", "invoice": "AD"}
 #: Cột của tệp hàng chờ (mọi làn ghi cùng hình).
 COT_HANG_CHO = ("khoa_ghep", "khoi", "ly_do", "chi_tiet", "lam_boi")
 #: Cột của tệp chi tiết H1000 (A2-07) và liên kết PLT (A2-08).
