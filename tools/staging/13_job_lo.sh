@@ -152,7 +152,9 @@ export R_PIAM_LOI="$(tr '\n' ' ' < "$PIAM_LOI" | cut -c1-1500)"; rm -f "$PIAM_LO
 export R_SDOC="$("${G[@]}" secrets get-iam-policy fls-staging-pg-fls_doc --format=json 2>/dev/null || echo '')"
 export R_SGHI="$("${G[@]}" secrets get-iam-policy fls-staging-pg-fls_ghi --format=json 2>/dev/null || echo '')"
 export R_SOR="$("${G[@]}" secrets get-iam-policy "$BI_MAT_OR" --format=json 2>/dev/null || echo '')"
-export R_VAI="$("${G[@]}" iam roles describe "$VAI_GHI_DE" --format=json 2>/dev/null || echo '')"
+# ⭐ ĐO THẬT 02/12 (chủ chạy trên GCP): vai PREDEFINED (`roles/…`) phải `describe` KHÔNG `--project` — có `--project` gcloud hiểu là vai TUỲ CHỈNH của
+#    dự án ⇒ lỗi ⇒ rỗng ⇒ mục "vai … có quyền" = None. Vì vậy ⛔ dùng `"${G[@]}"` ở dòng này.
+export R_VAI="$(gcloud --quiet iam roles describe "$VAI_GHI_DE" --format=json 2>/dev/null || echo '')"
 
 python3 - <<'PY'
 import json, os, re

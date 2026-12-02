@@ -78,7 +78,7 @@ class Gcp:
     def lenh(self):
         if not self.log.exists():
             return []
-        return [re.sub(r"^--project=\S+ --quiet ", "", d) for d in self.log.read_text(encoding="utf-8").splitlines()]
+        return [re.sub(r"^(--project=\S+ )?--quiet ", "", d) for d in self.log.read_text(encoding="utf-8").splitlines()]
 
     def chay(self, *args, env_them=None):
         env = dict(os.environ, PATH=f"{self.dir}{os.pathsep}{os.environ['PATH']}", FLS_GIA_TRANG_THAI=str(self.tt),
@@ -130,6 +130,31 @@ def test_R1_01_GIA_KHONG_dat_ba_bien_chot_va_bao_cao_noi_GIA(gcp):
     assert r.returncode == 0, r.stdout[-1500:]
     assert [k for k in CHOT_THAT if k in _env_job(gcp)] == []
     assert "chế độ job: GIẢ" in r.stdout and "chế độ job: THẬT" not in r.stdout
+
+
+def test_DO_THAT_02_12_gia_TU_CHOI_describe_vai_predefined_khi_co_project(tmp_path):
+    """Lỗi THẬT chủ đo trên GCP: `gcloud --project=P iam roles describe roles/…` ⇒ lỗi (vai bị hiểu là vai TUỲ CHỈNH của dự án). Giả phải CẮN
+    đúng như vậy (Đ5) — ⛔ thì bài dưới xanh vô nghĩa; KHÔNG `--project` ⇒ qua."""
+    g = Gcp(tmp_path)
+    env = dict(os.environ, FLS_GIA_TRANG_THAI=str(g.tt))
+    cmd = [sys.executable, str(g.dir / "gcloud")]
+    r = subprocess.run(cmd + ["--project=du-an-gia", "--quiet", "iam", "roles", "describe", VAI, "--format=json"],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 1 and "WITHOUT --project" in r.stderr and r.stdout == ""
+    r2 = subprocess.run(cmd + ["--quiet", "iam", "roles", "describe", VAI, "--format=json"], capture_output=True, text=True, env=env)
+    assert r2.returncode == 0 and "run.jobs.runWithOverrides" in json.loads(r2.stdout)["includedPermissions"]
+
+
+def test_DO_THAT_02_12_13_goi_describe_vai_KHONG_project(gcp):
+    """Dòng THÔ của nhật ký gcloud (còn nguyên `--project`): `iam roles describe` ⛔ mang `--project`; mọi lệnh khác của 13 vẫn có.
+    Mẫu số: đúng 1 lần gọi; và BÁO CÁO đo ra `True` (⛔ `None`)."""
+    r = gcp.chay()
+    assert r.returncode == 0, r.stdout[-1500:]
+    tho = gcp.log.read_text(encoding="utf-8").splitlines()
+    vai = [l for l in tho if " iam roles describe " in " " + l + " "]
+    assert len(vai) == 1 and "--project" not in vai[0], vai
+    assert all("--project=du-an-gia" in l for l in tho if l not in vai), [l for l in tho if "--project" not in l]
+    assert re.search(r"\[ĐẠT\] vai roles/run.jobsExecutorWithOverrides có quyền run.jobs.runWithOverrides .*True", r.stdout)
 
 
 def test_IAM_HEP_vai_ghi_de_gan_DUNG_MOT_LAN_o_muc_JOB__bai_dem_vai_bang_1_job(gcp):

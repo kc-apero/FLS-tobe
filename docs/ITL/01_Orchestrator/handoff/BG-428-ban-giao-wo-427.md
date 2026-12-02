@@ -44,8 +44,8 @@ web kích Job bằng `fls.agent.goi_job`.
 | `tests/agent/test_chay_lo_goc.py` | 41 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
 | `tests/agent/test_chay_lo_goc_pg.py` | 6 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
 | `tests/agent/test_goi_job.py` | 18 | viết cùng mã (⛔ có lượt ĐỎ riêng); ĐỎ chứng minh bằng 5 đột biến |
-| `tests/staging/test_13_job_lo.py` | 49 | viết cùng mã; số mục `mong` sai ở lần chạy đầu (đoán 23, đo 20) ⇒ sửa bản khai; ĐỎ chứng minh bằng đột biến |
-| Tổng mới | **114** (sau vòng sửa R1 và R2; bàn giao đầu là 90) | |
+| `tests/staging/test_13_job_lo.py` | 51 | viết cùng mã; số mục `mong` sai ở lần chạy đầu (đoán 23, đo 20) ⇒ sửa bản khai; ĐỎ chứng minh bằng đột biến |
+| Tổng mới | **116** (sau vòng sửa R1 và R2; bàn giao đầu là 90) | |
 
 ## D · Đột biến chứng minh ĐỎ (phá nguồn, chạy, xem cắn, trả nguyên)
 
@@ -168,3 +168,14 @@ bash tools/staging/13_job_lo.sh --project <P> --that --mo-hinh sonnet --sa-tu-ac
 | `D0212-R2-N2` P2 | `except LoiLo` đứng TRƯỚC `except Exception`: `luat` = chính lời của `LoiLo` (cắt 300 ký tự), in nguyên câu, ghi `LOI`, exit 2; ngoại lệ lạ giữ `JOB_NGOAI_LE: <lớp> @ tệp:dòng` + exit 1. Hệ quả tốt: kỳ lô lạ ⇒ `LOI` có tên (trước chỉ in) | `test_R2_N2_*` (4 bài: câu chỉ đường `LAN_CHUA_GOP` ≤ 300 · kỳ lạ ghi `LOI` · lỗi lạ vẫn `JOB_NGOAI_LE`) | bỏ clause ⇒ 3 ĐỎ · bỏ cắt 300 ⇒ 1 ĐỎ |
 
 **Cổng sau sửa:** `pytest tests/agent/test_chay_lo_goc.py tests/agent/test_chay_lo_goc_pg.py` = `47 passed in 2.07s` (gốc, sau khi trả đột biến). Các tệp bài còn lại ⛔ đổi trong vòng này.
+
+## M · Sửa lỗi ĐO THẬT trên GCP 02/12 (`13`: mục "vai … có quyền" = `None`)
+
+| Việc | Chi tiết |
+|---|---|
+| Triệu chứng | chủ chạy `13` trên GCP: mục `vai roles/run.jobsExecutorWithOverrides có quyền run.jobs.runWithOverrides` = `None`. Chủ chạy tay `gcloud iam roles describe roles/run.jobsExecutorWithOverrides --format='value(name,includedPermissions)'` (KHÔNG `--project`) ⇒ `run.executions.cancel;run.jobs.run;run.jobs.runWithOverrides` ⇒ **tên vai ĐÚNG — giả định G1 đã được xác minh** |
+| Nguyên nhân [Inference, khớp phép đo của chủ] | `13_job_lo.sh` gọi lệnh qua `G=(gcloud --project=… --quiet)`; có `--project` thì gcloud hiểu `roles/…` là vai TUỲ CHỈNH của dự án ⇒ lỗi ⇒ rỗng ⇒ `None`. Giả cũ của tôi nhận cả hai cách gọi ⇒ bài xanh trên khai SAI (Đ5) |
+| Sửa HẸP | `13_job_lo.sh`: lệnh `iam roles describe` gọi `gcloud --quiet …` KHÔNG `--project` (chú thích nêu lý do). ⛔ đổi gì khác |
+| Bài (ĐỎ trước) | `gcloud_gia.py` TỪ CHỐI `iam roles describe roles/…` khi có `--project` (exit 1, lời nêu "WITHOUT --project") ⇒ bản `13` cũ ĐỎ 15 bài như GCP thật. Bài mới: `test_DO_THAT_02_12_gia_TU_CHOI_describe_vai_predefined_khi_co_project` (giả cắn + không project thì qua) · `test_DO_THAT_02_12_13_goi_describe_vai_KHONG_project` (dòng THÔ của nhật ký gcloud: đúng 1 lệnh `iam roles describe`, ⛔ `--project`; mọi lệnh khác vẫn có; BÁO CÁO ra `[ĐẠT] … True`). Bộ lọc `Gcp.lenh()` của bài nhận thêm dạng `--quiet …` không tiền tố `--project` |
+| Kết | `test_13_job_lo.py` = `51 passed in 23.13s` |
+| Bài học (Đ5) | một giả phải CẮN đúng lỗi thật đã gặp: bản giả đầu nhận `--project` nên mục này xanh trên máy và `None` trên GCP |

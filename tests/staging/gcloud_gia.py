@@ -450,6 +450,12 @@ elif lenh("run", "jobs", "get-iam-policy"):
     if not S.get("job") or S["job"]["metadata"]["name"] != a[3]:
         sys.exit(1)
     xuat_json({"bindings": S.get("job_iam", [])})
+elif lenh("iam", "roles", "describe") and a[3].startswith("roles/") and any(x.startswith("--project") for x in args):
+    # ⭐ ĐO THẬT 02/12 (chủ chạy 13 trên GCP): `gcloud --project=P iam roles describe roles/<vai predefined>` ⇒ gcloud coi ROLE là vai TUỲ CHỈNH
+    #   của dự án ⇒ lỗi ⇒ BÁO CÁO nhận rỗng ⇒ mục "vai … có quyền" = None. Vai predefined PHẢI gọi KHÔNG `--project`.
+    print(f"ERROR: (gcloud.iam.roles.describe) INVALID_ARGUMENT: Role {a[3]} is not a custom role of the project "
+          "(predefined roles/… must be described WITHOUT --project)", file=sys.stderr)
+    sys.exit(1)
 elif lenh("iam", "roles", "describe"):
     # vai predefined: `quyen_vai` = {vai: [quyền…]} (mặc định: vai ghi-đè CÓ `run.jobs.runWithOverrides`)
     qv = S.get("quyen_vai", {"roles/run.jobsExecutorWithOverrides": ["run.jobs.run", "run.jobs.runWithOverrides"],
