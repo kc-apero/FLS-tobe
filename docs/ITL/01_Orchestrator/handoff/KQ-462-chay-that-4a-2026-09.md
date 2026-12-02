@@ -21,7 +21,7 @@ Chạy bằng script NGOÀI repo (đọc sổ → dựng RI ở /tmp 700/600 →
 ## 2 · Σ Nợ/Có xuyên suốt (A4-01)
 A4-01 **XANH · 0 bất thường**: nhóm `Tài khoản × tiền tệ × ngày` L1↔ITL **4.269** · RI↔L1 **4.269**.
 ⚠ Giới hạn đo [Inference]: gốc (đọc lại A:G của L1) và RI (dựng từ CHÍNH L1) cùng một nguồn ⇒ A4-01 kiểm phép dựng/ghép, ⛔ kiểm A1 thật (RI sao kê gốc chưa có).
-Σ RI bank kỳ 09 (đơn vị tỷ, 2 chữ số; mỗi tiền tệ một dòng): VND 230 dòng · Nợ 21,23 · Có 21,12 · USD 473 dòng · Nợ 0,01 · Có 0,01 · SGD 25 dòng · HKD 9 dòng (< 0,005 tỷ).
+Số DÒNG RI bank kỳ 09 theo tiền tệ (R1-12: ⛔ tổng tiền trong repo): VND 230 · USD 473 · SGD 25 · HKD 9 (cộng 737 = số dòng kỳ).
 
 ## 3 · Hình ghép của dòng bank thuộc kỳ 09 (737 dòng) — tính lại bằng `xep_ca_lat` trên RI
 A **83** · F **11** · B/C/D/E **0** · **643** dòng ⛔ nằm trong nhóm hình nào (không có mã ref khớp PM) = 737 − 94. Toàn bộ kỳ (13.153 dòng): A 2.437 · B 30 · C 377 · D 27 · E 200 · F 490.

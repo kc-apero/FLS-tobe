@@ -152,6 +152,9 @@ def _ngay(v: str) -> dt.date | None:
         return None
 
 
+_RE_NGAY_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def _la_dung(v: Any) -> bool:
     return _s(v).lower() in ("1", "true", "có", "co", "yes")
 
@@ -256,6 +259,8 @@ class Ctx:
         #: ⭐ WO-463 S3 — dòng L1 THUỘC kỳ (ngày `YYYY-MM` = `ky`). L1 toàn tập vẫn là NGỮ CẢNH ghép (khớp chéo tháng giữ nguyên); đầu ra · bất thường · số đếm "của tháng" chỉ cho tập này.
         self.khoa_ky = {d.kg for d in self.dongs if (not self.ky) or d.ngay[:7] == self.ky}
         self.truot_mong: int | None = None
+        #: KQ-465 R1-02: dòng có ngày RỖNG / ⛔ `YYYY-MM-DD` ⛔ thuộc kỳ nào ⇒ ⛔ lọc im lặng — đếm riêng, `soat` ghi `chua_do` (Đ5). Ngày ISO hợp lệ NGOÀI kỳ = ngữ cảnh (⛔ báo).
+        self.ngay_hong = [d.kg for d in self.dongs if not (_RE_NGAY_ISO.fullmatch(d.ngay[:10]) and _ngay(d.ngay))]
         self.de_xuat: dict[tuple[str, str], dict] = {}
         for x in self.k3.get("de_xuat") or []:
             if _la_dung(x.get("ghi_final")) and _s(x.get("khoi")) in KHOI:
@@ -940,6 +945,11 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
             raise LoiA4(f"luật hai mô hình: A4 `{mo_hinh_a4}` trùng mô hình agent làm {sorted(mo_hinh_lam)}")
     ctx = Ctx(doi_chieu_a1, kq_a2, kq_a3, ky, list(lich_su), tham_chieu, khac_as_is)
     ctx.truot_mong = as_is_truot_mong
+    if ctx.ngay_hong:
+        ctx.chua_do.append(f"A4: {len(ctx.ngay_hong)} dòng L1 có ngày rỗng hoặc ⛔ dạng ISO `YYYY-MM-DD` — ⛔ xác định thuộc kỳ nào ⇒ ⛔ đo được (Đ5; ⛔ in giá trị ô)")
+    if ctx.ky and not ctx.khoa_ky:                                                 # KQ-465 R1-01 (Đ3): mẫu số 0 ⇒ ĐỎ, ⛔ "0 dòng · KẾT ĐẠT"
+        ctx.chua_do.append(f"A4: kỳ {ctx.ky} không có dòng L1 nào (ngữ cảnh toàn tập {len(ctx.dongs)}) — ⛔ đo được (Đ3: `ky` sai hoặc RI ⛔ chứa tháng ấy)")
+    ctx.dem["so_dong_ngay_hong"] = len(ctx.ngay_hong)
     tt_phep: dict[str, str] = {m: "XANH" for m in MA_PHEP}
     st = State()
     view = dung_view(ctx, st)
@@ -1057,7 +1067,7 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
         if any(c.startswith(m) for c in ds_chua_do) and v != "KHONG_AP_DUNG":
             tt_phep[m] = "CHUA_DO"
     dem = dict(ctx.dem)
-    for k in ("a4_12_as_is_truot_dong", "a4_12_hinh_a_dong", "a4_12_as_is_truot_do_duoc"):
+    for k in ("a4_12_as_is_truot_dong", "a4_12_hinh_a_dong", "a4_12_as_is_truot_do_duoc", "so_dong_ngay_hong"):
         dem.setdefault(k, 0)
     dem.setdefault("a4_12_as_is_truot_mong", -1)
     for k in ("v1_tu_ap", "v1_cho_nguoi", "v2_dong_chay_lai", "a4_goi_mo_hinh", "a4_05_mac_dinh_tu_nguon_that", "a4_08_vendor_thang",

@@ -207,3 +207,79 @@ def test_S4_A1_that_dien_Ma_TK_o_moi_dong_fixture_sao_ke():
         co += sum(1 for x in r[1:] if x[i])
     assert tong == 48 and co == 48                                               # mẫu số 48 dòng (2 tệp × 24) — ⛔ 0 trên tập rỗng (Đ3)
     assert hd.MAU_MA_TK                                                          # biểu thức sống ở MỘT chỗ (hợp đồng)
+
+
+# ───────────────────────────── Vòng sửa sau R1 (KQ-465) ─────────────────────────────
+def test_R1_01_ky_khong_co_dong_L1_nao_la_chua_do_khong_ra_DAT():
+    """Đ3: `ky` gõ sai / RI ⛔ chứa tháng ấy ⇒ mẫu số 0 ⇒ ĐỎ (⛔ "0 dòng · KẾT ĐẠT")."""
+    rows = [g.dong_l1(n, ngay="2026-08-30") for n in (1, 2, 3)]
+    r = s4.soat(g.a1(rows), g.a2(rows), g.a3(), ky=KY, tham_chieu=TC)
+    assert r["ket"] == "DO" and any("kỳ 2026-09" in c and "không có dòng L1" in c and "toàn tập 3" in c for c in r["chua_do"])
+    assert r["dem"]["so_dong_l1"] == 0 and r["dem"]["so_dong_l1_nen"] == 3
+    ok = s4.soat(g.a1(rows), g.a2(rows), g.a3(), ky="2026-08", tham_chieu=TC)             # đối chứng: ĐÚNG kỳ ⇒ ⛔ chua_do này
+    assert not [c for c in ok["chua_do"] if "không có dòng L1" in c]
+
+
+@pytest.mark.parametrize("hong", ["", "01/09/2026", "2026-9-01", "2026-13-40", "hom nay", "20260901"])          # "20260901" = ISO dạng cơ sở: `fromisoformat` nhận, A1 ⛔ dùng
+def test_R1_02_dong_ngay_rong_hoac_sai_dang_la_chua_do_neu_so_dong_khong_roi_im_lang(hong):
+    rows = [g.dong_l1(1), g.dong_l1(2, ngay=hong), g.dong_l1(3)]
+    r = s4.soat(g.a1(rows), g.a2(rows), g.a3(), ky=KY, tham_chieu=TC)
+    assert r["ket"] == "DO" and any("ngày" in c and "ISO" in c and "1 dòng" in c for c in r["chua_do"])
+    assert r["dem"]["so_dong_ngay_hong"] == 1 and r["dem"]["so_dong_l1"] == 2          # dòng hỏng ⛔ vào kỳ (mẫu số 3 = 2 kỳ + 1 hỏng)
+    assert all(hong not in c for c in r["chua_do"] if hong)                              # ⛔ in giá trị ô
+    sach = s4.soat(g.a1([g.dong_l1(1), g.dong_l1(2, ngay="2026-08-30"), g.dong_l1(3)]), g.a2([g.dong_l1(n) for n in (1, 2, 3)]), g.a3(), ky=KY, tham_chieu=TC)
+    assert not [c for c in sach["chua_do"] if "ISO" in c]                              # ngày ISO hợp lệ NGOÀI kỳ = ngữ cảnh, ⛔ báo
+
+
+def hinh_a_cua(rows, pm):
+    return s4._hinh_a(s4.Ctx(None, g.a2(rows, pm=pm), g.a3(), KY, [], None, None))
+
+
+def pm_ref(*cap):
+    return [{"ID PMLine": ln, "Reference number": ref, "Tổng số tiền thanh toán (Transaction Amount)": "1", "Đơn vị tiền tệ (Currency)": "VND",
+             "Status_Final": "Approve", "da_ghep": "TRUE"} for ln, ref in cap]
+
+
+def test_R1_03_dieu_kien_ii_mot_minh_Soct_trung_voi_dong_khac_loai_khoi_hinh_A():
+    a = g.ghep_pm(g.dong_l1(1), slip="PM1", line="PM1-1")
+    b = g.dong_l1(2)
+    b[g.k("Số chứng từ")] = a[g.k("Số chứng từ")]                                     # trùng Số CT, nhưng b ⛔ có ID PMLine ⇒ (iii) và (iv) vẫn thoả
+    assert hinh_a_cua([a, b], pm_ref(("PM1-1", "TEST-1"))) == set()
+    assert hinh_a_cua([a], pm_ref(("PM1-1", "TEST-1"))) == {a["khoa_ghep"]}           # đối chứng: bỏ b ⇒ hình A
+
+
+def test_R1_03_dieu_kien_iii_mot_minh_ID_PMLine_trung_loai_khoi_hinh_A():
+    a = g.ghep_pm(g.dong_l1(1), slip="PM1", line="PM1-1")
+    b = g.ghep_pm(g.dong_l1(2), slip="PM1", line="PM1-1")                            # cùng ID PMLine, Số CT KHÁC ⇒ (ii) thoả
+    assert hinh_a_cua([a, b], pm_ref(("PM1-1", "TEST-1"), ("PM1-1", "TEST-2"))) == set()
+    assert hinh_a_cua([a], pm_ref(("PM1-1", "TEST-1"))) == {a["khoa_ghep"]}
+
+
+def test_R1_03_ngu_canh_toan_tap_ref_n_dem_ca_dong_ngoai_ky():
+    a = g.ghep_pm(g.dong_l1(1), slip="PM1", line="PM1-1")                            # kỳ 09
+    b = g.dong_l1(2, ngay="2026-08-30")                                                # tháng 08, cùng Số CT, ⛔ PMLine
+    b[g.k("Số chứng từ")] = a[g.k("Số chứng từ")]
+    assert hinh_a_cua([a, b], pm_ref(("PM1-1", "TEST-1"))) == set()                   # ngữ cảnh toàn tập: ref trùng chéo tháng ⇒ ⛔ hình A
+
+
+def test_R1_03_ngu_canh_toan_tap_line_n_dem_ca_dong_ngoai_ky():
+    a = g.ghep_pm(g.dong_l1(1), slip="PM1", line="PM1-1")                            # kỳ 09
+    b = g.ghep_pm(g.dong_l1(2, ngay="2026-08-30"), slip="PM1", line="PM1-1")          # tháng 08, cùng ID PMLine, Số CT khác
+    assert hinh_a_cua([a, b], pm_ref(("PM1-1", "TEST-1"), ("PM1-1", "TEST-2"))) == set()
+
+
+def test_R1_04_co_danh_sach_ma_thieu_mong_la_chua_do_nho_ten():
+    kq = k2_that()
+    kA = khoa_cua(kq, "FTA1")
+    r = soat(kq, dap_an_hd1=dap_an(kq, kA), khac_as_is={TRUOT: [kA]})                  # ⛔ `as_is_truot_mong`
+    assert r["ket"] == "DO" and any(TRUOT in c and "khai `mong`" in c for c in r["chua_do"])
+    assert not [c for c in r["chua_do"] if "≠ mong" in c]                              # ⛔ lẫn sang nhánh so mong
+
+
+def test_R1_04_gan_lon_hon_0_ma_pm_trong_la_chua_do_nho_ten_chi_muc_pm():
+    kq = k2_that()
+    kA = khoa_cua(kq, "FTA1")
+    kq["pm"] = []
+    r = soat(kq, dap_an_hd1=dap_an(kq, kA), khac_as_is={TRUOT: [kA]}, as_is_truot_mong=1)
+    assert r["ket"] == "DO" and any(TRUOT in c and "chỉ mục `pm`" in c for c in r["chua_do"])
+    assert not [c for c in r["chua_do"] if "> số dòng hình A" in c]                    # nhánh `pm` ⛔ bị nhánh gán > hình A che

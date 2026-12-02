@@ -510,3 +510,11 @@ def test_S3_dau_ra_chi_co_dong_cua_ky(lo, monkeypatch):
     assert len(doc_csv(lo["ra"] / ten["itl_adjust"])) == 2
     van = (lo["ra"] / ten["bao_cao"]).read_text(encoding="utf-8")
     assert "dòng L1 của kỳ: **2** (ngữ cảnh toàn tập **3**)" in van
+
+
+def test_R1_01_ky_khong_co_dong_RI_nao_la_DO_khong_DAT(lo):
+    """KQ-465 R1-01 (Đ3): RI chỉ có tháng 08, `--ky 2026-09` ⇒ ⛔ "0 dòng · KẾT ĐẠT"."""
+    ghi_csv(lo["ri"] / "bank.ri.csv", hd.RI_TIEN, [bank_hang(1, "2026-08-30"), bank_hang(2, "2026-08-31")])
+    assert chay(lo) == 1
+    van = (lo["ra"] / hd.TEP_RA["bao_cao"].format(ky=KY)).read_text(encoding="utf-8")
+    assert "**KẾT: ĐỎ**" in van and "kỳ 2026-09 không có dòng L1 nào (ngữ cảnh toàn tập 2)" in van
