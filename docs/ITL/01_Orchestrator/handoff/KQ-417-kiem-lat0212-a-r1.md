@@ -14,3 +14,5 @@
 ## Đạt
 `pytest tests/nap_csv` `177 passed in 1.49s` · `lint-imports` `Contracts: 11 kept, 0 broken.` · `kiem_tai_lieu` ĐẠT · `quet_pii_repo` 0 · AC-A1…A5 đạt *(A1 kèm lưu ý R1-01)* · đột biến làn A **28/35 ĐỎ**, 7 sống sót (R1-02 · 05 · 08 · 10) · N0 đột biến 4/6 ĐỎ *(1 sống sót = tương đương)*.
 N0 (`WO-407`): **0 P0 · 0 P1 · 3 P2** — đạt trên nền.
+
+> Ghi chú: commit `94cddac` mang nhầm dòng `Claude-Session` của orchestrator; phiên kiểm là `session_015KvjqKuvD1HKpnW1u9Gvvn` (⛔ force để sửa — luật làn).
