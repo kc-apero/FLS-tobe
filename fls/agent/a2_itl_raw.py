@@ -450,7 +450,7 @@ def classifying_khoi(l1_hang: Mapping[str, Any], nguon_hang: Mapping[str, str]) 
 
 # ───────────────────────────── A2-07 H1000 ─────────────────────────────
 def _la_dong_tong(hd_code: str | None) -> bool:
-    return bool(hd_code) and hd_code.split("|")[0].strip().upper() in HD_DONG_TONG
+    return bool(hd_code) and hd_code.split("|")[0].strip() in HD_DONG_TONG        # đúng như `kt3.loai_tu_hd` (⛔ hạ/hoa — HD mã sẵn viết hoa)
 
 
 def _h1000(rows, dong, hang, nguon, dem, cho) -> list[dict[str, str]]:
