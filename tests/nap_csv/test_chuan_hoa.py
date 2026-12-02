@@ -230,11 +230,11 @@ def test_hang_tieu_de_o_hang_3_hang_dem_bi_bo():
 def test_SD1_chuan_hoa_Sigma_khop_tinh_tay_tu_tep_goc():
     csv_ri, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"), BANG_TRA)
     no, co = tong_goc("bank_transactions_sd1.csv", 3, 4)
-    assert (no, co) == (D("17038269.87"), D("12263321.73"))                     # Σ Debit · Σ Credit gốc (đo tay, 24 dòng)
+    assert (no, co) == (D("28734689.32"), D("24202823.70"))                     # Σ Debit · Σ Credit gốc: cộng RIÊNG bằng csv + Decimal (24 dòng, mẫu số ≠ 0)
     _, hang = doc_ri(csv_ri)
     assert sum((so(x["PS Nợ"]) or D(0) for x in hang), D(0)) == no
     assert sum((so(x["PS Có"]) or D(0) for x in hang), D(0)) == co
-    assert d["sigma"] == {"no_mong": "17038269.87", "no_ri": "17038269.87", "co_mong": "12263321.73", "co_ri": "12263321.73"}
+    assert d["sigma"] == {"no_mong": "28734689.32", "no_ri": "28734689.32", "co_mong": "24202823.70", "co_ri": "24202823.70"}
 
 
 def test_SD4_chuan_hoa_Credit_am_thanh_PS_Co_duong_Sigma_Co_bang_tru_Sigma_Credit():
@@ -255,7 +255,7 @@ def test_SD5_chuan_hoa_x_duong_vao_No_x_am_va_am_ke_toan_vao_Co_x_rong_ca_hai_ro
     assert (dong0["PS Nợ"], dong0["PS Có"]) == ("100000", "")                     # `100,000` ⇒ x > 0
     assert (dong1["PS Nợ"], dong1["PS Có"]) == ("", "1234567.89")                 # `-1,234,567.89` ⇒ x < 0
     assert (dong2["PS Nợ"], dong2["PS Có"]) == ("", "")                           # rỗng ⇒ cả hai rỗng (⛔ 0)
-    assert (dong3["PS Nợ"], dong3["PS Có"]) == ("", "2500000")                    # `(2,500,000)` âm kế toán ⇒ Có
+    assert (dong3["PS Nợ"], dong3["PS Có"]) == ("", "75300.50")                    # `(75,300.50)` âm kế toán ⇒ Có
     mong_no = sum((so(x["PS Nợ"]) or D(0) for x in hang), D(0))
     assert D(d["sigma"]["no_ri"]) == mong_no == D(d["sigma"]["no_mong"])
 
@@ -403,7 +403,7 @@ def test_doi_chieu_XANH_tren_ri_dung_dem_dung_nhan_dan_va_so_dong_co_tien():
     d = dc.doi_chieu(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"), ri_dung())
     assert d["ket"] == "XANH" and d["luat"] == []
     assert (d["so_dong_goc"], d["so_dong_ri"], d["so_dong_rong"]) == (25, 24, 1)
-    assert d["so_dong_co_tien_goc"] == d["so_dong_co_tien_ri"] == 19             # mong: 24 − 5 dòng (i % 5 = 4) không tiền
+    assert d["so_dong_co_tien_goc"] == d["so_dong_co_tien_ri"] == 20             # mong: 24 − 4 dòng (i % 5 = 4 ⇒ i = 4·9·14·19) không tiền
     assert set(d["sigma"]) == {"no_mong", "no_ri", "co_mong", "co_ri"}
 
 
