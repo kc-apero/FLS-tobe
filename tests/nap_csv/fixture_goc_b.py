@@ -18,7 +18,7 @@ SO_TK_GIA = "12345678"
 SOURCE_GIA = f"R | {SO_TK_GIA}_TCB VND_TERASOFTS"
 
 
-def bank_tep(*, tien_trong_chu: bool = True, dau_phan_cach: str = ",", bom: bool = True) -> bytes:
+def bank_tep(*, tien_trong_chu: bool = True, dau_phan_cach: str = ",", bom: bool = True, source: str = SOURCE_GIA) -> bytes:
     """Hàng 1 = dòng đệm (tiêu đề tab ở ô G), hàng 2 = `KHUON_RA`, rồi 8 dòng dữ liệu. Ngày dạng D/M/YYYY có `a > 12` (bằng chứng DM)."""
     dem = [""] * len(KHUON_RA)
     dem[KHUON_RA.index("Source")] = "Bank Transactions"
@@ -29,7 +29,7 @@ def bank_tep(*, tien_trong_chu: bool = True, dau_phan_cach: str = ",", bom: bool
         co = moc[(i + 2) % 5] if i % 2 == 1 else ""
         dien = (f"CHUYEN KHOAN HD{i} SO TIEN {moc[(i + 1) % 5]} VND B/O NGUYEN VAN AN" if tien_trong_chu
                 else f"CHUYEN KHOAN HD{i}")
-        d = [f"{13 + i:02d}/09/2026", dien, "VND", no, co, f"FT26{256 + i}ABC{123456 + i}", SOURCE_GIA, str(i + 1), "", ""]
+        d = [f"{13 + i:02d}/09/2026", dien, "VND", no, co, f"FT26{256 + i}ABC{123456 + i}", source, str(i + 1), "", ""]
         hang.append(d)
     buf = io.StringIO()
     csv.writer(buf, delimiter=dau_phan_cach, lineterminator="\n").writerows(hang)
