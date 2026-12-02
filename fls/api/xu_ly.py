@@ -1835,4 +1835,5 @@ def dau_tai_ve(ten: str) -> str:
 
 
 HAM.update({"ds_lo": ds_lo, "tao_lo": tao_lo, "tai_tep": tai_tep, "mot_lo": mot_lo, "de_xuat": de_xuat,
-            "duyet_anh_xa": duyet_anh_xa, "chay_lo": chay_lo, "tai_tep_ve": tai_tep_ve})
+            "duyet_anh_xa": duyet_anh_xa, "chay_lo": chay_lo, "tai_tep_ve": tai_tep_ve,
+            "doi_ho": doi_ho, "tu_choi_anh_xa": tu_choi_anh_xa, "giao_dich": giao_dich})

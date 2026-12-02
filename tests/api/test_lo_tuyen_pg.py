@@ -137,12 +137,14 @@ def ban_cho(nd: bytes, **sua):
 
 
 # ══ bảng tuyến ═════════════════════════════════════════════════════════════════════════════════════════════════
-def test_bang_tuyen_khai_du_tam_tuyen_lo_va_khong_vi_pham_cong():
+def test_bang_tuyen_khai_du_muoi_mot_tuyen_lo_va_khong_vi_pham_cong():
     lo = [t for t in bang_tuyen.BANG_TUYEN if t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/")]
     assert sorted((t.phuong_thuc, t.duong[len(V):]) for t in lo) == sorted([
         ("GET", "/lo"), ("POST", "/lo"), ("POST", "/lo/{lo_id}/tep"), ("GET", "/lo/{lo_id}"),
         ("POST", "/lo/{lo_id}/de-xuat"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/duyet"),
-        ("POST", "/lo/{lo_id}/chay"), ("GET", "/lo/{lo_id}/tep/{tep_id}")]) and len(lo) == 8
+        ("POST", "/lo/{lo_id}/chay"), ("GET", "/lo/{lo_id}/tep/{tep_id}"),
+        ("POST", "/lo/{lo_id}/tep/{tep_id}/ho"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/tu-choi"),     # WO-431
+        ("GET", "/lo/{lo_id}/giao-dich")]) and len(lo) == 11                                         # 4A1 · A1-13: lưới Giao dịch
     assert bang_tuyen.kiem_bang_tuyen() == []
     tai_tep = next(t for t in lo if t.duong.endswith("/tep") and t.phuong_thuc == "POST")
     assert tai_tep.than_toi_da == K.THAN_TOI_DA_TAI_TEP == 8 * 1024 * 1024
@@ -379,7 +381,7 @@ def test_AC_C3_duyet_khi_doi_chieu_DO_409_mang_luat_va_0_ban_moi():
 
 
 def test_duyet_doi_chieu_doc_lap_DO_cung_chan():
-    def doi_chieu_do(nd, ban, csv):
+    def doi_chieu_do(nd, ban, csv, ky=None):
         return {"ket": "DO", "luat": ["R-ANHXA-06"]}
     xu_ly.NAP_CSV["doi_chieu"] = doi_chieu_do
     with _may() as (m, _):
@@ -420,7 +422,7 @@ def test_duyet_van_tay_khong_thuoc_lo_404_KHUON_LA_va_thieu_ban_400_va_lo_la_404
 
 def test_duyet_moi_tep_cung_khuon_deu_phai_XANH():
     """Hai tệp CÙNG khuôn (cùng hàng tiêu đề): một XANH một ĐỎ ⇒ ĐỎ (⛔ duyệt theo tệp đầu)."""
-    def chuan_hoa_theo_tep(nd, ban):
+    def chuan_hoa_theo_tep(nd, ban, ky=None):
         do = b"EP_DO" in nd
         return "csv", {"ket": "DO" if do else "XANH", "luat": ["R-ANHXA-07"] if do else []}
     xu_ly.NAP_CSV["chuan_hoa"] = chuan_hoa_theo_tep
@@ -672,10 +674,10 @@ def test_R1_07_ma_job_chi_la_ten_lan_chay_ngan_khong_lo_project():
 
 
 # ══ WO-431 · làn C — chọn HỌ · đổi họ · từ chối bản ═══════════════════════════════════════════════════════════════
-def test_W431_bang_tuyen_co_muoi_tuyen_lo_va_hai_tuyen_moi_khong_nho_tran_8MiB():
+def test_W431_bang_tuyen_co_muoi_mot_tuyen_lo_gom_hai_tuyen_moi_cua_WO431_khong_nho_tran_8MiB():
     lo = [t for t in bang_tuyen.BANG_TUYEN if t.duong[len(V):] == "/lo" or t.duong[len(V):].startswith("/lo/")]
     moi = {(t.phuong_thuc, t.duong[len(V):]) for t in lo}
-    assert len(lo) == 10 and {("POST", "/lo/{lo_id}/tep/{tep_id}/ho"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/tu-choi")} <= moi
+    assert len(lo) == 11 and {("POST", "/lo/{lo_id}/tep/{tep_id}/ho"), ("POST", "/lo/{lo_id}/anh-xa/{van_tay}/tu-choi")} <= moi        # 11 = 8 (WO-423) + 2 (WO-431) + `giao-dich` (4A1)
     assert [t.duong for t in lo if t.than_toi_da is not None] == [f"{V}/lo/{{lo_id}}/tep"]        # ⛔ tuyến mới nới trần
     assert bang_tuyen.kiem_bang_tuyen() == []
 
@@ -798,7 +800,8 @@ def test_W431_doi_ho_sau_QUA_HAN_khong_lam_moi_tuoi_su_kien_cuoi(monkeypatch):
         lo = tao(m)
         tai(m, lo, "ri.csv", RI)
         _, j = tai(m, lo, "b.csv", MOI_1)
-        assert goi(m, "POST", f"/lo/{lo}/chay", {})[1] is not None
+        assert goi(m, "POST", f"/lo/{lo}/anh-xa/{_van_tay(MOI_1)}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201      # có bản ĐÃ DUYỆT ⇒ `chay` mới qua được cửa 409
+        assert goi(m, "POST", f"/lo/{lo}/chay", {})[0] == 202 and job.goi == [(lo, "chay")]
         _DongHo(monkeypatch, 31)
         # DOI_HO là sự kiện MỚI nhất — nhưng ⛔ phải làm "tươi" lại dòng CHO_CHAY cũ (tuổi tính từ sự kiện ĐỔI TRẠNG THÁI)
         goi(m, "POST", f"/lo/{lo}/tep/{j['data']['tep_id']}/ho", {"ho_goi_y": "bank"})

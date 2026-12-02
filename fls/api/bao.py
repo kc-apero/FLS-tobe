@@ -53,6 +53,8 @@ MA_LOI: dict[str, tuple[int, str]] = {
     "FLS-LO-KHONG-CO": (404, "⛔ co lo (hay tep cua lo) ay"),
     "FLS-LO-TEP-TRUNG": (409, "tep CUNG noi dung da co trong lo — ⛔ nhan doi"),
     "FLS-LO-KHUON-LA": (404, "⛔ tep nao cua lo mang khuon (van tay) ay"),
+    "FLS-LO-CHUA-CO-BAN": (404, "khuon (van tay) ay chua co ban anh xa nao de tu choi"),         # WO-431
+    "FLS-LO-DA-TU-CHOI": (409, "ban moi nhat cua khuon ay da la TU_CHOI — ⛔ tu choi lan hai"),   # WO-431
     "FLS-LO-ANH-XA-DO": (409, "doi chieu thu ban anh xa DO — ⛔ duyet; kem danh sach luat"),
     "FLS-LO-CON-KHUON-MOI": (409, "con tep chua duoc nhan (KHUON_MOI / DO) — duyet anh xa truoc khi chay"),
     "FLS-LO-KHONG-CAN-DE-XUAT": (409, "lo ⛔ co tep nao la KHUON_MOI — ⛔ co gi de de xuat"),

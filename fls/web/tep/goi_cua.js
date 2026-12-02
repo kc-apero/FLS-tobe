@@ -200,6 +200,14 @@ const FLS = (function () {
       cau: 'Tệp có đúng nội dung này đã nằm trong lô rồi.',
       lam_gi: 'Không cần tải lại. Muốn tải bản khác thì sửa tệp rồi chọn lại.'
     },
+    'FLS-LO-CHUA-CO-BAN': {
+      cau: 'Khuôn này chưa có bản ánh xạ nào để từ chối.',
+      lam_gi: 'Bấm Đề xuất lại (hoặc đợi đề xuất xong) rồi mới từ chối được.'
+    },
+    'FLS-LO-DA-TU-CHOI': {
+      cau: 'Bản ánh xạ mới nhất của khuôn này đã bị từ chối rồi.',
+      lam_gi: 'Bấm Đề xuất lại để máy đề xuất bản mới, rồi duyệt bản mới.'
+    },
     'FLS-LO-KHUON-LA': {
       cau: 'Không tệp nào của lô mang khuôn cột này.',
       lam_gi: 'Tải lại trang để lấy danh sách khuôn đang có trong lô.'
