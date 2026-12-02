@@ -437,7 +437,8 @@ MONG_HD1_CHAY=9845
 # Nền lát 02/12 (orchestrator phiên session_015KvjqM1x8KQUwywqYDqfCD): gộp Q1 + CHUOI + N0 lên 8c71e8b+2f0b4da ⇒ đếm thu thập THẬT cây gộp: toàn bộ 6041 · tests/web 699 (⛔ cộng tay).
 # Gộp lát 02/12 (orchestrator session_015KvjqM1x8KQUwywqYDqfCD): + A0212 + B0212 + D0212 + C0212 lên nền 6041/699 ⇒ đếm thu thập THẬT cây gộp c8a88a6: toàn bộ 6501 · tests/web 714 (⛔ cộng tay).
 # + sửa đo thật 13 (D0212 8b1e2ec, +2 bài) ⇒ thu thập THẬT 6503 · web 714.
-MONG_PYTEST_TOAN_BO=6503
+# + sửa đo thật lô 43582 (A0212 ce98f4a: một heuristic tiêu đề nhan ↔ de_xuat, +19 bài) ⇒ thu thập THẬT 6522 · web 714.
+MONG_PYTEST_TOAN_BO=6522
 MONG_PYTEST_WEB=714
 
 echo
