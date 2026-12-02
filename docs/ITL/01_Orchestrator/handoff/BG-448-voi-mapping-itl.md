@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | NHÁP 2 — số repo + KT1 (`BG-444`) + KT3 (`BG-446`) đã tích hợp; **KT2 (PLT) còn chờ** — ô `CHỜ KT` còn lại đều là KT2 |
+| **Trạng thái** | **XONG — bản cuối**: số repo + KT1 (`BG-444`) + KT2 (`BG-445`) + KT3 (`BG-446`) đã tích hợp; 0 ô `CHỜ KT` |
 | **Phiên** | VOI (BA/kiến trúc) · orchestrator `session_015KvjqM1x8KQUwywqYDqfCD` |
 | **Nền** | `claude/bold-galileo-zukpaf` @ `cefe1ed`, gộp (merge) thêm `1ee7f84` để có QC-5 · nhánh cục bộ `isp/VOI` → `claude/bold-galileo-zukpaf-isp/VOI` |
 | **Lời chủ 02/12** | *"Vẽ VOI mapping ITL — 7.1.1. Các loại giao dịch, các workflow (scan -> output các KR đã map), quy tắc cũ và mỡi (theo tháng), input & output, các giá trị trước và sau khi map. Thống kê tổng số lượng giao dịch đã mapping và training, agents đang chưa mapping được những loại giao dịch nào và tại sao?"* |
@@ -13,7 +13,7 @@
 | Tệp | Gì |
 |---|---|
 | `docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.3.0_Mapping-ITL_2026-12-02.html` | v3.2.3 GIỮ NGUYÊN + **Part 7 — MAP · Mapping ITL** (9 đơn vị mới, mọi cái `review`); Part 6 để trống (orchestrator duyệt phương án A 02/12) |
-| `docs/ITL/02_BA/Artifacts/Voi-Mapping-ITL-7.1.1_2026-12-02.html` | tệp TỰ ĐỨNG chỉ Part 7 (CSS nhúng, đã lọc theo lớp dùng) — **74.798 byte** ≤ 80 KB — để orchestrator đọc trọn / xuất bản |
+| `docs/ITL/02_BA/Artifacts/Voi-Mapping-ITL-7.1.1_2026-12-02.html` | tệp TỰ ĐỨNG chỉ Part 7 (CSS nhúng, đã lọc theo lớp dùng) — **78.531 byte** ≤ 80 KB — để orchestrator đọc trọn / xuất bản |
 | `docs/ITL/_tools/sinh_ap_voi_v330.py` | bộ sinh cả hai tệp: đọc v3.2.3 đóng băng, chèn Part 7 ở ranh giới, tính số từ `voi_so_luong.json`, khai `MONG_SO` (Đ5), chứng minh hash diff, soát riêng tư |
 | `docs/ITL/01_Orchestrator/handoff/BG-448-voi-mapping-itl.md` | phiếu này |
 | artifact riêng tư | **CHƯA xuất bản** — lệnh xuất bản bị bộ phân loại quyền tự động của phiên từ chối (lý do ghi: *Sensitive Information Leakage*); ⛔ lách. Orchestrator 02/12: xuất bản từ tệp tự đứng ở phía orchestrator |
@@ -22,12 +22,12 @@ Part 7 trả lời sáu ý ở năm mục:
 
 | Ý chủ | Mục | Nội dung |
 |---|---|---|
-| 1 loại giao dịch | §7.1.1.1 | 5 nhóm (① bank RA có lệnh · ② RA mồ côi · ③ ⛔ qua lệnh · ④ H1000 · ⑤ PLT) · **12 lá**: 9 có số đo · 3 chờ KT2 |
+| 1 loại giao dịch | §7.1.1.1 | 5 nhóm (① bank RA có lệnh · ② RA mồ côi · ③ ⛔ qua lệnh · ④ H1000 · ⑤ PLT) · **12 lá**, mỗi lá có số đo (repo hoặc `WO-443`) |
 | 2 + 4 workflow · vào/ra | §7.1.1.2 | Figure 7.1.1.2: 5 tầng × AS-IS ↔ TO-BE (10 hộp · 13 mũi tên thẳng · 0 chéo) + bảng vào · ra · rule · nguồn từng hộp + vào/ra theo loại |
-| 3 quy tắc cũ/mới theo tháng | §7.1.1.3 | loại × AS-IS × rule mới × đo theo tháng; khối × (cột L1 · mặc định · gõ/mđ HỌC/GIỮ/THÊM); **rule ứng viên KT1 (7 khối) + KT3 (4 loại H1000)**; 23 tháng × 6 phép đếm |
+| 3 quy tắc cũ/mới theo tháng | §7.1.1.3 | loại × AS-IS × rule mới × đo theo tháng; khối × (cột L1 · mặc định · gõ/mđ HỌC/GIỮ/THÊM); **rule ứng viên KT1 (7 khối) + KT2 (5 nhóm PLT) + KT3 (4 loại H1000)**; 23 tháng × 6 phép đếm |
 | 5 giá trị trước/sau | §7.1.1.4 | 5 ca chuyển giá trị S/T/U/V (số ô) · phân bố mặc định 7 khối · một ô trước → sau (**ví dụ tổng hợp**) |
-| 6 thống kê · chưa map được | §7.1.1.5 | tổng theo ba nghĩa “đã mapping” + rule ứng viên + QC-1; **15 lý do** trong 5 nhóm, mỗi lý do số + nguồn; 1 còn chờ KT2 |
-| — | §7.1.2 · §7.1.3 | trạng thái KT1–KT3 + nguồn (gấp) · câu chủ **M1–M4** (M2 orchestrator đã duyệt A) |
+| 6 thống kê · chưa map được | §7.1.1.5 | tổng theo ba nghĩa “đã mapping” + rule ứng viên + QC-1; **13 lý do** trong 5 nhóm, mỗi lý do số + nguồn (nháp 2 ghi nhầm “15” — đếm lại bằng máy: 13) |
+| — | §7.1.2 · §7.1.3 | trạng thái KT1–KT3 + nguồn (gấp) · câu chủ **M1–M5** (M2 orchestrator đã duyệt A) |
 
 ## 2 · Nguồn từng số (Đ4 — đếm gì)
 
@@ -49,21 +49,27 @@ Part 7 trả lời sáu ý ở năm mục:
 | 696 · 200/200 · 165/172 · 9/70 | dòng bank HD lương · dòng tổng H1000 có Số CT ở bank · Số CT Σ khớp · cặp tháng × loại Σ khớp | KT3 `KT3_h1000.md` §3–5 (nhánh `…-isp/KT3` @ `0cbbef0`) |
 | ĐỦ 11 · CHƯA 7 · TRƯỢT 0 | rule bank ⇒ loại H1000 (NIS 8 · INT 2 · COM 0 · PIT 1 ĐỦ), biến thể nhãn “Final HD ảnh 23/11” | KT3 §3–5 dòng 173–176 |
 | 969 · 7.585 · 588 · 412 · 2.520 · 293 | hàng theo tab H1000 (293 = PIT 2026 ⛔ ngày) | KT3 §1 |
+| 840/840 · 0 | dòng PLT có ITL ID nối được GL · ID trỏ > 1 dòng GL (ITL ID = khoá chữ Payee · tháng · số thứ tự) | KT2 `KT2_plt.md` §1.3 · §3 (nhánh `…-isp/KT2` @ `c009cb7`) |
+| 408 · 890 · 749 · 1.215 / 378 · 637 · 367 · 297 | dòng MID 3 chi tiết GI · OMC · SC · PS / dòng GL Final HD theo nhóm | KT2 §2 |
+| 90 = 35 · 33 · 22; nhóm ĐỦ 20, GIỮ phủ 129/356; vendor ĐỦ 15, GIỮ phủ 57/325 | rule ứng viên KT2 · dòng GL GIỮ | KT2 §4 · §8 |
+| 67/75 · 7 · 17 | vendor thuần ⇒ HD ở HỌC · ĐỔI ở GIỮ · vendor ở > 1 nhóm | KT2 §5 |
+| 38 vendor · 144 dòng | vendor GL ngoài `IX.VEN` · dòng GL mang chúng | KT2 §7 (cộng 6 + 7 + 15 + 10 · 26 + 16 + 77 + 25) |
+| 842 | dòng GL thuộc nhóm mà MID 3 ⛔ có ITL ID (146 + 306 + 236 + 154) | KT2 §3 |
 | PS = Profit Share | quyết định chủ | `BON_AGENT_RULES_2026-12-02.md:22` (QC-5, bản `1ee7f84`) |
 
 **Đính chính có số:** `BON_AGENT_RULES_2026-12-02.md:76` ghi tập học “[Inference] ≈ 30.800 (chưa đo trực tiếp)”. Số đo trực tiếp đã có: **30.756 ô** (`voi_so_luong.json` `tong.o_go_that`) — Đ2: bằng chứng dương.
 
 **KT3 có hai biến thể nhãn bank** (Final HD ảnh 23/11 · HDCode của PM). AP dùng biến thể đầu; `ung_vien_kt3.json` đếm 160 rule (118 · 28 · 14) — gồm cả nhãn `KHAC` và hai biến thể, ⛔ dùng trong AP vì chưa tách được (Đ4).
 
-## 3 · Phần chờ KT2
+## 3 · Phần chờ KT
 
-KT2 `BG-445` chưa bàn giao ⇒ ô `CHỜ KT` ở: §7.1.1.1 ⑤ (số dòng 4 tab MID 3) + ② chi nền tảng · §7.1.1.3 dòng ⑤ · §7.1.1.5 dòng PLT. Số KT2 tự báo (4 Budget Code · API 0/7.883 · ITL ID = VLOOKUP) ghi nhãn “chưa đối chiếu”. “Platform” = câu mở (`BON_AGENT_RULES:24`), ⛔ gán.
+**0.** KT2 tích hợp sau báo orchestrator 06:24 UTC. Câu mở do KT2 nêu (⛔ đoán, ghi ở §7.1.3): “bộ thống kê để mapping” = `Source (Looker)` hay `Vendor & Network Mapping` · “Platform” là nhóm nào · API có sổ nguồn riêng không. Lỗi AS-IS KT2 phát hiện (vùng ALLOCATED STATUS đếm PS · API trên danh sách OMC) ghi ở §7.1.1.3, ⛔ chép (R4).
 
 ## 4 · Cổng
 
 | Lệnh | Kết |
 |---|---|
-| `python docs/ITL/_tools/sinh_ap_voi_v330.py` | `✅ thêm đúng 9 đơn vị · đổi thân ['s1-4-1', 's1-4-2', 's5-5'] (máy sinh) · 94 approved nguyên · số khớp MONG_SO` · ghi hai tệp (618.187 · 74.798 byte) |
+| `python docs/ITL/_tools/sinh_ap_voi_v330.py` | `✅ thêm đúng 9 đơn vị · đổi thân ['s1-4-1', 's1-4-2', 's5-5'] (máy sinh) · 94 approved nguyên · số khớp MONG_SO` · ghi hai tệp (621.637 · 78.531 byte) |
 | `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (631 file, 3568 bang, 1038 o ngay, 109 ma QD)` |
 | `ap-status-check.py` | `103 units: approved=94 · review=9` · `0 failure(s).` |
 | `style-check.py` · `figure-section-check.py` | `0 failure(s)` · `21 figure captions, 6 diagrams … 0 failure(s).` |
@@ -84,3 +90,5 @@ Hash diff v3.2.3 → v3.3.0: thêm đúng 9 (`v330-*`); đổi thân `s1-4-1` ·
 - **M1** KPI “đã mapping” = dòng ghép chắc FLS (khuyến nghị) / NOW VLOOKUP / ô Final ≠ mặc định?
 - **M3** dòng RA mồ côi: rule ứng viên đã duyệt trước rồi mô hình đề xuất + người (khuyến nghị; rule ĐỦ phủ đúng 14,0% ô GIỮ) / mô hình ngay / người gắn nhãn mẫu?
 - **M4** H1000 ≡ bank lương (KT3): dòng bank làm dòng ITL, H1000 cấp nhãn ghép theo Số CT (khuyến nghị) / dòng H1000 làm dòng ITL / giữ cả hai (đếm hai lần)?
+- **M5** khoá ghép PLT ↔ bank: ITL ID chữ kế toán điền + cờ khi Payee lệch (khuyến nghị) / tiền + ngày / A2 dựng lại khoá từ Looker + bảng tra?
+- Câu mở KT2: bộ thống kê · “Platform” · sổ nguồn API.
