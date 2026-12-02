@@ -394,28 +394,28 @@ Hạt giống rõ có ≥ 1 dòng phủ: **115** (token + bigram) / hạt giốn
 
 ### Đề xuất thêm vào hạt giống — chờ chủ duyệt *(chỉ băm + loại + số dòng; ⛔ chữ)*
 
-| Băm | Loại (độ dài ký tự · số từ) | số dòng mồ côi nối sổ chứa |
+| Băm | Loại · độ dài (tính cả dấu cách của bigram) | số dòng mồ côi nối sổ chứa |
 |---|---|--:|
-| `h:9a9ba4f892` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 2948 |
-| `h:7233257e1c` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 2879 |
-| `h:d2cc4e9316` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 1058 |
-| `h:4a88fa6789` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 829 |
-| `h:8f77028e7d` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 707 |
-| `h:56dc0339d7` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 689 |
-| `h:9edc975e2c` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 627 |
-| `h:f12db306c5` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 624 |
-| `h:1a8773fed8` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 588 |
-| `h:700d3b8ce1` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 584 |
-| `h:bedef471ac` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 549 |
-| `h:742dd7a7aa` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 521 |
-| `h:bffe1175c3` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 513 |
-| `h:8878b70804` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 504 |
-| `h:7100e3ea12` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 495 |
-| `h:72f589e93d` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 491 |
-| `h:1b91e9077b` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 482 |
-| `h:924dbc4885` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 472 |
-| `h:9730de8fec` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 457 |
-| `h:03b3012edb` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | 438 |
+| `h:9a9ba4f892` | token · 4 ký tự | 2948 |
+| `h:7233257e1c` | bigram · 11 ký tự | 2879 |
+| `h:d2cc4e9316` | token · 2 ký tự | 1058 |
+| `h:4a88fa6789` | token · 5 ký tự | 829 |
+| `h:8f77028e7d` | token · 3 ký tự | 707 |
+| `h:56dc0339d7` | token · 4 ký tự | 689 |
+| `h:9edc975e2c` | token · 4 ký tự | 627 |
+| `h:f12db306c5` | token · 5 ký tự | 624 |
+| `h:1a8773fed8` | token · 8 ký tự | 588 |
+| `h:700d3b8ce1` | bigram · 15 ký tự | 584 |
+| `h:bedef471ac` | token · 5 ký tự | 549 |
+| `h:742dd7a7aa` | token · 4 ký tự | 521 |
+| `h:bffe1175c3` | bigram · 10 ký tự | 513 |
+| `h:8878b70804` | token · 3 ký tự | 504 |
+| `h:7100e3ea12` | token · 2 ký tự | 495 |
+| `h:72f589e93d` | token · 4 ký tự | 491 |
+| `h:1b91e9077b` | token · 4 ký tự | 482 |
+| `h:924dbc4885` | token · 2 ký tự | 472 |
+| `h:9730de8fec` | token · 3 ký tự | 457 |
+| `h:03b3012edb` | token · 2 ký tự | 438 |
 
 ## 9 · GIẢ ĐỊNH · chỗ yếu · câu hỏi cho chủ
 

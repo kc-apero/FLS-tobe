@@ -1154,10 +1154,17 @@ def chay(tho: Path, nguon_itl: str | None = None) -> tuple[str, dict[str, Any]]:
         w(f"| `{THOAT(t)}` | {n} | {dung_tu.get(t, 0)} |")
     w(f"\nHạt giống rõ có ≥ 1 dòng phủ: **{len(phu_tu)}** (token + bigram) / hạt giống đơn khai {len(hat)}. Token/bigram ngoài hạt giống (chỉ BĂM): **{len(ban_ham)}** giá trị khác nhau.\n")
     w("### Đề xuất thêm vào hạt giống — chờ chủ duyệt *(chỉ băm + loại + số dòng; ⛔ chữ)*\n")
-    w("| Băm | Loại (độ dài ký tự · số từ) | số dòng mồ côi nối sổ chứa |\n|---|---|--:|")
+    w("| Băm | Loại · độ dài (tính cả dấu cách của bigram) | số dòng mồ côi nối sổ chứa |\n|---|---|--:|")
     # độ dài/số từ tính trên dòng khớp mẫu hàng 1: không giữ chữ ⇒ chỉ đưa ra số dòng; loại = bigram/đơn do có cách ghi băm không phân biệt ⇒ ghi 'chưa rõ'
+    mo_ta: dict[str, tuple[int, int]] = {}
+    for h in hang:
+        for tok in dac_trung_token(h["dong"]["dien_giai"]):
+            k = ten_token_in(tok, hat, khoa)
+            if k.startswith("h:") and k not in mo_ta:
+                mo_ta[k] = (len(tok), tok.count(" ") + 1)
     for t, n in sorted(ban_ham.items(), key=lambda x: (-x[1], x[0]))[:20]:
-        w(f"| `{t}` | token hoặc bigram (loại ⛔ lưu — băm một chiều) | {n} |")
+        dl, nt = mo_ta[t]
+        w(f"| `{t}` | {'bigram' if nt > 1 else 'token'} · {dl} ký tự | {n} |")
     # ── giả định · chỗ yếu · câu hỏi
     w("\n## 9 · GIẢ ĐỊNH · chỗ yếu · câu hỏi cho chủ\n")
     for g in GIA_DINH:
