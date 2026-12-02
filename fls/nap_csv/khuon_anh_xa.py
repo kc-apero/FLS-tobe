@@ -14,6 +14,8 @@
 """
 from __future__ import annotations
 
+import re
+
 # ───────────────────────────── K1 · bản ánh xạ ─────────────────────────────
 #: ⭐ v2 (WO-449 · 4A1 · A1-05): thêm `dang_so` — dạng số US/VN KHAI trong bản, duyệt MỘT lần mỗi khuôn. Bản v1 ⇒ `nhan` trả `KHUON_MOI`.
 PHIEN_BAN_LUOC_DO = 2
@@ -49,6 +51,44 @@ QUY_TAC_DAU = {
 TRANG_THAI_BAN = ("DE_XUAT", "DA_DUYET", "TU_CHOI")
 #: Tiền tố tên `bang` trong `fls_cau_hinh_ban` cho bản ánh xạ một khuôn (quyết chủ D6).
 TIEN_TO_BANG_CAU_HINH = "IX.ANHXA:"
+#: ⭐ 4A1 · R1-01 (P0, KQ-451): khoá một bản ánh xạ = (HỌ, vân tay tiêu đề) — `bank` và `cash` CÙNG tiêu đề ⇒ CÙNG vân tay ⇒ trước đây DÙNG CHUNG
+#: một bản (`Sổ` 112 cho dòng quỹ). Khoá chuỗi `"<họ>:<vân tay>"`; tên `bang` ở kho = `IX.ANHXA:<họ>:<vân tay>`. Bản CŨ ⛔ có họ (`IX.ANHXA:<vân tay>`) = `bank`.
+HO_TEN_CU = {"fps": "p100"}                  # `ho` cũ của làn B WIP (K1 gọi họ PM là `fps`) ⇒ `p100`
+
+
+def ho_cua_ban(ban: dict) -> str:
+    """Họ của một bản ánh xạ; ⛔ có họ (bản cũ) ⇒ `bank`."""
+    h = (ban or {}).get("ho")
+    return HO_TEN_CU.get(h, h) if isinstance(h, str) and h else "bank"
+
+
+def khoa_ban(ho: str, van_tay: str) -> str:
+    """Khoá `{họ}:{vân tay}` của bản ánh xạ (⛔ chỉ vân tay)."""
+    return f"{HO_TEN_CU.get(ho, ho)}:{van_tay}"
+
+
+def loi_tai_khoan_ma_tk(cot: list) -> str | None:
+    """⭐ 4A1 · R1-02 (P1, KQ-451): A1-04 chặn Ở MỌI CỬA (đề xuất · LƯU/DUYỆT · thử): `Tài khoản` ⛔ nhận REGEX — CHỈ `CHON` (nguyên chuỗi cột Source);
+    `Mã TK` CHỈ `TRICH` mẫu `TK_TU_SOURCE` từ CÙNG cột gốc với `Tài khoản`. Trả câu lỗi (⛔ giá trị ô) hoặc `None`."""
+    ptu = [c for c in cot if isinstance(c, dict)]
+    tk = next((c for c in ptu if c.get("ri") == "Tài khoản"), None)
+    ma = next((c for c in ptu if c.get("ri") == "Mã TK"), None)
+    if tk is not None and tk.get("phep") != "CHON":
+        return f"`Tài khoản` chỉ được CHON nguyên chuỗi cột Source (A1-04) — ⛔ {tk.get('phep')}"
+    if ma is not None:
+        if ma.get("phep") != "TRICH" or ma.get("mau") != "TK_TU_SOURCE":
+            return "`Mã TK` chỉ được TRICH mẫu TK_TU_SOURCE (A1-04)"
+        if tk is not None and ma.get("goc") != tk.get("goc"):
+            return "`Mã TK` phải trích từ CÙNG cột gốc với `Tài khoản` (A1-04)"
+    return None
+
+
+#: ⭐ 4A1 · R1 (orchestrator quyết 02/12): tiêu đề `bank` ≡ `cash` (đo SA) ⇒ máy luôn HOÀ ⇒ phân xử theo TÊN TỆP, ⛔ phân biệt hoa/thường:
+#: `Cash Ledger` ⇒ cash · `Bank Transactions` ⇒ bank; ⛔ khớp (hoặc khớp CẢ HAI) ⇒ `None` ⇒ giữ `R-HO-02` (người chọn họ). CHỈ dùng khi hoà ĐÚNG bank/cash.
+def ho_theo_ten_tep(ten: str) -> str | None:
+    t = " ".join(re.sub(r"[_\-.]+", " ", (ten or "").casefold()).split())
+    ca, ba = "cash ledger" in t, "bank transactions" in t
+    return "cash" if ca and not ba else "bank" if ba and not ca else None
 
 # ───────────────────────────── K2/K3 · nhận tệp ─────────────────────────────
 #: Kết cục nhận MỘT tệp của lô.

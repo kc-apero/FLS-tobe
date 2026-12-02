@@ -107,8 +107,9 @@ def tao(m, ky="202609"):
     return j["data"]["lo_id"]
 
 
-def tai(m, lo, ten, nd: bytes):
-    return goi(m, "POST", f"/lo/{lo}/tep", {"ten": ten, "noi_dung_b64": b64(nd)})
+def tai(m, lo, ten, nd: bytes, ho: str | None = None):
+    """`ho` = họ CHỦ chọn khi tải (R1-01: bank ≡ cash trùng tiêu đề ⇒ bản đã duyệt CHỈ áp cho tệp có họ xác định)."""
+    return goi(m, "POST", f"/lo/{lo}/tep", {"ten": ten, "noi_dung_b64": b64(nd), **({"ho_goi_y": ho} if ho else {})})
 
 
 MOI_1 = MOI_2 = b""                      # ⭐ gán lại MỖI bài (fixture dưới): kho TEST chỉ-thêm GIỮ bản DA_DUYET của bài trước
@@ -350,7 +351,7 @@ def test_de_xuat_loi_co_ten_khong_khuon_moi_409_job_chua_cau_hinh_503_job_no_502
 def test_duyet_201_luu_DA_DUYET_nhan_thanh_DA_DUYET_actor_tu_the():
     with _may() as (m, _):
         lo = tao(m)
-        tai(m, lo, "a.csv", MOI_1)
+        tai(m, lo, "a.csv", MOI_1, ho="bank")
         vt = _van_tay(MOI_1)
         s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/duyet", {"ban": ban_cho(MOI_1)})
         assert s == 201 and j["data"]["trang_thai"] == "DA_DUYET" and j["data"]["phien_ban"] >= 1
@@ -360,7 +361,7 @@ def test_duyet_201_luu_DA_DUYET_nhan_thanh_DA_DUYET_actor_tu_the():
         assert ax["van_tay"] == vt and ax["trang_thai"] == "DA_DUYET" and ax["doi_chieu"]["ket"] == "XANH"
         with psycopg.connect(dsn_test(), autocommit=True) as c:
             r = c.execute("SELECT actor FROM fls_cau_hinh_ban WHERE bang = %s ORDER BY phien_ban DESC LIMIT 1",
-                          (K.TIEN_TO_BANG_CAU_HINH + vt,)).fetchone()
+                          (K.TIEN_TO_BANG_CAU_HINH + K.khoa_ban("bank", vt),)).fetchone()
         assert r[0] == NGUOI
 
 
@@ -452,7 +453,7 @@ def test_AC_C3_chay_khi_con_KHUON_MOI_409_va_khi_con_DO_409_job_khong_bi_goi():
 def test_chay_202_khi_moi_tep_la_RI_hoac_DA_DUYET_va_goi_job_chay():
     with _may() as (m, job):
         lo = tao(m)
-        tai(m, lo, "a.csv", MOI_1)
+        tai(m, lo, "a.csv", MOI_1, ho="bank")
         tai(m, lo, "ri.csv", RI)
         assert goi(m, "POST", f"/lo/{lo}/anh-xa/{_van_tay(MOI_1)}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201
         s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
@@ -744,7 +745,7 @@ def test_W431_doi_ho_cua_chi_doc_403():
 def test_W431_tu_choi_ban_da_duyet_ghi_TU_CHOI_nhan_ve_KHUON_MOI_va_chay_bi_chan():
     with _may() as (m, job):
         lo = tao(m)
-        tai(m, lo, "a.csv", MOI_1)
+        tai(m, lo, "a.csv", MOI_1, ho="bank")
         vt = _van_tay(MOI_1)
         assert goi(m, "POST", f"/lo/{lo}/anh-xa/{vt}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201
         assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["tep"][0]["nhan"]["ket"] == "DA_DUYET"
@@ -757,14 +758,14 @@ def test_W431_tu_choi_ban_da_duyet_ghi_TU_CHOI_nhan_ve_KHUON_MOI_va_chay_bi_chan
         assert (s, j["error"]["code"]) == (409, "FLS-LO-CON-KHUON-MOI") and job.goi == []
         with psycopg.connect(dsn_test(), autocommit=True) as c:                         # kho: actor = người trong thẻ, bản gốc còn
             r = c.execute("SELECT b.phien_ban, b.actor, d.gia_tri->>'trang_thai' FROM fls_cau_hinh_ban b JOIN fls_cau_hinh_dong d "
-                          "USING (ban_id) WHERE b.bang = %s ORDER BY b.phien_ban", (K.TIEN_TO_BANG_CAU_HINH + vt,)).fetchall()
+                          "USING (ban_id) WHERE b.bang = %s ORDER BY b.phien_ban", (K.TIEN_TO_BANG_CAU_HINH + K.khoa_ban("bank", vt),)).fetchall()
         assert [x[2] for x in r] == ["DA_DUYET", "TU_CHOI"] and r[1][1] == NGUOI
 
 
 def test_W431_tu_choi_ban_de_xuat_va_duyet_lai_sau_tu_choi_van_duoc_neu_XANH():
     with _may() as (m, _):
         lo = tao(m)
-        tai(m, lo, "a.csv", MOI_1)
+        tai(m, lo, "a.csv", MOI_1, ho="bank")
         vt = _van_tay(MOI_1)
         with psycopg.connect(dsn_test(), autocommit=True) as c:
             L.luu_ban_anh_xa(c, ban_cho(MOI_1), actor="job")                             # bản DE_XUAT do Job ghi
@@ -799,7 +800,7 @@ def test_W431_doi_ho_sau_QUA_HAN_khong_lam_moi_tuoi_su_kien_cuoi(monkeypatch):
     with _may() as (m, job):
         lo = tao(m)
         tai(m, lo, "ri.csv", RI)
-        _, j = tai(m, lo, "b.csv", MOI_1)
+        _, j = tai(m, lo, "b.csv", MOI_1, ho="bank")
         assert goi(m, "POST", f"/lo/{lo}/anh-xa/{_van_tay(MOI_1)}/duyet", {"ban": ban_cho(MOI_1)})[0] == 201      # có bản ĐÃ DUYỆT ⇒ `chay` mới qua được cửa 409
         assert goi(m, "POST", f"/lo/{lo}/chay", {})[0] == 202 and job.goi == [(lo, "chay")]
         _DongHo(monkeypatch, 31)

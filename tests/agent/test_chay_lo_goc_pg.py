@@ -166,7 +166,7 @@ def test_R1_03_ngoai_le_giua_chung_lo_ve_trang_thai_LOI_khong_ket_CHO_CHAY(moi_t
     L.them_su_kien(c, lo, "CHO_CHAY", {}, actor="web")                   # API ghi TRƯỚC khi kích Job
     assert L.doc_lo(c, lo)["trang_thai"] == "CHO_CHAY"                  # mẫu số: đang ở trạng thái kẹt
 
-    def nhan_no(nd, ten, ban):
+    def nhan_no(nd, ten, ban, **_kw):
         raise RuntimeError("giá trị nhạy cảm 0011223344")
     from fls.nap_csv.chuan_hoa import chuan_hoa
     from fls.nap_csv.de_xuat_anh_xa import de_xuat

@@ -88,7 +88,7 @@ def dung_luoi(tep_ri: list[dict], gioi_han: int = GIOI_HAN_DONG) -> dict:
     dong: list[list[str]] = []
     dem_ho: dict[str, int] = {}
     dem_tt: dict[str, int] = {}
-    tong: dict[str, dict[str, Decimal]] = {}
+    tong: dict[str, dict[str, dict[str, Decimal]]] = {}              # {họ: {tiền tệ: {no, co}}}
     tep_do: list[str] = []
     tong_dong = 0
     for t in tep_ri:
@@ -130,12 +130,13 @@ def dung_luoi(tep_ri: list[dict], gioi_han: int = GIOI_HAN_DONG) -> dict:
             no, co = _so(v["PS Nợ"]), _so(v["PS Có"])
             if ho in H.SO_CUA_HO or ho == "h1000":                                  # Σ Nợ/Có CHỈ ở họ có cặp Nợ/Có kế toán
                 te = v["Đơn vị tiền tệ"] or "—"
-                s = tong.setdefault(te, {"no": Decimal(0), "co": Decimal(0)})
+                s = tong.setdefault(ho, {}).setdefault(te, {"no": Decimal(0), "co": Decimal(0)})        # R1-05: Σ KHOÁ THEO (họ, tiền tệ) — ⛔ cộng chéo bank/cash/h1000
                 s["no"] += no or Decimal(0)
                 s["co"] += co or Decimal(0)
             if len(dong) < gioi_han:
                 dong.append([v[c] for c in COT_7] + [ho, str(t.get("ten")), str(goc[k]), ma_tt])
     return {"cot": list(COT_LUOI), "dong": dong, "so_dong": len(dong), "so_dong_tong": tong_dong, "bi_cat": tong_dong > len(dong),
             "dem_theo_ho": dict(sorted(dem_ho.items())), "dem_theo_trang_thai": dict(sorted(dem_tt.items())),
-            "tong_theo_tien_te": {te: {"no": format(s["no"], "f"), "co": format(s["co"], "f")} for te, s in sorted(tong.items())},
+            "tong_theo_ho": {h_: {te: {"no": format(s["no"], "f"), "co": format(s["co"], "f")} for te, s in sorted(tt_.items())}
+                             for h_, tt_ in sorted(tong.items())},
             "tep_do": tep_do}

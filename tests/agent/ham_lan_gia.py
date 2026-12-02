@@ -66,7 +66,9 @@ def van_tay_goc(noi_dung: bytes) -> str | None:
     return van_tay64([c.strip() for c in rows[i]]) if i >= 0 else None
 
 
-def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
+def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict], ho: str | None = None) -> dict:
+    """GIẢ đúng chữ ký THẬT sau R1-01 (4A1): `ban_da_duyet` khoá `<họ>:<vân tay>` (hoặc khoá CŨ chỉ-vân-tay); `ho` = họ chủ chọn (⛔ lọc — bản giả
+    cố ý ⛔ mô phỏng luật họ: bài canh luật họ dùng `nhan` THẬT ở `tests/nap_csv/test_4a1_r1_khoa_ho.py`)."""
     rows = _hang_dau(noi_dung)
     h, luat, ho, loi = rt.nhan_ho(rows)
     if not loi:
@@ -77,7 +79,7 @@ def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
         return {"ket": "DO", "ho": None, "hang_tieu_de": 0, "van_tay_khuon": "", "ten_cot_goc": [],
                 "luat": ["R-ANHXA-01"], "cot_khac": []}
     vt = van_tay64([c.strip() for c in rows[i]])
-    ket = "DA_DUYET" if vt in ban_da_duyet else "KHUON_MOI"
+    ket = "DA_DUYET" if any(k == vt or k.endswith(":" + vt) for k in ban_da_duyet) else "KHUON_MOI"
     return {"ket": ket, "ho": "bank", "hang_tieu_de": i + 1, "van_tay_khuon": vt,
             "ten_cot_goc": [c.strip() for c in rows[i]], "luat": ["R-ANHXA-02"] if ket == "KHUON_MOI" else [],
             "cot_khac": []}

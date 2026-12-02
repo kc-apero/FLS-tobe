@@ -198,14 +198,14 @@ def test_phep_HANG_dat_hang_cho_moi_dong_ke_ca_o_nguon_rong_va_khong_cho_dong_ro
 
 
 def test_phep_TRA_tra_bang_theo_khoa_va_khoa_thieu_ra_rong_co_dem_khong_doan():
-    b = ban_mini(cot=[{"ri": "Tài khoản", "phep": "TRA", "goc": "Mã", "bang_tra": "T"}])
+    b = ban_mini(cot=[{"ri": "Diễn giải", "phep": "TRA", "goc": "Mã", "bang_tra": "T"}])      # R1-02: `Tài khoản` ⛔ nhận TRA — phép TRA thử ở cột khác
     bt = {"T": {"A": "1121.01", "B": "1121.02"}}
     hang, d = chay(mini("01/09/2026,a,b,1,,A", "01/09/2026,a,b,1,,B", "01/09/2026,a,b,1,,Z", "01/09/2026,a,b,1,,", "01/09/2026,a,b,1,,Z"), b, bt)
-    assert [h["Tài khoản"] for h in hang] == ["1121.01", "1121.02", "", "", ""]
+    assert [h["Diễn giải"] for h in hang] == ["1121.01", "1121.02", "", "", ""]
     assert d["tra_thieu"] == {"T": 2}                                         # 2 ô có khoá nhưng bảng thiếu; ô nguồn rỗng ⛔ tính
     # bảng tra vắng hẳn ⇒ mọi ô có khoá đều thiếu
     hang2, d2 = chay(mini("01/09/2026,a,b,1,,A"), b, None)
-    assert hang2[0]["Tài khoản"] == "" and d2["tra_thieu"] == {"T": 1}
+    assert hang2[0]["Diễn giải"] == "" and d2["tra_thieu"] == {"T": 1}
 
 
 def test_phep_BO_cot_bo_khong_vao_ri_va_cot_cam_bi_bo_truoc_khi_doc_gia_tri():

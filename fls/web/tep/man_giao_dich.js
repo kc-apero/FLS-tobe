@@ -260,14 +260,18 @@ const GD = (function () {
       l2.appendChild(document.createTextNode(' '));
     });
     tom.appendChild(l2);
-    const te = Object.keys(d.tong_theo_tien_te);
-    if (te.length) {
+    // R1-05: Σ KHOÁ THEO (họ, tiền tệ) — ⛔ cộng chéo: H1000 ≡ bank lương (đối chiếu, ⛔ cộng vào bank) · bank (112) ≠ cash (111)
+    const NHAN_TONG = { bank: 'Sao kê ngân hàng (sổ 112)', cash: 'Sổ quỹ tiền mặt (sổ 111)', h1000: 'H1000 lương (đối chiếu, không cộng vào bank)' };
+    const hos = Object.keys(d.tong_theo_ho);
+    hos.forEach(function (h) {
       const l3 = _c('div', 'muted gd-tong');
       l3.dataset.khoi = 'tong-tien-te';
-      l3.textContent = 'Tổng (sổ có cặp Nợ/Có): ' + te.map(k => k + ' · Nợ ' + TP.tien(d.tong_theo_tien_te[k].no, k) +
-                                                         ' · Có ' + TP.tien(d.tong_theo_tien_te[k].co, k)).join('   |   ');
+      l3.dataset.ho = h;
+      const te = d.tong_theo_ho[h];
+      l3.textContent = 'Tổng ' + (NHAN_TONG[h] || TEN_HO[h] || h) + ': ' + Object.keys(te).map(k => k + ' · Nợ ' + TP.tien(te[k].no, k) +
+                                                                                 ' · Có ' + TP.tien(te[k].co, k)).join('   |   ');
       tom.appendChild(l3);
-    }
+    });
     if (d.bi_cat) {
       const n = _c('div', 'note warn');
       n.dataset.khoi = 'bi-cat';

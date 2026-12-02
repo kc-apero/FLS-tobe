@@ -72,7 +72,8 @@ const LO = (function () {
     'R-ANHXA-06': 'Tổng Có sau chuẩn hoá khác tổng Có tính từ tệp gốc.',
     'R-ANHXA-07': 'Số dòng sau chuẩn hoá cộng dòng rỗng khác số dòng gốc, hoặc có dòng mang tiền bị loại.',
     'R-ANHXA-08': 'Có ô ngày hoặc ô số ngoài dạng đã duyệt, hoặc cột một dấu gặp giá trị 0.',
-    'R-ANHXA-09': 'Quy tắc dấu hoặc phép ngoài danh mục cho phép.'
+    'R-A1-PMLINE-TRUNG': 'Có mã dòng lệnh chi (ID PMLine) trùng nhau trong tệp: nguồn đánh số lại có thể gắn nhầm trạng thái duyệt.',
+    'R-ANHXA-09': 'Quy tắc dấu hoặc phép ngoài danh mục cho phép; hoặc bản ánh xạ của họ H1000 chưa chọn Loại sổ, họ PLT chưa chọn Nhóm; hoặc Tài khoản và Mã TK khai sai cách (Tài khoản phải lấy nguyên chuỗi cột Source, Mã TK trích mã từ cột Source).'
   };
 
   /* Cờ KHÔNG đỏ của agent 1 (A1-04 · A1-14…17): máy báo số ô, người duyệt xem trước khi chạy. */
@@ -82,7 +83,8 @@ const LO = (function () {
     'R-A1-TIEN-AM': 'dòng sổ quỹ không có tiền dương (sổ cũ bỏ im lặng)',
     'R-A1-REF-RONG': 'dòng lệnh chi không có số tham chiếu',
     'R-A1-FT-NGAY': 'số chứng từ dạng FT mang ngày khác ngày của dòng (có thể đảo ngày và tháng)',
-    'W-O-CHU': 'ô chữ giữ chỗ, không có chữ số, đã để trống (bảng PLT)'
+    'W-O-CHU': 'ô chữ giữ chỗ, không có chữ số, đã để trống (bảng PLT)',
+    'R-ANHXA-08': 'ô ngày ngoài dạng đã duyệt ở cột kỳ dịch vụ của đề nghị chi hoặc hoá đơn, đã để trống, không chặn lô'
   };
 
   /* Quy tắc dấu BẰNG CHỮ (quyết chủ D4: hiện chữ, ⛔ bắt tick từng quy tắc). Khai tương ứng `QUY_TAC_DAU`. */
@@ -415,7 +417,7 @@ const LO = (function () {
       [['Thôi', null],
        ['Từ chối bản này', async function () {
           try {
-            await FLS.ghi('/lo/' + lo_id + '/anh-xa/' + ax.van_tay + '/tu-choi', {});
+            await FLS.ghi('/lo/' + lo_id + '/anh-xa/' + ax.van_tay + '/tu-choi', ax.ho ? { ho: ax.ho } : {});   // R1-01: bản khoá (họ, vân tay) ⇒ nói RÕ họ của bản
           } catch (e) {
             HT.loi_trong_hop(e);
             return false;

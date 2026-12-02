@@ -566,6 +566,12 @@ def chon_ho(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) ->
     """WO-431 · đóng `B0212-R1-06`: CHẤM ĐIỂM cả 4 họ bằng ĐỘ PHỦ cột bắt buộc (`1 − |thieu| / |BAT_BUOC[ho]|`, làm tròn 2 chữ số; PLT chưa khai
     ⇒ `None` = KHÔNG ĐO ĐƯỢC). Họ thắng = (điểm, số cột bắt buộc phủ, số cột RI khớp) cao nhất. Trả (họ, chắc?, {họ: điểm}).
     `chắc` ⇔ thắng NGẶT trước họ nhì VÀ điểm ≥ 0,5 — hoà/thấp ⇒ ⛔ chắc (có `thieu` + lý do). ⛔ tên tệp. ⛔ mặc định bank."""
+    top, chac, diem, _tb = _chon_ho_chi_tiet(rows, h, ten_cot, profile)
+    return top, chac, diem
+
+
+def _chon_ho_chi_tiet(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) -> tuple[str, bool, dict, bool]:
+    """(họ thắng, chắc?, điểm, `hoà_bank_cash`) — `hoà_bank_cash` ⇔ hai họ đầu CHÍNH XÁC là {bank, cash}, hoà khoá, điểm ≥ 0,5 (R1-01: tiêu đề ≡ nhau)."""
     diem: dict[str, float | None] = {}
     khoa: dict[str, tuple[float, int, int]] = {}
     for ho in HO_4A:
@@ -579,7 +585,14 @@ def chon_ho(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) ->
     xep = sorted(HO_4A, key=lambda x: (khoa[x], -THU_TU_HO.index(x)), reverse=True)
     top, nhi = xep[0], xep[1]
     chac = khoa[top] > khoa[nhi] and khoa[top][0] >= 0.5
-    return top, chac, diem
+    hoa_bc = (not chac) and {top, nhi} == {"bank", "cash"} and khoa[top] == khoa[nhi] and khoa[top][0] >= 0.5
+    return top, chac, diem, hoa_bc
+
+
+def ho_tie_break(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict, ten: str) -> str | None:
+    """⭐ R1-01 (orchestrator 02/12): máy HOÀ ĐÚNG bank/cash (tiêu đề ≡ nhau) ⇒ phân xử theo TÊN TỆP (`khuon_anh_xa.ho_theo_ten_tep`); tên ⛔ khớp ⇒ `None`
+    (giữ `R-HO-02`). Hoà giữa họ KHÁC ⇒ `None` (⛔ phân xử)."""
+    return k.ho_theo_ten_tep(ten) if _chon_ho_chi_tiet(rows, h, ten_cot, profile)[3] else None
 
 
 def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict, nguon: str = "heuristic",
@@ -694,7 +707,27 @@ class LoiDeXuat(RuntimeError):
 
 
 def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any, *, ho: str | None = None) -> dict:
-    """Bản K1 trạng thái `DE_XUAT` + `thieu` · `canh` · `chi_phi`. `ten` (tên tệp) ⛔ dùng để nhận họ và ⛔ gửi đi.
+    """⭐ R1-01: `ho` ⛔ có + máy hoà ĐÚNG bank/cash + tên tệp phân xử được (`Cash Ledger` · `Bank Transactions`) ⇒ họ theo tên; `canh.ho_theo_ten_tep` = họ ấy
+    (`canh.ho_bat_buoc` vẫn `None` — ⛔ nói dối \"chủ chọn\"). Còn lại xem `_de_xuat`."""
+    if ho is None:
+        try:
+            rows, _ = hs.doc_csv(noi_dung)
+            h = hs.tim_hang_tieu_de(rows)
+            ten_cot = hs.ten_cot(rows, h)
+            tb = ho_tie_break(rows, h, ten_cot, hs.ho_so(rows, h), ten)
+        except Exception:                                          # noqa: BLE001 — lỗi đọc đi tiếp ở `_de_xuat` (R-ANHXA-01 có tên)
+            tb = None
+        if tb is not None:
+            ban = _de_xuat(noi_dung, ten, ky, ncc, ho=tb)
+            ban["canh"] = {**ban["canh"], "ho_bat_buoc": None, "ho_theo_ten_tep": tb, "ho_chac": True}
+            return ban
+    ban = _de_xuat(noi_dung, ten, ky, ncc, ho=ho)
+    ban["canh"] = {**ban["canh"], "ho_theo_ten_tep": None}
+    return ban
+
+
+def _de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any, *, ho: str | None = None) -> dict:
+    """Bản K1 trạng thái `DE_XUAT` + `thieu` · `canh` · `chi_phi`. `ten` (tên tệp) ⛔ gửi đi; CHỈ dùng phân xử hoà bank/cash (`de_xuat`).
     Tệp ⛔ có hàng tiêu đề trong 10 hàng đầu ⇒ `KhongThayTieuDe` (R-ANHXA-01) — chưa có bản để đề xuất.
     ⭐ WO-431: `ho` có ⇒ bản BẮT BUỘC họ ấy (heuristic + mô hình; mô hình trả họ khác ⇒ `SAI_LUOC_DO`, lùi heuristic CÙNG họ) ·
     `ho=None` ⇒ heuristic chấm điểm 4 họ theo độ phủ cột bắt buộc (`chon_ho`), mô hình nhận điểm làm GỢI Ý. `ho` ngoài `HO` ⇒ `LoiDeXuat`."""

@@ -144,6 +144,9 @@ def kiem_ban(ban: Any) -> list[str]:
                     loi.append(f"cot[{i}].ri rỗng")
                 if c.get("phep") == "NGAY" and c.get("thu_tu") not in K.THU_TU_NGAY:
                     loi.append(f"cot[{i}] phép NGAY mang thu_tu={c.get('thu_tu')!r} ⛔ thuộc {list(K.THU_TU_NGAY)}")
+            tk = K.loi_tai_khoan_ma_tk(cot)                                   # R1-02: A1-04 ở đường LƯU/DUYỆT (⛔ chỉ ở đề xuất)
+            if tk:
+                loi.append(tk + " (R-ANHXA-09)")
     dt = ban.get("dang_so_tien")
     if "dang_so_tien" in ban and not (isinstance(dt, Mapping) and all(v in H4.DANG_SO for v in dt.values())):
         loi.append(f"dang_so_tien phải là {{cột gốc: {list(H4.DANG_SO)}}} (A1-05a)")
@@ -285,8 +288,8 @@ def doc_lo(conn, lo_id: int) -> dict[str, Any]:
         for v in (ct.get("van_tay_s") or []):
             if isinstance(v, str):
                 vts.append(v)
-    de_xuat = [{"van_tay": vt, **x} for vt, x in sorted(_doc_moi_nhat(conn, sorted(set(vts))).items())
-               if x["ban"].get("trang_thai") == "DE_XUAT"]
+    de_xuat = [{"van_tay": khoa[-64:], "ho": K.ho_cua_ban(x["ban"]), **x} for khoa, x in sorted(_doc_moi_nhat(conn, sorted(set(vts))).items())
+               if x["ban"].get("trang_thai") == "DE_XUAT"]            # R1-01: mỗi (họ, vân tay) một bản — `van_tay` giữ NGUYÊN nghĩa (chỉ vân tay) + `ho`
     return {"lo_id": int(r[0]), "ky": r[1], "actor": r[2], "luc": r[3], "tep": tep, "su_kien": sk,
             "trang_thai": tt, "buoc_loi": buoc, "ban_de_xuat": de_xuat}
 
@@ -339,34 +342,46 @@ def luu_ban_anh_xa(conn, ban: Mapping[str, Any], *, actor: str) -> int:
         raise LoLa("bản ánh xạ ⛔ hợp lệ: " + "; ".join(loi))
     actor = _actor(actor)
     vt = ban["van_tay_khuon"]
-    b = chc.nap(conn, K.TIEN_TO_BANG_CAU_HINH + vt, [("ban", dict(ban))],
+    b = chc.nap(conn, K.TIEN_TO_BANG_CAU_HINH + K.khoa_ban(K.ho_cua_ban(ban), vt), [("ban", dict(ban))],      # R1-01: (HỌ, vân tay)
                 nguon=f"lo_repo.luu_ban_anh_xa:{ban['trang_thai']}", actor=actor)
     return b.phien_ban
 
 
-def tu_choi_ban(conn, van_tay: str, *, actor: str) -> int:
+def tu_choi_ban(conn, van_tay: str, *, actor: str, ho: str | None = None) -> int:
     """WO-431 · TỪ CHỐI bản MỚI NHẤT của `van_tay` ⇒ ghi phiên bản MỚI mang `trang_thai = "TU_CHOI"` (chỉ-thêm, ⛔ xoá) ⇒ `phien_ban`.
     Nội dung = bản cũ NGUYÊN VĂN (⛔ qua `kiem_ban` — từ chối một bản lược đồ cũ vẫn phải được). `nhan` thấy `KHUON_MOI`; duyệt lại = bản mới.
-    Chưa có bản ⇒ `KhongCoBan`; bản mới nhất đã là `TU_CHOI` ⇒ `DaTuChoi`."""
+    Chưa có bản ⇒ `KhongCoBan`; bản mới nhất đã là `TU_CHOI` ⇒ `DaTuChoi`.
+    ⭐ R1-01: bản khoá theo (HỌ, vân tay) — `ho` chỉ định bản họ nào; vắng ⇒ họ DUY NHẤT có bản của vân tay ấy; ≥ 2 họ ⇒ `LoLa` (⛔ đoán)."""
     actor = _actor(actor)
     if not isinstance(van_tay, str) or not _MA_VAN_TAY.fullmatch(van_tay):
         raise LoLa("van_tay ⛔ phải sha256 hex thường 64 ký tự")
-    cu = _doc_moi_nhat(conn, [van_tay]).get(van_tay)
+    co = {k_[:-65]: x for k_, x in _doc_moi_nhat(conn, None).items() if k_.endswith(":" + van_tay)}
+    if ho is not None:
+        ho = K.HO_TEN_CU.get(ho, ho)
+        cu = co.get(ho)
+    else:
+        con = {h: x for h, x in co.items() if x["ban"].get("trang_thai") != "TU_CHOI"}          # ⛔ đoán: họ ĐÃ từ chối ⛔ phải đoán lại
+        if len(con) > 1:
+            raise LoLa(f"vân tay {van_tay[:12]}… có bản của {len(con)} họ ({', '.join(sorted(con))}) — ⛔ đoán: truyền `ho`")
+        ho, cu = next(iter((con or co).items()), (None, None))
     if cu is None:
-        raise KhongCoBan(f"⛔ vân tay {van_tay[:12]}… chưa có bản ánh xạ nào")
+        raise KhongCoBan(f"⛔ vân tay {van_tay[:12]}… chưa có bản ánh xạ nào" + (f" (họ {ho})" if ho else ""))
     if cu["ban"].get("trang_thai") == "TU_CHOI":
-        raise DaTuChoi(f"bản mới nhất của vân tay {van_tay[:12]}… đã là TU_CHOI")
+        raise DaTuChoi(f"bản mới nhất của vân tay {van_tay[:12]}… (họ {ho}) đã là TU_CHOI")
     moi = {**cu["ban"], "trang_thai": "TU_CHOI"}
-    return chc.nap(conn, K.TIEN_TO_BANG_CAU_HINH + van_tay, [("ban", moi)], nguon="lo_repo.tu_choi_ban:TU_CHOI", actor=actor).phien_ban
+    return chc.nap(conn, K.TIEN_TO_BANG_CAU_HINH + K.khoa_ban(ho, van_tay), [("ban", moi)], nguon="lo_repo.tu_choi_ban:TU_CHOI", actor=actor).phien_ban
 
 
 def _doc_moi_nhat(conn, van_tay: Sequence[str] | None) -> dict[str, dict[str, Any]]:
-    """`{van_tay: {ban, phien_ban, actor, luc}}` — phiên bản MỚI NHẤT của mỗi vân tay (⛔ lọc theo trạng thái ở đây)."""
+    """`{"<họ>:<vân tay>": {ban, phien_ban, actor, luc}}` — phiên bản MỚI NHẤT của mỗi (họ, vân tay) (⛔ lọc theo trạng thái ở đây).
+    ⭐ R1-01: `bang` = `IX.ANHXA:<họ>:<vân tay>`; `bang` CŨ `IX.ANHXA:<vân tay>` đọc như họ của bản (⛔ có ⇒ bank); trùng khoá ⇒ bản MỚI hơn (`luc`) thắng.
+    `van_tay` ≠ None ⇒ chỉ các vân tay ấy (mọi họ)."""
     tien = K.TIEN_TO_BANG_CAU_HINH
     if van_tay is not None:
-        ten = [tien + v for v in van_tay if isinstance(v, str) and _MA_VAN_TAY.fullmatch(v)]
-        if not ten:
+        vts = [v for v in van_tay if isinstance(v, str) and _MA_VAN_TAY.fullmatch(v)]
+        if not vts:
             return {}
+        ten = [tien + v for v in vts] + [tien + K.khoa_ban(h, v) for v in vts for h in (*H4.HO_4A, *K.HO_TEN_CU)]
         cau, tham = ("WHERE b.bang = ANY(%s)", (ten,))
     else:
         cau, tham = ("WHERE b.bang LIKE %s", (tien.replace("_", r"\_") + "%",))
@@ -375,18 +390,37 @@ def _doc_moi_nhat(conn, van_tay: Sequence[str] | None) -> dict[str, dict[str, An
             "SELECT DISTINCT ON (b.bang) b.bang, b.phien_ban, b.actor, b.luc, d.gia_tri "
             "FROM fls_cau_hinh_ban b JOIN fls_cau_hinh_dong d ON d.ban_id = b.ban_id AND d.khoa = 'ban' "
             + cau + " ORDER BY b.bang, b.phien_ban DESC", tham)
-        return {bang[len(tien):]: {"ban": gt, "phien_ban": int(pb), "actor": ac, "luc": luc}
-                for bang, pb, ac, luc, gt in cur.fetchall()}
+        ra: dict[str, dict[str, Any]] = {}
+        for bang, pb, ac, luc, gt in cur.fetchall():
+            dau = bang[len(tien):]
+            vt = dau[-64:]
+            khoa = dau if len(dau) > 64 else K.khoa_ban(K.ho_cua_ban(gt), vt)       # bang CŨ (chỉ vân tay) ⇒ họ của bản
+            if khoa in ra and ra[khoa]["luc"] >= luc:
+                continue
+            ra[khoa] = {"ban": gt, "phien_ban": int(pb), "actor": ac, "luc": luc}
+        return ra
 
 
 def ban_moi_nhat(conn, van_tay: Sequence[str]) -> dict[str, dict[str, Any]]:
-    """Bản MỚI NHẤT (mọi trạng thái) của các vân tay hỏi; vân tay ⛔ có bản ⇒ ⛔ có khoá."""
-    return _doc_moi_nhat(conn, list(van_tay))
+    """Bản MỚI NHẤT (mọi trạng thái). Mỗi phần tử hỏi là VÂN TAY (⇒ khoá kết quả = vân tay, bản mới nhất qua MỌI họ) hoặc khoá `<họ>:<vân tay>`
+    (⇒ đúng bản họ ấy, khoá kết quả = khoá hỏi); ⛔ có bản ⇒ ⛔ có khoá."""
+    hoi = [v for v in van_tay if isinstance(v, str)]
+    tat_ca = _doc_moi_nhat(conn, [v[-64:] for v in hoi])
+    ra: dict[str, dict[str, Any]] = {}
+    for v in hoi:
+        if len(v) > 64:                                         # khoá `<họ>:<vân tay>`
+            x = tat_ca.get(K.khoa_ban(v[:-65], v[-64:]))
+        else:                                                    # chỉ vân tay ⇒ bản mới nhất qua mọi họ
+            cs = [x for k_, x in tat_ca.items() if k_.endswith(":" + v)]
+            x = max(cs, key=lambda y: (y["luc"], y["phien_ban"])) if cs else None
+        if x is not None:
+            ra[v] = x
+    return ra
 
 
 def ban_da_duyet(conn) -> dict[str, dict[str, Any]]:
-    """`{van_tay: ban}` — chỉ vân tay mà phiên bản MỚI NHẤT là `DA_DUYET` (đầu vào `nhan_khuon.nhan(…, ban_da_duyet)`)."""
-    return {vt: x["ban"] for vt, x in _doc_moi_nhat(conn, None).items() if x["ban"].get("trang_thai") == "DA_DUYET"}
+    """`{"<họ>:<vân tay>": ban}` — chỉ (họ, vân tay) mà phiên bản MỚI NHẤT là `DA_DUYET` (đầu vào `nhan_khuon.nhan(…, ban_da_duyet)`)."""
+    return {k_: x["ban"] for k_, x in _doc_moi_nhat(conn, None).items() if x["ban"].get("trang_thai") == "DA_DUYET"}
 
 
 # ══ WO-431 · chọn HỌ khi tải · đổi họ ══════════════════════════════════════════════════════════════════════════════

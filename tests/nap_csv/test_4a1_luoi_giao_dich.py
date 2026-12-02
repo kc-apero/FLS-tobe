@@ -123,12 +123,27 @@ _PLT = _csv(["Số chứng từ", "Diễn giải", "Tài khoản", "Thời đi�
             [["FT26244AAA111", "SYNP1-202609-No1", "SYN1", "202609", "SYNP1", "1", "SYNITL-1", "1,000,000", "900,000", "09/15/2026", "09/16/2026"]])
 
 
-def test_tong_theo_tien_te_chi_o_ho_co_cap_no_co_va_la_chuoi_decimal():
+def test_tong_theo_ho_va_tien_te_chi_o_ho_co_cap_no_co_va_la_chuoi_decimal():
     csv_ri, _ = ri_cua(BANK, "bank")
     r = lg.dung_luoi([{"ten": "a.csv", "csv_ri": csv_ri}, {"ten": "p.csv", "csv_ri": ri_cua(_PE, "pe")[0]}])
-    assert r["tong_theo_tien_te"] == {"USD": {"no": "30.25", "co": "0"}, "VND": {"no": "1000", "co": "2500.50"}}      # BẰNG TAY · `pe` ⛔ vào Σ Nợ/Có
-    assert all(isinstance(v["no"], str) and isinstance(v["co"], str) for v in r["tong_theo_tien_te"].values())
-    assert r["dem_theo_ho"] == {"bank": 3, "pe": 1}
+    assert r["tong_theo_ho"] == {"bank": {"USD": {"no": "30.25", "co": "0"}, "VND": {"no": "1000", "co": "2500.50"}}}      # BẰNG TAY · `pe` ⛔ vào Σ Nợ/Có
+    assert all(isinstance(v["no"], str) and isinstance(v["co"], str) for te in r["tong_theo_ho"].values() for v in te.values())
+    assert r["dem_theo_ho"] == {"bank": 3, "pe": 1} and "tong_theo_tien_te" not in r                                       # ⛔ còn Σ gộp chung (R1-05)
+
+
+def test_R1_05_tong_tach_theo_ho_h1000_khong_cong_vao_bank_va_bank_khong_cong_cash():
+    """R1-05: bank Nợ 10.000.000 + hai dòng H1000 cùng Số CT (Nợ 10.000.000 · Có 10.000.000) + cash Nợ 7 ⇒ Σ từng họ RIÊNG; thêm H1000 ⛔ làm Σ bank tăng."""
+    bank = tep([["09/01/2026", "lương", "VND", "10,000,000", "", "FAKE-L1", "R | SYNB_a", "1"]])
+    cash = tep([["09/01/2026", "quỹ", "VND", "7", "", "FAKE-C1", "R | SYNC_a", "1"]])
+    h1000 = (",".join(hd.RI_H1000) + "\n2026-09-01,FAKE-L1,lương,VND,10000000,,SYN1,pit,SYN-HD,SYN-CDT,SYN-LE,PIT,2026-09\n"
+             "2026-09-01,FAKE-L1,lương,VND,,10000000,SYN2,pit,SYN-HD,SYN-CDT,SYN-LE,PIT,2026-09\n")
+    rb, rc = ri_cua(bank, "bank")[0], ri_cua(cash, "cash")[0]
+    chi_bank = lg.dung_luoi([{"ten": "b.csv", "csv_ri": rb}])
+    r = lg.dung_luoi([{"ten": "b.csv", "csv_ri": rb}, {"ten": "c.csv", "csv_ri": rc}, {"ten": "h.csv", "csv_ri": h1000}])
+    assert r["dem_theo_ho"] == {"bank": 1, "cash": 1, "h1000": 2}, r["dem_theo_ho"]                    # mẫu số khai: 1 · 1 · 2
+    assert r["tong_theo_ho"]["bank"] == chi_bank["tong_theo_ho"]["bank"] == {"VND": {"no": "10000000", "co": "0"}}   # thêm H1000/cash ⛔ đổi Σ bank
+    assert r["tong_theo_ho"]["cash"] == {"VND": {"no": "7", "co": "0"}}
+    assert r["tong_theo_ho"]["h1000"] == {"VND": {"no": "10000000", "co": "10000000"}}                  # H1000 ≡ bank lương ⇒ HIỆN RIÊNG (đối chiếu)
 
 
 def test_tep_tieu_de_la_vao_tep_do_khong_vao_luoi_va_khong_noi_ten_gia_tri():
@@ -143,7 +158,7 @@ def test_tran_gioi_han_cat_va_noi_ro_khong_im_lang():
     assert r["so_dong"] == 5 and r["so_dong_tong"] == 12 and r["bi_cat"] is True
     r2 = lg.dung_luoi([{"ten": "a.csv", "csv_ri": csv_ri}], gioi_han=50)
     assert r2["so_dong"] == r2["so_dong_tong"] == 12 and r2["bi_cat"] is False
-    assert sum(1 for _ in r["dong"]) == 5 and r["tong_theo_tien_te"]["VND"]["no"] == "78"          # Σ tính TRÊN MỌI dòng (1…12 = 78), ⛔ chỉ 5 dòng hiện
+    assert sum(1 for _ in r["dong"]) == 5 and r["tong_theo_ho"]["bank"]["VND"]["no"] == "78"          # Σ tính TRÊN MỌI dòng (1…12 = 78), ⛔ chỉ 5 dòng hiện
 
 
 def test_nhan_ho_ri_phan_bank_cash_bang_so_va_tu_choi_tieu_de_la():

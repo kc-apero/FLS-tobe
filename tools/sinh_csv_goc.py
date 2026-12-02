@@ -193,7 +193,7 @@ def ban_c() -> dict:
         _cot("Số chứng từ", "CHON", goc=KHUON_RA[I_MA]),
         _cot("Diễn giải", "CHON", goc=KHUON_RA[I_MOTA]),
         _cot("Đơn vị tiền tệ", "CHON", goc=KHUON_RA[I_TE]),
-        _cot("Tài khoản", "TRA", goc=KHUON_RA[I_XUAT_XU], bang_tra="TK_NGUON"),
+        _cot("Tài khoản", "CHON", goc=KHUON_RA[I_XUAT_XU]),                       # R1-02: Tài khoản = NGUYÊN Source (⛔ TRA — phép TRA có bài riêng)
         _cot("Sổ", "HANG", gia_tri="112"),
     ]
     return _ban(TD_C, 3, cot, "SD-5", [], cot_tien_co_dau="Amount")

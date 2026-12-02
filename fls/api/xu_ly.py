@@ -1487,10 +1487,11 @@ def _dich_lo(e: Exception) -> LoiCua:
     return LoiCua("FLS-BAD-REQUEST", str(e))
 
 
-def _nhan_tep(nhan, nd: bytes, ten: str, da_duyet: dict) -> dict[str, Any]:
-    """Kết cục nhận MỘT tệp. Hàm làn A nổ ⇒ `DO` CÓ TÊN (⛔ 500, ⛔ lộ thông báo — nó có thể mang một giá trị ô)."""
+def _nhan_tep(nhan, nd: bytes, ten: str, da_duyet: dict, ho: str | None = None) -> dict[str, Any]:
+    """Kết cục nhận MỘT tệp. Hàm làn A nổ ⇒ `DO` CÓ TÊN (⛔ 500, ⛔ lộ thông báo — nó có thể mang một giá trị ô).
+    ⭐ R1-01: `ho` = họ CHỦ chọn (chỉ truyền khi CÓ); `da_duyet` khoá `<họ>:<vân tay>`."""
     try:
-        r = nhan(nd, ten, da_duyet)
+        r = nhan(nd, ten, da_duyet) if ho is None else nhan(nd, ten, da_duyet, ho=ho)
     except Exception as e:                                                  # noqa: BLE001
         return {"ket": "DO", "ho": None, "hang_tieu_de": None, "van_tay_khuon": None, "ten_cot_goc": [],
                 "luat": [f"NHAN-LOI: {type(e).__name__}"], "cot_khac": []}
@@ -1500,7 +1501,7 @@ def _nhan_tep(nhan, nd: bytes, ten: str, da_duyet: dict) -> dict[str, Any]:
     return ra
 
 
-_KHOA_A1 = ("dong_bo", "ngoai_ky", "va_cham", "tien_am", "ref_rong", "ft_ngay", "sigma_goc")      # 4A1 A1-06/07/14–17: số đếm + Σ, ⛔ giá trị
+_KHOA_A1 = ("dong_bo", "ngoai_ky", "va_cham", "tien_am", "ref_rong", "ft_ngay", "sigma_goc", "id_trung")      # 4A1 A1-06/07/14–17: số đếm + Σ, ⛔ giá trị
 
 
 def _doi_chieu_thu(chuan_hoa, doi_chieu, nd: bytes, ban: dict, ky: str | None = None) -> dict[str, Any]:
@@ -1588,13 +1589,17 @@ def doi_ho(yc: YeuCau):
     return {"tep_id": tep_id, "ho_goi_y": yc.than["ho_goi_y"]}, "flash"
 
 
-def _anh_xa_cua_lo(yc: YeuCau, tep: list[dict[str, Any]], tep_noi: dict[int, bytes], nhan_theo_tep: dict[int, dict], ky: str | None = None):
-    """Gom tệp theo VÂN TAY khuôn ⇒ bản mới nhất + đối chiếu thử. Chỉ tệp KHUON_MOI / DA_DUYET có vân tay."""
+def _anh_xa_cua_lo(yc: YeuCau, tep: list[dict[str, Any]], tep_noi: dict[int, bytes], nhan_theo_tep: dict[int, dict], ky: str | None = None,
+                   ho_chon: dict[int, str | None] | None = None):
+    """Gom tệp theo (HỌ, VÂN TAY) khuôn ⇒ bản mới nhất + đối chiếu thử. Chỉ tệp KHUON_MOI / DA_DUYET có vân tay.
+    ⭐ R1-01: họ của nhóm = họ chủ chọn · họ của bản đã duyệt · ⛔ có ⇒ chỉ vân tay (bản mới nhất qua mọi họ)."""
+    ho_chon = ho_chon or {}
     nhom: dict[str, list[dict[str, Any]]] = {}
     for t in tep:
         n = nhan_theo_tep.get(t["tep_id"])
         if n and n["ket"] in ("KHUON_MOI", "DA_DUYET") and n["van_tay_khuon"]:
-            nhom.setdefault(n["van_tay_khuon"], []).append(t)
+            ho = ho_chon.get(t["tep_id"]) or (n.get("ho") if n["ket"] == "DA_DUYET" else None)
+            nhom.setdefault(_kax.khoa_ban(ho, n["van_tay_khuon"]) if ho else n["van_tay_khuon"], []).append(t)
     ban = lor.ban_moi_nhat(yc.conn, list(nhom)) if nhom else {}
     ch = _ham_nap_csv("chuan_hoa") if ban else None
     dc = _ham_nap_csv("doi_chieu") if ban else None
@@ -1609,7 +1614,7 @@ def _anh_xa_cua_lo(yc: YeuCau, tep: list[dict[str, Any]], tep_noi: dict[int, byt
             doi["luat"] = list(dict.fromkeys(l for x in theo for l in x[1]["luat"]))
             doi["canh_bao"] = _gop_canh_bao([x[1]["canh_bao"] for x in theo])
             doi["theo_tep"] = [{"ten": n, "ket": x["ket"]} for n, x in theo]
-        ra.append({"van_tay": vt, "ket_nhan": nhan_theo_tep[ts[0]["tep_id"]]["ket"], "ten_tep": [t["ten"] for t in ts],
+        ra.append({"van_tay": vt[-64:], "ho": None if b is None else _kax.ho_cua_ban(b["ban"]), "ket_nhan": nhan_theo_tep[ts[0]["tep_id"]]["ket"], "ten_tep": [t["ten"] for t in ts],
                    "ten_cot_goc": nhan_theo_tep[ts[0]["tep_id"]]["ten_cot_goc"],
                    "ban": None if b is None else b["ban"], "phien_ban": None if b is None else b["phien_ban"],
                    "trang_thai": None if b is None else b["ban"].get("trang_thai"), "doi_chieu": doi})
@@ -1633,11 +1638,12 @@ def mot_lo(yc: YeuCau):
     tep_noi = {g["tep_id"]: g["noi_dung"] for g in goc}
     nhan = _ham_nap_csv("nhan") if goc else None
     da_duyet = lor.ban_da_duyet(yc.conn) if goc else {}
-    nhan_theo: dict[int, dict] = {g["tep_id"]: _nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet) for g in goc}
+    ho_chon = lor.ho_goi_y_cua_lo(yc.conn, lo_id) if goc else {}
+    nhan_theo: dict[int, dict] = {g["tep_id"]: _nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet, ho_chon.get(g["tep_id"])) for g in goc}
     for t in d["tep"]:
         if t["tep_id"] in nhan_theo:
             t["nhan"] = nhan_theo[t["tep_id"]]
-    d["anh_xa"] = _anh_xa_cua_lo(yc, d["tep"], tep_noi, nhan_theo, d.get("ky"))
+    d["anh_xa"] = _anh_xa_cua_lo(yc, d["tep"], tep_noi, nhan_theo, d.get("ky"), ho_chon)
     return d, "flash"
 
 
@@ -1668,7 +1674,8 @@ def de_xuat(yc: YeuCau):
         raise _dich_lo(e) from e
     da_duyet = lor.ban_da_duyet(yc.conn)
     nhan = _ham_nap_csv("nhan")
-    moi = [g["ten"] for g in goc if _nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet)["ket"] == "KHUON_MOI"]
+    ho_chon = lor.ho_goi_y_cua_lo(yc.conn, lo_id)
+    moi = [g["ten"] for g in goc if _nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet, ho_chon.get(g["tep_id"]))["ket"] == "KHUON_MOI"]
     if not moi:
         raise LoiCua("FLS-LO-KHONG-CAN-DE-XUAT", f"lo {lo_id} ({len(goc)} tep goc) ⛔ co tep nao la KHUON_MOI")
     if yc.goi_job is None:
@@ -1702,6 +1709,19 @@ def duyet_anh_xa(yc: YeuCau):
     cua_khuon = [g for g in goc if _nhan_tep(nhan, g["noi_dung"], g["ten"], {})["van_tay_khuon"] == vt]
     if not cua_khuon:
         raise LoiCua("FLS-LO-KHUON-LA", f"lo {lo_id} ⛔ co tep nao mang khuon {vt[:12]}…")
+    ho_ban = _kax.ho_cua_ban(ban)
+    ho_chon = lor.ho_goi_y_cua_lo(yc.conn, lo_id)
+    # ⭐ R1-01: bản khoá (họ, vân tay) ⇒ ⛔ đối chiếu thử tệp mà họ BỊ MÂU THUẪN: chủ chọn họ KHÁC, hoặc ⛔ chọn mà tên tệp (bank/cash) phân xử ra họ KHÁC.
+    #   Tệp ⛔ chọn họ + tên ⛔ phân xử ⇒ vẫn đối chiếu (nghiêm hơn, ⛔ lọt) — `nhan` sau đó ⛔ áp bản cho tệp ấy (họ chưa xác định ⇒ R-HO-02).
+    def _mau_thuan(g) -> bool:
+        chon = ho_chon.get(g["tep_id"])
+        if chon:
+            return _kax.ho_cua_ban({"ho": chon}) != ho_ban
+        ten_ho = _kax.ho_theo_ten_tep(g["ten"])
+        return ten_ho is not None and ho_ban in ("bank", "cash") and ten_ho != ho_ban
+    cua_khuon = [g for g in cua_khuon if not _mau_thuan(g)]
+    if not cua_khuon:
+        raise LoiCua("FLS-LO-KHUON-LA", f"lo {lo_id} ⛔ co tep nao (ho {ho_ban}) mang khuon {vt[:12]}… — chon HO o tep roi duyet lai")
     ky_lo = lor.doc_lo(yc.conn, lo_id)["ky"]                                # `{KY}` (H1000) + ngoài kỳ — lô có thật (vừa đọc `goc`)
     do: list[str] = []
     luat: list[str] = []
@@ -1740,8 +1760,11 @@ def tu_choi_anh_xa(yc: YeuCau):
     nhan = _ham_nap_csv("nhan")
     if not [g for g in goc if _nhan_tep(nhan, g["noi_dung"], g["ten"], {})["van_tay_khuon"] == vt]:
         raise LoiCua("FLS-LO-KHUON-LA", f"lo {lo_id} ⛔ co tep nao mang khuon {vt[:12]}…")
+    ho = yc.than.get("ho")
+    if ho is not None and not isinstance(ho, str):
+        raise LoiCua("FLS-BAD-REQUEST", "`ho` phai la chuoi (ten ho) hoac vang")
     try:
-        pb = lor.tu_choi_ban(yc.conn, vt, actor=yc.actor)          # ⛔ sự kiện lô: `SU_KIEN_LO` ⛔ có "từ chối" — vết = phiên bản mới ở kho config (actor = thẻ)
+        pb = lor.tu_choi_ban(yc.conn, vt, actor=yc.actor, ho=ho)          # ⛔ sự kiện lô: `SU_KIEN_LO` ⛔ có "từ chối" — vết = phiên bản mới ở kho config (actor = thẻ)
     except lor.KhongCoBan as e:
         raise LoiCua("FLS-LO-CHUA-CO-BAN", str(e)) from e
     except lor.DaTuChoi as e:
@@ -1766,13 +1789,15 @@ def giao_dich(yc: YeuCau):
     ch = _ham_nap_csv("chuan_hoa") if goc else None
     ri: list[dict[str, Any]] = []
     do: list[str] = []
+    ho_chon = lor.ho_goi_y_cua_lo(yc.conn, lo_id) if goc else {}
     for g in goc:
-        n = _nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet)
+        n = _nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet, ho_chon.get(g["tep_id"]))
+        ban_g = da_duyet.get(_kax.khoa_ban(_kax.ho_cua_ban({"ho": n.get("ho")}), n["van_tay_khuon"] or "")) if n["ket"] == "DA_DUYET" else None
         if n["ket"] == "RI_KHOP":
             ri.append({"ten": g["ten"], "csv_ri": g["noi_dung"].decode("utf-8-sig", errors="replace"), "dong_goc": None})
-        elif n["ket"] == "DA_DUYET" and da_duyet.get(n["van_tay_khuon"]):
+        elif n["ket"] == "DA_DUYET" and ban_g:
             try:
-                csv_ri, dc = ch(g["noi_dung"], da_duyet[n["van_tay_khuon"]], ky=d["ky"])
+                csv_ri, dc = ch(g["noi_dung"], ban_g, ky=d["ky"])
             except Exception:                                               # noqa: BLE001 — có TÊN tệp, ⛔ thông báo (có thể mang giá trị ô)
                 do.append(g["ten"])
                 continue
@@ -1804,8 +1829,9 @@ def chay_lo(yc: YeuCau):
         raise LoiCua("FLS-LO-DANG-CHAY", f"lo {lo_id} dang o trang thai {d['trang_thai']} — cho XONG/LOI roi chay lai")
     nhan = _ham_nap_csv("nhan")
     da_duyet = lor.ban_da_duyet(yc.conn)
+    ho_chon = lor.ho_goi_y_cua_lo(yc.conn, lo_id)
     chua = [(g["ten"], n["ket"]) for g in goc
-            for n in (_nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet),) if n["ket"] in _KET_CAN_ANH_XA]
+            for n in (_nhan_tep(nhan, g["noi_dung"], g["ten"], da_duyet, ho_chon.get(g["tep_id"])),) if n["ket"] in _KET_CAN_ANH_XA]
     if chua:
         raise LoiCua("FLS-LO-CON-KHUON-MOI", f"con {len(chua)}/{len(goc)} tep chua duoc nhan: "
                      + ", ".join(f"{t} ({k})" for t, k in chua))

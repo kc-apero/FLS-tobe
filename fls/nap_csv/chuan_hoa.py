@@ -34,7 +34,7 @@ from decimal import Decimal
 from fls.agent.hop_dong_4a import DANG_SO, KHOA_DOI_CHIEU_THEO_NHOM, LOAI_SO_H1000, NHOM_PLT, SO_CUA_HO
 from fls.nap_csv._doc_ri import LUOC_DO, chuan_so_dang, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay
 from fls.nap_csv.doi_chieu_tep import HO_NGAY_BO, doi_chieu, mac_dinh_a1
-from fls.nap_csv.khuon_anh_xa import HANG_KY_LO, MAU_TRICH, PHEP, PHIEN_BAN_LUOC_DO, THU_TU_NGAY
+from fls.nap_csv.khuon_anh_xa import HANG_KY_LO, MAU_TRICH, PHEP, PHIEN_BAN_LUOC_DO, THU_TU_NGAY, loi_tai_khoan_ma_tk
 from fls.nap_csv.quy_tac_dau import LoiAnhXa, MA_QUY_TAC, ap_quy_tac_dau
 
 HO_PS = ("bank", "cash", "h1000")                 # họ có HAI cột PS Nợ / PS Có (đi qua quy tắc dấu)
@@ -46,6 +46,10 @@ KY_LO_RI = ("Kỳ lương",)
 #: ô KHÔNG có chữ số (chữ giữ chỗ) ở các cột này ⇒ RỖNG + cờ `W-O-CHU` (đếm), ⛔ đỏ. [ĐO SA 02/12 `MID 3`: `PM Amount` 176/421 ô chữ giữ chỗ · `PE/PM Cash Date`
 #: 90/421 chữ + 160 ô `0`] — nếu ĐỎ 08 thì MỌI lô PLT bị chặn. Ô CÓ chữ số mà sai dạng ĐÃ DUYỆT vẫn ĐỎ 08 (A1-05b). Chỉ họ `plt`.
 CHO_PHEP_CHU = {"plt": frozenset({"PE Amount", "PM Amount", "PE Cash Date", "PM Cash Date"})}                                   # cột RI duy nhất nhận `{KY}`
+#: ⭐ 4A1 · quyết định orchestrator 02/12 (KQ-451 6a): ô ngày NGOÀI dạng ở họ PHỤ `pe` · `pi` (cột ⛔ phải khoá, ⛔ phải tiền — vd kỳ dịch vụ; đo SA: PE M 13 ô nhiễu ·
+#: PI H 6 ô) ⇒ ô RỖNG + cờ `R-ANHXA-08` (cột + số ô), ⛔ chặn lô. Họ `bank`/`cash`/`p100` và cột khoá/tiền ở MỌI họ: vẫn ĐỎ.
+NGAY_MEM = {"pe": frozenset({"Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ"}),
+            "pi": frozenset({"Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ"})}
 _KY_LO = re.compile(r"^(\d{4})-?(0[1-9]|1[0-2])$")
 _NAM_SAU = re.compile(r"^\d{1,2}/\d{1,2}/\d{4}")           # `a/b/YYYY` — ⛔ nhận ở thứ tự YMD
 _GOC_CAN = ("CHON", "NGAY", "SO", "TRA", "TRICH", "BO")       # phép bắt buộc có `goc`
@@ -108,6 +112,9 @@ def _kiem_ban(ban: dict) -> str | None:
             return "`dang_so` chỉ cho phép ở phép SO và cột tiền"
         if p == "HANG" and c.get("gia_tri") == HANG_KY_LO and c["ri"] not in KY_LO_RI:
             return "`{KY}` chỉ dùng cho cột `Kỳ lương`"
+    loi_tk = loi_tai_khoan_ma_tk(ban["cot"])                          # R1-02: A1-04 ở cả đường THỬ (cổng chung)
+    if loi_tk:
+        return loi_tk
     hang_cot = {c["ri"]: c.get("gia_tri") for c in ban["cot"] if c["phep"] == "HANG"}
     if ho in SO_CUA_HO and hang_cot.get("Sổ") != SO_CUA_HO[ho]:
         return f"họ {ho}: `Sổ` phải là HANG {SO_CUA_HO[ho]} (A1-04)"
@@ -250,6 +257,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
     goc_cua_ri: list[int] = []                                   # số thứ tự BẢN GHI gốc của từng dòng RI (A1-13: cột `Dòng gốc` của màn Giao dịch)
     o_chu: dict[str, int] = {}                                   # ô chữ giữ chỗ ⇒ rỗng (CHO_PHEP_CHU)
     cho_chu = CHO_PHEP_CHU.get(ho, frozenset())
+    ngay_mem = NGAY_MEM.get(ho, frozenset())
+    o_mem: dict[str, int] = {}                                   # ô ngày lạ ở họ PHỤ ⇒ rỗng + cờ R-ANHXA-08 (NGAY_MEM)
     for k_goc, rec in enumerate(du_lieu, hang + 1):
         if not any(c.strip() for c in rec):
             so_rong += 1
@@ -270,6 +279,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
                     if iso is None:
                         if ri in cho_chu and (not any(x.isdigit() for x in s) or len(s) <= 1):
                             dem(o_chu, c["goc"])
+                        elif ri in ngay_mem:
+                            dem(o_mem, c["goc"])
                         else:
                             dem(o_loi, c["goc"])
                     else:
@@ -347,7 +358,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
             doan.append([g, g])
     canh_bao = [{"ma": "R-A1-TK", "cot": c["goc"], "so_o": trich_kk[c["goc"]]} for c in ban["cot"]
                 if c.get("phep") == "TRICH" and c.get("mau") == "TK_TU_SOURCE" and trich_kk.get(c["goc"])]
-    canh_bao += [{"ma": "W-O-CHU", "cot": k_, "so_o": n_} for k_, n_ in sorted(o_chu.items())] + list(d.get("canh_bao") or [])
+    canh_bao += [{"ma": "W-O-CHU", "cot": k_, "so_o": n_} for k_, n_ in sorted(o_chu.items())]
+    canh_bao += [{"ma": "R-ANHXA-08", "cot": k_, "so_o": n_} for k_, n_ in sorted(o_mem.items())] + list(d.get("canh_bao") or [])
     d.update({"o_ngoai_dang": dict(sorted(o_loi.items())), "tra_thieu": dict(sorted(tra_thieu.items())),
               "trich_khong_khop": dict(sorted(trich_kk.items())), "bo_cam": sorted(bo_cam), "cot_thieu": sorted(thieu),
               "mo_ho_so": 0, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": {}, "dong_goc_ri": doan,

@@ -331,8 +331,9 @@ def test_ngay_ky_dich_vu_M_YYYY_va_YYYY_MM_ve_ngay_1_khong_doan_ngoai_dang(o, mo
     van = nd.decode("utf-8").replace(",9/2026,", f",{o},", 1)
     assert van != nd.decode("utf-8")                                                              # Đ3: phép thay phải CHẠM (⛔ xanh trên không đổi)
     csv_ri, d = ch.chuan_hoa(van.encode("utf-8"), b)
-    if mong is None:
-        assert d["ket"] == "DO" and d["o_ngoai_dang"] == {cot_goc: 1}
+    if mong is None:                                                    # (6a, orchestrator 02/12) kỳ dịch vụ ở họ PHỤ pe/pi: ô lạ ⇒ RỖNG + cờ R-ANHXA-08, ⛔ chặn lô
+        assert d["ket"] == "XANH" and d["o_ngoai_dang"] == {}, d
+        assert {"ma": "R-ANHXA-08", "cot": cot_goc, "so_o": 1} in d["canh_bao"] and doc_ri(csv_ri)[1][0]["Thời điểm bắt đầu sử dụng dịch vụ"] == ""
     else:
         assert d["ket"] == "XANH", d
         assert doc_ri(csv_ri)[1][0]["Thời điểm bắt đầu sử dụng dịch vụ"] == mong

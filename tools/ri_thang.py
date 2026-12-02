@@ -349,6 +349,16 @@ def suy_dang_so(gia_tri: list[str]) -> tuple[str | None, int, int]:
     return dang, us, vn
 
 
+_SO_CHUAN_RI = re.compile(r"^-?\d+(\.\d+)?$")
+
+
+def chuan_so_ri(s: str) -> tuple[str, bool]:
+    """⭐ 4A1 · R1-04 (P1): RI do `chuan_hoa` (A1) sinh LUÔN theo dạng CHUẨN `-?\\d+(\\.\\d+)?` ⇒ đọc NGHIÊM — `2.500` = 2,5 (⛔ đoán NGHÌN ⇒ ×1000 im lặng).
+    Dạng chuẩn ⇒ GIỮ; ngoài dạng (`1,000` · chữ) ⇒ GIỮ NGUYÊN, ⛔ đoán (người gọi coi là ngoài dạng). Mơ hồ luôn `False`."""
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    return (t, False)
+
+
 def chuan_so(s: str, dang: str | None = None) -> tuple[str, bool]:
     """Chữ tiền (dạng hiển thị của bảng tính) → (chuỗi số CHUẨN `-?\\d+(\\.\\d+)?`, mơ hồ). ⛔ đoán lặng:
     · `dang=None` (HÀNH VI CŨ): `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm nghìn, phẩy thập phân · `12,5` ⇒ thập phân.
@@ -491,6 +501,7 @@ def doc_tep(p: Path | str) -> TepDoc:
                 if c:
                     vt[c.casefold()] = i                        # TRÙNG ⇒ lần CUỐI; khoá casefold (cùng phép với vân tay)
             td_.bo_cam = sorted({c for c in tieu if c and la_cot_cam(c)})
+            nghiem = p.name.lower().endswith(".ri.csv") or (ho == "bank" and "mã tk" in vt and "sổ" in vt)   # RI do `chuan_hoa` sinh (R1-04)
             if ho == "bank" and "mã tk" in vt and "sổ" in vt:
                 # ⭐ 4A1 (A1-04): RI 4A đổi nghĩa `Tài khoản` = NGUYÊN chuỗi Source; `Mã TK` = REGEX. ĐƯỜNG CŨ (`chay_ri_thang`, 4 họ) cần MÃ ở `Tài khoản`
                 #   ⇒ đọc `Mã TK` thay chỗ `Tài khoản` (CHỈ khi tệp mang cả `Mã TK` lẫn `Sổ`, tức RI của A1). Gỡ khi `chay_4a` (A4) thay đường cũ.
@@ -508,7 +519,7 @@ def doc_tep(p: Path | str) -> TepDoc:
                 td_.so_dong_tho += 1
                 v = [(row[j].strip() if j is not None and j < len(row) else "") for j in chieu]   # CHỈ cột LUOC_DO (email ⛔ giữ)
                 for k in cot_tien:
-                    v[k], md = chuan_so(v[k])
+                    v[k], md = chuan_so_ri(v[k]) if nghiem else chuan_so(v[k])      # R1-04: RI của A1 (dạng CHUẨN) ⇒ đọc NGHIÊM
                     td_.mo_ho_so += int(md)
                 tho.append((n, v))
             # THỨ TỰ ngày `a/b/YYYY` = của CẢ TỆP (R0-R1-01): suy từ ô CHẮC CHẮN; ⛔ bằng chứng / xung đột mà còn ô mơ hồ ⇒ ĐỎ

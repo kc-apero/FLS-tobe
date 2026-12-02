@@ -164,15 +164,16 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
     kq = KetQuaLo()
     dung: set[str] = set()
     for stt, (ten, nd) in enumerate(sorted(tep, key=lambda x: x[0]), 1):
-        n = ham.nhan(nd, ten, ban_da_duyet)
+        h = (ho_goi_y or {}).get(ten)
+        # R1-01: họ chủ chọn đi vào `nhan` (CHỈ khi CÓ — bản giả 3 đối số vẫn chạy); `nhan` chỉ áp bản đã duyệt CÙNG họ
+        n = ham.nhan(nd, ten, ban_da_duyet, **({"ho": h} if h is not None and h in HO_HOP_LE else {}))
         ket = n.get("ket")
         kq.nhan.append({"ten": ten, "ket": ket, "ho": n.get("ho"), "luat": list(n.get("luat") or []),
                         "van_tay_khuon": n.get("van_tay_khuon", "")})
-        h = (ho_goi_y or {}).get(ten)
         if h is not None and h not in HO_HOP_LE:
             kq.do.append(f"`{ten}`: R-HO-02: gợi ý họ `{h}` ⛔ thuộc {list(HO_HOP_LE)}")
-        elif ket == "RI_KHOP" and h is not None and n.get("ho") != h:
-            kq.do.append(f"`{ten}`: R-HO-01: chủ chọn {h} · tiêu đề khớp RI {n.get('ho')}")
+        elif ket in ("RI_KHOP", "DA_DUYET") and h is not None and k.ho_cua_ban({"ho": n.get("ho")}) != k.ho_cua_ban({"ho": h}):
+            kq.do.append(f"`{ten}`: R-HO-01: chủ chọn {h} · " + ("tiêu đề khớp RI " if ket == "RI_KHOP" else "bản đã duyệt là họ ") + f"{n.get('ho')}")
         elif ket not in k.KET_NHAN:
             kq.do.append(f"`{ten}`: nhận khuôn trả kết cục `{ket}` ⛔ thuộc {k.KET_NHAN} (⛔ đo được ⇒ ĐỎ)")
         elif ket == "DO":
@@ -197,7 +198,9 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
         elif ket == "RI_KHOP":
             kq.ri.append((_ten_ri(ten, stt, dung, "ri_khop"), nd))
         elif ket == "DA_DUYET":
-            ban = ban_da_duyet.get(n.get("van_tay_khuon", ""))
+            ban = ban_da_duyet.get(k.khoa_ban(k.ho_cua_ban({"ho": n.get("ho")}), n.get("van_tay_khuon", "")))
+            if ban is None:
+                ban = ban_da_duyet.get(n.get("van_tay_khuon", ""))        # khoá CŨ chỉ-vân-tay (bản dựng tay · bài cũ)
             if ban is None:
                 kq.do.append(f"`{ten}`: DA_DUYET nhưng ⛔ có bản ánh xạ cho vân tay `{n.get('van_tay_khuon')}` (R-ANHXA-03)")
                 continue
@@ -291,7 +294,7 @@ def chay_thu_muc(a: argparse.Namespace) -> int:
     ban_da_duyet: dict[str, dict] = {}
     for dg in a.anh_xa or []:
         for b in doc_ban(Path(dg).expanduser()):
-            ban_da_duyet[b["van_tay_khuon"]] = b
+            ban_da_duyet[k.khoa_ban(k.ho_cua_ban(b), b["van_tay_khuon"])] = b
     ham = nap_ham()
     try:
         ncc, nk = dung_ncc_de_xuat(a, ra)

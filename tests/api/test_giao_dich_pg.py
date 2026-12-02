@@ -53,7 +53,7 @@ def test_giao_dich_luoi_11_cot_dong_ri_cua_ban_da_duyet_loc_ky_va_tep_do_rong():
     _duyet(nd)
     with _may() as (m, _):
         lo = tao(m)
-        assert tai(m, lo, "sao-ke-gia.csv", nd)[0] == 201
+        assert tai(m, lo, "sao-ke-gia.csv", nd, ho="bank")[0] == 201
         s, j = goi(m, "GET", f"/lo/{lo}/giao-dich")
         assert s == 200, j
         d = j["data"]
@@ -64,7 +64,7 @@ def test_giao_dich_luoi_11_cot_dong_ri_cua_ban_da_duyet_loc_ky_va_tep_do_rong():
         assert [x[9] for x in d["dong"]] == ["2", "3", "4"]                                    # số bản ghi GỐC (tiêu đề = 1)
         assert [x[10] for x in d["dong"]] == ["OK", "OK", "MA_TK_RONG"]                        # `Sheet lạ` ⛔ khớp mẫu Mã TK
         assert d["dem_theo_ho"] == {"bank": 3} and d["tep_do"] == [] and d["so_tep_goc"] == 1 and d["ky"] == KY
-        assert d["tong_theo_tien_te"] == {"USD": {"no": "30.25", "co": "0"}, "VND": {"no": "1000", "co": "2500.50"}}
+        assert d["tong_theo_ho"] == {"bank": {"USD": {"no": "30.25", "co": "0"}, "VND": {"no": "1000", "co": "2500.50"}}}
 
 
 def test_giao_dich_tep_khuon_moi_la_tep_do_khong_vao_luoi():
@@ -92,7 +92,7 @@ def test_giao_dich_chi_doc_van_goi_duoc_o_che_do_doc_va_khong_ghi_su_kien():
     _duyet(nd)
     with _may() as (m, _):
         lo = tao(m)
-        tai(m, lo, "a.csv", nd)
+        tai(m, lo, "a.csv", nd, ho="bank")
         truoc = len(goi(m, "GET", f"/lo/{lo}")[1]["data"]["su_kien"])
     with _may(ghi=False) as (m, _):
         s, j = goi(m, "GET", f"/lo/{lo}/giao-dich")
@@ -109,7 +109,7 @@ def test_giao_dich_tep_ri_san_vao_luoi_voi_dong_goc_la_so_thu_tu_dong():
         tai(m, lo, "ri-san.csv", ri.encode())
         d = goi(m, "GET", f"/lo/{lo}/giao-dich")[1]["data"]
         assert d["tep_do"] == [] and d["so_dong"] == 2 and [x[9] for x in d["dong"]] == ["1", "2"] and {x[7] for x in d["dong"]} == {"bank"}
-        assert d["tong_theo_tien_te"] == {"VND": {"no": "100", "co": "50"}}
+        assert d["tong_theo_ho"] == {"bank": {"VND": {"no": "100", "co": "50"}}}
 
 
 def test_giao_dich_phan_hoi_khong_mang_ten_nguoi_dung_sai_va_ma_tien_khong_la_float():
@@ -117,6 +117,24 @@ def test_giao_dich_phan_hoi_khong_mang_ten_nguoi_dung_sai_va_ma_tien_khong_la_fl
     _duyet(nd)
     with _may() as (m, _):
         lo = tao(m)
-        tai(m, lo, "a.csv", nd)
+        tai(m, lo, "a.csv", nd, ho="bank")
         s, tho, _ = goi(m, "GET", f"/lo/{lo}/giao-dich", tho=True)
         assert s == 200 and b'"no": 1000' not in tho and b"30.25" in tho                           # tiền là CHUỖI ("30.25"), ⛔ số JSON
+
+
+def test_N6_tep_do_doi_chieu_co_csv_ri_khong_rong_van_KHONG_vao_luoi_ma_vao_tep_do():
+    """R1-06 (N6): bản đã duyệt nhưng tệp có ô ngày NGOÀI dạng (bank) ⇒ `chuan_hoa` ĐỎ `R-ANHXA-08` NHƯNG `csv_ri` vẫn có dòng ⇒ ⛔ vào lưới."""
+    dong = [["09/01/2026", "giả A", "VND", "1,000", "", "FAKE-1", "R | SYNA_alpha", "1"],
+            ["99/99/2026", "giả B", "VND", "50", "", "FAKE-2", "R | SYNA_alpha", "2"]]
+    nd, _ = _tep(dong)
+    ban = dx.de_xuat(nd, "x.csv", KY, None, ho="bank")
+    ban["trang_thai"] = "DA_DUYET"
+    csv_ri, d = ch.chuan_hoa(nd, ban, ky=KY)
+    assert d["ket"] == "DO" and csv_ri.count("\n") >= 2                                         # mẫu số: ĐỎ mà RI KHÔNG rỗng
+    with psycopg.connect(dsn_test(), autocommit=True) as c:
+        L.luu_ban_anh_xa(c, ban, actor="job-gia")
+    with _may() as (m, _):
+        lo = tao(m)
+        assert tai(m, lo, "do.csv", nd, ho="bank")[0] == 201
+        r = goi(m, "GET", f"/lo/{lo}/giao-dich")[1]["data"]
+        assert r["tep_do"] == ["do.csv"] and r["so_dong"] == 0 and r["dong"] == [], r

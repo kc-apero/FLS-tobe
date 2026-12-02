@@ -197,10 +197,10 @@ def test_ban_p100_cot_SO_thieu_dang_so_la_09_va_dang_so_tren_cot_chu_la_09():
 def test_nhan_ban_v1_cung_van_tay_khong_con_la_da_duyet_ma_la_khuon_moi():
     b = duyet(de_xuat(US))
     vt = b["van_tay_khuon"]
-    ket = nk.nhan(US, "x.csv", {vt: b})
+    ket = nk.nhan(US, "x.csv", {vt: b}, ho="bank")
     assert ket["ket"] == "DA_DUYET" and ket["van_tay_khuon"] == vt
     cu = {**b, "phien_ban_luoc_do": 1}
-    ket = nk.nhan(US, "x.csv", {vt: cu})
+    ket = nk.nhan(US, "x.csv", {vt: cu}, ho="bank")
     assert ket["ket"] == "KHUON_MOI" and "R-ANHXA-02" in ket["luat"]
     assert ket["cot_khac"]["phien_ban_cu"] == 1
 

@@ -98,6 +98,7 @@ KB_HO = r"""
 KB_TU_CHOI = r"""
   await p.fill('.lo-ky', '202609');
   await p.setInputFiles('.lo-tep-chon', [tep('a.csv', process.env.TEP_A)]);
+  await p.selectOption('.lo-ho[data-ten="a.csv"]', 'bank');            // R1-01: bank ≡ cash ⇒ bản đã duyệt CHỈ áp cho tệp có họ xác định
   await p.click('button.lo-tai');
   await p.waitForSelector('[data-khoi="nhan-dien"] tr[data-ket="DA_DUYET"]');
   kq.truoc = await p.$$eval('[data-khoi="nhan-dien"] tr[data-tep]', es => es.map(e => e.dataset.ket));
@@ -160,6 +161,6 @@ def test_tu_choi_ban_da_duyet_qua_hop_xac_nhan_tep_ve_khuon_moi_va_thoi_khong_gu
     assert "Từ chối bản ánh xạ này?" in kq["hop"] and "khuôn mới" in kq["hop"] and "chỉ thêm" in kq["hop"], kq["hop"]
     assert kq["post_sau_thoi"] == 0                                                            # "Thôi" ⇒ ⛔ POST
     tc = [x for x in kq["post"] if x["u"].endswith("/tu-choi")]
-    assert len(tc) == 1 and json.loads(tc[0]["than"] or "{}") == {} and "actor" not in (tc[0]["than"] or "")
+    assert len(tc) == 1 and json.loads(tc[0]["than"] or "{}") == {"ho": "bank"} and "actor" not in (tc[0]["than"] or "")
     assert kq["sau"] == ["KHUON_MOI"] and kq["de_xuat_lai_mo"] is True
     assert "TU_CHOI" in kq["trang_thai_ban"] and kq["nut_tu_choi_sau"] == 0                    # bản mới nhất là TU_CHOI ⇒ ⛔ từ chối lần hai

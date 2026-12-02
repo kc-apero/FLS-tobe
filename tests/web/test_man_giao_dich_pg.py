@@ -53,7 +53,7 @@ def _dung_lo(dong: list[list[str]], ten: str = "sao-ke-gia.csv", duyet: bool = T
             ban["trang_thai"] = "DA_DUYET"
             L.luu_ban_anh_xa(c, ban, actor="job-gia")
         lo = L.tao_lo(c, KY, actor="job-gia")
-        L.them_tep(c, lo, "goc", ten, nd, actor="job-gia")
+        L.them_tep(c, lo, "goc", ten, nd, actor="job-gia", ho_goi_y="bank" if duyet else None)    # R1-01: bank ≡ cash ⇒ họ do NGƯỜI chọn
     return lo
 
 
@@ -203,7 +203,7 @@ def test_luoi_11_cot_so_ke_toan_sap_loc_tim_phim_va_chi_doc():
     assert kq["hang0"][:4] == ["2026-09-01", "FT26244AAA111", "giả A", "VND"] and kq["hang0"][7] == "Sao kê ngân hàng"
     assert kq["hang0"][8] == "sao-ke-gia.csv" and kq["hang0"][9] == "2"
     assert "5 dòng giao dịch" in kq["tom_tat"] and "Sao kê ngân hàng 5" in kq["tom_tat"]
-    assert set(kq["chip_tt"]) == {"OK", "MA_TK_RONG"} and "VND · Nợ" in kq["tong"] and "USD · Nợ" in kq["tong"], kq["tong"]
+    assert set(kq["chip_tt"]) == {"OK", "MA_TK_RONG"} and "VND · Nợ" in kq["tong"] and "USD · Nợ" in kq["tong"] and "Sao kê ngân hàng (sổ 112)" in kq["tong"], kq["tong"]   # R1-05: Σ nhãn theo HỌ
     assert kq["tep_do"] == 0
     assert kq["sticky"] == "sticky" and kq["so_o_nhap"] == 12, kq["so_o_nhap"]            # 11 ô lọc + 1 ô tìm; ⛔ ô nhập dữ liệu giao dịch
     assert kq["chi_doc"] == "true" and kq["so_num"] >= 10 and kq["am"] == ["-75"], (kq["so_num"], kq["am"])

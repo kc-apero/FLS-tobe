@@ -52,7 +52,7 @@ def mac_dinh_a1() -> dict:
     """Khoá A1-06/07/14/15/16/17 — LUÔN có mặt (hình báo cáo ổn định, kể cả khi ĐỎ sớm). Số đếm + Σ, ⛔ giá trị ô."""
     return {"dong_bo": _nhom_dem(), "ngoai_ky": _nhom_dem(), "va_cham": {"so_nhom": 0, "so_dong": 0}, "tien_am": _nhom_dem(),
             "ref_rong": {"so_dong": 0, "sigma": "0"}, "ft_ngay": {"so_dong_co_ft": 0, "so_lech": 0}, "sigma_goc": {"no": "0", "co": "0"},
-            "canh_bao": []}
+            "id_trung": {"cot": None, "so_id_trung": 0, "so_dong": 0}, "canh_bao": []}
 
 
 def _rong(luat: list[str], **kw) -> dict:
@@ -180,6 +180,8 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str, ky: str | None = None) ->
     ky_chuan = f"{m_ky.group(1)}-{m_ky.group(2)}" if m_ky else None
     j_ref = vi_tri_ri("Số chứng từ") if ho in HO_NGAY_BO else (vi_tri_ri("Reference number") if ho == "p100" else None)
     j_src = vi_tri_ri("Tài khoản") if ho == "bank" else None
+    j_id = vi_tri_ri("ID PMLine") if ho == "p100" else None                 # A1-09 (R1-03): `ID PMLine` trùng ⇒ ĐỎ
+    dem_id: dict[str, int] = {}
     j_no_raw = chi.get("no") if ho in HO_PS else None
     j_co_raw = chi.get("co") if ho in HO_PS else None
     so_bo = so_ngoai = 0
@@ -194,6 +196,8 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str, ky: str | None = None) ->
         if not any(c.strip() for c in rec):
             so_rong += 1
             continue
+        if j_id is not None and _o(rec, j_id):
+            dem_id[_o(rec, j_id)] = dem_id.get(_o(rec, j_id), 0) + 1       # ô rỗng ⛔ tính trùng
         if thieu or not can:
             continue
         v: dict[str, object] = {}
@@ -266,6 +270,9 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str, ky: str | None = None) ->
         mong_co += ps_co
     if o_loi:
         luat.append("R-ANHXA-08")
+    trung = {k_: n_ for k_, n_ in dem_id.items() if n_ >= 2}
+    if trung:
+        luat.append("R-A1-PMLINE-TRUNG")                                    # A1-09: ID đánh số lại ở nguồn ⇒ gắn nhầm trạng thái duyệt — ĐỎ có tên
     luat = sorted(set(luat))
 
     # ── RI ──
@@ -275,7 +282,9 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str, ky: str | None = None) ->
                    "va_cham": {"so_nhom": sum(1 for x in va_cham.values() if len(x) >= 2),
                                "so_dong": sum(va_cham_dong[k] for k, x in va_cham.items() if len(x) >= 2)},
                    "tien_am": _nhom_dem(am_n, _chu(am_no), _chu(am_co)), "ref_rong": {"so_dong": ref_n, "sigma": _chu(ref_tong)},
-                   "ft_ngay": {"so_dong_co_ft": ft_n, "so_lech": ft_lech}, "sigma_goc": {"no": _chu(goc_no), "co": _chu(goc_co)}})
+                   "ft_ngay": {"so_dong_co_ft": ft_n, "so_lech": ft_lech}, "sigma_goc": {"no": _chu(goc_no), "co": _chu(goc_co)},
+                   "id_trung": {"cot": cot_ban["ID PMLine"]["goc"] if j_id is not None else None, "so_id_trung": len(trung),
+                                "so_dong": sum(trung.values())}})
     canh: list[dict] = []
     if ban_a1["va_cham"]["so_dong"]:
         canh.append({"ma": "R-A1-VA-CHAM", "cot": cot_ban["Tài khoản"]["goc"], "so_o": ban_a1["va_cham"]["so_dong"]})

@@ -9,14 +9,15 @@ def _van_tay(noi_dung: bytes) -> str:
     return hashlib.sha256(noi_dung.split(b"\n")[0]).hexdigest()
 
 
-def gia_nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict) -> dict:
+def gia_nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict, ho: str | None = None) -> dict:
+    """GIẢ đúng chữ ký sau R1-01 (4A1): `ban_da_duyet` khoá `<họ>:<vân tay>` hoặc khoá CŨ chỉ-vân-tay; `ho` (họ chủ chọn) ⛔ lọc ở bản giả."""
     if noi_dung.startswith(b"RI"):
         return {"ket": "RI_KHOP", "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": None, "ten_cot_goc": [], "luat": [], "cot_khac": []}
     if noi_dung.startswith(b"LOI"):
         return {"ket": "DO", "ho": None, "hang_tieu_de": None, "van_tay_khuon": None, "ten_cot_goc": [],
                 "luat": ["R-ANHXA-01"], "cot_khac": []}
     vt = _van_tay(noi_dung)
-    ket = "DA_DUYET" if vt in ban_da_duyet else "KHUON_MOI"
+    ket = "DA_DUYET" if any(k == vt or k.endswith(":" + vt) for k in ban_da_duyet) else "KHUON_MOI"
     return {"ket": ket, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt,
             "ten_cot_goc": noi_dung.split(b"\n")[0].decode().split(","), "luat": ["R-ANHXA-02"] if ket == "KHUON_MOI" else [],
             "cot_khac": []}
