@@ -86,7 +86,7 @@ KHAC_AS_IS: dict[str, str] = {
 _LY_DO_SANG_TEN = {"HINH_D": "A2-02:HINH-D", "HINH_E": "A2-02:HINH-E", "HINH_F": "A2-02:HINH-F", "B_NHIEU_HD": "A2-03:B-NHIEU-HD"}
 _O_PM = tuple(PM_VAO_L1) + ("Y",) + tuple(PI_VAO_L1)
 
-LUAT_A2 = ("R-A2-LE", "R-A2-B-NHIEU-HD", "R-A2-H1000-SIGMA", "R-A2-PM-CHUA-DUYET")
+LUAT_A2 = ("R-A2-LE", "R-A2-B-NHIEU-HD", "R-A2-H1000-SIGMA", "R-A2-PM-CHUA-DUYET", "R-A2-PM-H1000-LECH")
 assert all(m in hd.LUAT_4A for m in LUAT_A2)
 
 
@@ -224,6 +224,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
     pm_da_ghep: set[int] = set()                   # dòng PM (1-based) đã ghép vào ≥ 1 dòng bank ở hình A/B/C
     hang_cho: list[dict[str, str]] = []
     ly_do_dong: dict[int, str] = {}
+    ma_cho: dict[str, str] = {}                    # khoa_ghep → mã `MA_KHAC_AS_IS` của dòng hình D/E/F
 
     def cho(khoa: str, khoi: str, ly: str, chi_tiet: str) -> None:
         assert ly in hd.LY_DO_HANG_CHO
@@ -250,6 +251,9 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
             for b in n.bank:
                 cho(dong[b.dong_sheet - 1].khoa, "*", f"HINH_{n.hinh}", f"{len(n.bank)} dòng bank × {len(n.pm)} dòng PM · {n.ly_do}")
                 ly_do_dong[b.dong_sheet] = f"HINH_{n.hinh}"
+                # mã dùng lại (≥ 2 dòng PM cùng mã mà Σ ⛔ khớp) tách khỏi hàng chờ mặc định D/E/F (orchestrator 02/12 09:32)
+                ma_cho[dong[b.dong_sheet - 1].khoa] = ("A2-02_MA_DUNG_LAI" if n.hinh == "F" and len(n.pm) >= 2
+                                                       else "A2-02_HANG_CHO_DEF")
     dem["luat"]["R-A2-PM-CHUA-DUYET"] = len(chua_duyet)
     dem["pm_chua_duyet_khoa"] = [dong[k - 1].khoa for k in sorted(chua_duyet)]
 
@@ -310,23 +314,26 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
     pm_chi_muc = [{"ID PMLine": _c(r.get("ID PMLine")) or "", "Reference number": _c(r.get("Reference number")) or "",
                    "Tổng số tiền thanh toán (Transaction Amount)": _c(r.get("Tổng số tiền thanh toán (Transaction Amount)")) or "",
                    "Đơn vị tiền tệ (Currency)": _c(r.get("Đơn vị tiền tệ (Currency)")) or "",
-                   "Status_Final": _c(r.get("Status_Final")) or "", "da_ghep": j in pm_da_ghep}
+                   "Status_Final": _c(r.get("Status_Final")) or "", "da_ghep": j in pm_da_ghep,
+                   "Timestamp": _c(r.get("Timestamp")) or "", "Budget Code (HDCode)": _c(r.get("Budget Code (HDCode)")) or "",
+                   "Chủ dự toán (CDT1)": _c(r.get("Chủ dự toán (CDT1)")) or ""}
                   for j, r in sorted(pm_hang.items())]
     kq = {"l1": l1, "l1_nguon": l1_nguon, "hang_cho": hang_cho, "h1000": h1000_ra, "plt": plt_ra, "plt_phan_bo": plt_phan_bo,
-          "pm": pm_chi_muc, "khac_as_is": _khac_theo_ma(dong, hang_cho, khac, plt_ra), "dem": dem}
+          "pm": pm_chi_muc, "khac_as_is": _khac_theo_ma(dong, hang_cho, khac, plt_ra, ma_cho, dem), "dem": dem}
     assert tuple(kq) == tuple(k for k in hd.KHOA_KQ_A2 if k in kq) and set(kq) == set(hd.KHOA_KQ_A2)
     return kq, khac
 
 
-def _khac_theo_ma(dong, hang_cho, khac, plt_ra) -> dict[str, list[str]]:
+def _khac_theo_ma(dong, hang_cho, khac, plt_ra, ma_cho, dem) -> dict[str, list[str]]:
     """`khac_as_is` = {mã ∈ `MA_KHAC_AS_IS`: [khoa_ghep]} — dòng CỐ Ý khác AS-IS (A4-12 ⛔ tính trượt HD1). `A4-14` thuộc A4."""
     ra = {m: set() for m in hd.MA_KHAC_AS_IS if m.startswith("A2-")}
     ra["A2-01_KHOA"] = {d.khoa for d in dong if d.ho == "cash" or "#" in d.khoa}
-    ly_ma = {"HINH_D": "A2-02_MA_DUNG_LAI", "HINH_E": "A2-02_MA_DUNG_LAI", "HINH_F": "A2-02_MA_DUNG_LAI",
-             "B_NHIEU_HD": "A2-03_B_NHIEU_HD"}
     for x in hang_cho:
-        if x["ly_do"] in ly_ma:
-            ra[ly_ma[x["ly_do"]]].add(x["khoa_ghep"])
+        if x["ly_do"] == "B_NHIEU_HD":
+            ra["A2-03_B_NHIEU_HD"].add(x["khoa_ghep"])
+    for k, m in ma_cho.items():
+        ra[m].add(k)
+    ra["A2-07_H1000"] = set(dem["h1000_gan_khoa"])
     ra["A2-04_PAYEE_PI"] = {k for k, c, t in khac if t == "A2-04:DUONG-2-PI"}
     ra["A2-08_PLT_N"] = {x["khoa_ghep"] for x in plt_ra}
     return {m: sorted(v) for m, v in ra.items()}
@@ -455,7 +462,8 @@ def _la_dong_tong(hd_code: str | None) -> bool:
 
 def _h1000(rows, dong, hang, nguon, dem, cho) -> list[dict[str, str]]:
     ra: list[dict[str, str]] = []
-    dem.update(h1000_dong_tong_khop=0, h1000_khong_so_ct=0, h1000_khong_co_bank=0, h1000_xung_dot_pm=0, h1000_so_dong=len(rows))
+    dem.update(h1000_dong_tong_khop=0, h1000_khong_so_ct=0, h1000_khong_co_bank=0, h1000_xung_dot_pm=0, h1000_so_dong=len(rows),
+               h1000_gan_khoa=[], pm_h1000_lech_khoa=[])
     if not rows:
         return ra
     thieu = [c for c in ("Số chứng từ", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Budget Code (HDCode)") if c not in rows[0]]
@@ -508,9 +516,14 @@ def _h1000(rows, dong, hang, nguon, dem, cho) -> list[dict[str, str]]:
                     continue
                 if hang[k][c] is None:
                     hang[k][c], nguon[k][c] = v, "H1000"
+                    if dong[k].khoa not in dem["h1000_gan_khoa"]:
+                        dem["h1000_gan_khoa"].append(dong[k].khoa)
                 elif c in ("S", "T") and hang[k][c] != v:
                     xung = True
             dem["h1000_xung_dot_pm"] += xung                 # đếm DÒNG bank, ⛔ đếm ô
+            if xung:                                         # PM thắng + báo: `R-A2-PM-H1000-LECH` (A4 liệt kê)
+                dem["luat"]["R-A2-PM-H1000-LECH"] += 1
+                dem["pm_h1000_lech_khoa"].append(dong[k].khoa)
         id_tong = {id(r) for r in tong}
         for r in hr:                                        # chi tiết phân bổ → ITL file 2/2 (⛔ cộng vào file 1/2)
             if id(r) in id_tong:
