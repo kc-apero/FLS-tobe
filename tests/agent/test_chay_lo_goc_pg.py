@@ -169,3 +169,19 @@ def test_R1_03_ngoai_le_giua_chung_lo_ve_trang_thai_LOI_khong_ket_CHO_CHAY(moi_t
     assert d["trang_thai"] == "LOI" and d["buoc_loi"] == "chay", (d["trang_thai"], d["su_kien"][-2:])
     luat = d["su_kien"][-1]["chi_tiet"]["luat"]
     assert luat.startswith("JOB_NGOAI_LE: RuntimeError") and "0011223344" not in luat
+
+
+def test_R2_N1_ban_da_duyet_no_tren_kho_that_lo_ve_LOI(moi_truong, monkeypatch):
+    """Ca E5a của R2: `lo_repo.ban_da_duyet` ném lỗi (vd `fls_doc` thiếu quyền) ⇒ lô đang `CHO_CHAY` phải về `LOI`, ⛔ kẹt."""
+    c = moi_truong
+    lo = _lo_hai_tep(c)
+    L.them_su_kien(c, lo, "CHO_CHAY", {}, actor="web")
+    assert L.doc_lo(c, lo)["trang_thai"] == "CHO_CHAY"
+
+    def no(conn):
+        raise RuntimeError("GIA_TRI_O=0123456789")
+    monkeypatch.setattr(L, "ban_da_duyet", no)
+    assert clg.main(["--lo-id", str(lo), "--buoc", "chay"]) == 1
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "LOI" and d["buoc_loi"] == "chay"
+    assert "0123456789" not in d["su_kien"][-1]["chi_tiet"]["luat"]

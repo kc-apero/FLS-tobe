@@ -529,3 +529,59 @@ def test_R1_03_loi_co_ten_da_xu_ly_khong_bi_ghi_LOI_hai_lan(kho_cli, tep_lo, cap
     repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
     assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 3
     assert [s[0] for s in repo.su_kien].count("LOI") == 1 and repo.su_kien[-1][1]["luat"] == "R-ANHXA-02"
+
+
+# ═════════════════════════ R2-N1 · lần đọc kho ĐẦU TIÊN cũng ghi LOI · R2-N2 · LoiLo giữ mã luật ═════════════════════════
+@pytest.mark.parametrize("cho", ["tep_goc_cua_lo", "ban_da_duyet", "mkdtemp"])
+def test_R2_N1_loi_o_ba_cho_doc_dau_tien_van_ghi_LOI_va_exit_1(kho_cli, tep_lo, monkeypatch, capsys, cho):
+    """Ba chỗ nằm NGOÀI `try` ở bản R1: `tep_goc_cua_lo` · `ban_da_duyet` · `mkdtemp` (vd vai `fls_doc` thiếu quyền một bảng mới).
+    Nổ ở MỖI chỗ ⇒ lô về `LOI` (⛔ kẹt `CHO_CHAY`), nội dung lỗi ⛔ lọt ra ngoài."""
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+
+    def no(*a, **k):
+        raise RuntimeError(GIA_TRI_NHAY_CAM)
+    if cho == "mkdtemp":
+        monkeypatch.setattr(clg.tempfile, "mkdtemp", no)
+    else:
+        monkeypatch.setattr(repo, cho, no)
+    ma = clg.main(["--lo-id", "1", "--buoc", "chay"])
+    out = capsys.readouterr()
+    assert ma == 1, out.out[-800:]
+    assert repo.su_kien and repo.su_kien[-1][0] == "LOI", repo.su_kien               # mẫu số ≥ 1 sự kiện (Đ3)
+    assert repo.su_kien[-1][1]["luat"].startswith("JOB_NGOAI_LE: RuntimeError @ ")
+    assert GIA_TRI_NHAY_CAM not in out.out + out.err + json.dumps(repo.su_kien, ensure_ascii=False)
+
+
+def test_R2_N1_lo_khong_ton_tai_van_la_LoiLo_khong_ghi_LOI(kho_cli, capsys):
+    """`doc_lo` vẫn ở NGOÀI: lô chưa có thì ⛔ có chỗ ghi sự kiện (khoá ngoại) — giữ đường `LoiLo` + exit 2 cũ."""
+    repo = kho_cli(LoRepoGia())
+    assert clg.main(["--lo-id", "99", "--buoc", "chay"]) == 2 and repo.su_kien == []
+
+
+def test_R2_N2_LoiLo_co_ten_giu_ma_luat_va_cau_chi_duong_exit_2(kho_cli, tep_lo, monkeypatch, capsys):
+    """`LoiLo` là lỗi CÓ TÊN, an toàn để hiện: `luat` = chính lời của nó (≤ 300 ký tự), in nguyên câu, exit 2 (⛔ gộp `JOB_NGOAI_LE`)."""
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    cau = "LAN_CHUA_GOP: thiếu `fls.nap_csv.de_xuat_anh_xa.dung_ncc_that` (làn B) " + "x" * 400
+
+    def ncc_thieu(nk):
+        raise clg.LoiLo(cau)
+    monkeypatch.setattr(clg, "DUNG_NCC", ncc_thieu)
+    ma = clg.main(["--lo-id", "1", "--buoc", "de_xuat", "--that", "--mo-hinh", "sonnet"])
+    out = capsys.readouterr().out
+    assert ma == 2 and "LAN_CHUA_GOP: thiếu" in out and "JOB_NGOAI_LE" not in out
+    luat = repo.su_kien[-1][1]["luat"]
+    assert repo.su_kien[-1][0] == "LOI" and luat.startswith("LAN_CHUA_GOP: thiếu") and len(luat) == 300
+
+
+def test_R2_N2_ky_lo_la_ghi_LOI_co_ten_vi_lo_da_co(kho_cli, tep_lo, capsys):
+    """Kỳ lạ ⇒ `LoiLo` nhưng lô ĐÃ tồn tại ⇒ có chỗ ghi `LOI` có tên (trước: chỉ in)."""
+    repo = kho_cli(LoRepoGia(ky="2026-09", tep_goc=tep_lo))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 2
+    assert repo.su_kien[-1][0] == "LOI" and "YYYYMM" in repo.su_kien[-1][1]["luat"]
+
+
+def test_R2_N2_ngoai_le_la_van_JOB_NGOAI_LE_lop_loi(kho_cli, tep_lo, monkeypatch, capsys):
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    monkeypatch.setattr(clg, "HAM", _ham_no("nhan"))
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 1
+    assert repo.su_kien[-1][1]["luat"].startswith("JOB_NGOAI_LE: RuntimeError @ ")

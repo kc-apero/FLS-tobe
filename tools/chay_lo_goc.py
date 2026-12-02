@@ -390,9 +390,6 @@ def chay_kho(a: argparse.Namespace) -> int:
         raise LoiLo(f"lô {a.lo_id} ⛔ tồn tại ({type(e).__name__})") from e
     if not lo:
         raise LoiLo(f"lô {a.lo_id} ⛔ tồn tại")
-    ky = a.ky = ky_tu_lo(lo["ky"])   # chế độ kho: kỳ là của LÔ (⛔ `--ky`)
-    # `tep_goc_cua_lo` = mọi tệp vai `goc` KÈM nội dung (cũ → mới); `[]` = lô CÓ nhưng chưa tệp (Đ3 — khác ⛔ có lô)
-    tep = [(t["ten"], bytes(t["noi_dung"])) for t in repo.tep_goc_cua_lo(cn_doc, a.lo_id)]
 
     def sk(loai: str, **ct: Any) -> None:
         if loai == "LOI":                                     # K4: `LOI` mang `buoc` + `luat` (chuỗi) — `lo_repo` từ chối thiếu
@@ -409,15 +406,21 @@ def chay_kho(a: argparse.Namespace) -> int:
                 raise
             print(f"BỎ QUA {vai}/{ten}: nội dung ĐÃ có trong lô (TepTrung) — chỉ-thêm")
 
-    if not tep:
-        sk("LOI", buoc=a.buoc, luat=["⛔ có tệp gốc nào trong lô (0 tệp)"])
-        print(f"ĐỎ: lô {a.lo_id} ⛔ có tệp gốc nào")
-        print("KẾT: ĐỎ")
-        return KET_THOAT["DO_DAU_VAO"]
-    ban = {vt: b for vt, b in (repo.ban_da_duyet(cn_doc) or {}).items()}
-    tam = Path(tempfile.mkdtemp(prefix=".lo_job_"))
-    os.chmod(tam, 0o700)
+    tam: Path | None = None
+    # ⭐ `D0212-R2-N1`: lô ĐÃ tồn tại (`doc_lo` ở trên) ⇒ có chỗ ghi `LOI` ⇒ MỌI lần đọc/ghi sau đó (kỳ · `tep_goc_cua_lo` · `ban_da_duyet` ·
+    #    thư mục tạm · thân) nằm TRONG `try`. `doc_lo` cố ý ngoài: lô chưa có thì ⛔ có khoá ngoại để ghi sự kiện.
     try:
+        ky = a.ky = ky_tu_lo(lo["ky"])   # chế độ kho: kỳ là của LÔ (⛔ `--ky`)
+        # `tep_goc_cua_lo` = mọi tệp vai `goc` KÈM nội dung (cũ → mới); `[]` = lô CÓ nhưng chưa tệp (Đ3 — khác ⛔ có lô)
+        tep = [(t["ten"], bytes(t["noi_dung"])) for t in repo.tep_goc_cua_lo(cn_doc, a.lo_id)]
+        if not tep:
+            sk("LOI", buoc=a.buoc, luat=["⛔ có tệp gốc nào trong lô (0 tệp)"])
+            print(f"ĐỎ: lô {a.lo_id} ⛔ có tệp gốc nào")
+            print("KẾT: ĐỎ")
+            return KET_THOAT["DO_DAU_VAO"]
+        ban = {vt: b for vt, b in (repo.ban_da_duyet(cn_doc) or {}).items()}
+        tam = Path(tempfile.mkdtemp(prefix=".lo_job_"))
+        os.chmod(tam, 0o700)
         ra = tam / "ra"
         ra_ngoai = rt.thu_muc_ngoai_repo(ra)
         ncc, nk = dung_ncc_de_xuat(a, ra_ngoai)
@@ -463,10 +466,20 @@ def chay_kho(a: argparse.Namespace) -> int:
             them_tep("ra", p.name, p.read_bytes())
         sk("XONG", so_tep_ri=len(kq.ri), tep_ra=[p.name for p in dau_ra])
         return KET_THOAT["DAT"]
+    except LoiLo as e:                                        # `D0212-R2-N2`: lỗi CÓ TÊN (an toàn để hiện) giữ NGUYÊN mã/câu chỉ đường
+        luat = str(e)[:300]
+        print(f"ĐỎ: {luat}")
+        try:
+            sk("LOI", buoc=a.buoc, luat=luat)
+        except Exception as e2:
+            print(f"ĐỎ: GHI_LOI_THAT_BAI: {type(e2).__name__} — sự kiện LOI ⛔ ghi được, lô có thể kẹt")
+        print("KẾT: ĐỎ")
+        return KET_THOAT["DO_DAU_VAO"]
     except Exception as e:                                    # `D0212-R1-03`: ngoại lệ BẤT NGỜ ⇒ ghi `LOI` TRƯỚC khi thoát ≠ 0 (lô ⛔ kẹt)
         return ngoai_le(e, a.buoc, sk)
     finally:
-        shutil.rmtree(tam, ignore_errors=True)
+        if tam is not None:
+            shutil.rmtree(tam, ignore_errors=True)
         for c in (cn_doc, cn_ghi):
             with contextlib.suppress(Exception):
                 c.close()

@@ -41,11 +41,11 @@ web kích Job bằng `fls.agent.goi_job`.
 
 | Tệp bài | Số | ĐỎ trước |
 |---|---|---|
-| `tests/agent/test_chay_lo_goc.py` | 34 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
-| `tests/agent/test_chay_lo_goc_pg.py` | 5 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
+| `tests/agent/test_chay_lo_goc.py` | 41 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
+| `tests/agent/test_chay_lo_goc_pg.py` | 6 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
 | `tests/agent/test_goi_job.py` | 18 | viết cùng mã (⛔ có lượt ĐỎ riêng); ĐỎ chứng minh bằng 5 đột biến |
 | `tests/staging/test_13_job_lo.py` | 49 | viết cùng mã; số mục `mong` sai ở lần chạy đầu (đoán 23, đo 20) ⇒ sửa bản khai; ĐỎ chứng minh bằng đột biến |
-| Tổng mới | **106** (sau vòng sửa R1; bàn giao đầu là 90) | |
+| Tổng mới | **114** (sau vòng sửa R1 và R2; bàn giao đầu là 90) | |
 
 ## D · Đột biến chứng minh ĐỎ (phá nguồn, chạy, xem cắn, trả nguyên)
 
@@ -159,3 +159,12 @@ bash tools/staging/13_job_lo.sh --project <P> --that --mo-hinh sonnet --sa-tu-ac
 
 **Cổng sau sửa:** `pytest` 4 tệp bài của D + `test_iam_dieu_kien.py` + `test_03_dung_app.py` = `158 passed in 69.41s`; `lint-imports` = `Contracts: 11 kept, 0 broken.`.
 ⚠ **Đường nền `--duong-nen` bị nhiễu:** nó chạy `pytest` toàn bộ trên cụm 5437 SONG SONG với các lượt pytest của vòng sửa; mỗi phiên pytest dựng lại `fls_test` ở đầu phiên (`tests/conftest.py`) ⇒ lượt đường nền có thể đỏ oan ở bài PG. Orchestrator nên chạy lại đường nền MỘT mình trên cụm không bị chạm.
+
+## L · Vòng sửa sau R2 (`KQ-430` TRƯỢT P1 1 · P2 1 @ `26e0c08`; P0-01 · P0-02 ĐÃ SỬA ĐÚNG)
+
+| Mã | Việc | Bài (ĐỎ trước → xanh) | Đột biến ĐỎ |
+|---|---|---|---|
+| `D0212-R2-N1` P1 | `chay_kho`: định nghĩa `sk` · `them_tep` lên ngay sau `doc_lo`, rồi mở `try` NGAY SAU ĐÓ ⇒ kỳ (`ky_tu_lo`) · `tep_goc_cua_lo` · `ban_da_duyet` · `mkdtemp` · thân đều nằm trong `try`; lỗi ở mỗi chỗ ⇒ `LOI` (`JOB_NGOAI_LE: <lớp> @ tệp:dòng`). `doc_lo` cố ý ngoài: lô chưa có thì ⛔ khoá ngoại để ghi sự kiện (giữ `LoiLo` + exit 2 cũ). `rmtree` chỉ khi đã tạo thư mục tạm | `test_chay_lo_goc.py`: `test_R2_N1_loi_o_ba_cho_doc_dau_tien_*` (3 chỗ) · `test_R2_N1_lo_khong_ton_tai_*`; PG: `test_R2_N1_ban_da_duyet_no_tren_kho_that_lo_ve_LOI` (ca E5a của R2; lô `CHO_CHAY` ⇒ `LOI`). Lần ĐỎ đầu: 6 bài | `ban_da_duyet` ra ngoài `try` ⇒ 2 ĐỎ · `mkdtemp` ra ngoài ⇒ 1 ĐỎ |
+| `D0212-R2-N2` P2 | `except LoiLo` đứng TRƯỚC `except Exception`: `luat` = chính lời của `LoiLo` (cắt 300 ký tự), in nguyên câu, ghi `LOI`, exit 2; ngoại lệ lạ giữ `JOB_NGOAI_LE: <lớp> @ tệp:dòng` + exit 1. Hệ quả tốt: kỳ lô lạ ⇒ `LOI` có tên (trước chỉ in) | `test_R2_N2_*` (4 bài: câu chỉ đường `LAN_CHUA_GOP` ≤ 300 · kỳ lạ ghi `LOI` · lỗi lạ vẫn `JOB_NGOAI_LE`) | bỏ clause ⇒ 3 ĐỎ · bỏ cắt 300 ⇒ 1 ĐỎ |
+
+**Cổng sau sửa:** `pytest tests/agent/test_chay_lo_goc.py tests/agent/test_chay_lo_goc_pg.py` = `47 passed in 2.07s` (gốc, sau khi trả đột biến). Các tệp bài còn lại ⛔ đổi trong vòng này.
