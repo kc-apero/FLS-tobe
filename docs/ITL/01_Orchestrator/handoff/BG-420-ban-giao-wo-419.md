@@ -21,7 +21,7 @@
 | `1.2 Ledger 112`!A3 | `FILTER(SORT({'Bank Transactions'!A3:A, F3:F, B3:E, G3:G},1,TRUE), …)` ⇒ ngày ← `Transaction date` · số CT ← `Reference number` · diễn giải/ĐV/Nợ/Có ← B:E · Source ← G | 1 ô công thức |
 | `1.2 Ledger 112`!H3 (`Tài khoản`) | `=ARRAYFORMULA(IF(G3:G="", "", REGEXEXTRACT(G3:G, "\|\s*([A-Z0-9]+)_") & ""))` | 1 ô công thức |
 | `1.1 Ledger 111` | cùng cột `Tài khoản`; nguồn `Cash Ledger Transactions` | — |
-| Hình `Source` (che chữ/số) | `a | 99999999_aaa aaa_aaaaaaaaa` | 1 hình |
+| Hình `Source` (che chữ/số) | `a \| 99999999_aaa aaa_aaaaaaaaa` | 1 hình |
 | `Source` ↔ `Tài khoản`, 398 dòng đầu | 398 ô ↔ 398 ô · **13** Source khác nhau ↔ **13** TK khác nhau · **0** Source ứng > 1 TK | ô · giá trị khác nhau |
 | `Transaction Mapping L1` G (`Tài khoản`) | A4 = `SORT('Transaction Original'!A3:G)` ⇒ chỉ chép, ⛔ tính lại | — |
 | `Mapping Master` hàng 3 | `Bank Sheet · LE · HD · COA1 · COA2 · Need to Allocate to CFA2 · Method to Allocate to CFA2 · Code HR Allocate · LE · No` ⇒ `Bank Sheet` → `LE` (pháp nhân), ⛔ ra Tài khoản | 10 ô có tên |
