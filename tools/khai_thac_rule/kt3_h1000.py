@@ -388,6 +388,56 @@ def kiem_rieng_tu(text: str, khoa: bytes | None = None, hat: frozenset[str] = _H
     return loi
 
 
+# ═════════════════════════ HÀM CANH IN ═════════════════════════
+#: Sự cố 02/12 05:24Z: một lượt dò in nhầm hàng DỮ LIỆU ⇒ MỌI lệnh in đi qua `in_an_toan` — chỉ cho: tên tab/cột *(danh sách khai)*,
+#: số đếm nhỏ, kiểu + độ dài, mã băm `h:<10 hex>`, giá trị bool/None. ⛔ tiền *(float/Decimal · số ≥ 100.000)*, ⛔ chuỗi ngoài danh sách.
+_RE_BAM_TRON = re.compile(r"h:[0-9a-f]{10}")
+TRAN_SO_DEM = 100_000
+NHAN_IN = frozenset({"HTTP", "lần", "/", "giây", "lỗi"})
+
+
+def kieu_do_dai(x: Any) -> str:
+    """Mô tả một ô KHÔNG lộ giá trị: `rong` · `str(n)` · `int` · `so` · `bool`."""
+    if x is None or (isinstance(x, str) and x.strip() == ""):
+        return "rong"
+    if isinstance(x, bool):
+        return "bool"
+    if isinstance(x, str):
+        return f"str({len(x)})"
+    return "int" if isinstance(x, int) else "so"
+
+
+def in_an_toan(*phan: Any, danh_sach: frozenset[str] = frozenset()) -> str:
+    """Ghép các phần thành MỘT dòng in. Chuỗi chỉ qua nếu ∈ `danh_sach` hoặc là mã băm; số nguyên chỉ qua nếu 0 ≤ n < `TRAN_SO_DEM`
+    *(số đếm)*; float/Decimal ⇒ `ValueError` *(tiền)*; list/tuple/dict kiểm đệ quy *(khoá dict cũng là chuỗi phải ∈ danh sách)*."""
+    def kiem(x: Any) -> str:
+        if x is None or isinstance(x, bool):
+            return str(x)
+        if isinstance(x, int):
+            if not 0 <= x < TRAN_SO_DEM:
+                raise ValueError("in_an_toan: số nguyên ngoài khoảng số đếm — ⛔ in")
+            return str(x)
+        if isinstance(x, (float, Decimal)):
+            raise ValueError("in_an_toan: số thực/Decimal (tiền?) — ⛔ in")
+        if isinstance(x, str):
+            if x in danh_sach or _RE_BAM_TRON.fullmatch(x):
+                return x
+            raise ValueError("in_an_toan: chuỗi ngoài danh sách (độ dài %d) — ⛔ in" % len(x))
+        if isinstance(x, (list, tuple, set, frozenset)):
+            return "[" + ", ".join(kiem(i) for i in (sorted(x, key=str) if isinstance(x, (set, frozenset)) else x)) + "]"
+        if isinstance(x, dict):
+            return "{" + ", ".join(f"{kiem(k)}: {kiem(v)}" for k, v in x.items()) + "}"
+        raise ValueError("in_an_toan: kiểu %s — ⛔ in" % type(x).__name__)
+    return " ".join(kiem(x) for x in phan)
+
+
+def dong_ta_hang(hang: list[Any], la_tieu_de: bool, danh_sach: frozenset[str] = frozenset()) -> str:
+    """Dò một hàng: hàng TIÊU ĐỀ (≤ hàng tiêu đề đã khai) in tên ô qua `in_an_toan`; hàng DỮ LIỆU chỉ in `(vị trí, kiểu·độ dài)`."""
+    if la_tieu_de:
+        return in_an_toan([x for x in hang if x != ""], danh_sach=danh_sach)
+    return ", ".join(f"{j}:{kieu_do_dai(x)}" for j, x in enumerate(hang) if kieu_do_dai(x) != "rong")
+
+
 # ═════════════════════════ ĐỌC SA (chỉ-đọc) ⇒ bản thô /tmp ═════════════════════════
 import base64   # noqa: E402
 import os   # noqa: E402
@@ -442,9 +492,9 @@ class Doc:
                 self.so_goi += 1
                 if r.status_code == 200:
                     return json.loads(r.text, parse_float=Decimal)
-                print(f"  HTTP {r.status_code} lần {i}/{tries} ({time.time() - t:.0f}s) {duong[:48]}", flush=True)
+                print(in_an_toan("HTTP", r.status_code, "lần", i, "/", tries, "giây", int(time.time() - t), danh_sach=NHAN_IN), flush=True)
             except Exception as e:   # noqa: BLE001 — timeout · mạng
-                print(f"  {type(e).__name__} lần {i}/{tries} {duong[:48]}", flush=True)
+                print(in_an_toan("lỗi", type(e).__name__, "lần", i, "/", tries, danh_sach=NHAN_IN | {type(e).__name__}), flush=True)
             time.sleep(min(60, 8 * i))
         raise SystemExit(f"⛔ đọc hỏng {tries} lần: {duong[:60]}")
 
@@ -562,8 +612,13 @@ def doc_l1(dc: Doc, tho: pathlib.Path, tabs: dict) -> None:
     td = dc.vals(ID_RAW, "Transaction Mapping L1", "A3:AL3")
     n = len(dc.vals(ID_RAW, "Transaction Mapping L1", "A5:A%d" % n_luoi))
     ab, c, dg, h, st = _theo_lat(dc, ID_RAW, "Transaction Mapping L1", [("A", "B"), ("C", "C"), ("D", "G"), ("H", "H"), ("S", "T")], 5, n)
+    from tools.khuon_dong_bang._bo_ba_hd1 import khoa_ghep   # noqa: PLC0415 — MỘT hàm với khuôn ảnh ITL Ledge
+
+    def _ph(x: Any) -> Any:
+        return (int(x) if x == x.to_integral_value() else float(x)) if isinstance(x, Decimal) else x
+    kg = [khoa_ghep([_ph(x) for x in ((list(a_ + [None, None])[:2]) + [None] + (list(d_ + [None] * 4)[:4]))]) for a_, d_ in zip(ab, dg)]
     out = {"nguon": f"RAW {ID_RAW} › Transaction Mapping L1", "doc_luc": _bay_gio(), "cach_doc": CACH, "tieu_de": td, "dong_dau": 5,
-           "A": _cot(ab, 0, n), "B": [_so_ct(x[1] if len(x) > 1 else None, dc.khoa) for x in ab],
+           "KG": kg, "A": _cot(ab, 0, n), "B": [_so_ct(x[1] if len(x) > 1 else None, dc.khoa) for x in ab],
            "TU": [sorted({dang_hien(t, dc.khoa, hat) for t in tach_token(x[0] if x else "")}) for x in c],
            "DAI": {dang_hien(t, dc.khoa, hat): len(t.replace(" ", "")) for x in c for t in tach_token(x[0] if x else "")},
            "D": _cot(dg, 0, n), "E": _cot(dg, 1, n), "F": _cot(dg, 2, n),
@@ -703,8 +758,51 @@ def chuan_bi_l1(l1: dict) -> list[dict]:
             continue
         out.append({"ym": ym, "ngay": serial_sang_ngay(a), "b": l1["B"][i], "d": l1["D"][i], "no": _dec(l1["E"][i]),
                     "co": _dec(l1["F"][i]), "tk": l1["G"][i], "tu": l1["TU"][i], "hd": l1["S"][i], "pt": l1["H"][i],
-                    "cdt": l1["T"][i]})
+                    "cdt": l1["T"][i], "kg": l1["KG"][i] if "KG" in l1 else None, "seq": i})
     return out
+
+
+DUONG_ANH_ITL = "tests/fixture/itl_ledge_adjustment_song_20261123.json"
+
+
+def _giai_o(v: Any) -> Any:
+    """Ô ảnh `{"chu": …}` / `{"so": …}` ⇒ giá trị; `None` ⇒ `None`."""
+    if isinstance(v, dict):
+        return next(iter(v.values())) if v else None
+    return v
+
+
+def nap_anh_itl(duong: pathlib.Path | None = None) -> list[dict]:
+    """Ảnh đã commit của `ITL Ledge` (23/11): mỗi dòng `{dong, ky, kg, hd, pt, cdt}` theo thứ tự hàng sheet tăng."""
+    d = json.load(open(duong or (GOC / DUONG_ANH_ITL), encoding="utf-8"))
+    return sorted(({"dong": int(_giai_o(r["dong_sheet"])), "ky": _giai_o(r["ky"]), "kg": _giai_o(r["khoa_ghep"]),
+                    "hd": _giai_o(r["hd_final"]), "pt": _giai_o(r["pay_type_final"]), "cdt": _giai_o(r["cdt1_final"])}
+                   for r in d["dong"]), key=lambda x: x["dong"])
+
+
+def gan_final(rows: list[dict], anh: list[dict]) -> dict[str, int]:
+    """Gán `hd` · `pt` · `cdt` = Final của ảnh ITL Ledge cho dòng bank *(L1)* qua `khoa_ghep`: cặp thứ i của khoá ↔ thứ i *(seq trùng
+    theo thứ tự hàng — như `do_voi_so_luong.ghep_theo_khoa`)*. Dòng bank ⛔ có cặp ⇒ `hd` = `None`. Trả đếm ghép."""
+    kho: dict[str, list[dict]] = defaultdict(list)
+    for a in anh:
+        kho[a["kg"]].append(a)
+    dem: dict[str, int] = defaultdict(int)
+    chua: dict[str, int] = defaultdict(int)
+    ghep = thang_khop = 0
+    for r in sorted(rows, key=lambda x: x["seq"]):
+        k = r["kg"]
+        i = chua[k]
+        chua[k] += 1
+        if k is not None and i < len(kho.get(k, ())):
+            a = kho[k][i]
+            r["hd"], r["pt"], r["cdt"] = a["hd"], a["pt"], a["cdt"]
+            r["ky_anh"] = a["ky"]
+            ghep += 1
+            thang_khop += r.get("ym") == a["ky"]
+        else:
+            r["hd"] = r["pt"] = r["cdt"] = None
+            r["ky_anh"] = None
+    return {"dong_bank": len(rows), "ghep_duoc": ghep, "khong_ghep": len(rows) - ghep, "dong_anh": len(anh), "thang_khop": thang_khop}
 
 
 def xac_dinh_chieu_ra(rows: list[dict]) -> dict[str, Any]:
@@ -994,6 +1092,11 @@ def lap_ket_qua(tho: pathlib.Path, khoa: bytes) -> dict[str, Any]:
                          "hang_max": max(b for _, b, _ in x)} for k, x in sorted(theo.items())}
     kq["p4"] = {}
     if l1:
+        rows_anh = chuan_bi_l1(l1)
+        kq["gan_final"] = gan_final(rows_anh, nap_anh_itl())
+        kq["p4"]["anh"] = do_bank(rows_anh, h13, khoa, "KT3-ANH")
+        kq["p4"]["anh"]["tu"] = _phu_tu(l1, khoa)
+        kq["p4"]["anh"]["tu_dai"] = l1.get("DAI", {})
         kq["p4"]["l1"] = do_bank(chuan_bi_l1(l1), h13, khoa, "KT3-L1")
         kq["p4"]["l1"]["tu"] = _phu_tu(l1, khoa)
         kq["p4"]["l1"]["tu_dai"] = l1.get("DAI", {})
@@ -1062,6 +1165,26 @@ def viet_md(kq: dict[str, Any]) -> str:
       "Mọi số kèm **nó đếm gì** (Đ4). `mong` khai theo WO/RULES, `đo` là số máy ra (Đ5). Chủ duyệt từng rule sau.")
     a(f"> Dòng băm chéo (§2 WO): `bam(\"FLS-KIEM-BAM\")` = `{kq['bam_cheo']}`")
     a("")
+    # ── tóm tắt
+    p1_ = kq["p1"]
+    nis_ = sorted({m for t, v in p1_.items() if "PIT" not in t for m in v["thang"]})
+    pit_ = sorted({m for t, v in p1_.items() if "PIT" in t for m in v["thang"]})
+    b_ = kq["p4"].get("itl") or kq["p4"].get("anh") or kq["p4"].get("l1")
+    if b_ and b_.get("theo_so_ct"):
+        tt_ = b_["theo_so_ct"]["theo_tap"]
+        kh_, lc_ = sum(tt_.get("KHOP", {}).values()), sum(tt_.get("LECH", {}).values())
+        a("## Tóm tắt — hai câu chủ chưa có đáp án")
+        a("")
+        a(f"- **(a) H1000 có từ tháng nào:** NIS/INT/COM từ **{nis_[0]}**, PIT từ **{pit_[0]}** (đếm hàng có ngày ở 6 tab `1.3 Ledger`). "
+          f"Dữ liệu ⛔ liên tục: NIS/INT/COM thiếu {len(_tinh_thieu(nis_))} tháng giữa {nis_[0]} và {nis_[-1]}; PIT có {len(pit_)} tháng.")
+        a(f"- **(b) Có ghép bank ↔ H1000 không, có đếm trùng không:** {_pct(b_['trung_tong']['h_khop_chi_so_ct'], b_['trung_tong']['tong_h'])} dòng tổng H1000 có Số CT "
+          f"trùng một dòng bank; theo Số CT, Σ khớp {_pct(kh_, kh_ + lc_)} Số CT có ở cả hai bên. ⇒ bank và H1000 là CÙNG giao dịch; [Inference] đi "
+          "H1000 thẳng vào ITL (R2.11) mà vẫn giữ dòng bank trong ITL thì tiền lương/PIT/bảo hiểm bị đếm hai lần nếu cộng cả hai. "
+          f"Ghép theo tháng × loại + Σ (R3.10 như viết) chỉ khớp ở phần nhỏ tháng×loại; ghép theo **Số CT** là khoá dùng được.")
+        a("- Nguồn nhãn/bank của các số trên: " + {"itl": "ITL Ledge đọc sống", "anh": "RAW L1 (tiền · Số CT) + Final HD của ảnh ITL Ledge 23/11", "l1": "RAW L1 (HDCode của PM)"}[
+            "itl" if kq["p4"].get("itl") else "anh" if kq["p4"].get("anh") else "l1"] + ". Sổ ADJUSTED " + (
+            "đọc được." if kq["p4"].get("itl") else "KHÔNG đọc được trong phiên (503/timeout)."))
+        a("")
     # ── §0 nguồn
     a("## 0 · Nguồn đọc")
     a("")
@@ -1159,20 +1282,29 @@ def viet_md(kq: dict[str, Any]) -> str:
           f"{sum(1 for x in bt[0]['tieu_de'] if 'Amount' in x)}.")
     a("")
     # ── §3 · §4 · §5
-    for nguon, ten_nguon in (("itl", "ITL Ledge (ADJUSTED)"), ("l1", "Transaction Mapping L1 (RAW)")):
+    TEN_NGUON = {"itl": "ITL Ledge sống (ADJUSTED)", "anh": "RAW L1 (tiền · Số CT) + Final HD của ảnh ITL Ledge 23/11",
+                 "l1": "RAW L1 (tiền · Số CT · HDCode của PM)"}
+    for nguon in ("itl", "anh", "l1"):
+        ten_nguon = TEN_NGUON[nguon]
         b = kq["p4"].get(nguon)
         if nguon == "itl" and not b:
             a("## 3–5 · Phía `ITL Ledge` (ADJUSTED)")
             a("")
-            a("**CHƯA ĐO ĐƯỢC** — sổ ADJUSTED trả HTTP 503/timeout trong phiên (xem §0). Phía bank được đo bằng L1 ở dưới (khác nhãn: `HDCode` của PM, ⛔ phải Final).")
+            a("**CHƯA ĐO ĐƯỢC** — sổ ADJUSTED trả HTTP 503/timeout trong phiên (xem §0). Đường thay (orchestrator 05:42Z): tiền · Số CT lấy từ RAW L1, nhãn Final lấy từ ảnh đã commit — xem hai mục dưới.")
             a("")
             continue
         if not b:
             continue
         a(f"## 3–5 · Phía bank = `{ten_nguon}`")
         a("")
-        a(f"Nhãn HD của dòng bank: " + ("cột **Final** của khối `hd` (người chốt)" if nguon == "itl" else "cột `Budget Code (HDCode)` do PM ghép (⛔ phải Final của người — GIẢ ĐỊNH, xem cuối)") +
-          f". {b['n_dong']} dòng bank có ngày.")
+        nhan_mo_ta = {"itl": "cột **Final** của khối `hd` (người chốt), đọc sống từ `ITL Ledge`",
+                      "anh": "cột **Final** của khối `hd` trong ảnh đã commit `" + DUONG_ANH_ITL.replace("20261123", "2026·11·23") + "` (tên thật bỏ dấu `·` — tránh chuỗi 6+ chữ số liền), nối với dòng L1 qua `khoa_ghep` (cặp thứ i của khoá ↔ thứ i)",
+                      "l1": "cột `Budget Code (HDCode)` do PM ghép ở L1 (⛔ phải Final của người)"}[nguon]
+        a(f"Nhãn HD của dòng bank: {nhan_mo_ta}. {b['n_dong']} dòng bank có ngày.")
+        if nguon == "anh":
+            g = kq["gan_final"]
+            a(f"Nối `khoa_ghep`: {g['ghep_duoc']}/{g['dong_bank']} dòng L1 có cặp trong ảnh ({g['dong_anh']} dòng ảnh); {g['khong_ghep']} dòng L1 ⛔ có cặp ⇒ ⛔ nhãn. "
+              f"Kiểm chéo: tháng của dòng L1 = kỳ của dòng ảnh ở {g['thang_khop']}/{g['ghep_duoc']} cặp.")
         a("")
         a("### R2.11 — đếm trùng (§7.3)")
         a("")
@@ -1289,7 +1421,7 @@ def viet_json(kq: dict[str, Any]) -> dict[str, Any]:
         for r in b.get("rules", []):
             dk = [{"dac_trung": c.split("=", 1)[0], "gia_tri": c.split("=", 1)[1]} for c in r["dieu_kien"]]
             out.append({"ma": r["ma"], "dich": "loai_h1000_NIS_INT_COM_PIT_hoac_KHAC", "nguon_bank": nguon,
-                        "nhan_nguon": "Final_khoi_hd" if nguon == "itl" else "HDCode_PM_cua_L1", "dieu_kien": dk, "nhan": r["nhan"],
+                        "nhan_nguon": {"itl": "Final_khoi_hd_ITL_Ledge_song", "anh": "Final_khoi_hd_anh_ITL_Ledge_23_11", "l1": "HDCode_PM_cua_L1"}[nguon], "dieu_kien": dk, "nhan": r["nhan"],
                         "ho_tro_hoc": r["ho_tro_hoc"], "khop_hoc": r["khop_hoc"], "ho_tro_giu": r["ho_tro_giu"], "khop_giu": r["khop_giu"],
                         "ho_tro_them": r["ho_tro_them"], "khop_them": r["khop_them"], "ket": r["ket"]})
     return {"bam_cheo": kq["bam_cheo"], "nguong_ho_tro_hoc": NGUONG_HOC,

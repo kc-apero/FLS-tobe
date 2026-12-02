@@ -469,3 +469,109 @@ def test_pham_vi_tab_nhan_chu_co_dinh_o_cot_a():
     r = K.pham_vi_tab(v)
     assert r["n_co_o_khong_ngay"] == 3 and r["a_chu_nhan"] == {"ITL Source": 3} and r["khong_ngay_co_F_khac_0"] == 1
     assert r["khong_ngay_co_S"] == 2 and r["khong_ngay_co_B"] == 0
+
+
+# ───────────────────────── hàm canh in (sự cố 02/12 05:24Z) ─────────────────────────
+from decimal import Decimal as _D
+
+
+def test_in_an_toan_cho_so_dem_ten_trong_danh_sach_va_bam():
+    ds = frozenset({"1.3 Ledger PIT 2024", "Số chứng từ"})
+    assert K.in_an_toan("tab", "x", danh_sach=frozenset({"tab", "x"})) == "tab x"
+    assert K.in_an_toan("1.3 Ledger PIT 2024", 969, True, None, danh_sach=ds) == "1.3 Ledger PIT 2024 969 True None"
+    assert K.in_an_toan("h:0123456789") == "h:0123456789"
+    assert K.in_an_toan(["Số chứng từ", 3], danh_sach=ds) == "[Số chứng từ, 3]"
+    assert K.in_an_toan({"Số chứng từ": 7}, danh_sach=ds) == "{Số chứng từ: 7}"
+
+
+@pytest.mark.parametrize("x", [123456789, 987654321.0, _D("1234.5"), 100000, -1, 12345.67])
+def test_in_an_toan_chan_so_tien_va_so_lon(x):
+    with pytest.raises(ValueError):
+        K.in_an_toan(x)
+
+
+@pytest.mark.parametrize("x", ["FT00000000000001", "Dien giai tong hop gia", "R | 123456789_VCB", "h:xyz", "nguoi@mail.vn", ""])
+def test_in_an_toan_chan_chuoi_ngoai_danh_sach(x):
+    with pytest.raises(ValueError):
+        K.in_an_toan(x)
+    with pytest.raises(ValueError):
+        K.in_an_toan([x])
+    with pytest.raises(ValueError):
+        K.in_an_toan({x: 1})                    # khoá dict cũng là chuỗi
+
+
+def test_in_an_toan_chan_kieu_la():
+    with pytest.raises(ValueError):
+        K.in_an_toan(object())
+
+
+def test_dong_ta_hang_du_lieu_chi_in_kieu_do_dai():
+    hang = [45684, "FT00000000000001", "Dien giai gia khac", None, 123456789, 0.5, True]
+    out = K.dong_ta_hang(hang, la_tieu_de=False)
+    assert out == "0:int, 1:str(16), 2:str(18), 4:int, 5:so, 6:bool"
+    assert "FT25" not in out and "123456789" not in out
+    # tiêu đề: in tên, nhưng tên ngoài danh sách vẫn bị chặn
+    assert K.dong_ta_hang(["Ngày chứng từ", ""], la_tieu_de=True, danh_sach=frozenset({"Ngày chứng từ"})) == "[Ngày chứng từ]"
+    with pytest.raises(ValueError):
+        K.dong_ta_hang(["Số lạ"], la_tieu_de=True)
+
+
+def test_kieu_do_dai():
+    assert [K.kieu_do_dai(x) for x in (None, "  ", "abc", 5, 5.5, True, _D(1))] == ["rong", "rong", "str(3)", "int", "so", "bool", "so"]
+
+
+# ───────────────────────── nhãn Final từ ảnh đã commit ─────────────────────────
+def test_giai_o_anh():
+    assert K._giai_o({"chu": "NIS | Net Income Staff"}) == "NIS | Net Income Staff"
+    assert K._giai_o(None) is None and K._giai_o({}) is None and K._giai_o("x") == "x"
+
+
+def _r(seq, kg):
+    return {"seq": seq, "kg": kg, "hd": "HD_PM", "pt": "p", "cdt": "c"}
+
+
+def test_gan_final_ghep_cap_thu_i_va_dong_khong_cap_thanh_none():
+    anh = [{"dong": 10, "ky": "2025-01", "kg": "a", "hd": "NIS | Net Income Staff", "pt": "p1", "cdt": "c1"},
+           {"dong": 11, "ky": "2025-01", "kg": "a", "hd": "DC", "pt": "p2", "cdt": "c2"},
+           {"dong": 12, "ky": "2025-01", "kg": "b", "hd": "PIT | PIT Total", "pt": "p3", "cdt": "c3"}]
+    rows = [_r(5, "a"), _r(6, "b"), _r(7, "a"), _r(8, "a"), _r(9, None), _r(10, "z")]
+    t = K.gan_final(rows, anh)
+    assert t == {"dong_bank": 6, "ghep_duoc": 3, "khong_ghep": 3, "dong_anh": 3, "thang_khop": 0}   # hàng thử ⛔ có `ym`
+    assert [r["hd"] for r in rows] == ["NIS | Net Income Staff", "PIT | PIT Total", "DC", None, None, None]
+
+
+def test_gan_final_thu_tu_theo_seq_khong_theo_thu_tu_danh_sach():
+    anh = [{"dong": 10, "ky": "k", "kg": "a", "hd": "H1", "pt": None, "cdt": None},
+           {"dong": 11, "ky": "k", "kg": "a", "hd": "H2", "pt": None, "cdt": None}]
+    rows = [_r(9, "a"), _r(3, "a")]                     # seq 3 đứng trước seq 9
+    K.gan_final(rows, anh)
+    assert [(r["seq"], r["hd"]) for r in rows] == [(9, "H2"), (3, "H1")]
+
+
+def test_gan_final_dem_cap_cung_thang():
+    anh = [{"dong": 10, "ky": "2025-01", "kg": "a", "hd": "H1", "pt": None, "cdt": None},
+           {"dong": 11, "ky": "2025-02", "kg": "a", "hd": "H2", "pt": None, "cdt": None}]
+    rows = [{**_r(1, "a"), "ym": "2025-01"}, {**_r(2, "a"), "ym": "2025-03"}]
+    assert K.gan_final(rows, anh)["thang_khop"] == 1
+
+
+# ───────────────────────── báo cáo ─────────────────────────
+def _kq_toi_thieu():
+    p1 = {"1.3 Ledger NIS/INT/COM 2025": {"n_luoi": 9, "n_hang_co_o": 3, "n_co_ngay": 3, "n_co_o_khong_ngay": 0,
+                                           "thang": {"2025-01": 2, "2025-03": 1}, "thang_dong_tong": {"2025-01": 1},
+                                           "a_chu_so_gia_tri": 0, "a_chu_nhan": {}, "khong_ngay_co_F_khac_0": 0,
+                                           "khong_ngay_co_B": 0, "khong_ngay_co_S": 0}}
+    td = {t: {"cot_0_23": (24, 24), "cot_24_26": (0, 3), "cot_27_36": (10, 10), "o_co_ten": 37, "o_co_ten_cot_37": 0} for t in p1}
+    return {"bam_cheo": "h:0123456789", "doc_luc": {}, "nguon": [], "p1": p1, "p2": {"tieu_de_13": td, "mau": None}, "mau": None,
+            "p4": {}, "adj": None, "cau_truc_h1000": {"dong_co_ngay": 3, "dong_tong": 1, "dong_con_hoac_khac": 2,
+                                                       "dong_khong_so_ct": 0, "so_ct_co_dong_tong": 1}}
+
+
+def test_viet_md_khong_co_bank_noi_chua_do_duoc_va_sach_rieng_tu():
+    md = K.viet_md(_kq_toi_thieu())
+    assert "CHƯA ĐO ĐƯỢC" in md and "2025-02" in md              # tháng thiếu giữa 2025-01 và 2025-03 được nêu
+    assert K.kiem_rieng_tu(md, KHOA_GIA) == []
+    assert "h:0123456789" in md
+    for dong in md.splitlines():                                  # mỗi hàng bảng: số ô không đổi so với hàng tiêu đề của nó
+        if dong.startswith("|") and "\\|" in dong:
+            assert dong.count("|") > dong.count("\\|")
