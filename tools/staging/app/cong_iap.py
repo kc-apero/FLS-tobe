@@ -46,6 +46,7 @@ import http.client
 import http.server
 import json
 import os
+import re
 import socket
 import sys
 import threading
@@ -68,6 +69,16 @@ HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", 
        "transfer-encoding", "upgrade", "host", "content-length"}
 LECH_GIO = 30            # giây — lệch đồng hồ cho phép với `iat`/`exp`
 THAN_TOI_DA = 1 << 20    # 1 MiB — thân yêu cầu lớn nhất cổng chịu đọc (API FLS gửi JSON nhỏ; `/login` ⛔ quá 4 KiB)
+# ⭐ LÁT 02/12 · `WO-423`: tuyến TẢI TỆP GỐC `POST /api/fls/v1/lo/<số>/tep` nhận thân tới 8 MiB (tệp base64 trong JSON) —
+#   CHỈ tuyến này. Hằng số ghim bằng bài `test_cong_iap_tai_tep.py` với `fls.nap_csv.khuon_anh_xa.THAN_TOI_DA_TAI_TEP` (cổng
+#   stdlib thuần, ⛔ import `fls`). JWT/phiên vẫn kiểm TRƯỚC khi đọc thân (`STG-WEB-R1-05`).
+THAN_TOI_DA_TAI_TEP = 8 << 20
+_MAU_TAI_TEP = re.compile(r"/api/fls/v1/lo/[0-9]+/tep/?")
+
+
+def than_toi_da_cho(phuong_thuc: str, duong: str) -> int:
+    """Trần thân của MỘT yêu cầu: 8 MiB cho ĐÚNG `POST …/lo/<số>/tep`, còn lại 1 MiB. `duong` ⛔ kèm chuỗi truy vấn."""
+    return THAN_TOI_DA_TAI_TEP if phuong_thuc == "POST" and _MAU_TAI_TEP.fullmatch(duong) else THAN_TOI_DA
 
 # ══ P-256 (secp256r1) — tham số chuẩn FIPS 186-4 / SEC 2 ═════════════════════════════════════════════════
 _P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
@@ -344,9 +355,10 @@ def _tay(cong_cua: int, khoa: KhoaIap, aud: str | None, tk: DN.TaiKhoan, tt: DN.
                 n_than = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 n_than = -1
-            if not 0 <= n_than <= THAN_TOI_DA:
+            tran = than_toi_da_cho(self.command, self.path.split("?", 1)[0])
+            if not 0 <= n_than <= tran:
                 self._dong()
-                return self._tu_choi(413, "FLS-THAN-QUA-LON", f"than > {THAN_TOI_DA} byte")
+                return self._tu_choi(413, "FLS-THAN-QUA-LON", f"than > {tran} byte")
             than = self._than()
             # ⓕ ĐĂNG NHẬP FLS — sau IAP, trước cửa.
             duong = self.path.split("?", 1)[0]

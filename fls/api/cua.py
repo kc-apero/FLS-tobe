@@ -35,7 +35,7 @@ from typing import Any, Callable, ContextManager
 
 from fls.api import bao, bang_tuyen, tai_khoan_phien
 from fls.api.the import Nguoi, TheKhongHopLe, khoa, kiem, tu_dau_de
-from fls.api.xu_ly import (HAM, LoiCua, YeuCau,
+from fls.api.xu_ly import (HAM, LoiCua, TepTai, YeuCau, dau_tai_ve,
                            pham_vi_cua_yeu_cau)
 
 # Kieu cua ham mo ket noi: mot `with` cho ra doi tuong ket noi DB.
@@ -79,8 +79,12 @@ class _May(ThreadingHTTPServer):
                  phuc_vu_tep: PhucVuTep | None = None,
                  tep_do: str | os.PathLike | None = None,
                  tep_hd2: str | os.PathLike | None = None,
-                 tai_khoan_phien: bool = False):
+                 tai_khoan_phien: bool = False,
+                 goi_job: Callable[..., Any] | None = None):
         super().__init__(dia_chi, xu_ly)
+        # ⭐ LAT 02/12 · `WO-423`: ham TIEM `goi_job(lo_id, buoc)` cua lan D — cua ⛔ tu biet Job o dau. `None` ⇒ tuyen can Job
+        # tra 503 `FLS-JOB-CHUA-CAU-HINH` (⛔ im lang).
+        self.goi_job = goi_job
         self.mo_doc = mo_doc
         # ⭐ Q1 (`WO-399`): `True` ⇒ `actor` = ten tai khoan phien cong `/login` gan (`X-FLS-Tai-Khoan`), ⛔ `sub` cua
         # the. MAC DINH `False` ⇒ cua cu y nguyen. Xem `fls/api/tai_khoan_phien.py` (luat ⓐ…ⓓ).
@@ -203,7 +207,21 @@ class _Tay(BaseHTTPRequestHandler):
         self._tra(http, than)
 
     # ── than yeu cau ───────────────────────────────────────────────────
-    def _doc_than(self) -> dict:
+    def _tra_tai(self, t: TepTai) -> None:
+        """⭐ `WO-423`: tuyen TAI VE — byte NGUYEN, ⛔ boc JSON. `attachment` + `nosniff`: trinh duyet ⛔ doan kieu / ⛔ mo tai cho."""
+        self.send_response(200)
+        self.send_header("Content-Type", t.kieu)
+        self.send_header("Content-Length", str(len(t.than)))
+        self.send_header("Content-Disposition", dau_tai_ve(t.ten))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(t.than)
+
+    def _doc_than(self, toi_da: int = THAN_TOI_DA) -> dict:
         """Doc + kiem than JSON. ⛔ Mac dinh la TU CHOI, khong phai "coi nhu rong".
 
         ⛔ `Content-Length` khong doc duoc, qua to, khong phai JSON, hay khong
@@ -224,12 +242,12 @@ class _Tay(BaseHTTPRequestHandler):
         if n <= 0:
             self.close_connection = True
             raise LoiCua("FLS-BAD-REQUEST", "phep ghi phai co than JSON")
-        if n > THAN_TOI_DA:
+        if n > toi_da:
             # ⛔ ⛔ KHONG doc het roi moi tu choi — doc het la lam dung cai viec
             # ma gioi han nay dung ra de tranh.
             self.close_connection = True
             raise LoiCua("FLS-TOO-LARGE",
-                         f"than {n} byte > {THAN_TOI_DA} — qua to cho mot phep ghi")
+                         f"than {n} byte > {toi_da} — qua to cho mot phep ghi")
         ct = (self.headers.get("Content-Type") or "").split(";")[0].strip()
         if ct != "application/json":
             self.close_connection = True
@@ -338,7 +356,7 @@ class _Tay(BaseHTTPRequestHandler):
             # ⭐ `can_than` ⛔ KHONG phai `ghi`: `POST /nap/xem-truoc`
             #    doc ca mot lo trong than ma ⛔ khong ghi mot dong nao
             #    — va no van chay tren ket noi **bi kho chan ghi**.
-            than = self._doc_than() if tuyen.can_than else {}
+            than = self._doc_than(tuyen.than_toi_da or THAN_TOI_DA) if tuyen.can_than else {}
         except LoiCua as e:
             return self._loi(e.ma, pv.mo_ta(), e.chi_tiet)
 
@@ -347,7 +365,7 @@ class _Tay(BaseHTTPRequestHandler):
                 data, trang_thai = HAM[tuyen.ham](YeuCau(
                     conn=conn, pv=pv, q=q, tham=tham, actor=actor,
                     than=than, tep_do=self.server.tep_do,
-                    tep_hd2=self.server.tep_hd2))
+                    tep_hd2=self.server.tep_hd2, goi_job=self.server.goi_job))
         except LoiCua as e:
             return self._loi(e.ma, pv.mo_ta(), e.chi_tiet, **e.them)
         except Exception as e:                                   # noqa: BLE001
@@ -360,6 +378,8 @@ class _Tay(BaseHTTPRequestHandler):
                      run_id=pv.run_id)
         self.log_message("%d %s %s actor=%s", tuyen.http_ok, phuong_thuc, duong,
                          actor)
+        if isinstance(data, TepTai):                 # ⭐ `WO-423`: tuyen TAI VE tra byte nguyen, ⛔ JSON
+            return self._tra_tai(data)
         self._tra(tuyen.http_ok, bao.dong_goi(data, m))
 
 
@@ -432,7 +452,8 @@ def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
              phuc_vu_tep: PhucVuTep | None = None,
              tep_do: str | os.PathLike | None = None,
              tep_hd2: str | os.PathLike | None = None,
-             tai_khoan_phien: bool = False) -> _May:
+             tai_khoan_phien: bool = False,
+             goi_job: Callable[..., Any] | None = None) -> _May:
     """Dung may (chua chay). ⛔ NO neu thieu khoa hay ket noi sai loai.
 
     `mo_ghi=None` ⇒ che do **CHI DOC**: moi tuyen ghi tra **`403` `FLS-CHE-DO-DOC`**
@@ -472,7 +493,7 @@ def dung_may(mo_doc: MoKetNoi, cong: int = 8088,
     if loi:
         raise RuntimeError("⛔ bang tuyen vi pham:\n  - " + "\n  - ".join(loi))
     return _May((dia_chi, cong), _Tay, mo_doc, mo_ghi, k, phuc_vu_tep, tep_do,
-                tep_hd2, tai_khoan_phien)
+                tep_hd2, tai_khoan_phien, goi_job)
 
 
 def _in_bang_tuyen() -> str:
