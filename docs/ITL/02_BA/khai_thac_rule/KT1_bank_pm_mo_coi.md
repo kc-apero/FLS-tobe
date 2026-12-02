@@ -59,8 +59,8 @@ Tách tháng (QC-3): HỌC 2024-10…2025-09 · GIỮ RIÊNG 2025-10…2025-12 �
 | HD (Budget Code) | 2297 | 1603 | 694 | 1006 | 859 | 147 | 5869 | 5008 | 861 |
 | Loại GD | 2297 | 599 | 1698 | 1006 | 217 | 789 | 5869 | 1251 | 4618 |
 | CDT1 | 2297 | 571 | 1726 | 1006 | 444 | 562 | 5869 | 3836 | 2033 |
-| Ngày DV bắt đầu | 2297 | 2297 | 0 | 1006 | 1005 | 1 | 5869 | 5864 | 5 |
-| Ngày DV kết thúc | 2297 | 2297 | 0 | 1006 | 1004 | 2 | 5869 | 5863 | 6 |
+| Ngày DV bắt đầu | 2297 | 2297 | 0 | 1006 | 1005 | 1 | 5869 | 5860 | 9 |
+| Ngày DV kết thúc | 2297 | 2296 | 1 | 1006 | 1004 | 2 | 5869 | 5858 | 11 |
 | ID Payee | 2297 | 715 | 1582 | 1006 | 551 | 455 | 5869 | 3603 | 2266 |
 | Hoá đơn | 2297 | 1027 | 1270 | 1006 | 29 | 977 | 5869 | 0 | 5869 |
 
@@ -157,8 +157,8 @@ Mẫu: `thu_tien` = token {THU} ∧ chiều NO · `phi_bank` = token {PHI, FEE, 
 | HD (Budget Code) | 58 | 22 | 19 | 16 | 20 | 508/1603 (31.7%) | 859 | 233 | 233 | 626 | 5008 | 791 | 759 |
 | Loại GD | 2 | 2 | 1 | 0 | 0 | 599/599 (100.0%) | 217 | 217 | 217 | 0 | 1251 | 1250 | 1243 |
 | CDT1 | 25 | 4 | 1 | 3 | 18 | 78/571 (13.7%) | 444 | 36 | 36 | 408 | 3836 | 47 | 41 |
-| Ngày DV bắt đầu | 26 | 0 | 0 | 18 | 8 | 0/2297 (0.0%) | 1005 | 0 | 0 | 1005 | 5864 | 0 | 0 |
-| Ngày DV kết thúc | 27 | 0 | 0 | 19 | 8 | 0/2297 (0.0%) | 1004 | 0 | 0 | 1004 | 5863 | 0 | 0 |
+| Ngày DV bắt đầu | 39 | 9 | 9 | 5 | 25 | 128/2297 (5.6%) | 1005 | 55 | 55 | 950 | 5860 | 302 | 241 |
+| Ngày DV kết thúc | 40 | 3 | 3 | 8 | 29 | 80/2296 (3.5%) | 1004 | 8 | 8 | 996 | 5858 | 82 | 64 |
 | ID Payee | 11 | 1 | 1 | 8 | 2 | 10/715 (1.4%) | 551 | 10 | 10 | 541 | 3603 | 57 | 51 |
 | Hoá đơn | 22 | 9 | 0 | 11 | 2 | 164/1027 (16.0%) | 29 | 16 | 16 | 13 | 0 | 0 | 0 |
 
@@ -221,15 +221,33 @@ Mẫu: `thu_tien` = token {THU} ∧ chiều NO · `phi_bank` = token {PHI, FEE, 
 
 ### 5.4 · Khối Ngày DV bắt đầu
 
-**Rule ĐỦ ĐIỀU KIỆN BẬT: 0** (bảng đầy đủ ở `ung_vien_kt1.json`; đây tối đa 25 rule hỗ trợ học lớn nhất).
+**Rule ĐỦ ĐIỀU KIỆN BẬT: 9** (bảng đầy đủ ở `ung_vien_kt1.json`; đây tối đa 25 rule hỗ trợ học lớn nhất).
 
-**Rule CHƯA KIỂM ĐƯỢC (`ho_tro_giu = 0`, ⛔ coi là đạt): 18** · TRƯỢT: 8 · khớp ở THÊM trong số CHƯA KIỂM ĐƯỢC: 0/23 *(dòng; chỉ báo thêm)*.
+| Mã | Điều kiện | ⇒ Nhãn | HỌC | GIỮ | THÊM |
+|---|---|---|--:|--:|--:|
+| KT1-svc_start-014 | dang_so=`TRON_TRIEU` ∧ ngay_trong_thang=`CUOI` | `K+0` | 43/43 | 11/11 | 82/93 |
+| KT1-svc_start-029 | dang_so=`TRON_TRIEU` ∧ token=`h:7b1bf4e4dc` | `K+0` | 29/29 | 3/3 | 20/21 |
+| KT1-svc_start-018 | tien_te=`SGD` ∧ chieu=`CO` | `K+0` | 24/24 | 11/11 | 88/112 |
+| KT1-svc_start-027 | dang_so=`LE` ∧ ngay_trong_thang=`CUOI` ∧ token=`h:2cf1dface2` | `K-1` | 11/11 | 7/7 | 23/29 |
+| KT1-svc_start-033 | chieu=`NO` ∧ ngay_trong_thang=`DAU` ∧ token=`APPLE` | `K-2` | 7/7 | 7/7 | 18/36 |
+| KT1-svc_start-034 | token=`PHI UNITY` | `K-1` | 7/7 | 3/3 | 5/6 |
+| KT1-svc_start-032 | token=`h:dc6d95c0ec` | `K-1` | 7/7 | 7/7 | 11/11 |
+| KT1-svc_start-039 | ngay_trong_thang=`CUOI` ∧ token=`h:f0cb00d723` | `K-1` | 5/5 | 4/4 | 3/3 |
+| KT1-svc_start-037 | token=`h:8966ffbe51` | `K+0` | 5/5 | 2/2 | 2/2 |
+
+**Rule CHƯA KIỂM ĐƯỢC (`ho_tro_giu = 0`, ⛔ coi là đạt): 5** · TRƯỢT: 25 · khớp ở THÊM trong số CHƯA KIỂM ĐƯỢC: 0/0 *(dòng; chỉ báo thêm)*.
 
 ### 5.5 · Khối Ngày DV kết thúc
 
-**Rule ĐỦ ĐIỀU KIỆN BẬT: 0** (bảng đầy đủ ở `ung_vien_kt1.json`; đây tối đa 25 rule hỗ trợ học lớn nhất).
+**Rule ĐỦ ĐIỀU KIỆN BẬT: 3** (bảng đầy đủ ở `ung_vien_kt1.json`; đây tối đa 25 rule hỗ trợ học lớn nhất).
 
-**Rule CHƯA KIỂM ĐƯỢC (`ho_tro_giu = 0`, ⛔ coi là đạt): 19** · TRƯỢT: 8 · khớp ở THÊM trong số CHƯA KIỂM ĐƯỢC: 0/25 *(dòng; chỉ báo thêm)*.
+| Mã | Điều kiện | ⇒ Nhãn | HỌC | GIỮ | THÊM |
+|---|---|---|--:|--:|--:|
+| KT1-svc_end-022 | chieu=`NO` ∧ dang_so=`NGUYEN` ∧ ngay_trong_thang=`DAU` | `K+0` | 70/70 | 5/5 | 62/80 |
+| KT1-svc_end-037 | token=`h:8966ffbe51` | `K+0` | 5/5 | 2/2 | 1/2 |
+| KT1-svc_end-039 | token=`h:69e3c79aa8` | `K-2` | 5/5 | 1/1 | 1/1 |
+
+**Rule CHƯA KIỂM ĐƯỢC (`ho_tro_giu = 0`, ⛔ coi là đạt): 8** · TRƯỢT: 29 · khớp ở THÊM trong số CHƯA KIỂM ĐƯỢC: 1/1 *(dòng; chỉ báo thêm)*.
 
 ### 5.6 · Khối ID Payee
 
@@ -298,8 +316,8 @@ Tiền RA mồ côi nối sổ; PM dùng được = 3908 dòng (có tiền + `Ti
 | HD (Budget Code) | 22 | 16 | 20 |
 | Loại GD | 2 | 0 | 0 |
 | CDT1 | 4 | 3 | 18 |
-| Ngày DV bắt đầu | 0 | 18 | 8 |
-| Ngày DV kết thúc | 0 | 19 | 8 |
+| Ngày DV bắt đầu | 9 | 5 | 25 |
+| Ngày DV kết thúc | 3 | 8 | 29 |
 | ID Payee | 1 | 8 | 2 |
 | Hoá đơn | 9 | 11 | 2 |
 
@@ -328,7 +346,7 @@ Tiền RA mồ côi nối sổ; PM dùng được = 3908 dòng (có tiền + `Ti
 | `HOAN` | 128 | 0 |
 | `LUONG` | 123 | 0 |
 | `PAYONEER` | 118 | 0 |
-| `APPLE` | 112 | 1 |
+| `APPLE` | 112 | 2 |
 | `THUE` | 108 | 0 |
 | `GOOGLE PAYMENT` | 106 | 0 |
 | `NOP` | 97 | 0 |
@@ -365,7 +383,7 @@ Tiền RA mồ côi nối sổ; PM dùng được = 3908 dòng (có tiền + `Ti
 | `VAT FEE` | 17 | 0 |
 | `MICROSOFT` | 16 | 0 |
 | `PHI META` | 16 | 0 |
-| `PHI UNITY` | 16 | 0 |
+| `PHI UNITY` | 16 | 1 |
 | `FEE PAYMENT` | 15 | 0 |
 | `PAYMENT META` | 14 | 0 |
 | `DICH VU` | 13 | 0 |
@@ -426,7 +444,7 @@ Hạt giống rõ có ≥ 1 dòng phủ: **115** (token + bigram) / hạt giốn
 - GIẢ ĐỊNH: Mặc định CDT1 `SHQ2` nhận theo PHẦN MÃ của ô (`SHQ2 | <tên>`); các mặc định khác so nguyên ô.
 - GIẢ ĐỊNH: Dòng Final là mặc định R3.5 · rỗng · lỗi · `Input here` ⇒ LOẠI khỏi cả ba tập (không phải nhãn); số loại in ở bảng nền.
 - GIẢ ĐỊNH: Tiền RA = dòng L1 có PS Có > 0 và PS Nợ rỗng/0; tiền VÀO ngược lại.
-- GIẢ ĐỊNH: Khối `svc_start`/`svc_end`: nhãn = lệch tháng so với tháng bank + vị trí (đầu/giữa/cuối tháng) — ⛔ ngày tuyệt đối.
+- GIẢ ĐỊNH: Khối `svc_start`/`svc_end`: Final là KỲ `YYYYMM` ⇒ nhãn `K<±n>` = lệch tháng so với tháng bank (serial ngày, nếu có, ⇒ `T<±n>:<đầu/giữa/cuối>`) — ⛔ giá trị tuyệt đối.
 - GIẢ ĐỊNH: R3.4: 'ngày TT PM' = cột `Timestamp` của `PM_Unpivot` (PM ⛔ có cột ngày thanh toán riêng ở bố cục hiện tại).
 - GIẢ ĐỊNH: R3.1 nhóm A/B: ‘PM chưa có Ref’ = mọi dòng PM mà mã chỉ tới đều có `Reference number` rỗng sau `canon_ref`; mã đầu phiếu `PMnnnnn` chỉ tới mọi dòng của phiếu.
 - Chỗ yếu (chọn lệch): nhãn Final = mặc định bị LOẠI khỏi học (WO §4) ⇒ rule học từ dòng ‘người đã điền’; cột ‘nghiêm’ ở §5 đếm rule ĐỦ ĐIỀU KIỆN còn 100% khi dòng GIỮ có Final mặc định cũng tính là sai.

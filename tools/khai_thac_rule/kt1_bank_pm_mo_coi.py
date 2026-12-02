@@ -534,14 +534,32 @@ def itl_tu_anh(duong: Path) -> list[dict]:
 
 
 def nhan_svc(final: Any, ngay_bank: Any) -> str | None:
-    """Khối ngày dịch vụ ⇒ nhãn TƯƠNG ĐỐI (⛔ ngày tuyệt đối của giao dịch): `T<±n tháng so với tháng bank>:<D1|GK|CK>`."""
-    if not serial_hop_le(final) or not serial_hop_le(ngay_bank):
+    """Khối ngày dịch vụ ⇒ nhãn TƯƠNG ĐỐI (⛔ ngày/kỳ tuyệt đối của giao dịch).
+
+    ⛔ Lỗi đã xảy ra (orchestrator soát BG-444 @ 614ca9c): Final của `svc_start`/`svc_end` là KỲ `YYYYMM` (số 6 chữ số — đo ảnh 23/11:
+    12.709/12.720 ô `svc_start` có đúng 6 chữ số), ⛔ phải serial ngày; đọc `202503` như serial ngày ⇒ nhãn lệch ~5.145 tháng.
+    · `YYYYMM` (năm 2000–2100, tháng 1–12) ⇒ `K<±n>` = lệch tháng so với tháng bank.
+    · serial ngày Sheets (30.000–70.000) ⇒ `T<±n>:<D1|GK|CK>` (lệch tháng + đầu/giữa/cuối tháng).
+    · còn lại (chữ, `Input here`, lỗi, số lạ) ⇒ None."""
+    if isinstance(final, bool) or not serial_hop_le(ngay_bank):
         return None
-    d = EPOCH + datetime.timedelta(days=int(final))
+    if isinstance(final, str):
+        t = final.strip()
+        if not re.fullmatch(r"\d+(\.0+)?", t):
+            return None
+        final = float(t)
+    if not isinstance(final, (int, float)) or final != int(final):
+        return None
+    n = int(final)
     b = EPOCH + datetime.timedelta(days=int(ngay_bank))
-    off = (d.year - b.year) * 12 + d.month - b.month
-    pos = "D1" if d.day == 1 else "CK" if (d + datetime.timedelta(days=1)).month != d.month else "GK"
-    return f"T{off:+d}:{pos}"
+    if 200001 <= n <= 210012 and 1 <= n % 100 <= 12:
+        return f"K{(n // 100 - b.year) * 12 + n % 100 - b.month:+d}"
+    if 30000 <= n <= 70000:
+        d = EPOCH + datetime.timedelta(days=n)
+        off = (d.year - b.year) * 12 + d.month - b.month
+        pos = "D1" if d.day == 1 else "CK" if (d + datetime.timedelta(days=1)).month != d.month else "GK"
+        return f"T{off:+d}:{pos}"
+    return None
 
 
 def nhan_cua_dong(final: dict, ngay_bank: Any) -> dict[str, str | None]:
@@ -764,7 +782,7 @@ GIA_DINH = (
     "Mặc định CDT1 `SHQ2` nhận theo PHẦN MÃ của ô (`SHQ2 | <tên>`); các mặc định khác so nguyên ô.",
     "Dòng Final là mặc định R3.5 · rỗng · lỗi · `Input here` ⇒ LOẠI khỏi cả ba tập (không phải nhãn); số loại in ở bảng nền.",
     "Tiền RA = dòng L1 có PS Có > 0 và PS Nợ rỗng/0; tiền VÀO ngược lại.",
-    "Khối `svc_start`/`svc_end`: nhãn = lệch tháng so với tháng bank + vị trí (đầu/giữa/cuối tháng) — ⛔ ngày tuyệt đối.",
+    "Khối `svc_start`/`svc_end`: Final là KỲ `YYYYMM` ⇒ nhãn `K<±n>` = lệch tháng so với tháng bank (serial ngày, nếu có, ⇒ `T<±n>:<đầu/giữa/cuối>`) — ⛔ giá trị tuyệt đối.",
     "R3.4: 'ngày TT PM' = cột `Timestamp` của `PM_Unpivot` (PM ⛔ có cột ngày thanh toán riêng ở bố cục hiện tại).",
     "R3.1 nhóm A/B: ‘PM chưa có Ref’ = mọi dòng PM mà mã chỉ tới đều có `Reference number` rỗng sau `canon_ref`; mã đầu phiếu `PMnnnnn` chỉ tới mọi dòng của phiếu.",
 )

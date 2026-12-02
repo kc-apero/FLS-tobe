@@ -256,3 +256,23 @@ def test_soat_rieng_tu_sach_va_tung_vi_pham():
     assert M.soat_rieng_tu("", _js(("tk", "123456")), hat) and M.soat_rieng_tu("tk=`123`", _js(), hat)
     assert M.soat_rieng_tu("", _js(("token", "THU NGUYENVANA")), hat)                         # bigram nửa lạ
     assert M.soat_rieng_tu("", _js(("token", "THU PHI")), hat) == []
+
+
+# ───────────── vòng sửa: Final của khối ngày dịch vụ là KỲ `YYYYMM` (số 6 chữ số), ⛔ serial ngày ─────────────
+def test_nhan_svc_ky_yyyymm_so_hoac_chuoi():
+    b = serial(2025, 3, 15)
+    assert M.nhan_svc(202503, b) == "K+0" and M.nhan_svc(202503.0, b) == "K+0" and M.nhan_svc("202503", b) == "K+0"
+    assert M.nhan_svc(202412, b) == "K-3" and M.nhan_svc(202506, b) == "K+3" and M.nhan_svc(202603, b) == "K+12"
+
+
+@pytest.mark.parametrize("v", [202513, 202500, 2026011, 2025, 12, "abc", "202503x", True, 1e12, 45.5])
+def test_nhan_svc_loai_gia_tri_khong_phai_ky_hay_ngay(v):
+    assert M.nhan_svc(v, serial(2025, 3, 15)) is None
+
+
+def test_nhan_svc_khong_bao_gio_ra_lech_hang_nghin_thang():
+    # lỗi đã xảy ra: đọc `202503` như serial ngày ⇒ nhãn `T+5145`. Mọi nhãn phải trong ±120 tháng.
+    import re
+    for v in (202401, 202503, 202612, serial(2025, 3, 1), serial(2026, 12, 31)):
+        n = M.nhan_svc(v, serial(2025, 3, 15))
+        assert n is not None and abs(int(re.match(r"[KT]([+-]\d+)", n).group(1))) <= 120, (v, n)
