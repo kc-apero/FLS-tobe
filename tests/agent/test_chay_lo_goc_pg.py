@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+import uuid
 from pathlib import Path
 
 import psycopg
@@ -37,7 +38,7 @@ def moi_truong(monkeypatch, tmp_path):
         yield c
 
 
-def _goc_va_fps(so_bank: int = 40) -> tuple[bytes, bytes]:
+def _goc_va_fps(so_bank: int = 40, cot_rieng: str = "") -> tuple[bytes, bytes]:
     """(bank GỐC, FPS RI) cùng MỘT lô tổng hợp của `sinh_lo_gia` (⛔ tiền thật): bank gốc mang ĐÚNG tiêu đề của fixture làn A
     (`bank_transactions_sd1.csv`: Debit/Credit tách · `Reference number` · `Source` hình `a | MÃ_tên_hậu tố`) và ngày `D/M/YYYY`;
     `Reference number` = `Số chứng từ` ⇒ khớp `Reference number` của FPS (PM line nối được) · phần còn lại là ca ghép theo nội dung.
@@ -47,11 +48,11 @@ def _goc_va_fps(so_bank: int = 40) -> tuple[bytes, bytes]:
     td = cac["bank"][2]
     vt = {c: i for i, c in enumerate(td) if c}
     dau = (CSV_GOC / "bank_transactions_sd1.csv").read_text(encoding="utf-8").splitlines()[0]
-    hang = [next(csv.reader([dau]))]
+    hang = [next(csv.reader([dau])) + ([cot_rieng] if cot_rieng else [])]          # `cot_rieng` ⇒ khuôn DUY NHẤT của bài (kho chỉ-thêm)
     for r in cac["bank"][3:]:
         ng = r[vt["Ngày chứng từ"]].split("-")
         hang.append([f"{ng[2]}/{ng[1]}/{ng[0]}", r[vt["Diễn giải"]], r[vt["Đơn vị tiền tệ"]], r[vt["PS Nợ"]], r[vt["PS Có"]],
-                     r[vt["Số chứng từ"]], f"a | SYN00{1 + len(hang) % 3}_aaa aaa_aaaaaaaaa", str(len(hang)), "", ""])
+                     r[vt["Số chứng từ"]], f"a | SYN00{1 + len(hang) % 3}_aaa aaa_aaaaaaaaa", str(len(hang)), "", ""] + ([""] if cot_rieng else []))
     goc, fps = io.StringIO(), io.StringIO()
     csv.writer(goc, lineterminator="\n").writerows(hang)
     csv.writer(fps, lineterminator="\n").writerows(cac["p100"])
@@ -62,34 +63,44 @@ SO_BANK = 40
 
 
 def _lo_hai_tep(c) -> int:
-    goc, fps = _goc_va_fps(SO_BANK)
+    """MỖI lô một khuôn bank RIÊNG (cột phụ có hậu tố ngẫu nhiên): bản ánh xạ lưu ở kho CHỈ-THÊM theo vân tay khuôn nên bài trước
+    duyệt khuôn ⇒ bài sau thấy `DA_DUYET` (rò trạng thái giữa các bài — đo khi viết bài)."""
+    goc, fps = _goc_va_fps(SO_BANK, "Ghi chú " + uuid.uuid4().hex[:12])
     lo = L.tao_lo(c, "202609", actor="thu")
     L.them_tep(c, lo, "goc", "bank_goc.csv", goc, actor="thu")
     L.them_tep(c, lo, "goc", "fps.csv", fps, actor="thu")
     return lo
 
 
-def _ban_viet_tay() -> dict:
-    """Bản ánh xạ VIẾT TAY của làn A (`anh_xa/bank_sd1.json`, cùng tiêu đề với bank gốc ở đây) ⇒ người DUYỆT."""
+def _ban_viet_tay(c, lo: int) -> dict:
+    """Bản ánh xạ VIẾT TAY của làn A (`anh_xa/bank_sd1.json`) cho bank gốc của lô: tiêu đề lô = tiêu đề fixture + MỘT cột phụ ⇒ chỉ
+    `van_tay_khuon` · `ten_cot_goc` đổi theo (vân tay lấy từ CHÍNH `nhan_khuon.nhan`, nguồn sự thật); `cot` · phép · quy tắc dấu giữ."""
     import json
-    return {**json.loads((CSV_GOC / "anh_xa" / "bank_sd1.json").read_text(encoding="utf-8")), "trang_thai": "DA_DUYET"}
+    from fls.nap_csv.nhan_khuon import nhan
+    nd = next(t for t in L.tep_goc_cua_lo(c, lo) if t["ten"] == "bank_goc.csv")["noi_dung"]
+    n = nhan(nd, "bank_goc.csv", {})
+    return {**json.loads((CSV_GOC / "anh_xa" / "bank_sd1.json").read_text(encoding="utf-8")), "trang_thai": "DA_DUYET",
+            "van_tay_khuon": n["van_tay_khuon"], "ten_cot_goc": n["ten_cot_goc"]}
 
 
-def test_de_xuat_that_khop_hop_dong_hoac_do_co_ten(moi_truong, capsys):
-    """Bước `de_xuat` với `de_xuat` THẬT của làn B. Quyết orchestrator 02/12: vân tay của `nhan` là NGUỒN SỰ THẬT ⇒ B còn lệch (16 hex ≠
-    64 hex · `ly_do` chuỗi) thì ĐỎ `LOI_HOP_DONG` (exit 2) + sự kiện LOI; B đã sửa ⇒ exit 0 + bản `DE_XUAT` hiện ở `ban_de_xuat`.
-    Bài chấp nhận CẢ HAI và ghi lại là cái nào (⛔ xanh giả: mỗi nhánh có khẳng định riêng)."""
+def test_de_xuat_that_roi_duyet_de_xuat_roi_chay__luong_nguoi_dung_tron_ven(moi_truong, capsys):
+    """Luồng THẬT trọn vẹn với `de_xuat` của làn B (đã khớp hợp đồng: vân tay 64 hex của `nhan` + `ly_do` dạng map — B0212 4577b18):
+    `de_xuat` ⇒ bản DE_XUAT ở `ban_de_xuat` ⇒ người duyệt CHÍNH bản đề xuất ⇒ `chay` ⇒ Σ khớp tệp gốc."""
     c = moi_truong
     lo = _lo_hai_tep(c)
     ma = clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"])
     out = capsys.readouterr().out
+    assert ma == 0, out[-1500:]
     d = L.doc_lo(c, lo)
-    if ma == 0:
-        assert [s["loai"] for s in d["su_kien"]] == ["TAO", "TAI_TEP", "TAI_TEP", "DE_XUAT_XONG"]
-        assert len(d["ban_de_xuat"]) == 1 and d["ban_de_xuat"][0]["ban"]["trang_thai"] == "DE_XUAT"
-    else:
-        assert ma == 2 and "LOI_HOP_DONG" in out, out[-1500:]
-        assert [s["loai"] for s in d["su_kien"]][-1] == "LOI" and d["ban_de_xuat"] == []
+    assert [s["loai"] for s in d["su_kien"]] == ["TAO", "TAI_TEP", "TAI_TEP", "DE_XUAT_XONG"]
+    assert len(d["ban_de_xuat"]) == 1 and d["ban_de_xuat"][0]["ban"]["trang_thai"] == "DE_XUAT"   # mẫu số 1 khuôn mới (Đ3)
+    L.luu_ban_anh_xa(c, {**d["ban_de_xuat"][0]["ban"], "trang_thai": "DA_DUYET"}, actor="nguoi.duyet")
+    capsys.readouterr()
+    assert clg.main(["--lo-id", str(lo), "--buoc", "chay"]) == 0, capsys.readouterr().out[-2500:]
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "XONG"
+    itl = next(L.doc_tep(c, t["tep_id"])["noi_dung"] for t in d["tep"] if t["ten"] == "ITL_ADJUST_2026-09.csv")
+    assert itl.decode("utf-8").count("\n") == 1 + SO_BANK
 
 
 def test_chay_dau_cuoi_ham_that_ban_viet_tay_cua_A(moi_truong, capsys):
@@ -101,7 +112,7 @@ def test_chay_dau_cuoi_ham_that_ban_viet_tay_cua_A(moi_truong, capsys):
     assert [s["loai"] for s in sk][-2:] == ["CHAY", "LOI"] and "R-ANHXA-02" in sk[-1]["chi_tiet"]["luat"]
     assert [t for t in L.doc_lo(c, lo)["tep"] if t["vai"] in ("ri", "ra")] == []
     # người DUYỆT (lưu phiên bản DA_DUYET) ⇒ `chay`
-    L.luu_ban_anh_xa(c, _ban_viet_tay(), actor="nguoi.duyet")
+    L.luu_ban_anh_xa(c, _ban_viet_tay(c, lo), actor="nguoi.duyet")
     capsys.readouterr()
     ma = clg.main(["--lo-id", str(lo), "--buoc", "chay"])
     out = capsys.readouterr().out
