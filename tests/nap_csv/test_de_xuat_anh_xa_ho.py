@@ -8,6 +8,8 @@ import json
 
 import pytest
 
+from fls.agent.hop_dong_4a import HO_4A
+
 from fls.nap_csv import de_xuat_anh_xa as dx
 from fls.nap_csv import khai_ho
 from tests.nap_csv.fixture_goc_b import MOC_TIEN, bank_tep, bank_tep_co_cam, so_chi_pm_tep
@@ -35,7 +37,7 @@ def test_ho_none_so_chi_pm_ra_p100_khong_ra_bank():
     assert goc["Tổng số tiền thanh toán (Transaction Amount)"] == "Số tiền" and goc["Đơn vị tiền tệ (Currency)"] == "Tiền tệ"
     assert goc["Timestamp"] == "Ngày thanh toán" and b["quy_tac_dau"] is None
     d = b["canh"]["ho_diem"]
-    assert d["p100"] > d["bank"] and set(d) == set(khai_ho.HO)                       # mẫu số: điểm của ĐỦ 4 họ, p100 thắng bank
+    assert d["p100"] > d["bank"] and set(d) == set(HO_4A) and len(d) == 7                # mẫu số: điểm của ĐỦ 7 họ (4A1), p100 thắng bank
 
 
 def test_ho_none_bank_va_fixture_cua_lan_A_van_la_bank_khong_hoi_quy():
@@ -76,11 +78,11 @@ def test_ho_bat_buoc_bank_tren_so_chi_pm_van_ra_bank_va_nem_thieu():
     assert {c["ri"] for c in b["cot"]} <= set(_luoc_do("bank"))
 
 
-@pytest.mark.parametrize("ho", list(khai_ho.HO))
+@pytest.mark.parametrize("ho", list(HO_4A))
 def test_ho_bat_buoc_moi_ho_tra_dung_ho_va_ri_thuoc_luoc_do(ho):
     b = dx.de_xuat(so_chi_pm_tep(), "x.csv", KY, None, ho=ho)
     assert b["ho"] == ho and {c["ri"] for c in b["cot"]} <= set(_luoc_do(ho))
-    assert (b["thieu"] is None) == (ho == "plt")                                     # PLT KHÔNG ĐO ĐƯỢC
+    assert b["thieu"] is not None                                                    # 4A1: cả 7 họ ĐỀU có cột bắt buộc ⇒ đo được (trước: PLT = None)
 
 
 def test_ho_la_la_loi_co_ten():

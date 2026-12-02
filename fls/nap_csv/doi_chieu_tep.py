@@ -15,7 +15,8 @@
 Luật: 05 Σ PS Nợ lệch · 06 Σ PS Có lệch · 07 `so_goc ≠ so_ri + so_rong` hoặc số dòng có tiền lệch (dòng có tiền bị loại) ·
 08 ô tiền ngoài dạng / SD-5 x = 0 · 09 quy tắc ngoài bảng đại số · 03 cột gốc ⛔ có ở tiêu đề · 01 ⛔ có hàng tiêu đề · R-DOC-01/02 ⛔ đọc được.
 Phép ⛔ đo được là ĐỎ (Đ5): RI rỗng ⇒ 07 · thiếu cột PS Nợ/PS Có ở RI ⇒ 05 + 06.
-⚠ GIẢ ĐỊNH: họ `p100` (MỘT cột tiền) đối chiếu `tong_mong`/`tong_ri` (luật 05); họ `plt` chỉ đối chiếu SỐ DÒNG (không cột PS).
+⚠ GIẢ ĐỊNH: họ MỘT cột tiền (`p100` · `pe` · `pi`, `COT_TIEN_MOT`) đối chiếu `tong_mong`/`tong_ri` (luật 05); họ `plt` chỉ đối chiếu SỐ DÒNG.
+⭐ 4A1 (WO-449): dạng số = dạng ĐÃ DUYỆT của bản (`dang_so_tien` · `dang_so` ở phần tử SO) — đường độc lập ⛔ suy lại; ô ngoài dạng ⇒ 08.
 """
 from __future__ import annotations
 
@@ -25,11 +26,13 @@ import io
 import re
 from decimal import Decimal, InvalidOperation
 
-from fls.nap_csv._doc_ri import LUOC_DO, chuan_so, chuan_ten, phan_cach, suy_dang_so
+from fls.agent.hop_dong_4a import DANG_SO
+from fls.nap_csv._doc_ri import LUOC_DO, chuan_so_dang, chuan_ten, phan_cach
 from fls.nap_csv.khuon_anh_xa import QUY_TAC_DAU
 
-HO_PS = ("bank", "h1000")                                   # họ có hai cột PS Nợ / PS Có
-COT_TIEN_P100 = "Tổng số tiền thanh toán (Transaction Amount)"
+HO_PS = ("bank", "cash", "h1000")                           # họ có hai cột PS Nợ / PS Có
+#: Họ MỘT cột tiền (RI) ⇒ Σ gộp `tong_mong`/`tong_ri` (luật 05). PLT (hai cột PE/PM Amount) chỉ đối chiếu SỐ DÒNG.
+COT_TIEN_MOT = {"p100": "Tổng số tiền thanh toán (Transaction Amount)", "pe": "Số tiền cần thanh toán", "pi": "Số tiền"}
 _BAD = object()
 _SO_CHUAN = re.compile(r"^-?\d+(\.\d+)?$")
 
@@ -41,13 +44,13 @@ def _rong(luat: list[str], **kw) -> dict:
     return d
 
 
-def _tien(s: str, dang: str | None = None):
-    """Chữ tiền ⇒ Decimal | None (rỗng) | _BAD. Dạng số CHUẨN sau `chuan_so(s, dang)` hoặc ⛔. `dang` = dạng CẢ CỘT (US/VN/None)."""
+def _tien(s: str, dang: str):
+    """Chữ tiền ⇒ Decimal | None (rỗng) | _BAD. Đọc theo dạng ĐÃ DUYỆT (`US`/`VN` của bản — A1-05d), ô ngoài dạng ⇒ `_BAD`."""
     s = (s or "").strip()
     if not s:
         return None
-    t, _ = chuan_so(s, dang)
-    return Decimal(t) if _SO_CHUAN.match(t) else _BAD
+    t = chuan_so_dang(s, dang)
+    return Decimal(t) if t and _SO_CHUAN.match(t) else _BAD
 
 
 def _chu(d: Decimal) -> str:
@@ -77,6 +80,9 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
         return _rong(["R-ANHXA-09"])
     if ho in HO_PS and ma not in QUY_TAC_DAU:
         return _rong(["R-ANHXA-09"])
+    dang_tien = ban.get("dang_so_tien")
+    if not isinstance(dang_tien, dict) or any(v not in DANG_SO for v in dang_tien.values()):
+        return _rong(["R-ANHXA-09"])                          # v2: dạng số ĐÃ DUYỆT là đầu vào BẮT BUỘC của đường độc lập
     try:
         van = noi_dung.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -96,8 +102,8 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
     if ho in HO_PS:
         cot_goc = {"no": ban.get("cot_no"), "co": ban.get("cot_co"), "x": ban.get("cot_tien_co_dau")}
         can = ("x",) if ma == "SD-5" else ("no", "co")
-    elif ho == "p100":
-        item = next((c for c in ban.get("cot") or [] if isinstance(c, dict) and c.get("ri") == COT_TIEN_P100 and c.get("phep") == "SO"), None)
+    elif ho in COT_TIEN_MOT:
+        item = next((c for c in ban.get("cot") or [] if isinstance(c, dict) and c.get("ri") == COT_TIEN_MOT[ho] and c.get("phep") == "SO"), None)
         cot_goc = {"x": item.get("goc") if item else None}
         can = ("x",)
     else:
@@ -113,17 +119,14 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
     if thieu:
         luat.append("R-ANHXA-03" if all(isinstance(cot_goc.get(k), str) for k in thieu) else "R-ANHXA-09")
 
-    # dạng số THEO CỘT — suy ĐỘC LẬP (cùng hàm đọc của R0, bằng chứng tính lại từ tệp gốc); cột TRỘN US+VN ⇒ 08
-    dang: dict[str, str | None] = {}
-    dang_xung: dict[str, dict[str, int]] = {}
+    # dạng số ĐÃ DUYỆT theo cột (A1-05a/d): `dang_so_tien[<cột gốc>]` (cột tiền Nợ/Có/x) · `dang_so` của phần tử SO; thiếu ⇒ 09 (⛔ suy lại)
+    dang: dict[str, str] = {}
     for k in can:
         if chi.get(k) is None:
             continue
-        d_, n_us, n_vn = suy_dang_so([_o(r_, chi[k]) for r_ in du_lieu if any(c_.strip() for c_ in r_)])
-        if d_ == "XUNG":
-            dang_xung[cot_goc[k]] = {"US": n_us, "VN": n_vn}
-            luat.append("R-ANHXA-08")
-            d_ = None
+        d_ = dang_tien.get(cot_goc[k]) if ho in HO_PS else (item.get("dang_so") if item else None)
+        if d_ not in DANG_SO:
+            return _rong(["R-ANHXA-09"])
         dang[k] = d_
     so_goc, so_rong, co_tien_goc = len(du_lieu), 0, 0
     mong_no = mong_co = Decimal(0)
@@ -147,7 +150,7 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
             v[k] = gt
         if any(x is not None for x in v.values()):
             co_tien_goc += 1
-        if ho == "p100":
+        if ho in COT_TIEN_MOT:
             if v["x"] is not None:
                 mong_no += v["x"]
             continue
@@ -203,8 +206,8 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
                         ri_no += d
                     else:
                         ri_co += d
-    elif ho == "p100":
-        j = rh.get(COT_TIEN_P100.casefold())
+    elif ho in COT_TIEN_MOT:
+        j = rh.get(COT_TIEN_MOT[ho].casefold())
         if j is None:
             do_ri.add("R-ANHXA-05")
         for rec in ri_dong:
@@ -215,9 +218,9 @@ def doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
                     ri_no += Decimal(gt)
                 except InvalidOperation:
                     do_ri.add("R-ANHXA-05")
-    if co_tien_goc != co_tien_ri and (ho in HO_PS or ho == "p100"):
+    if co_tien_goc != co_tien_ri and (ho in HO_PS or ho in COT_TIEN_MOT):
         luat.append("R-ANHXA-07")                                    # dòng có tiền bị loại (hoặc thừa)
-    if ho in HO_PS or ho == "p100":
+    if ho in HO_PS or ho in COT_TIEN_MOT:
         if mong_no != ri_no:
             luat.append("R-ANHXA-05")
         if ho in HO_PS and mong_co != ri_co:
@@ -236,7 +239,7 @@ def _sigma(ho: str, mno: Decimal, mco: Decimal, rno: Decimal | None, rco: Decima
         if rno is not None:
             s.update({"no_ri": _chu(rno), "co_ri": _chu(rco)})
         return s
-    if ho == "p100":
+    if ho in COT_TIEN_MOT:
         s = {"tong_mong": _chu(mno)}
         if rno is not None:
             s["tong_ri"] = _chu(rno)

@@ -20,8 +20,8 @@ KY = "2026-09"
 
 
 def _luoc_do(ho):
-    import ri_thang as rt
-    return rt.LUOC_DO[ho]
+    from fls.nap_csv._doc_ri import LUOC_DO          # 4A1: lược đồ RI = hop_dong_4a.RI_* theo họ (⛔ ri_thang.LUOC_DO của đường cũ)
+    return LUOC_DO[ho]
 
 
 class Gian:
@@ -47,10 +47,11 @@ def _ban_dung_bank() -> dict:
         {"ri": "Số chứng từ", "phep": "CHON", "goc": "Reference number"},
         {"ri": "Diễn giải", "phep": "CHON", "goc": "Description"},
         {"ri": "Đơn vị tiền tệ", "phep": "CHON", "goc": "Currency"},
-        {"ri": "Tài khoản", "phep": "TRICH", "goc": "Source", "mau": "TK_TU_SOURCE"}],
+        {"ri": "Tài khoản", "phep": "CHON", "goc": "Source"},                                    # A1-04: Tài khoản = NGUYÊN Source
+        {"ri": "Mã TK", "phep": "TRICH", "goc": "Source", "mau": "TK_TU_SOURCE"}],             # REGEX chỉ vào Mã TK
         "quy_tac_dau": "SD-1", "cot_no": "Debit", "cot_co": "Credit", "cot_tien_co_dau": None,
         "bo": ["Num", "Check trùng", ","], "ly_do": {"*": "Tên cột Anh khớp từ đồng nghĩa", "Tài khoản": "Source có mã TK giữa | và _"},
-        "do_tin": {"Ngày chứng từ": 0.9, "Số chứng từ": 0.9, "Diễn giải": 0.9, "Đơn vị tiền tệ": 0.9, "Tài khoản": 0.6}}
+        "do_tin": {"Ngày chứng từ": 0.9, "Số chứng từ": 0.9, "Diễn giải": 0.9, "Đơn vị tiền tệ": 0.9, "Tài khoản": 0.6, "Mã TK": 0.6}}
 
 
 # ───────────────────────────── AC-B1 · heuristic ─────────────────────────────
@@ -62,7 +63,9 @@ def test_B1_heuristic_bank_phu_du_cot_bat_buoc_tru_tai_khoan():
     assert len(bat_buoc) == 6                                                         # Đ4: 6 = khoá giao dịch bank (Q4 chủ chốt)
     assert bat_buoc - phu == set() and b["thieu"] == []                               # RR1 (orchestrator chốt (a)): TK = TRICH mẫu danh mục trên Source
     tk = next(c for c in b["cot"] if c["ri"] == "Tài khoản")
-    assert tk["phep"] == "TRICH" and tk["goc"] == "Source" and tk["mau"] == "TK_TU_SOURCE" and tk["mau"] in k.MAU_TRICH
+    assert tk == {"ri": "Tài khoản", "phep": "CHON", "goc": "Source"}                       # 4A1 · A1-04: Tài khoản = NGUYÊN chuỗi Source
+    ma = next(c for c in b["cot"] if c["ri"] == "Mã TK")
+    assert ma["phep"] == "TRICH" and ma["goc"] == "Source" and ma["mau"] == "TK_TU_SOURCE" and ma["mau"] in k.MAU_TRICH
     assert b["quy_tac_dau"] == "SD-1" and (b["cot_no"], b["cot_co"]) == ("Debit", "Credit")
     ng = next(c for c in b["cot"] if c["ri"] == "Ngày chứng từ")
     assert ng["phep"] == "NGAY" and ng["goc"] == "Transaction date" and ng["thu_tu"] == "DM"
@@ -82,15 +85,19 @@ def test_B1_ban_hop_le_theo_K1_va_do_dac_hieu():
     assert isinstance(b["ly_do"], dict) and "*" in b["ly_do"] and set(b["ly_do"]) - {"*"} <= set(_luoc_do("bank"))      # orchestrator 02/12: {tên cột RI: một câu}
     assert isinstance(b["do_tin"], dict) and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in b["do_tin"].values())
     assert {c["ri"] for c in b["cot"]} <= set(b["do_tin"]) and {"PS Nợ", "PS Có"} <= set(b["ly_do"])
-    assert set(b["bo"]) == {"Num", "Check trùng", ","}                               # cột gốc không thuộc RI ⇒ bỏ, nêu tên (Source ĐÃ dùng cho TRICH)
+    assert set(b["bo"]) == {"Check trùng", ","}                                      # cột gốc không thuộc RI ⇒ bỏ, nêu tên (Source ĐÃ dùng · `Num` ĐÃ ánh xạ — 4A1)
     assert dx.kiem_ban(b, b["ten_cot_goc"]) == []                                    # cùng bộ kiểm dùng cho đầu ra mô hình
 
 
-def test_B1_tai_khoan_thieu_khi_source_khong_khop_mau_90_phan_tram():
-    """Đ3/Đ5: phép TRICH chỉ đề xuất khi ≥ 90% ô `Source` khớp mẫu; ⛔ khớp ⇒ `thieu` (kết quả, ⛔ nền)."""
+def test_B1_source_khong_khop_mau_thi_tai_khoan_van_la_nguyen_source_ma_tk_do_tin_thap():
+    """4A1 · A1-04: `Tài khoản` = nguyên Source ⇒ ⛔ phụ thuộc mẫu; `Mã TK` (REGEX) vẫn đề xuất nhưng ĐỘ TIN THẤP khi < 90% ô khớp (Đ3/Đ5:
+    mẫu số 8 ≠ 0). Ô ⛔ khớp ⇒ `chuan_hoa` để `Mã TK` rỗng + đếm (⛔ chặn)."""
     tep = bank_tep(source="Bank A")
     b = dx.de_xuat(tep, "x.csv", KY, None)
-    assert b["thieu"] == ["Tài khoản"] and all(c["ri"] != "Tài khoản" for c in b["cot"])
+    assert b["thieu"] == [] and next(c for c in b["cot"] if c["ri"] == "Tài khoản")["phep"] == "CHON"
+    assert next(c for c in b["cot"] if c["ri"] == "Mã TK")["phep"] == "TRICH"
+    assert b["do_tin"]["Mã TK"] == dx.SO_TIN["thấp"] and "0%" in b["ly_do"]["Mã TK"]
+    assert dx.de_xuat(bank_tep(), "x.csv", KY, None, ho="bank")["do_tin"]["Mã TK"] == dx.SO_TIN["cao"]
     assert dx.ty_le_khop_mau(bank_tep(), "Source", "TK_TU_SOURCE") == (8, 8)         # (ô khớp, ô có chữ) — mẫu số 8 ≠ 0
     assert dx.ty_le_khop_mau(tep, "Source", "TK_TU_SOURCE") == (0, 8)
 
@@ -117,8 +124,10 @@ def test_ghim_van_tay_khuon_bang_nhan_cua_lan_A_va_la_64_hex():
 def test_ly_do_va_do_tin_khoan_dung_cau_chu_va_nhan_chu_tu_mo_hinh():
     ban = {**_ban_dung_bank(), "ly_do": "Một câu chung", "do_tin": "vừa"}
     b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps(ban)))
-    assert b["nguon_de_xuat"].startswith("a1:") and b["ly_do"] == {"*": "Một câu chung"}
-    assert set(b["do_tin"]) == {c["ri"] for c in b["cot"]} and set(b["do_tin"].values()) == {0.6}
+    assert b["nguon_de_xuat"].startswith("a1:") and b["ly_do"]["*"] == "Một câu chung"
+    ri_mo_hinh = {c["ri"] for c in ban["cot"]}
+    assert {x: v for x, v in b["do_tin"].items() if x in ri_mo_hinh} == {x: 0.6 for x in ri_mo_hinh}     # nhãn chữ ⇒ số cho mọi cột RI của MÔ HÌNH
+    assert {c["ri"] for c in b["cot"]} - ri_mo_hinh == {"Sổ"}                                           # MÃ thêm cột do QUY TẮC (A1-04)
 
 
 def test_B1_tat_dinh_hai_lan_cung_ban():
@@ -138,9 +147,11 @@ def test_B1_cot_cam_email_vao_bo_va_khong_vao_loi_goi():
     assert "Email Address" in spy.nhan[0]                                            # TÊN cột thì được (như CLAUDE.md), giá trị thì ⛔
 
 
-def test_B1_thieu_cot_bat_buoc_FPS_va_PLT_khong_do_duoc():
+def test_B1_cot_bat_buoc_cac_ho():
     assert dx.BAT_BUOC["p100"] == ("ID PMLine", "Reference number")                  # AP §4.5.1.5 ②: FPS 2 khoá
-    assert dx.BAT_BUOC["h1000"] == tuple(c for c in khai_ho.KEY7 if c in _luoc_do("h1000")) and dx.BAT_BUOC["plt"] is None   # H1000 = KEY7 ∩ LUOC_DO (R1-01) · PLT chờ chủ khai
+    assert dx.BAT_BUOC["h1000"] == tuple(c for c in khai_ho.KEY7 if c in _luoc_do("h1000"))        # H1000 = KEY7 ∩ LUOC_DO (R1-01)
+    assert dx.BAT_BUOC["plt"] == ("Khoá B", "ITL ID", "PE Amount", "PM Amount")                    # 4A1 GIẢ ĐỊNH: PLT có bắt buộc (trước: None = ⛔ đo được)
+    assert dx.BAT_BUOC["cash"] == dx.BAT_BUOC["bank"] and dx.BAT_BUOC["pe"] == ("ID PESlip", "ID PELine") and dx.BAT_BUOC["pi"] == ("ID PISlip", "ID PILine")
 
 
 # ───────────────────────────── mô hình GIẢ đúng ─────────────────────────────
@@ -347,12 +358,22 @@ def test_prompt_nam_o_fls_nap_csv_prompt_khong_o_skill_ri_thang():
     assert dx.checksum_prompt() == dx.checksum_prompt() and len(dx.checksum_prompt()) == 16
 
 
-def test_K1_khong_bi_sua_trong_nhanh_lan():
+def test_K1_chi_doi_dung_cac_khoa_da_duoc_orchestrator_cho_phep():
+    """Trước: so `git diff` với ref NEN (⛔ còn đúng sau WO-431 `DOI_HO` và WO-449 `dang_so`, cả hai orchestrator đã cho phép sửa K1). Nay ghim
+    NỘI DUNG hợp đồng: bài đỏ khi ai đổi tập khoá mà ⛔ cập nhật chỗ này (cổng khai `mong`, Đ5). `skill_ri_thang` (checksum agent R0) vẫn ⛔ đụng."""
     import subprocess
-    if subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/claude/bold-galileo-zukpaf-isp/NEN"], capture_output=True).returncode:
-        pytest.skip("không có ref NEN (CI ngoài kho)")
-    r = subprocess.run(["git", "diff", "--stat", "origin/claude/bold-galileo-zukpaf-isp/NEN", "--", "fls/nap_csv/khuon_anh_xa.py", "fls/agent/skill_ri_thang"],
-                       capture_output=True, text=True, cwd=str(__import__("pathlib").Path(dx.__file__).resolve().parents[2]))
+    from pathlib import Path
+    assert k.PHIEN_BAN_LUOC_DO == 2
+    assert k.KHOA_BAN == ("phien_ban_luoc_do", "ho", "hang_tieu_de", "van_tay_khuon", "ten_cot_goc", "cot", "quy_tac_dau", "cot_no", "cot_co",
+                          "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat", "dang_so_tien")
+    assert k.KHOA_COT == ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra", "mau", "dang_so")
+    assert k.PHEP == ("CHON", "NGAY", "SO", "HANG", "TRA", "TRICH", "BO") and sorted(k.QUY_TAC_DAU) == ["SD-1", "SD-2", "SD-3", "SD-4", "SD-5"]
+    assert k.SU_KIEN_LO[-1] == "DOI_HO" and len(k.SU_KIEN_LO) == 10
+    goc = Path(dx.__file__).resolve().parents[2]
+    if subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/claude/bold-galileo-zukpaf"], capture_output=True, cwd=str(goc)).returncode:
+        pytest.skip("không có ref nhánh làm việc (CI ngoài kho)")
+    r = subprocess.run(["git", "diff", "--stat", "origin/claude/bold-galileo-zukpaf", "--", "fls/agent/skill_ri_thang"],
+                       capture_output=True, text=True, cwd=str(goc))
     assert r.returncode == 0 and r.stdout.strip() == ""
 
 
@@ -365,7 +386,8 @@ def test_fixture_cua_lan_A_trich_tai_khoan_va_khong_ro():
     for p in tep_ds:
         b = p.read_bytes()
         d = dx.de_xuat(b, p.name, KY, None)
-        assert d["ho"] == "bank" and d["thieu"] == [] and next(c for c in d["cot"] if c["ri"] == "Tài khoản")["phep"] == "TRICH", p.name
+        assert d["ho"] == "bank" and d["thieu"] == [] and next(c for c in d["cot"] if c["ri"] == "Mã TK")["phep"] == "TRICH", p.name
+        assert next(c for c in d["cot"] if c["ri"] == "Tài khoản")["phep"] == "CHON", p.name
         spy = Gian(tra=json.dumps(_ban_dung_bank()))
         out = dx.de_xuat(b, p.name, KY, spy)
         assert len(spy.nhan) == 1 and sum(dx.dau_ro(b, v) for v in spy.nhan) == 0 and out["canh"]["ma_lui"] is None, p.name

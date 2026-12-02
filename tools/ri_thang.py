@@ -373,6 +373,37 @@ def chuan_so(s: str, dang: str | None = None) -> tuple[str, bool]:
     return t, False
 
 
+_SO_RI = re.compile(r"^-?\d+(\.\d+)?$")
+
+
+def chuan_so_dang(s: str, dang: str) -> str | None:
+    """⭐ 4A1 · A1-05b/c — đọc MỘT ô tiền theo dạng ĐÃ DUYỆT (`dang` ∈ `US`/`VN`, ⛔ suy, ⛔ mơ hồ) ⇒ chuỗi RI `-?\\d+(\\.\\d+)?` hoặc
+    `None` = ô NGOÀI dạng đã duyệt (người gọi đếm `R-ANHXA-08`, ⛔ in giá trị). Ô rỗng ⇒ `""`. `(1,500)` ⇒ âm.
+    `US`: phẩy = nghìn ĐÚNG nhóm 3 · chấm = thập phân · ô có phẩy mà ⛔ đúng nhóm nghìn (`1,23` · `1,234.567,8`) ⇒ None.
+    `VN`: chấm = nghìn ĐÚNG nhóm 3 (nhóm đầu ⛔ bắt đầu bằng 0) · phẩy = thập phân · ô có chấm mà ⛔ đúng nhóm nghìn (`1234.5` · `0.500` · `1,234.50`) ⇒ None.
+    Khác `chuan_so(s, dang)` (R0, giữ nguyên): hàm này ⛔ để lọt chuỗi `-?\\d+\\.\\d+` của dạng KHÁC qua cửa `_SO_RI`."""
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    if not t:
+        return ""
+    if t.startswith("(") and t.endswith(")"):
+        t = "-" + t[1:-1]
+    if dang == "US":
+        if "," in t:
+            ra = t.replace(",", "") if _SO_NGHIN_PHAY.match(t) else None
+        else:
+            ra = t
+    elif dang == "VN":
+        if "." in t:
+            ra = t.replace(".", "").replace(",", ".") if _SO_NGHIN_CHAM.match(t) else None
+        elif "," in t:
+            ra = t.replace(",", ".") if _SO_PHAY_THAP.match(t) else None
+        else:
+            ra = t
+    else:
+        return None
+    return ra if ra is not None and _SO_RI.match(ra) else None
+
+
 # ───────────────────────────── ĐỌC MỘT TỆP — nhận họ bằng VÂN TAY ─────────────────────────────
 @dataclass
 class TepDoc:

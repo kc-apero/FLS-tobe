@@ -29,7 +29,9 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+from fls.agent import hop_dong_4a as hd
 from fls.agent import mo_hinh as mh
+from fls.nap_csv import _doc_ri
 from fls.nap_csv import ho_so_cot as hs
 from fls.nap_csv import khai_ho
 from fls.nap_csv import khuon_anh_xa as k
@@ -53,9 +55,13 @@ KHOA_CHUNG = "*"                  # `ly_do["*"]` = lý do chung của cả bản
 #:   (H1000: KEY7 7 cột − `Số chứng từ` − `Diễn giải` = 5). Bài ghim `BAT_BUOC[ho] ⊆ LUOC_DO[ho]` ∀ ho. `ri_can.py` (AX11) tới thì thay nguồn, giữ phép ∩.
 _BAT_BUOC_GOC: dict[str, tuple[str, ...] | None] = {
     "bank": tuple(c for c in khai_ho.KEY7 if c != "Diễn giải"),
+    "cash": tuple(c for c in khai_ho.KEY7 if c != "Diễn giải"),          # cùng khuôn bank (A1-04), khác `Sổ`
     "p100": ("ID PMLine", "Reference number"),
+    "pe": ("ID PESlip", "ID PELine"),                                    # 4A1: khoá dòng PE (script 214: R = ID PESlip · S = ID PELine)
+    "pi": ("ID PISlip", "ID PILine"),                                    # 4A1: khoá dòng PI (script 215: S = ID PISlip · T = ID PILine)
     "h1000": khai_ho.KEY7,
-    "plt": None,
+    # PLT (4A1 GIẢ ĐỊNH): khoá `Khoá B` (MID 3 cột B, đo SA 02/12 408/408) + `ITL ID` + hai cột tiền — đủ để A2-08 nối khoá và A4-08 cộng Σ
+    "plt": ("Khoá B", "ITL ID", "PE Amount", "PM Amount"),
 }
 
 
@@ -67,21 +73,14 @@ def _dan_xuat_bat_buoc() -> dict[str, tuple[str, ...] | None]:
 TEN_NO_CO = ("PS Nợ", "PS Có")
 
 
-# ───────────────────────────── lược đồ RI (đọc muộn từ R0) ─────────────────────────────
-_LUOC_DO: dict[str, tuple[str, ...]] | None = None
-
-
+# ───────────────────────────── lược đồ RI (4A1: `hop_dong_4a.RI_*` qua `_doc_ri.LUOC_DO`) ─────────────────────────────
 def luoc_do() -> dict[str, tuple[str, ...]]:
-    """`tools/ri_thang.LUOC_DO` — MỘT nguồn (⛔ chép lần hai). `fls/` ⛔ nhập `tools/` ở đầu tệp ⇒ đọc muộn, đúng một chỗ."""
-    global _LUOC_DO
-    if _LUOC_DO is None:
-        try:
-            import ri_thang                                    # noqa: PLC0415
-        except ImportError:
-            sys.path.insert(0, str(GOC / "tools"))
-            import ri_thang                                    # noqa: PLC0415
-        _LUOC_DO = dict(ri_thang.LUOC_DO)
-    return _LUOC_DO
+    """`_doc_ri.LUOC_DO` = `hop_dong_4a.RI_*` THEO HỌ (7 họ) — MỘT nguồn. ⛔ `ri_thang.LUOC_DO` (đường cũ, 4 họ)."""
+    return _doc_ri.LUOC_DO
+
+
+HO_PS = ("bank", "cash", "h1000")              # họ có PS Nợ / PS Có (= `chuan_hoa.HO_PS`)
+HO_4A = _doc_ri.HO_4A
 
 
 BAT_BUOC: dict[str, tuple[str, ...] | None] = _dan_xuat_bat_buoc()
@@ -191,9 +190,14 @@ _NO = ("debit", "debit amount", "ps no", "phat sinh no", "no", "ghi no", "withdr
 _CO = ("credit", "credit amount", "ps co", "phat sinh co", "co", "ghi co", "deposit", "money in", "tien vao", "nop tien")
 _CO_DAU = ("amount", "so tien", "transaction amount", "value", "gia tri")
 _NGUON = ("source", "nguon")
+_NUM = ("num",)
+_BANK_DN = {"Ngày chứng từ": _NGAY, "Số chứng từ": _SO_CT, "Diễn giải": _DIEN_GIAI, "Đơn vị tiền tệ": _TIEN_TE, "Tài khoản": _NGUON, "Num": _NUM}
+_KHOANG_DV = ("thoi diem bat dau su dung dich vu", "thoi diem ket thuc su dung dich vu")
 #: RI → từ đồng nghĩa, THEO HỌ (cùng tên Anh có thể là cột khác nhau ở họ khác: `Reference number` bank = Số chứng từ · FPS = chính nó).
+#: ⭐ 4A1: tiêu đề THẬT (đo SA 02/12) của `PE_Unpivot` · `PI_Unpivot` ≠ tên RI của hợp đồng ở 4 chỗ mỗi họ — ánh xạ ở ĐÂY (GIẢ ĐỊNH (a) ghi BG-450).
 DONG_NGHIA: dict[str, dict[str, tuple[str, ...]]] = {
-    "bank": {"Ngày chứng từ": _NGAY, "Số chứng từ": _SO_CT, "Diễn giải": _DIEN_GIAI, "Đơn vị tiền tệ": _TIEN_TE},
+    "bank": dict(_BANK_DN),
+    "cash": dict(_BANK_DN),
     "h1000": {"Ngày chứng từ": _NGAY, "Đơn vị tiền tệ": _TIEN_TE},
     "p100": {"Timestamp": ("timestamp", "time stamp", "thoi gian", "ngay thanh toan", "ngay lap"),
              "ID PMLine": ("id pmline", "pm line id", "pmline", "ma dong pm", "id dong pm", "ma pm line"),
@@ -205,7 +209,24 @@ DONG_NGHIA: dict[str, dict[str, tuple[str, ...]]] = {
                                                               "so tien thanh toan", "tong so tien thanh toan"),
              "Budget Code (HDCode)": ("budget code", "hdcode", "hd code", "ma ngan sach", "ma hd"),
              "Chủ dự toán (CDT1)": ("cdt1", "chu du toan")},
-    "plt": {"ITL ID": ("itl id",), "PE Amount": ("pe amount",), "PM Amount": ("pm amount",)},
+    "pe": {"ID PESlip": ("id peslip",), "ID PELine": ("id peline",),
+           "Mã đối tác (ID Payee)": ("ma doi tac id payee", "id payee", "payee"),
+           "Payment Type": ("loai giao dich payment type", "payment type"),
+           "Budget Code": ("budget code hdcode", "budget code", "hdcode"),
+           "CDT1": ("chu du toan cdt1", "cdt1"),
+           "Thời điểm bắt đầu sử dụng dịch vụ": (_KHOANG_DV[0],), "Thời điểm kết thúc sử dụng dịch vụ": (_KHOANG_DV[1],),
+           "Số tiền cần thanh toán": ("so tien can thanh toan",),
+           "Currency": ("don vi tien te currency", "currency"), "Status_Final": ("status final",)},
+    "pi": {"ID PISlip": ("id pislip",), "ID PILine": ("id piline",), "ID PELine": ("id peline",),
+           "Thời điểm bắt đầu sử dụng dịch vụ": (_KHOANG_DV[0],), "Thời điểm kết thúc sử dụng dịch vụ": (_KHOANG_DV[1],),
+           "File đính kèm: Hóa đơn": ("file dinh kem hoa don",), "File đính kèm: Khác": ("file dinh kem khac",),
+           "Ghi chú": ("ghi chu neu co", "ghi chu"), "Budget Code_PI": ("budget code hdcode pi", "budget code pi"),
+           "CDT1": ("chu du toan cdt1", "cdt1"),
+           "Số tiền": ("so tien can thanh toan",), "Status_Final": ("status final",)},
+    "plt": {"Khoá B": ("dien giai",), "Mã đối tác (ID Payee)": ("ma doi tac id payee", "id payee"),
+            "ITL ID": ("itl id",), "PE Amount": ("pe amount",), "PM Amount": ("pm amount",),
+            "No Transactions Per Vendor": ("no transactions per vendor",),
+            "PE Cash Date": ("pe cash date",), "PM Cash Date": ("pm cash date",)},
 }
 
 
@@ -269,7 +290,7 @@ def kiem_ban(ban: Any, ten_cot_goc: list[str], ho_bat_buoc: str | None = None) -
     loi: list[str] = []
     ten = {t for t in ten_cot_goc if t}
     ho = ban.get("ho")
-    if ho not in khai_ho.HO:
+    if ho not in HO_4A:
         return ["`ho` ngoài danh mục HO"]
     if ho_bat_buoc is not None and ho != ho_bat_buoc:
         return ["`ho` khác họ bắt buộc do chủ chọn"]
@@ -307,11 +328,13 @@ def kiem_ban(ban: Any, ten_cot_goc: list[str], ho_bat_buoc: str | None = None) -
             loi.append(f"cot[{n}].gia_tri thiếu cho HANG")
         if ph == "TRA" and not isinstance(c.get("bang_tra"), str):
             loi.append(f"cot[{n}].bang_tra thiếu cho TRA")
-        if ph == "TRICH" and c.get("mau") not in k.MAU_TRICH:
+        if ph == "TRICH" and not (isinstance(c.get("mau"), str) and c["mau"] in k.MAU_TRICH):
             loi.append(f"cot[{n}].mau ngoài MAU_TRICH")
+        if ph == "TRICH" and ri == "Tài khoản":                  # A1-04: `Tài khoản` = NGUYÊN chuỗi Source; REGEX chỉ vào `Mã TK`
+            loi.append(f"cot[{n}]: `Tài khoản` ⛔ TRICH — A1-04: `Tài khoản` = nguyên Source, REGEX chỉ vào `Mã TK`")
     qt = ban.get("quy_tac_dau")
     if qt is None:
-        if ho in ("bank", "h1000"):
+        if ho in HO_PS:
             loi.append("`quy_tac_dau` vắng ở họ có PS Nợ/PS Có")
     elif qt not in k.QUY_TAC_DAU:
         loi.append("`quy_tac_dau` ngoài QUY_TAC_DAU")
@@ -342,12 +365,106 @@ def kiem_ban(ban: Any, ten_cot_goc: list[str], ho_bat_buoc: str | None = None) -
 
 
 def _khung(ho: str, h: int, ten_cot: list[str], cot: list[dict], qt: str | None, no: str | None, co: str | None, ctcd: str | None,
-           bo: list[str], ly_do: dict, do_tin: dict, nguon: str) -> dict:
+           bo: list[str], ly_do: dict, do_tin: dict, nguon: str, dang_tien: dict | None = None) -> dict:
     ban = {"phien_ban_luoc_do": k.PHIEN_BAN_LUOC_DO, "ho": ho, "hang_tieu_de": h + 1, "van_tay_khuon": hs.van_tay_khuon(ten_cot),
            "ten_cot_goc": list(ten_cot), "cot": cot, "quy_tac_dau": qt, "cot_no": no, "cot_co": co, "cot_tien_co_dau": ctcd,
-           "bo": bo, "ly_do": ly_do, "do_tin": do_tin, "nguon_de_xuat": nguon, "trang_thai": "DE_XUAT"}
+           "bo": bo, "ly_do": ly_do, "do_tin": do_tin, "nguon_de_xuat": nguon, "trang_thai": "DE_XUAT",
+           "dang_so_tien": dict(dang_tien or {})}
     ban["thieu"] = _thieu(ho, ban)
     return ban
+
+
+# ───────────────────────────── dạng số + cột cố định (4A1 · A1-05a · A1-04 · A1-10) ─────────────────────────────
+#: Cột RI nhận NGÀY / SỐ THEO HỌ (cột ⛔ nằm ở đây ⇒ phép `CHON`). Tên = tên RI của `hop_dong_4a`.
+COT_NGAY = {"bank": ("Ngày chứng từ",), "cash": ("Ngày chứng từ",), "h1000": ("Ngày chứng từ",), "p100": ("Timestamp",),
+            "pe": ("Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ"),
+            "pi": ("Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ"),
+            "plt": ("Thời điểm bắt đầu sử dụng dịch vụ", "PE Cash Date", "PM Cash Date")}
+COT_SO = {"p100": ("Tổng số tiền thanh toán (Transaction Amount)",), "pe": ("Số tiền cần thanh toán",), "pi": ("Số tiền",),
+          "plt": ("PE Amount", "PM Amount")}
+#: Dạng số khi tệp ⛔ có bằng chứng nào: cả 2 sổ gốc (Bank · Cash) locale `en_US` (đo SA 02/12 — `#,##0.00` · `#,##0`) ⇒ `US`.
+DANG_SO_MAC_DINH = "US"
+#: Cash luôn ngày `MM/dd/yyyy` (script 203 ghi `setNumberFormat("MM/dd/yyyy")`) ⇒ thứ tự `MD` cố định, ⛔ suy.
+THU_TU_NGAY_CO_DINH = {"cash": "MD"}
+#: `Loại sổ` · `Nhóm` do NGƯỜI chọn (một khuôn dùng chung nhiều tab ⇒ ⛔ suy từ nội dung); đề xuất để TRỐNG ⇒ `chuan_hoa` đòi điền (R-ANHXA-09).
+HANG_NGUOI_CHON = {"h1000": ("Loại sổ", hd.LOAI_SO_H1000), "plt": ("Nhóm", hd.NHOM_PLT)}
+
+
+def suy_dang_so_cot(rows: list[list[str]], h: int, i: int) -> tuple[str, str, int, int]:
+    """Cột số thứ `i` ⇒ (dạng đề xuất, nguồn ∈ `bang_chung`/`troi`/`mac_dinh`, số ô bằng chứng US, số ô bằng chứng VN). Suy từ CẢ CỘT
+    (`suy_dang_so`, R0): US/VN theo bằng chứng · trộn ⇒ dạng có NHIỀU ô hơn (hoà ⇒ US) và `troi` · ⛔ bằng chứng ⇒ `mac_dinh` (US)."""
+    gt = [(r[i] if i < len(r) else "") for r in rows[h + 1:] if any(c.strip() for c in r)]
+    d, n_us, n_vn = _doc_ri.suy_dang_so(gt)
+    if d == "XUNG":
+        return ("VN" if n_vn > n_us else "US"), "troi", n_us, n_vn
+    if d is None:
+        return DANG_SO_MAC_DINH, "mac_dinh", n_us, n_vn
+    return d, "bang_chung", n_us, n_vn
+
+
+def gan_dang_so(ban: dict, rows: list[list[str]], h: int, ten_cot: list[str]) -> dict:
+    """MÃ điền `dang_so` (phần tử `SO`) + `dang_so_tien` (cột tiền Nợ/Có/x) CHO MỌI bản — heuristic LẪN mô hình (mô hình ⛔ chọn dạng số).
+    Đồng thời ghi `ly_do` + hạ `do_tin` khi dạng là mặc định/trộn. `dang_so` ở phần tử ⛔ SO bị gỡ (chỉ cho SO và cột tiền)."""
+    ten_idx = {t: i for i, t in enumerate(ten_cot) if t}
+    ban["dang_so_tien"] = {}
+
+    def ghi(ri_ly: str, goc: str) -> str:
+        i = ten_idx.get(goc)
+        if i is None:
+            return DANG_SO_MAC_DINH
+        d, nguon, n_us, n_vn = suy_dang_so_cot(rows, h, i)
+        ly = ban["ly_do"].get(ri_ly)
+        if nguon == "bang_chung":
+            ghi_ly = f"dạng số {d} suy từ cả cột (bằng chứng US {n_us} ô · VN {n_vn} ô)"
+        elif nguon == "troi":
+            ghi_ly = f"cột trộn US {n_us} ô + VN {n_vn} ô — lấy {d} (nhiều ô hơn); ô dạng kia sẽ ĐỎ R-ANHXA-08, người duyệt xem lại"
+        else:
+            ghi_ly = f"⛔ bằng chứng trong cột — mặc định {DANG_SO_MAC_DINH} (2 sổ gốc locale en_US, đo SA 02/12)"
+        ban["ly_do"][ri_ly] = (ly + "; " if ly else "") + ghi_ly
+        if nguon != "bang_chung":
+            ban["do_tin"][ri_ly] = min(ban["do_tin"].get(ri_ly, SO_TIN["vừa"]), SO_TIN["vừa"])
+        return d
+
+    for c in ban["cot"]:
+        if c.get("phep") == "SO":
+            c["dang_so"] = ghi(c["ri"], c["goc"])
+        else:
+            c.pop("dang_so", None)
+    if ban.get("quy_tac_dau") and ban["ho"] in HO_PS:
+        nguon_tien = (("cot_tien_co_dau", "PS Nợ"),) if ban["quy_tac_dau"] == "SD-5" else (("cot_no", "PS Nợ"), ("cot_co", "PS Có"))
+        for kh, ri_ly in nguon_tien:
+            if ban.get(kh):
+                ban["dang_so_tien"][ban[kh]] = ghi(ri_ly, ban[kh])
+        if ban["quy_tac_dau"] == "SD-5":
+            ban["ly_do"]["PS Có"] = ban["ly_do"]["PS Nợ"]
+            if "PS Nợ" in ban["do_tin"]:
+                ban["do_tin"]["PS Có"] = ban["do_tin"]["PS Nợ"]
+    return ban
+
+
+def ap_cot_co_dinh(ho: str, cot: list[dict]) -> list[dict]:
+    """Cột do QUY TẮC (⛔ do mô hình/ tệp): `Sổ` = 112/111 (bank/cash, A1-04) · Cash ngày `MD` (A1-05c) · H1000 `Kỳ lương` = `{KY}` (A1-10) ·
+    `Loại sổ`/`Nhóm` để trống khi chưa có. Ghi ĐÈ phần tử cùng `ri` mà mô hình/heuristic đã đặt."""
+    cot = [dict(c) for c in cot]
+    def dat(ri: str, **kv) -> None:
+        for n, c in enumerate(cot):
+            if c.get("ri") == ri:
+                cot[n] = {"ri": ri, **kv}
+                return
+        cot.append({"ri": ri, **kv})
+    if ho in hd.SO_CUA_HO:
+        dat("Sổ", phep="HANG", gia_tri=hd.SO_CUA_HO[ho])
+    if ho in THU_TU_NGAY_CO_DINH:
+        for c in cot:
+            if c.get("phep") == "NGAY" and c.get("ri") in COT_NGAY[ho]:
+                c["thu_tu"] = THU_TU_NGAY_CO_DINH[ho]
+    if ho == "h1000":
+        dat("Kỳ lương", phep="HANG", gia_tri=k.HANG_KY_LO)
+    if ho in HANG_NGUOI_CHON:
+        ri = HANG_NGUOI_CHON[ho][0]
+        if not any(c.get("ri") == ri for c in cot):
+            cot.append({"ri": ri, "phep": "HANG", "gia_tri": ""})
+    return cot
 
 
 # ───────────────────────────── heuristic ─────────────────────────────
@@ -360,14 +477,18 @@ def nhan_do_tin(tin: dict) -> str:
 
 
 def _anh_xa_theo_ho(ho: str, rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) -> dict:
-    """Ánh xạ heuristic của MỘT họ: chỉ cột RI ∈ `LUOC_DO[ho]` (từ đồng nghĩa của họ ấy + tên RI), quy tắc dấu cho họ có PS Nợ/Có,
-    `TRICH` cho `Tài khoản` ở họ bank. Trả {cot, qt, no, co, ctcd, bo, ly, tin, mo_ho, da}."""
+    """Ánh xạ heuristic của MỘT họ: chỉ cột RI ∈ `LUOC_DO[ho]` (từ đồng nghĩa của họ ấy + tên RI), quy tắc dấu cho họ có PS Nợ/Có.
+    ⭐ 4A1 (A1-04): bank/cash — `Tài khoản` = `CHON` NGUYÊN Source · `Mã TK` = `TRICH TK_TU_SOURCE` trên Source (CHỈ cho CCR) · `Sổ` = `HANG` 112/111.
+    Dạng số ⛔ khai ở đây — `gan_dang_so` điền sau (suy cả cột). Trả {cot, qt, no, co, ctcd, bo, ly, tin, mo_ho, da}."""
     da: set[int] = set()
     cot: list[dict] = []
     mo_ho: list[str] = []
     ly: dict[str, str] = {}
     tin: dict[str, float] = {}
     kieu = {c["vi_tri"]: c for c in profile["cot"]}
+    cot_ngay = COT_NGAY.get(ho, ())
+    cot_so = COT_SO.get(ho, ())
+    vi_tri_source: int | None = None
     for ri, tu in dong_nghia(ho).items():
         i = _tim(ten_cot, tu, da)
         if i is None:
@@ -376,20 +497,25 @@ def _anh_xa_theo_ho(ho: str, rows: list[list[str]], h: int, ten_cot: list[str], 
         c = kieu.get(i, {})
         ly[ri] = f"Tên cột `{ten_cot[i]}` khớp từ đồng nghĩa của `{ri}`"
         tin[ri] = SO_TIN["cao"]
-        if ri.startswith("Ngày") or ri == "Timestamp":
+        if ri in cot_ngay:
             uv = (c.get("dang_ngay") or {}).get("thu_tu_ung_vien") or []
             tt = uv[0] if len(uv) == 1 else "DM"
-            if len(uv) != 1:
+            if ho in THU_TU_NGAY_CO_DINH:
+                tt = THU_TU_NGAY_CO_DINH[ho]
+                ly[ri] += f"; {ho} luôn ngày MM/dd/yyyy (script ghi) — thứ tự cố định MD"
+            elif len(uv) != 1:
                 mo_ho.append("thứ tự ngày mơ hồ")
                 ly[ri] += "; thứ tự ngày DM/MD mơ hồ — người duyệt chốt"
                 tin[ri] = SO_TIN["thấp"]
             cot.append({"ri": ri, "phep": "NGAY", "goc": ten_cot[i], "thu_tu": tt})
-        elif ri.startswith("Tổng số tiền"):
+        elif ri in cot_so:
             cot.append({"ri": ri, "phep": "SO", "goc": ten_cot[i]})
         else:
             cot.append({"ri": ri, "phep": "CHON", "goc": ten_cot[i]})
+            if ho in hd.SO_CUA_HO and ri == "Tài khoản":
+                vi_tri_source = i
     qt = no = co = ctcd = None
-    if ho in ("bank", "h1000"):
+    if ho in HO_PS:
         i_no, i_co = _tim(ten_cot, _NO, da), None
         if i_no is not None:
             i_co = _tim(ten_cot, _CO, da | {i_no})
@@ -405,20 +531,26 @@ def _anh_xa_theo_ho(ho: str, rows: list[list[str]], h: int, ten_cot: list[str], 
                 qt, ctcd = "SD-5", ten_cot[i_x]
                 ly["PS Nợ"] = ly["PS Có"] = f"Một cột có dấu `{ctcd}` — quy tắc dấu SD-5 (dương = Nợ, âm = Có)"
                 tin["PS Nợ"] = tin["PS Có"] = SO_TIN["vừa"]
-    if ho == "bank" and "Tài khoản" not in ly:               # RR1: `Tài khoản` = TRICH mẫu `TK_TU_SOURCE` trên `Source` (≥ 90% khớp)
-        i_s = _tim(ten_cot, _NGUON, da)
-        if i_s is not None:
-            khop, co_chu = ty_le_khop_mau_hang(rows, h, ten_cot[i_s], "TK_TU_SOURCE")
-            if co_chu and khop * NGUONG_TRICH[1] >= co_chu * NGUONG_TRICH[0]:
-                da.add(i_s)
-                cot.append({"ri": "Tài khoản", "phep": "TRICH", "goc": ten_cot[i_s], "mau": "TK_TU_SOURCE"})
-                ly["Tài khoản"] = f"{khop * 100 // co_chu}% ô `{ten_cot[i_s]}` khớp mẫu TK_TU_SOURCE (mã TK giữa `|` và `_`)"
-                tin["Tài khoản"] = SO_TIN["cao"]
+    if vi_tri_source is not None and not any(c["ri"] == "Mã TK" for c in cot):      # A1-04: Mã TK = REGEX trên Source (CHỈ cho CCR)
+        goc = ten_cot[vi_tri_source]
+        khop, co_chu = ty_le_khop_mau_hang(rows, h, goc, "TK_TU_SOURCE")
+        cot.append({"ri": "Mã TK", "phep": "TRICH", "goc": goc, "mau": "TK_TU_SOURCE"})
+        ti = (khop * 100 // co_chu) if co_chu else 0
+        ly["Mã TK"] = f"{ti}% ô `{goc}` khớp mẫu TK_TU_SOURCE (mã TK giữa `|` và `_`); ô ⛔ khớp ⇒ Mã TK rỗng + đếm"
+        tin["Mã TK"] = SO_TIN["cao"] if co_chu and khop * NGUONG_TRICH[1] >= co_chu * NGUONG_TRICH[0] else SO_TIN["thấp"]
+        ly["Tài khoản"] = ly.get("Tài khoản", "") + "; A1-04: Tài khoản = NGUYÊN chuỗi Source"
+    cot = ap_cot_co_dinh(ho, cot)
+    for c in cot:                                                   # cột do QUY TẮC — nêu lý do + độ tin
+        if c["phep"] == "HANG" and c["ri"] not in ly:
+            ly[c["ri"]] = (f"A1-04: Sổ = {c['gia_tri']} theo họ {ho}" if c["ri"] == "Sổ" else
+                           "A1-10: kỳ lương = kỳ của lô (`{KY}`)" if c["ri"] == "Kỳ lương" else
+                           f"`{c['ri']}` do NGƯỜI chọn ({', '.join(HANG_NGUOI_CHON[ho][1])}) — để trống, ⛔ đoán")
+            tin[c["ri"]] = SO_TIN["cao"] if c["gia_tri"] else SO_TIN["thấp"]
     bo = [t for i, t in enumerate(ten_cot) if t and i not in da]
     return {"cot": cot, "qt": qt, "no": no, "co": co, "ctcd": ctcd, "bo": bo, "ly": ly, "tin": tin, "mo_ho": mo_ho}
 
 
-THU_TU_HO = ("bank", "p100", "h1000", "plt")      # CHỈ để phá hoà có tên (⛔ mặc định) — hoà ⇒ `ho_chac = False`
+THU_TU_HO = hd.HO_4A      # CHỈ để phá hoà có tên (⛔ mặc định) — hoà ⇒ `ho_chac = False`
 
 
 def chon_ho(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) -> tuple[str, bool, dict]:
@@ -427,7 +559,7 @@ def chon_ho(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) ->
     `chắc` ⇔ thắng NGẶT trước họ nhì VÀ điểm ≥ 0,5 — hoà/thấp ⇒ ⛔ chắc (có `thieu` + lý do). ⛔ tên tệp. ⛔ mặc định bank."""
     diem: dict[str, float | None] = {}
     khoa: dict[str, tuple[float, int, int]] = {}
-    for ho in khai_ho.HO:
+    for ho in HO_4A:
         am = _anh_xa_theo_ho(ho, rows, h, ten_cot, profile)
         ban = _khung(ho, h, ten_cot, am["cot"], am["qt"], am["no"], am["co"], am["ctcd"], am["bo"], {}, {}, "heuristic")
         bb = BAT_BUOC[ho]
@@ -435,7 +567,7 @@ def chon_ho(rows: list[list[str]], h: int, ten_cot: list[str], profile: dict) ->
         ti = round(phu / len(bb), 2) if bb else None
         diem[ho] = ti
         khoa[ho] = (ti or 0.0, phu, len(am["cot"]) + (2 if am["qt"] else 0))
-    xep = sorted(khai_ho.HO, key=lambda x: (khoa[x], -THU_TU_HO.index(x)), reverse=True)
+    xep = sorted(HO_4A, key=lambda x: (khoa[x], -THU_TU_HO.index(x)), reverse=True)
     top, nhi = xep[0], xep[1]
     chac = khoa[top] > khoa[nhi] and khoa[top][0] >= 0.5
     return top, chac, diem
@@ -456,15 +588,15 @@ def de_xuat_heuristic(rows: list[list[str]], h: int, ten_cot: list[str], profile
     if not chac:
         mo_ho.append("họ chưa chắc (điểm hoà hoặc thấp)")
         tin = {k_: min(v, SO_TIN["thấp"]) for k_, v in tin.items()}
-    ban = _khung(ho, h, ten_cot, am["cot"], am["qt"], am["no"], am["co"], am["ctcd"], am["bo"], {}, tin, nguon)
+    ly = dict(am["ly"])
+    ban = _khung(ho, h, ten_cot, am["cot"], am["qt"], am["no"], am["co"], am["ctcd"], am["bo"], ly, tin, nguon)
+    gan_dang_so(ban, rows, h, ten_cot)
     thieu = ban["thieu"]
     chung = (f"Từ đồng nghĩa tên cột khớp {len(am['cot'])} cột RI" + (f"; còn thiếu {len(thieu)} cột bắt buộc" if thieu else
              ("; đủ cột bắt buộc" if thieu == [] else "; họ này chưa khai cột bắt buộc"))
              + ("; họ do chủ chọn" if bat_buoc else "")
              + (f"; chưa chắc: {', '.join(mo_ho)}" if mo_ho else ""))
-    ly = dict(am["ly"])
-    ly[KHOA_CHUNG] = (ly_lui + " — " if ly_lui else "") + chung
-    ban["ly_do"] = ly
+    ban["ly_do"][KHOA_CHUNG] = (ly_lui + " — " if ly_lui else "") + chung
     ban["canh"] = {"ho_bat_buoc": bat_buoc, "ho_diem": diem, "ho_chac": chac}
     return ban
 
@@ -492,7 +624,7 @@ def dung_yeu_cau(rows: list[list[str]], h: int, ten_cot: list[str], profile: dic
     for r in [r for r in rows[h + 1:] if any(c.strip() for c in r)][:SO_DONG_MAU]:
         mau.append([None if i in cam else che_o(r[i] if i < len(r) else "", kieu.get(i, "chu")) for i in range(len(ten_cot))])
     ld = luoc_do()
-    cac_ho = [ho] if ho else list(khai_ho.HO)                  # họ BẮT BUỘC ⇒ danh mục CHỈ còn họ ấy (mô hình ⛔ thấy họ khác)
+    cac_ho = [ho] if ho else list(HO_4A)                  # họ BẮT BUỘC ⇒ danh mục CHỈ còn họ ấy (mô hình ⛔ thấy họ khác)
     van = {"ky": ky, "hang_tieu_de": h + 1, "ho_bat_buoc": ho, "diem_ho_heuristic": diem_ho if diem_ho is not None else {}, "ten_cot": [{"vi_tri": i, "ten": t, "cam": i in cam} for i, t in enumerate(ten_cot) if t],
            "ho_so": {"so_dong": profile["so_dong"], "cot": [_tom_tat_cot(c) for c in profile["cot"]], "cap_bu_nhau": profile["cap_bu_nhau"]},
            "mau_da_che": mau,
@@ -557,7 +689,7 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any, *, ho: str | None = No
     Tệp ⛔ có hàng tiêu đề trong 10 hàng đầu ⇒ `KhongThayTieuDe` (R-ANHXA-01) — chưa có bản để đề xuất.
     ⭐ WO-431: `ho` có ⇒ bản BẮT BUỘC họ ấy (heuristic + mô hình; mô hình trả họ khác ⇒ `SAI_LUOC_DO`, lùi heuristic CÙNG họ) ·
     `ho=None` ⇒ heuristic chấm điểm 4 họ theo độ phủ cột bắt buộc (`chon_ho`), mô hình nhận điểm làm GỢI Ý. `ho` ngoài `HO` ⇒ `LoiDeXuat`."""
-    if ho is not None and ho not in khai_ho.HO:
+    if ho is not None and ho not in HO_4A:
         raise LoiDeXuat("`ho` ngoài danh mục HO — ⛔ đề xuất")
     rows, _ = hs.doc_csv(noi_dung)
     h = hs.tim_hang_tieu_de(rows)
@@ -625,7 +757,9 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any, *, ho: str | None = No
     loi = kiem_ban(nhap, ten_cot, ho)
     if loi:
         return _lui(rows, h, ten_cot, profile, "SAI_LUOC_DO", f"mô hình trả sai lược đồ ({len(loi)} lỗi: " + "; ".join(loi[:4]) + ")", cp, canh, ho)
-    ban_m = _khung(nhap["ho"], h, ten_cot, [_tom_tat_cot(c) for c in nhap["cot"]], nhap["quy_tac_dau"], nhap["cot_no"], nhap["cot_co"],
-                   nhap["cot_tien_co_dau"], bo_m, nhap["ly_do"], nhap["do_tin"], f"a1:{slug}")
+    cot_m = ap_cot_co_dinh(nhap["ho"], [_tom_tat_cot(c) for c in nhap["cot"]])      # MÃ ghi đè cột do quy tắc (Sổ · Kỳ lương · Cash MD)
+    ban_m = _khung(nhap["ho"], h, ten_cot, cot_m, nhap["quy_tac_dau"], nhap["cot_no"], nhap["cot_co"],
+                   nhap["cot_tien_co_dau"], bo_m, dict(nhap["ly_do"]), dict(nhap["do_tin"]), f"a1:{slug}")
+    gan_dang_so(ban_m, rows, h, ten_cot)                                         # dạng số do MÃ suy (mô hình ⛔ chọn dạng số)
     ban_m["canh"], ban_m["chi_phi"] = {**canh, "ho_bat_buoc": ho, "ho_diem": diem_ho, "do_tin_chung": nhan_do_tin(ban_m["do_tin"])}, cp
     return ban_m

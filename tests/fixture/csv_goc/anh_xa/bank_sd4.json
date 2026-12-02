@@ -1,5 +1,5 @@
 {
-  "phien_ban_luoc_do": 1,
+  "phien_ban_luoc_do": 2,
   "ho": "bank",
   "hang_tieu_de": 1,
   "van_tay_khuon": "7db61b77607f04504d46825e67f67976950c80a7dc8cc9a761411ac90144adb6",
@@ -39,14 +39,24 @@
     },
     {
       "ri": "Tài khoản",
+      "phep": "CHON",
+      "goc": "Source"
+    },
+    {
+      "ri": "Mã TK",
       "phep": "TRICH",
       "goc": "Source",
       "mau": "TK_TU_SOURCE"
     },
     {
-      "ri": "LE",
+      "ri": "Sổ",
       "phep": "HANG",
-      "gia_tri": "LE-GIA"
+      "gia_tri": "112"
+    },
+    {
+      "ri": "Num",
+      "phep": "CHON",
+      "goc": "Num"
     }
   ],
   "quy_tac_dau": "SD-4",
@@ -63,5 +73,9 @@
     "PS Có": "viết tay — quy tắc dấu SD-4"
   },
   "do_tin": {},
-  "nguon_de_xuat": "nguoi"
+  "nguon_de_xuat": "nguoi",
+  "dang_so_tien": {
+    "Debit": "US",
+    "Credit": "US"
+  }
 }

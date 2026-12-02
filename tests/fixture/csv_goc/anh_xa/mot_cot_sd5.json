@@ -1,5 +1,5 @@
 {
-  "phien_ban_luoc_do": 1,
+  "phien_ban_luoc_do": 2,
   "ho": "bank",
   "hang_tieu_de": 3,
   "van_tay_khuon": "ef2ce1c96754766bd3d4861b35e049fdd7580548709c6426f36daced50bbe208",
@@ -38,6 +38,11 @@
       "phep": "TRA",
       "goc": "Source",
       "bang_tra": "TK_NGUON"
+    },
+    {
+      "ri": "Sổ",
+      "phep": "HANG",
+      "gia_tri": "112"
     }
   ],
   "quy_tac_dau": "SD-5",
@@ -50,5 +55,8 @@
     "PS Có": "viết tay — quy tắc dấu SD-5"
   },
   "do_tin": {},
-  "nguon_de_xuat": "nguoi"
+  "nguon_de_xuat": "nguoi",
+  "dang_so_tien": {
+    "Amount": "US"
+  }
 }

@@ -11,11 +11,15 @@
 ⭐ Cách xử lý ĐÃ CHỌN (AC-A1 — ghi rõ, ⛔ đoán lặng):
    · NGÀY `a/b/YYYY`: thứ tự `DM`|`MD` do NGƯỜI chọn khi duyệt (`thu_tu`); `YMD` chỉ nhận dạng năm-trước (ISO · `YYYY/M/D` · `YYYYMMDD` ·
      `YYYYMM`⇒ngày 1 · seri Sheets · `D-Mon-YY`); ô ngoài dạng/ngoài thứ tự đã chọn ⇒ ô rỗng + `R-ANHXA-08` (cột + số ô).
-   · SỐ: `1,234,567.89` (phẩy nghìn) · `1.234.567,89` (chấm nghìn) · `12,5` (phẩy thập phân) · `(1,500)` ÂM kế toán ⇒ −1500 · `1.234`/`1,234`
-     (MỘT dấu + đúng 3 số) ⇒ coi là NGHÌN (như R0) và ĐẾM vào `mo_ho_so` — ⛔ đoán lặng, ⛔ ĐỎ; ô ngoài dạng ⇒ rỗng + `R-ANHXA-08`.
+   · SỐ: đọc theo `dang_so` ĐÃ DUYỆT (`chuan_so_dang`): `US` = phẩy nghìn đúng nhóm 3 · chấm thập phân; `VN` = chấm nghìn đúng nhóm 3 · phẩy thập phân;
+     `(1,500)` ÂM kế toán ⇒ −1500; ô ngoài dạng đã duyệt ⇒ rỗng + `R-ANHXA-08`. ⛔ mơ hồ: dạng do NGƯỜI duyệt chốt một lần mỗi khuôn.
    · TRA thiếu khoá / thiếu bảng ⇒ ô rỗng + `tra_thieu[<bảng>]`; TRICH ⛔ khớp ⇒ ô rỗng + `trich_khong_khop[<cột gốc>]` (⛔ ĐỎ — hợp đồng).
    · Cột gốc trùng tên ở tiêu đề ⇒ lấy lần xuất hiện CUỐI (như `ri_thang.doc_tep`).
    · Dòng RỖNG HẲN (mọi ô rỗng) bị bỏ + đếm `so_dong_rong`; mọi dòng khác ra đúng một dòng RI.
+⭐ 4A1 (WO-449 · rules v2 §3): RI = `hop_dong_4a.RI_*` của họ (7 họ: bank · cash · p100 · pe · pi · h1000 · plt). Dạng số ĐỌC THEO BẢN ĐÃ DUYỆT
+   (`dang_so` ở phần tử `SO` · `dang_so_tien[<cột gốc>]` ở cột tiền Nợ/Có/x): ⛔ suy lại từng lô; ô ngoài dạng ⇒ rỗng + `R-ANHXA-08`
+   (cột + số ô, ⛔ giá trị). Ra MỘT dạng: tiền `-?[0-9]+(.[0-9]+)?` · ngày `YYYY-MM-DD`. Việc SUY dạng số nằm ở `de_xuat_anh_xa` (đề xuất, người duyệt).
+   `Tài khoản` = NGUYÊN chuỗi Source (`CHON`) · `Mã TK` = `TRICH TK_TU_SOURCE` (⛔ khớp ⇒ rỗng + `trich_khong_khop` + cờ `R-A1-TK`, ⛔ đỏ) · `Sổ` = `HANG` 112/111.
 Báo cáo `doi_chieu` = kết quả đường ĐỘC LẬP `doi_chieu_tep.doi_chieu` + phần của chính bước này (ô ngoài dạng · TRA/TRICH · cột cấm ·
 cột thiếu); `ket` = ĐỎ nếu một trong hai có luật.
 """
@@ -27,14 +31,19 @@ import io
 import re
 from decimal import Decimal
 
-from fls.nap_csv._doc_ri import LUOC_DO, chuan_so, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay, suy_dang_so
+from fls.agent.hop_dong_4a import DANG_SO, LOAI_SO_H1000, NHOM_PLT, SO_CUA_HO
+from fls.nap_csv._doc_ri import LUOC_DO, chuan_so_dang, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay
 from fls.nap_csv.doi_chieu_tep import doi_chieu
-from fls.nap_csv.khuon_anh_xa import MAU_TRICH, PHEP, THU_TU_NGAY
+from fls.nap_csv.khuon_anh_xa import HANG_KY_LO, MAU_TRICH, PHEP, PHIEN_BAN_LUOC_DO, THU_TU_NGAY
 from fls.nap_csv.quy_tac_dau import LoiAnhXa, MA_QUY_TAC, ap_quy_tac_dau
 
-HO_PS = ("bank", "h1000")
+HO_PS = ("bank", "cash", "h1000")                 # họ có HAI cột PS Nợ / PS Có (đi qua quy tắc dấu)
 COT_PS = ("PS Nợ", "PS Có")
 _SO_CHUAN = re.compile(r"^-?\d+(\.\d+)?$")
+#: Cột HANG do NGƯỜI chọn (một khuôn dùng chung nhiều tab ⇒ ⛔ suy): họ → (cột RI, tập giá trị hợp lệ). Thiếu / ngoài tập ⇒ R-ANHXA-09.
+HANG_NGUOI_CHON = {"h1000": ("Loại sổ", LOAI_SO_H1000), "plt": ("Nhóm", NHOM_PLT)}
+KY_LO_RI = ("Kỳ lương",)                                   # cột RI duy nhất nhận `{KY}`
+_KY_LO = re.compile(r"^(\d{4})-?(0[1-9]|1[0-2])$")
 _NAM_SAU = re.compile(r"^\d{1,2}/\d{1,2}/\d{4}")           # `a/b/YYYY` — ⛔ nhận ở thứ tự YMD
 _GOC_CAN = ("CHON", "NGAY", "SO", "TRA", "TRICH", "BO")       # phép bắt buộc có `goc`
 _MAU = {k: re.compile(v) for k, v in MAU_TRICH.items()}
@@ -57,6 +66,10 @@ def _kiem_ban(ban: dict) -> str | None:
             return f"thiếu khoá `{k}`"
     if not isinstance(ban["ho"], str) or not isinstance(ban["quy_tac_dau"], (str, type(None))):
         return "`ho` · `quy_tac_dau` phải là chuỗi (hoặc quy_tac_dau rỗng)"      # A0212-R1-06: rác kiểu ⇒ 09, ⛔ ngoại lệ
+    if ban.get("phien_ban_luoc_do") != PHIEN_BAN_LUOC_DO:
+        return f"phiên bản lược đồ ⛔ phải {PHIEN_BAN_LUOC_DO} (bản cũ phải được duyệt lại)"
+    if not isinstance(ban.get("dang_so_tien"), dict):
+        return "thiếu khoá `dang_so_tien` (dict)"
     ho = {"fps": "p100"}.get(ban["ho"], ban["ho"])
     h = ban["hang_tieu_de"]
     if ho not in LUOC_DO:
@@ -83,8 +96,24 @@ def _kiem_ban(ban: dict) -> str | None:
             return "HANG thiếu gia_tri"
         if p == "TRA" and not (isinstance(c.get("bang_tra"), str) and c["bang_tra"]):
             return "TRA thiếu bang_tra"
-        if p == "TRICH" and c.get("mau") not in MAU_TRICH:
+        if p == "TRICH" and not (isinstance(c.get("mau"), str) and c["mau"] in MAU_TRICH):
             return "TRICH có mẫu ngoài danh mục"
+        if p == "SO":
+            if c.get("dang_so") not in DANG_SO:                        # v2: dạng số BẮT BUỘC ở phép SO (A1-05a)
+                return "SO thiếu `dang_so` hợp lệ (US/VN)"
+        elif "dang_so" in c:
+            return "`dang_so` chỉ cho phép ở phép SO và cột tiền"
+        if p == "HANG" and c.get("gia_tri") == HANG_KY_LO and c["ri"] not in KY_LO_RI:
+            return "`{KY}` chỉ dùng cho cột `Kỳ lương`"
+    hang_cot = {c["ri"]: c.get("gia_tri") for c in ban["cot"] if c["phep"] == "HANG"}
+    if ho in SO_CUA_HO and hang_cot.get("Sổ") != SO_CUA_HO[ho]:
+        return f"họ {ho}: `Sổ` phải là HANG {SO_CUA_HO[ho]} (A1-04)"
+    if ho in HANG_NGUOI_CHON:
+        ri_n, tap = HANG_NGUOI_CHON[ho]
+        if hang_cot.get(ri_n) not in tap:
+            return f"họ {ho}: `{ri_n}` phải là HANG ∈ {list(tap)} (người chọn — ⛔ đoán)"
+    if ho == "h1000" and hang_cot.get("Kỳ lương") != HANG_KY_LO:
+        return "họ h1000: `Kỳ lương` phải là HANG `{KY}` (kỳ lô — A1-10)"
     if ho in HO_PS:
         if ban["quy_tac_dau"] not in MA_QUY_TAC:
             return "quy tắc dấu ngoài danh mục"
@@ -92,6 +121,12 @@ def _kiem_ban(ban: dict) -> str | None:
         for k in nguon:
             if not (isinstance(ban.get(k), str) and ban[k]):
                 return f"thiếu `{k}` cho {ban['quy_tac_dau']}"
+        cot_tien = {ban[k] for k in nguon}
+        dt = ban["dang_so_tien"]
+        if set(dt) != cot_tien or any(v not in DANG_SO for v in dt.values()):
+            return "`dang_so_tien` phải có đúng các cột tiền khai bằng quy tắc dấu, mỗi cột US/VN"
+    elif ban["dang_so_tien"]:
+        return "`dang_so_tien` chỉ cho họ có PS Nợ/PS Có"
     return None
 
 
@@ -103,18 +138,28 @@ def _ngay(s: str, tt: str) -> str | None:
     return phan_tich_ngay(s, tt)[0]
 
 
-def _so(s: str, dang: str | None = None):
-    """Chữ số ⇒ (Decimal | None rỗng | False ngoài dạng, mơ hồ). `dang` = dạng CẢ CỘT (`suy_dang_so`): `US`/`VN` ⇒ ⛔ mơ hồ."""
+def _so(s: str, dang: str):
+    """Chữ số ⇒ (Decimal | None rỗng | False ngoài dạng ĐÃ DUYỆT). `dang` ∈ `US`/`VN` — ⛔ suy, ⛔ mơ hồ (`chuan_so_dang`)."""
     if not s:
-        return None, False
-    t, mo_ho = chuan_so(s, dang)
-    return (Decimal(t), mo_ho) if _SO_CHUAN.match(t) else (False, False)
+        return None
+    t = chuan_so_dang(s, dang)
+    if t is None:
+        return False
+    return Decimal(t) if t else None
 
 
-def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple[str, dict]:
+def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str | None = None) -> tuple[str, dict]:
+    """`ky` (`YYYY-MM` hoặc `YYYYMM`) CHỈ để thay `{KY}` ở phép `HANG` (cột `Kỳ lương` của H1000, A1-10); ⛔ quyết gì khác.
+    Bản dùng `{KY}` mà ⛔ có `ky` hợp lệ ⇒ `R-ANHXA-09` (⛔ điền rỗng lặng)."""
     ly_do = _kiem_ban(ban)
     if ly_do:
         return _hong(["R-ANHXA-09"], loi=ly_do)
+    ky_chuan = None
+    if ky is not None:
+        m_ky = _KY_LO.match(ky) if isinstance(ky, str) else None
+        ky_chuan = f"{m_ky.group(1)}-{m_ky.group(2)}" if m_ky else None
+    if any(c.get("phep") == "HANG" and c.get("gia_tri") == HANG_KY_LO for c in ban["cot"]) and ky_chuan is None:
+        return _hong(["R-ANHXA-09"], loi="bản dùng `{KY}` mà ⛔ có kỳ lô hợp lệ")
     ho = {"fps": "p100"}.get(ban["ho"], ban["ho"])
     ban = {**ban, "ho": ho}
     try:
@@ -169,8 +214,6 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
     o_loi: dict[str, int] = {}
     tra_thieu: dict[str, int] = {}
     trich_kk: dict[str, int] = {}
-    mo_ho_so = 0
-    mo_ho_cot: dict[str, int] = {}
 
     def dem(d: dict[str, int], k: str) -> None:
         d[k] = d.get(k, 0) + 1
@@ -182,19 +225,10 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
     ra: list[list[str]] = []
     so_rong = 0
     du_lieu = bg[hang:]
-    # ── dạng số THEO CỘT (lỗi đo thật #3): MỖI cột số/tiền suy `US`/`VN` trên TOÀN tệp rồi đọc MỌI ô cột ấy theo dạng ấy ──
-    cot_so_vt: dict[str, int | None] = {c["goc"]: j for (c, j) in plan.values() if c["phep"] == "SO"}
-    for k, j in tien_vt.items():
-        cot_so_vt[ban[k]] = j
-    dang_so: dict[str, str | None] = {}
-    dang_xung: dict[str, dict[str, int]] = {}
-    for goc, j in sorted(cot_so_vt.items()):
-        d_, n_us, n_vn = suy_dang_so([o(r_, j) for r_ in du_lieu if any(c_.strip() for c_ in r_)])
-        if d_ == "XUNG":
-            dang_xung[goc] = {"US": n_us, "VN": n_vn}
-            luat.append("R-ANHXA-08")
-            d_ = None
-        dang_so[goc] = d_
+    # ── dạng số ĐÃ DUYỆT (A1-05a): `dang_so` của phần tử SO · `dang_so_tien[<cột gốc>]` của cột tiền; ⛔ suy lại ở đây ──
+    dang_so: dict[str, str] = {c["goc"]: c["dang_so"] for (c, _j) in plan.values() if c["phep"] == "SO"}
+    for k in tien_vt:
+        dang_so[ban[k]] = ban["dang_so_tien"][ban[k]]
     for rec in du_lieu:
         if not any(c.strip() for c in rec):
             so_rong += 1
@@ -203,7 +237,7 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
         for ri, (c, j) in plan.items():
             p = c["phep"]
             if p == "HANG":
-                dong[ri] = c["gia_tri"]
+                dong[ri] = ky_chuan if c["gia_tri"] == HANG_KY_LO else c["gia_tri"]
                 continue
             s = o(rec, j)
             if p == "CHON":
@@ -216,14 +250,11 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
                     else:
                         dong[ri] = iso
             elif p == "SO":
-                v, mh = _so(s, dang_so.get(c["goc"]))
+                v = _so(s, dang_so[c["goc"]])
                 if v is False:
                     dem(o_loi, c["goc"])
                 elif v is not None:
-                    dong[ri] = chuan_so(s, dang_so.get(c["goc"]))[0]
-                    mo_ho_so += int(mh)
-                    if mh:
-                        dem(mo_ho_cot, c["goc"])
+                    dong[ri] = format(v, "f")
             elif p == "TRA":
                 if s:
                     r = (bang_tra.get(c["bang_tra"]) or {}).get(s)
@@ -241,14 +272,10 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
         if ho in HO_PS:
             gt: dict[str, Decimal | None] = {}
             for k, j in tien_vt.items():
-                v, mh = _so(o(rec, j), dang_so.get(ban[k]))
+                v = _so(o(rec, j), dang_so[ban[k]])
                 if v is False:
                     dem(o_loi, ban[k])
                     v = None
-                else:
-                    mo_ho_so += int(mh)
-                    if mh:
-                        dem(mo_ho_cot, ban[k])
                 gt[k] = v
             try:
                 if ban["quy_tac_dau"] == "SD-5":
@@ -277,10 +304,12 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
         o_loi[k] = max(o_loi.get(k, 0), n)
     d["luat"] = sorted(set(d["luat"]) | set(luat))
     d["ket"] = "DO" if d["luat"] else "XANH"
+    canh_bao = [{"ma": "R-A1-TK", "cot": c["goc"], "so_o": trich_kk[c["goc"]]} for c in ban["cot"]
+                if c.get("phep") == "TRICH" and c.get("mau") == "TK_TU_SOURCE" and trich_kk.get(c["goc"])]
     d.update({"o_ngoai_dang": dict(sorted(o_loi.items())), "tra_thieu": dict(sorted(tra_thieu.items())),
               "trich_khong_khop": dict(sorted(trich_kk.items())), "bo_cam": sorted(bo_cam), "cot_thieu": sorted(thieu),
-              "mo_ho_so": mo_ho_so, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": dict(sorted(dang_xung.items())),
-              # cảnh báo KHÔNG đỏ (A0212-R1-01 B): ô số mơ hồ `1.234`/`1,234`/`100,000` coi là NGHÌN — người duyệt (làn C) thấy trước khi chạy
-              "canh_bao": [{"ma": "W-SO-MO-HO", "cot": k, "so_o": n} for k, n in sorted(mo_ho_cot.items())],
+              "mo_ho_so": 0, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": {},
+              # cờ KHÔNG đỏ (A1-04): Source ⛔ khớp mẫu `Mã TK` ⇒ ô rỗng + đếm — ⛔ chặn
+              "canh_bao": canh_bao,
               "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest()})
     return csv_ri, d

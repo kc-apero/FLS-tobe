@@ -23,7 +23,7 @@ BỐ CỤC (mỗi tệp một MỤC ĐÍCH; tên tệp nói khiếm khuyết n�
   loi_sd5_x_bang_0.csv             (d) khuôn (c), ĐÚNG 2 ô `Amount` = 0 ⇒ R-ANHXA-08 (SD-5 x = 0)
   anh_xa/bank_sd1.json · bank_sd4.json · mot_cot_sd5.json   bản ánh xạ K1 VIẾT TAY (`nguon_de_xuat: "nguoi"`, `DA_DUYET`)
   anh_xa/bang_tra.json             bảng tra `TK_NGUON` (Source → Tài khoản) cho TỆP (c) (phép TRA) — đưa vào `chuan_hoa(..., bang_tra=…)`
-  (a)(b)(e): `Source` theo hình `a | MÃ_tên_hậu tố` ⇒ phép TRICH `TK_TU_SOURCE` (hợp đồng đổi 9dc345f)
+  (a)(b)(e): `Source` theo hình `a | MÃ_tên_hậu tố` ⇒ `Tài khoản` = CHON nguyên Source · `Mã TK` = TRICH `TK_TU_SOURCE` · `Sổ` = HANG 112 (4A1, A1-04; bản v2)
 """
 from __future__ import annotations
 
@@ -162,12 +162,14 @@ def _cot(ri: str, phep: str, **kw) -> dict:
 
 
 def _ban(td: tuple[str, ...], hang: int, cot: list[dict], quy_tac: str, bo: list[str], **tien) -> dict:
+    """Bản ánh xạ v2 (4A1): `dang_so_tien` = dạng số ĐÃ DUYỆT của các cột tiền khai bằng quy tắc dấu (cả 2 sổ gốc locale en_US ⇒ `US`)."""
+    nguon_tien = [tien.get(k) for k in (("cot_tien_co_dau",) if quy_tac == "SD-5" else ("cot_no", "cot_co"))]
     return {
         "phien_ban_luoc_do": PHIEN_BAN_LUOC_DO, "ho": "bank", "hang_tieu_de": hang,
         "van_tay_khuon": van_tay_khuon(list(td)), "ten_cot_goc": list(td), "cot": cot, "quy_tac_dau": quy_tac,
         "cot_no": tien.get("cot_no"), "cot_co": tien.get("cot_co"), "cot_tien_co_dau": tien.get("cot_tien_co_dau"),
         "bo": bo, "ly_do": {"PS Nợ": "viết tay — quy tắc dấu " + quy_tac, "PS Có": "viết tay — quy tắc dấu " + quy_tac},
-        "do_tin": {}, "nguon_de_xuat": "nguoi",
+        "do_tin": {}, "nguon_de_xuat": "nguoi", "dang_so_tien": {c: "US" for c in nguon_tien if c},
     }
 
 
@@ -177,8 +179,10 @@ def ban_a(quy_tac: str = "SD-1") -> dict:
         _cot("Số chứng từ", "CHON", goc=KHUON_RA[I_MA]),
         _cot("Diễn giải", "CHON", goc=KHUON_RA[I_MOTA]),
         _cot("Đơn vị tiền tệ", "CHON", goc=KHUON_RA[I_TE]),
-        _cot("Tài khoản", "TRICH", goc=KHUON_RA[I_XUAT_XU], mau="TK_TU_SOURCE"),
-        _cot("LE", "HANG", gia_tri="LE-GIA"),
+        _cot("Tài khoản", "CHON", goc=KHUON_RA[I_XUAT_XU]),                       # A1-04: Tài khoản = NGUYÊN chuỗi Source
+        _cot("Mã TK", "TRICH", goc=KHUON_RA[I_XUAT_XU], mau="TK_TU_SOURCE"),      # A1-04: REGEX chỉ vào Mã TK
+        _cot("Sổ", "HANG", gia_tri="112"),
+        _cot("Num", "CHON", goc="Num"),
     ]
     return _ban(KHUON_RA, 1, cot, quy_tac, [KHUON_RA[7], KHUON_RA[8], KHUON_RA[9]], cot_no=KHUON_RA[I_NO], cot_co=KHUON_RA[I_CO])
 
@@ -190,6 +194,7 @@ def ban_c() -> dict:
         _cot("Diễn giải", "CHON", goc=KHUON_RA[I_MOTA]),
         _cot("Đơn vị tiền tệ", "CHON", goc=KHUON_RA[I_TE]),
         _cot("Tài khoản", "TRA", goc=KHUON_RA[I_XUAT_XU], bang_tra="TK_NGUON"),
+        _cot("Sổ", "HANG", gia_tri="112"),
     ]
     return _ban(TD_C, 3, cot, "SD-5", [], cot_tien_co_dau="Amount")
 

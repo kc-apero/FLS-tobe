@@ -6,7 +6,8 @@ Thứ tự (WO-415 việc 4):
      ≥ 2 họ khớp cùng lúc (`R-NHAN-HO-02`)                                 ⇒ `DO`
   ② tìm hàng TIÊU ĐỀ bằng `tim_hang_tieu_de` (CÙNG hàm với `de_xuat`): hàng NHIỀU ô chữ nhất trong 10 hàng đầu (≥ 3 ô · ≥ 70 % chữ · còn dữ liệu sau; hoà ⇒ hàng đầu);
      ⛔ có                                                                  ⇒ `DO` `R-ANHXA-01`
-  ③ `van_tay_khuon` (sha256 tên cột NFC · casefold · đúng thứ tự) có trong bản đã duyệt ⇒ `DA_DUYET`
+  ③ `van_tay_khuon` (sha256 tên cột NFC · casefold · đúng thứ tự) có trong bản đã duyệt ⇒ `DA_DUYET` — CHỈ khi bản ấy cùng
+     `PHIEN_BAN_LUOC_DO` (v2, 4A1); bản v1 ⇒ `KHUON_MOI` + `cot_khac.phien_ban_cu` (người duyệt lại, A1-03)
   ④ khác                                                                   ⇒ `KHUON_MOI` `R-ANHXA-02` (+ `R-ANHXA-03` nếu có bản đã duyệt để so)
      `cot_khac` = {so_voi, thieu, thua, doi_cho} so với bản đã duyệt GẦN NHẤT (ít cột khác nhất; hoà ⇒ vân tay nhỏ nhất ⇒ tất định).
 ⛔ `ten` (tên tệp) KHÔNG dùng để quyết (bài `NK_ten_tep_khong_anh_huong_ket_qua`). ⛔ giá trị ô: kết quả chỉ mang TÊN cột.
@@ -22,6 +23,7 @@ import re
 import unicodedata
 
 from fls.nap_csv._doc_ri import SO_HANG_TIM_TIEU_DE, chuan_ten, nhan_ho, phan_cach
+from fls.nap_csv.khuon_anh_xa import PHIEN_BAN_LUOC_DO
 
 
 def van_tay_khuon(ten_cot: list[str]) -> str:
@@ -130,7 +132,12 @@ def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
     vt = van_tay_khuon(td)
     # ③ đã duyệt
     if vt in ban_da_duyet:
-        return _kq("DA_DUYET", ban_da_duyet[vt].get("ho"), i + 1, vt, td)
+        cu = ban_da_duyet[vt].get("phien_ban_luoc_do")
+        if cu == PHIEN_BAN_LUOC_DO:
+            return _kq("DA_DUYET", ban_da_duyet[vt].get("ho"), i + 1, vt, td)
+        # ⭐ 4A1 (A1-03/05): bản đã duyệt ở lược đồ CŨ (v1 ⛔ có `dang_so`) ⇒ người duyệt LẠI một lần (cùng vân tay, khác phiên bản)
+        return _kq("KHUON_MOI", None, i + 1, vt, td, ["R-ANHXA-02"],
+                   {"so_voi": vt, "thieu": [], "thua": [], "doi_cho": [], "phien_ban_cu": cu})
     # ④ khuôn mới
     khac, luat = None, ["R-ANHXA-02"]
     moi = {t.casefold() for t in td}

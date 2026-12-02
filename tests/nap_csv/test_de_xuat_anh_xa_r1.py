@@ -25,11 +25,11 @@ def test_R1_01_bat_buoc_la_tap_con_cua_luoc_do_moi_ho():
         assert bb and set(bb) <= set(_luoc_do(ho)), (ho, set(bb) - set(_luoc_do(ho)))      # mẫu số: bb ≠ rỗng (Đ3)
 
 
-def test_R1_01_h1000_la_KEY7_giao_LUOC_DO_va_dem_5():
+def test_R1_01_h1000_la_KEY7_giao_LUOC_DO_va_dem_7():
     ld = _luoc_do("h1000")
     mong = tuple(c for c in khai_ho.KEY7 if c in ld)
-    assert dx.BAT_BUOC["h1000"] == mong and len(mong) == 5                            # Đ4: 5 = KEY7 (7) − 2 cột ⛔ thuộc LUOC_DO h1000
-    assert set(khai_ho.KEY7) - set(mong) == {"Số chứng từ", "Diễn giải"}
+    assert dx.BAT_BUOC["h1000"] == mong and len(mong) == 7                            # Đ4: 7 = KEY7 (7) — RI_H1000 (4A1) ĐÃ có `Số chứng từ` · `Diễn giải` (trước: 5)
+    assert set(khai_ho.KEY7) - set(mong) == set()
     assert len(dx.BAT_BUOC["bank"]) == 6 and dx.BAT_BUOC["p100"] == ("ID PMLine", "Reference number")
 
 

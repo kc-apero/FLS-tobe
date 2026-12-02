@@ -15,15 +15,21 @@
 from __future__ import annotations
 
 # ───────────────────────────── K1 · bản ánh xạ ─────────────────────────────
-PHIEN_BAN_LUOC_DO = 1
+#: ⭐ v2 (WO-449 · 4A1 · A1-05): thêm `dang_so` — dạng số US/VN KHAI trong bản, duyệt MỘT lần mỗi khuôn. Bản v1 ⇒ `nhan` trả `KHUON_MOI`.
+PHIEN_BAN_LUOC_DO = 2
 #: Khoá của MỘT bản ánh xạ (JSON). Thiếu khoá ⇒ bản ⛔ hợp lệ.
 KHOA_BAN = ("phien_ban_luoc_do", "ho", "hang_tieu_de", "van_tay_khuon", "ten_cot_goc", "cot", "quy_tac_dau",
-            "cot_no", "cot_co", "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat")
+            "cot_no", "cot_co", "cot_tien_co_dau", "bo", "ly_do", "do_tin", "nguon_de_xuat", "dang_so_tien")
+#: `dang_so_tien` (v2) = `{tên cột gốc: "US"|"VN"}` cho đúng các cột tiền khai bằng quy tắc dấu (`cot_no` · `cot_co` hoặc `cot_tien_co_dau`) —
+#: `{}` ở họ ⛔ có cặp Nợ/Có. Cột tiền khai bằng phép `SO` mang `dang_so` ở chính phần tử `cot` (`KHOA_COT`).
 #: Khoá của MỘT phần tử `cot` — `ri` = tên cột RI đích *(phải thuộc `tools/ri_thang.LUOC_DO[ho]`)*.
-KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra", "mau")
+KHOA_COT = ("ri", "phep", "goc", "thu_tu", "gia_tri", "bang_tra", "mau", "dang_so")
+#: `dang_so` ∈ `hop_dong_4a.DANG_SO` (`US`/`VN`) CHỈ ở phần tử phép `SO` (v2: BẮT BUỘC ở phép `SO`, ⛔ ở phép khác).
+#: `HANG` mang `gia_tri` literal; riêng `HANG_KY_LO` = "{KY}" ⇒ `chuan_hoa(..., ky=)` thay bằng kỳ của lô `YYYY-MM` (cột `Kỳ lương` của H1000, A1-10).
 #: Phép trên một cột. `NGAY` mang `thu_tu` ∈ `THU_TU_NGAY`; `HANG` mang `gia_tri`; `TRA` mang `bang_tra`;
 #: `TRICH` mang `mau` ∈ `MAU_TRICH` (mô hình CHỌN tên mẫu trong danh mục, ⛔ tự viết biểu thức).
 #: Hai cột tiền PS Nợ / PS Có ⛔ khai bằng phép: đi qua `quy_tac_dau` + `cot_no`/`cot_co` (hoặc `cot_tien_co_dau` cho SD-5).
+HANG_KY_LO = "{KY}"
 PHEP = ("CHON", "NGAY", "SO", "HANG", "TRA", "TRICH", "BO")
 THU_TU_NGAY = ("DM", "MD", "YMD")
 #: Danh mục mẫu TRÍCH (nhóm bắt số 1 của lần khớp ĐẦU; ⛔ khớp ⇒ ô rỗng + đếm, ⛔ đoán). Mỗi mẫu có nguồn đo.
