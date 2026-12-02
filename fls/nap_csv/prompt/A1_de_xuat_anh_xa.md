@@ -9,6 +9,10 @@ số giá trị khác nhau, tỉ lệ âm, dạng ngày, dạng số; cặp cộ
 HÌNH DẠNG — `9` = một chữ số, `<SO>` = số đã che) · `danh_muc` (họ, cột RI của từng họ, phép, thứ tự ngày, quy tắc dấu, mẫu trích, cột bắt buộc).
 Bạn ⛔ thấy số tiền, ⛔ thấy số tài khoản, ⛔ thấy tên người. Đừng cố đoán hay viết lại chúng.
 
+## Họ bắt buộc và điểm gợi ý (WO-431)
+- `ho_bat_buoc` khác `null` ⇒ HỌ BẮT BUỘC do chủ chọn: `ho` bạn trả PHẢI đúng họ ấy, ⛔ đề xuất họ khác; `danh_muc` chỉ còn họ ấy. Cột nào của tệp không hợp họ đó thì bỏ hoặc để thiếu.
+- `ho_bat_buoc` là `null` ⇒ bạn tự chọn họ theo TÊN CỘT và hồ sơ. `diem_ho_heuristic` là điểm MÃ tính cho từng họ (độ phủ cột bắt buộc, 0 đến 1; `null` = không đo được) — chỉ là gợi ý, ⛔ theo mù; nếu bạn chọn họ có điểm thấp hơn hãy nói lý do ở `ly_do["*"]`.
+
 ## Bạn trả gì
 CHỈ MỘT đối tượng JSON, ⛔ chữ nào khác (⛔ khối mã):
 
