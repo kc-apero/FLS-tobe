@@ -21,7 +21,7 @@
 | `1.2 Ledger 112`!A3 | `FILTER(SORT({'Bank Transactions'!A3:A, F3:F, B3:E, G3:G},1,TRUE), …)` ⇒ ngày ← `Transaction date` · số CT ← `Reference number` · diễn giải/ĐV/Nợ/Có ← B:E · Source ← G | 1 ô công thức |
 | `1.2 Ledger 112`!H3 (`Tài khoản`) | `=ARRAYFORMULA(IF(G3:G="", "", REGEXEXTRACT(G3:G, "\|\s*([A-Z0-9]+)_") & ""))` | 1 ô công thức |
 | `1.1 Ledger 111` | cùng cột `Tài khoản`; nguồn `Cash Ledger Transactions` | — |
-| Hình `Source` (che chữ/số) | `a | 99999999_aaa aaa_aaaaaaaaa` | 1 hình |
+| Hình `Source` (che chữ/số) | `a \| 99999999_aaa aaa_aaaaaaaaa` | 1 hình |
 | `Source` ↔ `Tài khoản`, 398 dòng đầu | 398 ô ↔ 398 ô · **13** Source khác nhau ↔ **13** TK khác nhau · **0** Source ứng > 1 TK | ô · giá trị khác nhau |
 | `Transaction Mapping L1` G (`Tài khoản`) | A4 = `SORT('Transaction Original'!A3:G)` ⇒ chỉ chép, ⛔ tính lại | — |
 | `Mapping Master` hàng 3 | `Bank Sheet · LE · HD · COA1 · COA2 · Need to Allocate to CFA2 · Method to Allocate to CFA2 · Code HR Allocate · LE · No` ⇒ `Bank Sheet` → `LE` (pháp nhân), ⛔ ra Tài khoản | 10 ô có tên |
@@ -36,7 +36,7 @@
 | `fls/nap_csv/ho_so_cot.py` *(MỚI)* | đọc CSV (BOM · phân cách) · tìm hàng tiêu đề (R-ANHXA-01) · hồ sơ cột: kiểu · % rỗng · số khác nhau · tỉ lệ âm · dạng ngày (+ bằng chứng DM/MD) · dạng số · cặp cột bù nhau · cột CẤM chỉ `{vi_tri, ten, cam}` · `van_tay_khuon` |
 | `fls/nap_csv/de_xuat_anh_xa.py` *(MỚI)* | `de_xuat` · `de_xuat_heuristic` · `kiem_ban` · `che_o` · `dau_ro` · `dau_ro_dau_ra` · `dung_ncc_that` · `BAT_BUOC` · `TRAN_USD_MOI_TEP = 0.20` |
 | `fls/nap_csv/prompt/A1_de_xuat_anh_xa.md` *(MỚI)* | prompt A1 (⛔ trong `skill_ri_thang/` ⇒ checksum agent R0 ⛔ đổi) |
-| `tests/nap_csv/test_ho_so_cot.py` *(13 bài)* · `test_de_xuat_anh_xa.py` *(38 bài)* · `fixture_goc_b.py` | bài + fixture TỔNG HỢP (mốc tiền 5 giá trị × 3 dạng) |
+| `tests/nap_csv/test_ho_so_cot.py` *(13 bài)* · `test_de_xuat_anh_xa.py` *(44 bài)* · `test_de_xuat_anh_xa_r1.py` *(12 bài, vòng sửa R1)* · `fixture_goc_b.py` | bài + fixture TỔNG HỢP (mốc tiền 5 giá trị × 3 dạng) |
 
 ⛔ KHÔNG sửa: `khuon_anh_xa.py` (bài `test_K1_khong_bi_sua…` canh `git diff` rỗng so với `NEN`) · `skill_ri_thang/` · `tests/nghiem_thu/` · sàn `MONG_PYTEST_*`.
 
@@ -64,8 +64,8 @@
 
 | Lệnh | Kết (nguyên văn dòng cuối) |
 |---|---|
-| `pytest tests/nap_csv` | `92 passed` *(41 của N0 + 51 của làn)* |
-| `pytest` toàn bộ | xem dòng cuối ở mục G |
+| `pytest tests/nap_csv` | `246 passed` *(sau gộp A0212 + vòng sửa R1; 13 + 44 + 12 = 69 bài của làn B)* |
+| `pytest` toàn bộ | xem mục G |
 | `lint-imports` | `Contracts: 11 kept, 0 broken.` |
 | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 51 tuyen` |
 | `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (605 file, 3442 bang, 1037 o ngay, 109 ma QD)…` |
@@ -76,7 +76,8 @@
 ## F · GIẢ ĐỊNH · chỗ yếu · việc dở
 
 **GIẢ ĐỊNH** *(làm tiếp theo khuyến nghị, chưa có phản hồi)*:
-1. `hang_tieu_de` **1-based** *(= `TepDoc.dong_td = h + 1` của R0)*; `van_tay_khuon` = ĐÚNG thuật toán `ri_thang.van_tay` trên tên đã chuẩn hoá, **có** ô trống, giữ thứ tự *(bài so hai nguồn)*. **Làn A cần dùng cùng thuật toán** — nếu `nhan_khuon` tính khác thì `DA_DUYET` ⛔ bao giờ khớp.
+1. `hang_tieu_de` **1-based** *(= `TepDoc.dong_td = h + 1` của R0, = `nhan_khuon`)*. **[SỬA 02/12 theo orchestrator]** `van_tay_khuon` = CHÍNH hàm `fls.nap_csv.nhan_khuon.van_tay_khuon` của làn A *(sha256 64 hex; `ho_so_cot` nhập lại, ⛔ chép công thức)*; bài ghim `de_xuat(…)["van_tay_khuon"] == nhan(…)["van_tay_khuon"]` + `ten_cot_goc` + `hang_tieu_de` trên 3 tệp. Đã gộp `origin/…/A0212` vào nhánh.
+1b. **[SỬA 02/12]** `ly_do` = `{tên cột RI: một câu}` + `ly_do["*"]` = lý do chung *(mã lùi · lý do cả bản)*; `do_tin` = `{tên cột RI: số ∈ [0,1]}` — nhãn cao/vừa/thấp ⇒ 0,9/0,6/0,3 *(GIẢ ĐỊNH: thang 0–1, ⛔ 0–100; nhãn chung ở `canh.do_tin_chung`)*. Mô hình trả `ly_do` là chữ ⇒ coi là `{"*": chữ}`; `do_tin` là nhãn ⇒ gán mọi cột RI đã chọn. Khoá `ly_do`/`do_tin` ngoài tên cột RI của họ (ngoại lệ `*` ở `ly_do`) ⇒ `SAI_LUOC_DO`.
 2. Bản trả có thêm khoá ngoài K1: `trang_thai` · `thieu` · `canh` · `chi_phi`. Bản chỉ-K1 = lọc `KHOA_BAN`.
 3. `thieu = None` ở họ PLT (chưa khai bản khai RI-cần ⇒ KHÔNG ĐO ĐƯỢC, R-DU-06) — ⛔ coi là đủ.
 4. `BAT_BUOC` khai trong `de_xuat_anh_xa.py` *(`ri_can.py` của AX11 chưa có)*: bank = `KEY7` trừ `Diễn giải` (= 6) · p100 = `ID PMLine` + `Reference number` · h1000 = `KEY7`. Cần đối chiếu với `ri_can.py` khi AX11 tới.
@@ -93,3 +94,31 @@
 - Tên cột trùng *(L1 có 2 cặp)*: `goc` chỉ mang TÊN; vị trí ⛔ khai ở K1 ⇒ chọn theo lần xuất hiện ĐẦU trong heuristic.
 
 **Việc dở / bước kế:** (1) lượt THẬT B4 khi có khoá; (2) đối chiếu `van_tay_khuon` với `nhan_khuon` của làn A khi gộp; (3) nối `de_xuat` vào `lo_repo` (làn C) / `chay_lo_goc --buoc de_xuat` (làn D) — hai làn gọi đúng chữ ký `(noi_dung, ten, ky, ncc)`; (4) đường nền; (5) fixture `Bank Transactions` của làn A thay bản tự sinh `tests/nap_csv/fixture_goc_b.py`.
+
+
+## G · `pytest` toàn bộ
+
+Lượt chạy `.venv/bin/python -m pytest` (toàn kho, cụm 5435) bắt đầu 01:13 UTC 02/12 **chưa kết thúc** lúc chốt vòng sửa (> 25 phút; tệp `web/` chậm) — dòng KẾT
+**CHƯA có**. Lượt đầu bằng `python` hệ thống hỏng ở khâu thu thập (140 lỗi `No module named 'psycopg'` — môi trường, ⛔ mã). Cổng thay thế đã chạy: `tests/nap_csv` = `246 passed`.
+
+## H · Vòng sửa sau R1 *(`KQ-421` @ `6fd6106`; mã sửa @ `25931f2`)*
+
+Mỗi sửa: bài viết ĐỎ trước *(R1-01·02·05·07 ĐỎ thật trước khi sửa: 6 bài đỏ; R1-03·04 xanh ngay vì MÃ đã đúng — bài là bài GHIM, bằng chứng là đột biến cắn)*.
+
+| Mã R1 | Đã làm | Tệp:dòng | Bài | Đột biến → ĐỎ |
+|---|---|---|---|---|
+| **R1-01** P1 | `BAT_BUOC[ho]` = nguồn ∩ `LUOC_DO[ho]` dẫn xuất bằng mã + dòng nguồn *(H1000 còn 5 cột)* | `de_xuat_anh_xa.py:47-64`, `:87` | `test_R1_01_bat_buoc_la_tap_con…` · `…h1000_la_KEY7_giao_LUOC_DO_va_dem_5` | bỏ phép ∩ ⇒ 3 bài ĐỎ |
+| **R1-02** P1 | `kiem_ban` loại `PS Nợ`/`PS Có` khỏi `cot` ⇒ `SAI_LUOC_DO` (R-ANHXA-09) ⇒ lùi heuristic | `:274-275` | `test_R1_02_ps_no_co_trong_cot…[PS Nợ]` · `[PS Có]` | bỏ chặn ⇒ 2 bài ĐỎ |
+| **R1-03** P1 | ba bài ghim: (1) tệp có đủ `Source` đi nhánh mô hình, cột CẤM tự vào `bo`; (2) `CHON`/`cot_no` = cột CẤM ⇒ `SAI_LUOC_DO`; (3) ô cột cấm KHÔNG phải email ⛔ vào lời gọi | `:284` · `:559` · `:516` *(mã không đổi)* + `fixture_goc_b.bank_tep_co_cam` | `test_R1_03_cot_cam_tu_vao_bo…` · `…mo_hinh_chon_cot_cam…` · `…o_cot_cam_khong_phai_email…` | **X7 · X8 · X15 nay ĐỎ** *(trước đó SỐNG SÓT)* |
+| **R1-04** P1 | bài ghim: tệp toàn số nguyên liền + `che_o` đồng nhất ⇒ 0 lời gọi + R-ANHXA-04; đối chứng che đúng ⇒ rò = 0 | `:451` *(mã không đổi)* + `fixture_goc_b.bank_tep_so_lien` | `test_R1_04_so_tien_nguyen_lien_chan…` · `…che_dung_thi_so_nguyen_lien…` | **X3 nay ĐỎ** |
+| **R1-05** P2→làm | `uoc_usd` không biết giá ⇒ `None` ⇒ `VUOT_TRAN`, 0 byte | `:462` · `:~508` | `test_R1_05_slug_ngoai_bang_gia…` | `None → 0.0` ⇒ ĐỎ |
+| **R1-07** P2→làm | lớp ký tự gom nhóm MỘT chỗ `_NHOM` thêm `'` · `’` · NBSP · NNBSP cho `che_o`, `tap_ro`, `dau_ro` | `:93-94` | `test_R1_07_dau_nhay_don…` | bỏ dấu nháy ⇒ ĐỎ |
+| **R1-08** P2→làm | bỏ `or True` (assert `ket == "KHUON_MOI"`) · bài `5,000`/`5.000` ở đầu ra *(X11 nay ĐỎ)* · bài ngày TRONG chữ *(X14 nay ĐỎ)* · `dang_so == "hon_hop"` | `test_de_xuat_anh_xa.py` · `test_ho_so_cot.py` | các bài kể trên | X11 · X14 ĐỎ |
+| **R1-09** P2→làm | số bài `42 → 44 (+12 R1)`; §E trỏ mục G — nay CÓ mục G | BG này | — | — |
+
+Cổng sau sửa: `tests/nap_csv` = `246 passed in 1.47s` · `Contracts: 11 kept, 0 broken.` · `✅ ban khai KHOP SQL that o ca 51 tuyen` · `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp`.
+Đột biến: 10/10 ĐỎ *(X3 · X7 · X8 · X11 · X14 · X15 · R1-01 · R1-02 · R1-05 · R1-07)*; mã trả nguyên *(`cmp` với bản trước đột biến)*.
+
+**Backlog P2** *(không làm trong vòng sửa này)*:
+- **R1-06** `_chon_ho` ⛔ bao giờ trả `h1000`; tiêu đề L1 · KEY7+ID PMLine · H1000 ra `p100` với `chac = True`; `DONG_NGHIA["h1000"]` là dữ liệu chết. Dạng RI-khớp được `nhan_khuon` xếp `RI_KHOP` nên ít tới `de_xuat` — chưa xác minh. Việc: `chac = False` khi vắng `Reference number` ở `p100`, hoặc nhận `h1000` qua `Budget Code (HDCode)` + `LE`.
+- **R1-07 phần còn lại** số ≤ 3 chữ số trong cột bị đoán "chữ" *(dưới 80% ô là số)* hiện nguyên ở mẫu — giới hạn đã khai ở §F.

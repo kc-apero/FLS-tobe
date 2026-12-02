@@ -7,8 +7,7 @@
    `pct_rong` = % ô rỗng trên `so_dong` · `so_khac_nhau` = số giá trị khác nhau trong ô KHÔNG rỗng · `ti_le_am` = ô âm / ô SỐ không rỗng.
 ⭐ Cột CẤM *(`khai_ho.COT_CAM_CHINH` + mọi tên bắt đầu `email`)*: chỉ giữ `{vi_tri, ten, cam: True}` — ⛔ kiểu · mẫu · số khác nhau.
 ⭐ Tỉ lệ/phần trăm là chuỗi `Decimal` đã làm tròn *(⛔ float — luật dự án)*.
-⭐ `van_tay_khuon` = ĐÚNG thuật toán `tools/ri_thang.van_tay` trên tên đã chuẩn hoá *(bài `test_van_tay_khuon_cung_thuat_toan_R0` so hai nguồn)*;
-   ⛔ nhập `tools/` từ `fls/` nên chép thuật toán MỘT dòng và có bài canh.
+⭐ `van_tay_khuon` = hàm của làn A `nhan_khuon.van_tay_khuon` *(sha256 64 hex; orchestrator 02/12)* — nhập lại ở đây, ⛔ chép công thức.
 """
 from __future__ import annotations
 
@@ -140,10 +139,9 @@ def ten_cot(rows: list[list[str]], h: int) -> list[str]:
     return t
 
 
-def van_tay_khuon(ten: list[str]) -> str:
-    """16 hex — CÙNG thuật toán `tools/ri_thang.van_tay` trên `[chuan_ten(c) …]` (có ô trống, có thứ tự)."""
-    return hashlib.sha256(json.dumps([chuan_ten(c) for c in ten], ensure_ascii=False, sort_keys=True,
-                                     separators=(",", ":")).encode()).hexdigest()[:16]
+# `van_tay_khuon`: DÙNG hàm của làn A (`fls.nap_csv.nhan_khuon`) — sha256 64 hex, MỘT công thức cho `nhan` lẫn `de_xuat`
+#   (orchestrator 02/12: ⛔ `ri_thang.van_tay` 16 hex, ⛔ chép công thức). Bài ghim: `de_xuat(…)["van_tay_khuon"] == nhan(…)["van_tay_khuon"]`.
+from fls.nap_csv.nhan_khuon import van_tay_khuon  # noqa: E402,F401
 
 
 # ───────────────────────────── hồ sơ ─────────────────────────────

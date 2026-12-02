@@ -72,7 +72,7 @@ def test_dang_so_va_ti_le_am():
     assert am["kieu"] == "so" and am["ti_le_am"] == "0.5000" and am["dang_so"] == "nguyen"          # 3/6 âm
     _, _, p2 = _doc(bank_tep())
     no = next(c for c in p2["cot"] if c["ten"] == "Debit")
-    assert no["dang_so"] in ("nghin_phay", "nghin_phay_thap_phan_cham", "hon_hop") and no["ti_le_am"] == "0.0000"
+    assert no["dang_so"] == "hon_hop" and no["ti_le_am"] == "0.0000"
 
 
 def test_cot_cam_email_khong_co_ho_so_va_duoc_danh_dau():
@@ -83,11 +83,11 @@ def test_cot_cam_email_khong_co_ho_so_va_duoc_danh_dau():
     assert e["cam"] is True and set(e) == {"vi_tri", "ten", "cam"}                    # ⛔ kiểu · mẫu · số khác nhau của cột cấm
 
 
-def test_van_tay_khuon_cung_thuat_toan_R0():
-    import ri_thang as rt
+def test_van_tay_khuon_la_cua_lan_A_va_doi_cho_thi_doi():
+    from fls.nap_csv import nhan_khuon
     rows, h, _ = _doc(bank_tep())
     ten = hs.ten_cot(rows, h)
-    assert hs.van_tay_khuon(ten) == rt.van_tay([rt.chuan_ten(c) for c in ten])        # hai nơi ⇒ MỘT thuật toán (Đ2: so hai nguồn)
+    assert hs.van_tay_khuon(ten) == nhan_khuon.van_tay_khuon(ten) and len(hs.van_tay_khuon(ten)) == 64
     ten2 = list(ten)
     ten2[0], ten2[1] = ten2[1], ten2[0]
     assert hs.van_tay_khuon(ten2) != hs.van_tay_khuon(ten)                            # đổi chỗ ⇒ vân tay đổi
