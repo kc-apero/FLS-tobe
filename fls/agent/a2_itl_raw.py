@@ -38,15 +38,14 @@ from fls.adapters.pm_join import (DUNG_SAI_MAC_DINH, DongBank, DongPM, canon_ref
 from fls.agent import hop_dong_4a as hd
 from fls.bao_cao.phan_bo import LoiPhanBo, chia_nen_tang
 from fls.canon.o_loi import la_o_loi
-from fls.canon.spec import CANON_COLS, letter_of
+from fls.canon.spec import CANON_COLS
 from fls.canon.validate import parse_so
 from fls.cau_hinh.vendor import NHAN_RIENG, NHAN_THUONG, BangVen, DongVen
-from fls.ledger.classifying import VI_TRI_CLASSIFYING
 from fls.ledger.final_rule import KHONG_TRA_LOI
 
-#: 38 chữ cái canon `A…AL` — khoá của hàng `l1` (hệ chữ cái của `fls.canon.spec` / `classifying`).
-COT_L1: tuple[str, ...] = tuple(c.letter for c in CANON_COLS)
-COT_L1_RA: tuple[str, ...] = COT_L1 + hd.COT_KY_THUAT_L1
+#: 38 chữ cái canon `A…AL` = `fls.canon.spec.CANON_COLS[i].letter` — khoá của hàng `l1` (quyết orchestrator 02/12: ⛔ hằng riêng
+#: ở hợp đồng; nội bộ, bài so với spec).
+_LETTERS: tuple[str, ...] = tuple(c.letter for c in CANON_COLS)
 
 #: A2-03 — 15 cột `H…V` lấy từ dòng PM: chữ cái canon ← tên cột RI `p100`.
 PM_VAO_L1: dict[str, str] = {
@@ -55,8 +54,12 @@ PM_VAO_L1: dict[str, str] = {
     "P": "ID PELine", "Q": "ID PISlip", "R": "ID PILine", "S": "Budget Code (HDCode)", "T": "Chủ dự toán (CDT1)",
     "U": "Chủ dự toán *", "V": "Status_Final"}
 #: A2-05 — PI_Unpivot (khoá `ID PILine` ← L1 `R`) vào `AB…AF`.
-PI_VAO_L1: dict[str, str] = {"AB": "Thời điểm bắt đầu sử dụng dịch vụ", "AC": "Thời điểm kết thúc sử dụng dịch vụ",
-                             "AD": "File đính kèm: Hóa đơn", "AE": "File đính kèm: Khác", "AF": "Ghi chú"}
+#: ⭐ Tên cột đọc THEO VỊ TRÍ `hop_dong_4a.RI_PI` (⛔ gõ cứng — hợp đồng đổi tên theo tiêu đề THẬT 02/12): [3]=bắt đầu · [4]=kết thúc ·
+#: [5]=hoá đơn · [6]=khác · [7]=ghi chú.
+PI_VAO_L1: dict[str, str] = dict(zip(("AB", "AC", "AD", "AE", "AF"), hd.RI_PI[3:8]))
+_PI_KHOA, _PI_PELINE = hd.RI_PI[1], hd.RI_PI[2]                 # ID PILine · ID PELine
+_PE_PELINE, _PE_PAYEE = hd.RI_PE[1], hd.RI_PE[2]                # ID PELine · Mã đối tác (ID Payee)
+assert set(PM_VAO_L1.values()) <= set(hd.RI_P100)
 _TIEN_BAT_BUOC = ("Ngày chứng từ", "Số chứng từ", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản")
 _PM_BAT_BUOC = ("Reference number", "Đơn vị tiền tệ (Currency)", "Tổng số tiền thanh toán (Transaction Amount)", "ID PMLine")
 _KY = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -87,11 +90,6 @@ assert all(m in hd.LUAT_4A for m in LUAT_A2)
 
 
 # ───────────────────────────── tiện ích ─────────────────────────────
-def ten_cot_l1() -> tuple[str, ...]:
-    """38 tên tiêu đề L1 (hàng 3 sổ RAW) — CÓ TRÙNG (W/X≡AB/AC · AH–AK) và 2 ô rỗng (Z · AA); chỉ để ghi tiêu đề CSV."""
-    return tuple(c.name for c in CANON_COLS)
-
-
 def _c(v: Any) -> str | None:
     if v is None:
         return None
@@ -182,7 +180,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
     _dem_cot(bank_r, "bank", _TIEN_BAT_BUOC)
     _dem_cot(cash_r, "cash", _TIEN_BAT_BUOC)
     _dem_cot(p100_r, "p100", _PM_BAT_BUOC)
-    dem: dict[str, Any] = {"ky": ky, "luat": {m: 0 for m in LUAT_A2}, "khac_as_is": {}}
+    dem: dict[str, Any] = {"ky": ky, "luat": {m: 0 for m in LUAT_A2}}
     khac: list[tuple[str, str, str]] = []
 
     # ── A2-01 khoá dòng ──
@@ -212,8 +210,8 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
                          ref=canon_ref(r.get("Reference number")), hd=_c(r.get("Budget Code (HDCode)")),
                          cdt1=_c(r.get("Chủ dự toán (CDT1)")), ref_tho=_c(r.get("Reference number"))))
     dem["pm_line_trung"] = _so_trung(r.get("ID PMLine") for r in p100_r)
-    pe_payee, dem["pe_trung"] = _tra_cuu(ri.get("pe") or [], "ID PELine", "Mã đối tác (ID Payee)")
-    pi_hang, dem["pi_trung"] = _tra_cuu_hang(ri.get("pi") or [], "ID PILine")
+    pe_payee, dem["pe_trung"] = _tra_cuu(ri.get("pe") or [], _PE_PELINE, _PE_PAYEE)
+    pi_hang, dem["pi_trung"] = _tra_cuu_hang(ri.get("pi") or [], _PI_KHOA)
 
     # ── A2-02 ghép tới ID PMLine (⛔ PMSlip) ──
     bank_pm = [DongBank(dong_sheet=k, ref=canon_ref(d.so_ct), tien=d.tien, cur=d.cur or "") for k, d in enumerate(dong, start=1)]
@@ -222,6 +220,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
                dong_theo_hinh={k: v for k, v in sorted(tk.dong_theo_hinh.items())})
     chon: dict[int, Mapping[str, Any]] = {}         # dòng giao dịch (1-based) → hàng RI p100 được chọn
     chua_duyet: set[int] = set()
+    pm_da_ghep: set[int] = set()                   # dòng PM (1-based) đã ghép vào ≥ 1 dòng bank ở hình A/B/C
     hang_cho: list[dict[str, str]] = []
     ly_do_dong: dict[int, str] = {}
 
@@ -240,6 +239,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
                     ly_do_dong[b.dong_sheet] = "B_NHIEU_HD"
                 dem["luat"]["R-A2-B-NHIEU-HD"] += len(n.bank)
                 continue
+            pm_da_ghep.update(p.dong_sheet for p in n.pm)
             dau = n.pm[0]                                  # A/C: đúng 1 dòng PM · B (HD, CDT1 giống nhau): dòng đầu = AS-IS
             for b in n.bank:
                 chon[b.dong_sheet] = pm_hang[dau.dong_sheet]
@@ -256,8 +256,8 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
     hang: list[dict[str, Any]] = []
     nguon: list[dict[str, str]] = []
     for k, d in enumerate(dong, start=1):
-        h: dict[str, Any] = dict.fromkeys(COT_L1)
-        ng: dict[str, str] = dict.fromkeys(COT_L1, "TRONG")
+        h: dict[str, Any] = dict.fromkeys(_LETTERS)
+        ng: dict[str, str] = dict.fromkeys(_LETTERS, "TRONG")
         h.update(A=d.ngay, B=d.so_ct, C=d.dien_giai, D=d.cur, E=d.no_s, F=d.co_s, G=d.tk)
         for c in "ABCDEFG":
             ng[c] = "RI"
@@ -284,7 +284,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
 
     # ── A2-07 H1000 · A2-08 PLT — chỉ điền ô TRỐNG, ⛔ đè PM ──
     h1000_ra = _h1000(ri.get("h1000") or [], dong, hang, nguon, dem, cho)
-    plt_ra = _plt(ri.get("plt") or [], dong, hang, nguon, dem, cho, pe_cdt1)
+    plt_ra, plt_phan_bo = _plt(ri.get("plt") or [], dong, hang, nguon, dem, cho, pe_cdt1)
 
     # ── hàng chờ ⇒ ô PM `Y`/`AB…` vốn TRONG; khác AS-IS có tên ──
     for k, d in enumerate(dong, start=1):
@@ -302,11 +302,33 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
         h.update(khoa_ghep=d.khoa, **{"Sổ": hd.SO_CUA_HO[d.ho], "Mã TK": d.ma_tk})
         l1.append(h)
         l1_nguon.append({"khoa_ghep": d.khoa, **ng})
-    dem["khac_as_is"] = {t: sum(1 for x in khac if x[2] == t) for t in sorted({x[2] for x in khac})}
+    dem["khac_as_is_o"] = {t: sum(1 for x in khac if x[2] == t) for t in sorted({x[2] for x in khac})}   # đếm Ô theo tên chi tiết
     dem["classifying_ntmi"] = {kh: sum(1 for h, n in zip(l1, l1_nguon) if classifying_khoi(h, n)[kh] == KHONG_TRA_LOI)
                                for kh in hd.KHOI_4A}
     dem["luat"] = dict(dem["luat"])
-    return ({"l1": l1, "l1_nguon": l1_nguon, "hang_cho": hang_cho, "h1000": h1000_ra, "plt": plt_ra, "dem": dem}, khac)
+    pm_chi_muc = [{"ID PMLine": _c(r.get("ID PMLine")) or "", "Reference number": _c(r.get("Reference number")) or "",
+                   "Tổng số tiền thanh toán (Transaction Amount)": _c(r.get("Tổng số tiền thanh toán (Transaction Amount)")) or "",
+                   "Đơn vị tiền tệ (Currency)": _c(r.get("Đơn vị tiền tệ (Currency)")) or "",
+                   "Status_Final": _c(r.get("Status_Final")) or "", "da_ghep": j in pm_da_ghep}
+                  for j, r in sorted(pm_hang.items())]
+    kq = {"l1": l1, "l1_nguon": l1_nguon, "hang_cho": hang_cho, "h1000": h1000_ra, "plt": plt_ra, "plt_phan_bo": plt_phan_bo,
+          "pm": pm_chi_muc, "khac_as_is": _khac_theo_ma(dong, hang_cho, khac, plt_ra), "dem": dem}
+    assert tuple(kq) == tuple(k for k in hd.KHOA_KQ_A2 if k in kq) and set(kq) == set(hd.KHOA_KQ_A2)
+    return kq, khac
+
+
+def _khac_theo_ma(dong, hang_cho, khac, plt_ra) -> dict[str, list[str]]:
+    """`khac_as_is` = {mã ∈ `MA_KHAC_AS_IS`: [khoa_ghep]} — dòng CỐ Ý khác AS-IS (A4-12 ⛔ tính trượt HD1). `A4-14` thuộc A4."""
+    ra = {m: set() for m in hd.MA_KHAC_AS_IS if m.startswith("A2-")}
+    ra["A2-01_KHOA"] = {d.khoa for d in dong if d.ho == "cash" or "#" in d.khoa}
+    ly_ma = {"HINH_D": "A2-02_MA_DUNG_LAI", "HINH_E": "A2-02_MA_DUNG_LAI", "HINH_F": "A2-02_MA_DUNG_LAI",
+             "B_NHIEU_HD": "A2-03_B_NHIEU_HD"}
+    for x in hang_cho:
+        if x["ly_do"] in ly_ma:
+            ra[ly_ma[x["ly_do"]]].add(x["khoa_ghep"])
+    ra["A2-04_PAYEE_PI"] = {k for k, c, t in khac if t == "A2-04:DUONG-2-PI"}
+    ra["A2-08_PLT_N"] = {x["khoa_ghep"] for x in plt_ra}
+    return {m: sorted(v) for m, v in ra.items()}
 
 
 def _so_trung(xs: Iterable[Any]) -> int:
@@ -340,7 +362,7 @@ def _payee_va_pi(h, ng, p, pe_payee, pi_hang, khoa, khac) -> None:
     if pe_line and pe_line in pe_payee:                       # (1) AS-IS: `ID PELine` (P) → PE_Unpivot!S → E
         h["Y"], ng["Y"] = y, "RI"
     elif pi_line and pi_line in pi_hang:                      # (2) khác AS-IS: PILine → PI_Unpivot!T → R (ID PELine) → PE
-        pl = _c(pi_hang[pi_line].get("ID PELine"))
+        pl = _c(pi_hang[pi_line].get(_PI_PELINE))
         if pl and pl in pe_payee:
             h["Y"], ng["Y"] = pe_payee[pl], "RI"
             khac.append((khoa, "Y", "A2-04:DUONG-2-PI"))
@@ -362,13 +384,12 @@ def _le_phan_nhan(h, ng) -> None:
 
 
 def classifying_khoi(l1_hang: Mapping[str, Any], nguon_hang: Mapping[str, str]) -> dict[str, str | None]:
-    """A2-09 — `Classifying` của 7 khối = `iferror(<ô L1>, "Need to manual input")` (địa chỉ = `VI_TRI_CLASSIFYING`).
+    """A2-09 — `Classifying` của 7 khối = `iferror(<ô L1>, "Need to manual input")` (địa chỉ = `hop_dong_4a.COT_KHOI_L1`).
 
     Ô `TRONG` (máy ⛔ trả lời — AS-IS `#N/A`) ⇒ `Need to manual input`. Ô tra được mà rỗng ⇒ GIỮ RỖNG: `fls.ledger.classifying`
     đo luật B khớp 100,0000% cả 7 khối (luật A — rỗng cũng thành NTMI — chỉ 84,87%…99,97%). [GIẢ ĐỊNH ⑤]"""
     ra: dict[str, str | None] = {}
-    for khoi, pos in VI_TRI_CLASSIFYING.items():
-        c = letter_of(pos)
+    for khoi, c in hd.COT_KHOI_L1.items():
         v = l1_hang.get(c)
         ra[khoi] = KHONG_TRA_LOI if (nguon_hang.get(c) == "TRONG" or la_o_loi(v)) else _c(v)
     return ra
@@ -450,11 +471,11 @@ def _thang(ngay: str | None) -> str | None:
     return f"{ngay[:4]}{ngay[5:7]}" if ngay and re.match(r"^\d{4}-\d{2}", ngay) else None
 
 
-def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1) -> list[dict[str, str]]:
+def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     dem.update(plt_so_dong=len(rows), plt_khong_co_bank=0, plt_dong_cho_payee=0,
                plt_rate={"vendor_thang": 0, "loi": []})
     if not rows:
-        return []
+        return [], []
     thieu = [c for c in ("Nhóm", "Khoá B", "Mã đối tác (ID Payee)", "PE Amount", "PM Amount") if c not in rows[0]]
     if thieu:
         raise ValueError(f"RI 'plt' thiếu cột: {thieu}")
@@ -493,12 +514,11 @@ def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1) -> list[dict[str, str]]:
                 hang[k]["S"], nguon[k]["S"] = hd_nhom, "PLT"
     dem["plt_khong_co_bank"] = len({k for k in mid3} - da_khop)
     dem["plt_dong_cho_payee"] = dem["plt_khong_co_bank"] if chua_payee else 0
-    if pe_cdt1 is not None and linked:
-        _rate(linked, hang, nguon, dem, pe_cdt1)
-    return ra
+    phan_bo = _rate(linked, hang, nguon, dem, pe_cdt1) if pe_cdt1 is not None and linked else []
+    return ra, phan_bo
 
 
-def _rate(linked, hang, nguon, dem, pe_cdt1) -> None:
+def _rate(linked, hang, nguon, dem, pe_cdt1) -> list[dict[str, str]]:
     """RATE_cdt = PE_cdt ÷ Σ PE theo Vendor-tháng — qua `fls.bao_cao.phan_bo.chia_nen_tang` (⛔ chép) + `KS.AL`."""
     o: dict[tuple[str, str], Decimal] = defaultdict(lambda: Decimal(0))
     p: dict[tuple[str, str], Decimal] = defaultdict(lambda: Decimal(0))
@@ -512,6 +532,7 @@ def _rate(linked, hang, nguon, dem, pe_cdt1) -> None:
     pe = {k: dict(pe_cdt1[k]) for k in sorted(dung)}
     cdt = tuple(sorted({c for d in pe.values() for c in d}))
     rate: dict[tuple[str, str], dict[str, Decimal]] = {}
+    kq_chia: dict = {}
     if pe and cdt:
         ven = BangVen(nguon="a2-plt", cdt1=cdt, nhan_rieng=NHAN_RIENG, dong=tuple(
             DongVen(thu_tu=i, dong_sheet=str(i), no="1", vendor=v, network=None, account=None, pct=None, cashin_month=0,
@@ -519,13 +540,17 @@ def _rate(linked, hang, nguon, dem, pe_cdt1) -> None:
         )
         try:
             kq = chia_nen_tang(pe, {k: o[k] for k in pe}, {k: p[k] for k in pe}, ven, cdt1=cdt)
-            rate = kq.rate
+            rate, kq_chia = kq.rate, kq.chia
             dem["plt_rate"]["vendor_thang"] = len(kq.chia)
         except LoiPhanBo as e:
             loi.extend(e.ly_do)
     dem["plt_rate"]["loi"] = loi
+    phan_bo = [{"Mã đối tác (ID Payee)": k[0], "yyyymm": k[1], "cdt1": c, "pe": format(o[k], "f"), "pm": format(p[k], "f"),
+                "chia_pe": format(kq_chia[k][c][0], "f"), "chia_pm": format(kq_chia[k][c][1], "f")}
+               for k in sorted(kq_chia) for c in cdt]
     for k, payee, th, _r in linked:
         r = rate.get((payee, th)) or {}
         co = [c for c, v in r.items() if v > 0]
         if len(co) == 1 and hang[k]["T"] is None:           # 2 CDT1 trở lên ⇒ ⛔ chọn hộ
             hang[k]["T"], nguon[k]["T"] = co[0], "PLT"
+    return phan_bo

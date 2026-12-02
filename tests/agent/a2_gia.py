@@ -43,7 +43,7 @@ def pe(pe_line, payee, slip="PES-1") -> dict:
 def pi(pi_line, pe_line="", bd="2026-08-01", kt="2026-08-31", hoa_don="inv.pdf", khac="", ghi_chu="", slip="PIS-1") -> dict:
     return _ri(hd.RI_PI, **{"ID PISlip": slip, "ID PILine": pi_line, "ID PELine": pe_line,
                             "Thời điểm bắt đầu sử dụng dịch vụ": bd, "Thời điểm kết thúc sử dụng dịch vụ": kt,
-                            "File đính kèm: Hóa đơn": hoa_don, "File đính kèm: Khác": khac, "Ghi chú": ghi_chu})
+                            "File đính kèm: Hóa đơn": hoa_don, "File đính kèm: Khác": khac, hd.RI_PI[7]: ghi_chu})
 
 
 def h1000(so_ct, hdc, no="0", co="0", cur="VND", cdt1="CDT-H", le=LE, loai="NIS_INT_COM", ky="2026-09") -> dict:

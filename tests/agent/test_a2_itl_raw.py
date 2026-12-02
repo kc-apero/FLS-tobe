@@ -17,6 +17,8 @@ import pytest
 
 from fls.agent import a2_itl_raw as a2
 from fls.agent import hop_dong_4a as hd
+from fls.canon.spec import CANON_COLS
+from fls.ledger.classifying import VI_TRI_CLASSIFYING
 from tests.agent import a2_gia as g
 
 GOC = pathlib.Path(__file__).resolve().parents[2]
@@ -34,15 +36,15 @@ def hang(kq, so_ct_idx=0):
 def test_hinh_dang_ket_qua_dung_hop_dong():
     r = g.ri(bank=[g.tien("FTA1", co=100)], p100=[g.pm("L1", "FTA1", 100)])
     kq = chay(r)
-    assert set(kq) == {"l1", "l1_nguon", "hang_cho", "h1000", "plt", "dem"}
+    assert tuple(kq) == hd.KHOA_KQ_A2                                    # 9 khoá, đúng thứ tự hợp đồng
     assert len(kq["l1"]) == 1                                          # mẫu số ≠ 0 (Đ3)
-    assert set(kq["l1"][0]) == set(a2.COT_L1) | set(hd.COT_KY_THUAT_L1)
-    assert len(a2.COT_L1) == 38 and len(set(a2.COT_L1)) == 38         # 38 vị trí A…AL, chữ cái duy nhất
-    assert a2.COT_L1[0] == "A" and a2.COT_L1[-1] == "AL"
-    assert len(a2.ten_cot_l1()) == 38
+    chu = [c.letter for c in CANON_COLS]                                  # ⛔ hằng riêng — khoá = chữ cái của fls.canon.spec
+    assert set(kq["l1"][0]) == set(chu) | set(hd.COT_KY_THUAT_L1)
+    assert len(chu) == 38 and len(set(chu)) == 38 and chu[0] == "A" and chu[-1] == "AL"
+    assert {k: CANON_COLS[VI_TRI_CLASSIFYING[k]].letter for k in hd.KHOI_4A} == hd.COT_KHOI_L1   # hợp đồng ↔ classifying.py
     n = kq["l1_nguon"][0]
     assert n["khoa_ghep"] == kq["l1"][0]["khoa_ghep"]
-    assert set(n) - {"khoa_ghep"} == set(a2.COT_L1)
+    assert set(n) - {"khoa_ghep"} == set(chu)
     assert all(v in hd.NGUON_O or v.startswith("RULE:") for k, v in n.items() if k != "khoa_ghep")
 
 
@@ -238,7 +240,7 @@ def test_A2_04_duong_2_PI_luong_PILine_PI_Unpivot_PELine_PE_Unpivot_khac_AS_IS()
     kq, khac = a2.dung_itl_raw_chi_tiet(r, g.MM, "2026-09")
     assert hang(kq)["Y"] == "VD-B"
     assert [(k[1], k[2]) for k in khac if k[1] == "Y"] == [("Y", "A2-04:DUONG-2-PI")]
-    assert kq["dem"]["khac_as_is"]["A2-04:DUONG-2-PI"] == 1
+    assert kq["dem"]["khac_as_is_o"]["A2-04:DUONG-2-PI"] == 1
 
 
 def test_A2_04_khong_co_duong_nao_Y_trong_nguon_TRONG():
@@ -484,3 +486,58 @@ def test_tang_a2_khong_import_db_repo_api_web():
             nhap.add(n.module)
     cam = [m for m in nhap if any(m == c or m.startswith(c + ".") for c in ("fls.db", "fls.repo", "fls.api", "fls.web", "psycopg", "tools"))]
     assert cam == [] and "fls.adapters.pm_join" in nhap                    # dùng lại pm_join (⛔ chép)
+
+
+# ───────────────────────────── khoá kết quả thêm của hợp đồng (pm · plt_phan_bo · khac_as_is) ─────────────────────────────
+def test_pm_chi_muc_moi_dong_p100_da_ghep_dung_hinh():
+    r = g.ri(bank=[g.tien("FTA1", co=100), g.tien("FTF1", co=100), g.tien("FTN1", co=1)],
+             p100=[g.pm("PML-A", "FTA1", 100), g.pm("PML-F", "FTF1", 5000), g.pm("PML-X", "FTNONE", 1, status="Pending")])
+    kq = chay(r)
+    assert len(kq["pm"]) == 3 and all(tuple(x) == hd.COT_PM_CHI_MUC for x in kq["pm"])
+    assert {x["ID PMLine"]: x["da_ghep"] for x in kq["pm"]} == {"PML-A": True, "PML-F": False, "PML-X": False}
+    assert {x["ID PMLine"]: x["Status_Final"] for x in kq["pm"]}["PML-X"] == "Pending"
+
+
+def test_pm_chi_muc_hinh_B_moi_dong_PM_da_ghep_nhung_B_nhieu_HD_thi_khong():
+    ok = chay(g.ri(bank=[g.tien("FTB1", co=100)], p100=[g.pm("P1", "FTB1", 40), g.pm("P2", "FTB1", 60)]))
+    assert [x["da_ghep"] for x in ok["pm"]] == [True, True]
+    ko = chay(g.ri(bank=[g.tien("FTB1", co=100)], p100=[g.pm("P1", "FTB1", 40, hdc="H1"), g.pm("P2", "FTB1", 60, hdc="H2")]))
+    assert [x["da_ghep"] for x in ko["pm"]] == [False, False]
+
+
+def test_khac_as_is_theo_ma_hop_dong_va_dong_khoa_ghep():
+    cash = [g.tien("PT1", no=5, ho="cash", tk=g.SRC2)]
+    bank = [g.tien("FTD1", co=50), g.tien("FTD1", co=50), g.tien("FTP2", co=10), g.tien("FTB9", co=100)]
+    pms = [g.pm("P1", "FTD1", 60), g.pm("P2", "FTD1", 40), g.pm("PML-2", "FTP2", 10, pi_line="PIL-2"),
+           g.pm("B1", "FTB9", 40, hdc="H1"), g.pm("B2", "FTB9", 60, hdc="H2")]
+    kq = chay(g.ri(bank=bank, cash=cash, p100=pms, pi_=[g.pi("PIL-2", pe_line="PEL-9")], pe_=[g.pe("PEL-9", "VD-B")]))
+    k = kq["khac_as_is"]
+    assert set(k) <= set(hd.MA_KHAC_AS_IS) and "A4-14_LUONG_HAI_LAN" not in k            # A4-14 thuộc A4
+    by = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
+    assert len(k["A2-01_KHOA"]) == 2 and by["PT1"] in k["A2-01_KHOA"]                      # Cash luôn #n + dòng bank trùng khoá (#2)
+    assert sum(x.endswith("#2") for x in k["A2-01_KHOA"]) == 1
+    assert len(k["A2-02_MA_DUNG_LAI"]) == 2 and len(k["A2-03_B_NHIEU_HD"]) == 1 and k["A2-03_B_NHIEU_HD"] == [by["FTB9"]]
+    assert k["A2-04_PAYEE_PI"] == [by["FTP2"]] and k["A2-08_PLT_N"] == []
+    assert all(isinstance(v, list) and v == sorted(v) for v in k.values())
+
+
+def test_khac_as_is_A2_08_PLT_N_la_dong_da_noi_khoa():
+    kq = chay(_plt_ri(n_bank=1, plt_rows=[g.plt("VD-1-202608-No1", "VD-1")]))
+    assert kq["khac_as_is"]["A2-08_PLT_N"] == [kq["plt"][0]["khoa_ghep"]]
+
+
+def test_plt_phan_bo_rong_khi_khong_pe_cdt1_va_co_dong_moi_CDT1_khi_co():
+    rows = [g.plt("VD-1-202608-No1", "VD-1", pe_amt="100", pm_amt="100")]
+    kq = chay(_plt_ri(n_bank=1, plt_rows=rows))
+    assert kq["plt_phan_bo"] == []
+    kq = chay(_plt_ri(n_bank=1, plt_rows=rows), pe_cdt1={("VD-1", "202608"): {"CDT-A": Decimal("30"), "CDT-B": Decimal("70")}})
+    pb = kq["plt_phan_bo"]
+    assert len(pb) == 2 and all(tuple(x) == hd.COT_PLT_PHAN_BO for x in pb)
+    assert {x["cdt1"]: Decimal(x["chia_pe"]) for x in pb} == {"CDT-A": Decimal("30"), "CDT-B": Decimal("70")}
+    assert {x["cdt1"]: Decimal(x["chia_pm"]) for x in pb} == {"CDT-A": Decimal("30"), "CDT-B": Decimal("70")}
+    assert sum(Decimal(x["chia_pe"]) for x in pb) == Decimal(pb[0]["pe"]) and sum(Decimal(x["chia_pm"]) for x in pb) == Decimal(pb[0]["pm"])
+
+
+def test_ten_cot_RI_PE_PI_doc_qua_hop_dong_khong_go_cung():
+    assert a2.PI_VAO_L1 == dict(zip(("AB", "AC", "AD", "AE", "AF"), hd.RI_PI[3:8]))
+    assert a2.PI_VAO_L1["AF"] == "Ghi chú (nếu có)" and "Ghi chú" not in a2.PI_VAO_L1.values()
