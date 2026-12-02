@@ -732,3 +732,9 @@ def test_o_nguon_H1000_thanh_nhan_A2_07_H1000_va_ten_nam_trong_MA_KHAC_AS_IS():
     rows = [g.ghep_pm(g.dong_l1(1), hd="H1")]
     kq = chay(rows, dap_an_hd1=[dap(1, hd="KHAC", cdt1="C1")], k2=g.a2(rows, nguon=[{"khoa_ghep": g.khoa(1), "S": "H1000"}]))
     assert kq["hd1"]["tom_tat"]["khac_as_is"] == {"A2-07_H1000": 1} and "A2-07_H1000" in hd.MA_KHAC_AS_IS
+
+
+def test_o_L1_la_o_loi_N_A_thanh_Need_to_manual_input_iferror():
+    rows = [g.ghep_pm(g.dong_l1(1), hd="#N/A (Did not find value)")]
+    kq = chay(rows)
+    assert o_itl(kq, 0, "Budget Code (HDCode) | Classifying") == g.NEED and o_itl(kq, 0, "Budget Code (HDCode) | Final") == ""

@@ -36,6 +36,7 @@ from fls.adapters.pm_join import canon_ref
 from fls.agent import che as che_mod
 from fls.agent import hop_dong_4a as hd
 from fls.agent.chuoi import doc_json_tra_loi
+from fls.canon.o_loi import la_o_loi
 from fls.canon.spec import CANON_COLS
 from fls.ledger.final_rule import KHONG_TRA_LOI, MAC_DINH_THEO_KHOI, tinh_final, tinh_mid
 
@@ -289,8 +290,8 @@ def _nguon_o_l1(d: Dong, chu: str, v: str) -> str:
 def dung_o(ctx: Ctx, d: Dong, k: str, st: State, r: dict) -> O:
     rut = (d.kg, k) in st.bo_o
     raw = "" if rut else _g(r, CHU_KHOI[k])
-    if raw.startswith("#"):
-        raw = ""                                         # `iferror(…, "Need to manual input")`
+    if la_o_loi(raw):
+        raw = ""                                         # `iferror(…, "Need to manual input")` — MỘT luật ô lỗi: `fls.canon.o_loi` (bài `test_CHI_MOT_BAN_KHAI…`)
     o = O(cls=raw or NEED, cls_nguon=_nguon_o_l1(d, CHU_KHOI[k], raw) if raw else "ENGINE")
     o.manual = ctx.manual.get((d.kg, k), "")
     a3 = None if rut else ctx.de_xuat.get((d.kg, k))
