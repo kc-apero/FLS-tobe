@@ -7,7 +7,7 @@
 | **Nhận** | `fls-test` (R1 → `KQ-454`; R2 → `KQ-455`) |
 | **Nhánh** | `isp/4A2` → `claude/bold-galileo-zukpaf-isp/4A2` · nền `b695176`, đã gộp hợp đồng `claude/bold-galileo-zukpaf` @ `b0fad1f` (`c13c841` · `9c068f7` · `5a7bd0d` · `b0fad1f`) |
 | **Kho thật · SA** | kho thật `KHONG_CHAM`. **SA: ĐỌC chỉ-đọc** sổ RAW `1md85t…` (5 tab) + sổ H1000 (6 tab `1.3 Ledger`) — `tools/do_a2_voi_raw.py`: MỌI dòng in qua hàm `in_canh` từ lệnh đầu, bản thô ở `/tmp` chmod 700 rồi xoá, chỉ in tên tab / tên cột / số đếm. **0 lần in giá trị** (hàm canh chặn 1 dòng dài; không lộ). Cụm PG riêng cổng **5435** |
-| **Trạng thái** | **XONG** A2-01…A2-11 + 3 khoá mới của hợp đồng (`pm` · `plt_phan_bo` · `khac_as_is`) + phép đo SA kỳ 9/2026. **DỞ** §H |
+| **Trạng thái** | **XONG** A2-01…A2-11 + 3 khoá mới của hợp đồng (`pm` · `plt_phan_bo` · `khac_as_is`) + `noi_plt` (A2-08 chạy lại sau A3) + 3 phép đo SA (L1 kỳ 9/2026 · H1000 · MID 3). **DỞ** §J |
 
 **Một câu:** `dung_itl_raw(ri, mapping_master, ky, *, pe_cdt1=None)` trả 9 khoá `hop_dong_4a.KHOA_KQ_A2`; trên sổ RAW thật kỳ **2026-09** (737 dòng L1 × 31 cột H…AL = **22.847 ô**):
 khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**; trên ảnh repo (S·T, 12.601 dòng) khớp **11.954**, lệch **647** (642 có tên · 5 `ANH-LECH-CHUA-GIAI-THICH`).
@@ -23,7 +23,7 @@ khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**
 | A2-05 PI | **ĐẠT** — AB…AF theo `RI_PI[3:8]` (⛔ gõ cứng tên); W/X ⛔ dựng (SA: AS-IS W/X có giá trị = 0 ô kỳ 9) | `test_A2_05_*` ×2 · `test_ten_cot_RI_PE_PI_doc_qua_hop_dong…` |
 | A2-06 LE · AK | **ĐẠT, sửa 2 chỗ nhờ SA** (xem §E): `SPLIT` Sheets = tách theo TỪNG KÝ TỰ của `" - "`; AK chỉ có khi dòng đã có pháp nhân trả | `test_A2_06_*` ×5 |
 | A2-07 H1000 | **ĐẠT** trên dữ liệu bịa **và** đo trên sổ H1000 thật (§F); sửa 1 chỗ nhờ đo: tiền tệ RỖNG = không biết | `test_A2_07_*` ×9 |
-| A2-08 PLT | **ĐẠT trên dữ liệu bịa** — ⛔ chưa đo trên MID 3 thật (§H) | `test_A2_08_*` ×7 · `test_plt_phan_bo_*` |
+| A2-08 PLT | **ĐẠT** — khoá `<Payee>-<yyyymm>-No<n>` (n theo (ngày, `khoa_ghep`)); **đo MID 3 thật: ở A2 một mình dựng được khoá bank cho 2/13.153 dòng** ⇒ `noi_plt(kq_a2, ri_plt, y_ab, hd_final=None, pe_cdt1=None)` CHẠY LẠI SAU A3 (§E3) | `test_A2_08_*` ×11 · `test_plt_phan_bo_*` |
 | A2-09 Classifying | **ĐẠT** — `classifying_khoi(l1_hang, nguon_hang)`; địa chỉ = `hop_dong_4a.COT_KHOI_L1` (bài khoá nó = `classifying.VI_TRI_CLASSIFYING`) | `test_A2_09_*` ×3 |
 | A2-10 `R-A2-LE` · A2-11 | **ĐẠT** — `dem["luat"]` luôn đủ 4 mã A2 (0 là kết quả) | `test_A2_10_*` ×2 · `test_A2_11_*` |
 | Khoá hợp đồng mới | **ĐẠT** — `pm` (`COT_PM_CHI_MUC`, `da_ghep` theo A/B/C, B nhiều HD ⇒ False) · `plt_phan_bo` (`COT_PLT_PHAN_BO`; `pe`/`pm` = Σ PE/PM của vendor-tháng, `chia_*` theo CDT1; rỗng khi ⛔ `pe_cdt1`) · `khac_as_is` {mã: [khoa_ghep]} (5 mã A2) | `test_pm_chi_muc_*` · `test_khac_as_is_*` · `test_plt_phan_bo_*` |
@@ -34,9 +34,9 @@ khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**
 
 | Tệp | Việc |
 |---|---|
-| `fls/agent/a2_itl_raw.py` *(mới)* | `dung_itl_raw` · `dung_itl_raw_chi_tiet` (+ danh sách ô "khác AS-IS" có tên) · `classifying_khoi` · `khoa_dong` · `KHAC_AS_IS` · `HD_DONG_TONG` · `NHOM_PLT_HD`. Khoá hàng `l1` = chữ cái `CANON_COLS` (⛔ hằng riêng) |
-| `tools/do_a2_voi_raw.py` *(mới)* | đo A2 ↔ L1 AS-IS mọi cột H…AL một kỳ (`--ky`), `--h1000` (A2-07), `--liet-ke-tab`. `in_canh` + `sys.excepthook` |
-| `tests/agent/a2_gia.py` · `test_a2_itl_raw.py` · `test_a2_parity_anh.py` · `test_do_a2_voi_raw.py` *(mới)* | RI bịa đúng `RI_*` · 62 · 5 · 9 bài |
+| `fls/agent/a2_itl_raw.py` *(mới)* | `dung_itl_raw` · `dung_itl_raw_chi_tiet` (+ danh sách ô "khác AS-IS" có tên) · `noi_plt` · `classifying_khoi` · `khoa_dong` · `KHAC_AS_IS` · `HD_DONG_TONG` · `NHOM_PLT_HD`. Khoá hàng `l1` = chữ cái `CANON_COLS` (⛔ hằng riêng) |
+| `tools/do_a2_voi_raw.py` *(mới)* | đo A2 ↔ L1 AS-IS mọi cột H…AL một kỳ (`--ky`), `--h1000` (A2-07), `--plt` (A2-08), `--liet-ke-tab`. `in_canh` + `sys.excepthook` |
+| `tests/agent/a2_gia.py` · `test_a2_itl_raw.py` · `test_a2_parity_anh.py` · `test_do_a2_voi_raw.py` *(mới)* | RI bịa đúng `RI_*` · 65 · 5 · 9 bài (**79**) |
 | `fls/agent/hop_dong_4a.py` | ⛔ KHÔNG sửa (chỉ gộp bản của orchestrator) |
 
 ## C · Hình dạng kết quả (đúng `KHOA_KQ_A2`, theo thứ tự)
@@ -113,6 +113,23 @@ Lệch có tên theo tên: `A2-02:HINH-F` 166 ô · `A2-04:DUONG-2-PI` 71 ô. C�
 **Lỗi đo bắt:** 9/176 Số CT dòng tổng ⛔ ghi `Đơn vị tiền tệ` mà Σ vẫn khớp bank; coi "rỗng ≠ VND" ⇒ 17 Số CT lệch; coi rỗng = không biết (như `pm_join._cur`) ⇒ 8. Sửa + 2 bài (`test_A2_07_tien_te_H1000_*`).
 **Việc dở A2-07:** 19 dòng xung đột HD/CDT1 giữa PM và H1000 ⇒ cần chủ/BA quyết bên nào thắng (hiện PM thắng, đếm).
 
+## E3 · Phép đo SA — PLT (A2-08) — sổ P&L, 4 tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger`
+
+MID 3 dòng có Khoá B dạng `<Payee>-<yyyymm>-No<n>`: GI 408 · OMC 890 · SC 741 · PS 1.215 = **3.254** *(khớp 4A1/KT2 ở GI·OMC·PS; SC 741 vs KT2 740 — lệch 1, ⛔ truy)*.
+
+| Phép đo | Số | Đếm gì |
+|---|---:|---|
+| dòng L1 có CẢ `Y` (Payee) lẫn `AB` (kỳ DV) từ đường PM/PI | **2** / 13.153 | dòng L1 — khoá bank ⛔ dựng được ở A2 |
+| dòng MID 3 có nhóm Payee-tháng ở L1 sau A2 | 0 / 3.254 | dòng MID 3 |
+| **A3 LÝ TƯỞNG** (Payee · tháng Final lấy từ ảnh `ITL Ledge` 23/11, nối `khoa_ghep`): dòng L1 có Payee+tháng | 12.705 / 13.153 | dòng L1 |
+| … liên kết PLT ra (khoá `Khoá B` trùng) | **1.459** / 3.254 *(GI 209/408 · OMC 354/890 · SC 217/741 · PS 842/1.215)* | dòng MID 3; 0 lệch Payee |
+| … có nhóm Payee-tháng nhưng `n` vượt cỡ nhóm bank-side | 877 *(GI 109 · OMC 377 · SC 377 · PS 14)* | dòng MID 3 |
+| … ⛔ có nhóm Payee-tháng | 755 *(GI 90 · OMC 159 · SC 147 · PS 359)* | dòng MID 3 |
+| biến thể "n đếm RIÊNG từng nhóm (lọc HD Final)" | 339 / 3.254 | dòng MID 3 — **tệ hơn** 1.459 ⇒ AS-IS `n` ⛔ lọc HD |
+
+Số khoá khớp CHỈ phụ thuộc cỡ nhóm Payee-tháng (cùng tập `No1…No<c>`): đã thử đếm ngược và hoà-ngày-theo-thứ-tự-dòng ⇒ cùng 1.459 *(công cụ đã gỡ hai biến thể)*. ⇒ "n cố định theo (ngày, `khoa_ghep`)" ⛔ làm mất khớp với MID 3 — chỉ làm `n` ổn định.
+**Kết luận đo:** A2-08 chỉ có nghĩa SAU A3 — 4A4 phải gọi `a2_itl_raw.noi_plt(kq_a2, ri_plt, y_ab={khoa_ghep: (Payee Final, tháng Final)}, hd_final=None)` sau khi A3 ghi `id_payee`/`svc_start` Final. [Inference] 877 + 755 dòng MID 3 ⛔ khớp còn lại do MID 3 chứa tháng/dòng mà L1 23/11 ⛔ có (cỡ nhóm lớn hơn) hoặc kế toán gõ Payee-tháng khác Final — ⛔ kiểm chứng được từ ảnh.
+
 ## G · Parity trên ảnh 23/11 repo (`test_a2_parity_anh.py`)
 
 12.601 dòng × 3.909 PM; ngày hằng, `PS Có` = `tien`. Chỉ S·T đo được ô-theo-ô (ảnh PM ⛔ mang `Loại GD` · PE/PI · payee). Hình theo dòng bank: A 2.438 · B 30 · C 404 · D 27 · E 201 · F 438 · ⛔ mã 100 · ⛔ thấy PM 8.963.
@@ -129,33 +146,42 @@ Cột H·Y·AB·AC·AD khai `KHONG_DO_DUOC_TREN_ANH` (ảnh L1 có giá trị �
 
 ## H · Đột biến (chứng minh bài ĐỎ — trả nguyên sau mỗi lượt)
 
-M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `Status_Final` · M05 bỏ Payee đường 2 · M06 dung sai H1000 ×10 · M07 PLT `n` theo thứ tự dòng · M08 H1000 đè PM · M09 bỏ đếm `R-A2-LE` · M10 `AL` khi AG rỗng · M11 Classifying ⛔ phân biệt `TRONG` · M12 khoá bỏ Source · M13 lấy dòng đầu ở D/E/F · M14 AK luôn TRUE · M15 PI tra theo `ID PELine` · M16 PI luồng ⛔ tra PE · M17 `SPLIT` theo chuỗi · M18 AK ⛔ cần AH · M19 `da_ghep` luôn True · M20 `chia_pe` = 0 · P1 parity D/E/F lấy dòng đầu · P2 parity `canon_ref` → chuỗi thô · G1 hàm canh bỏ điều kiện chặn. **24/24 ĐỎ**; lượt đầu M02 (đột biến `line=` ở `DongPM`) **sống** — vô nghĩa vì `N` lấy từ hàng RI; đổi thành "dòng đầu cùng slip" thì ĐỎ.
+M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `Status_Final` · M05 bỏ Payee đường 2 · M06 dung sai H1000 ×10 · M07 PLT `n` theo thứ tự dòng · M08 H1000 đè PM · M09 bỏ đếm `R-A2-LE` · M10 `AL` khi AG rỗng · M11 Classifying ⛔ phân biệt `TRONG` · M12 khoá bỏ Source · M13 lấy dòng đầu ở D/E/F · M14 AK luôn TRUE · M15 PI tra theo `ID PELine` · M16 PI luồng ⛔ tra PE · M17 `SPLIT` theo chuỗi · M18 AK ⛔ cần AH · M19 `da_ghep` luôn True · M20 `chia_pe` = 0 · P1 parity D/E/F lấy dòng đầu · P2 parity `canon_ref` → chuỗi thô · G1 hàm canh bỏ điều kiện chặn. **26/26 ĐỎ** *(thêm M21 `noi_plt` đè Y/AB · M22 bỏ `hd_final` · M23 sửa `kq_a2`)*; lượt đầu M02 (đột biến `line=` ở `DongPM`) **sống** — vô nghĩa vì `N` lấy từ hàng RI; đổi thành "dòng đầu cùng slip" thì ĐỎ.
 
 ## I · Cổng
 
 | Lệnh | Dòng KẾT nguyên văn |
 |---|---|
 | `pytest tests/agent/test_a2_itl_raw.py tests/agent/test_a2_parity_anh.py tests/agent/test_do_a2_voi_raw.py` | `76 passed` |
-| `pytest tests/agent tests/adapters tests/bao_cao tests/canon tests/ledger` | xem §K |
+| `pytest tests/agent tests/adapters tests/bao_cao tests/canon tests/ledger` (lượt giữa — trước `noi_plt`) | `1128 passed in 213.85s (0:03:33)` |
 | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
 | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 59 tuyen` |
 | `python tools/kiem_thuyet_minh.py` | `✅ CONG THUYET MINH DAT — 39/39 nut co mat trong CA 2 ban` |
-| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (634 file, 3589 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (633 file, 3579 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
 | `python tools/quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
 | `docs/ITL/_tools/khop_owner.py --kiem` | **LỆCH ở nền `b695176` y hệt** (đo 2 lượt: nền và nhánh — `B1`/`C6` "ĐỔI TRẠNG THÁI"); ⛔ do làn này |
 | `tools/kiem_so_song.py` | ⛔ chạy được ở container Linux (`FileNotFoundError: .venv/Scripts/lint-imports.exe` — đường Windows cứng) |
-| `pytest` toàn bộ · `--duong-nen` | **CHƯA chạy** — pytest toàn bộ ≈ 40 phút ở máy này (đã chạy dở 60% lượt đầu: có bài đỏ ở nhóm ⛔ thuộc làn); orchestrator chạy khi gộp |
+| `pytest` toàn bộ (@ `a00eec2`) | `17 failed, 6569 passed, 5 skipped, 2 xfailed, 14 errors in 2263.99s (0:37:43)` — phân tích §K |
+| `--duong-nen` | **CHƯA chạy** (≈ 40 phút/lượt ở máy này) — orchestrator chạy khi gộp |
 
 ## J · Chỗ yếu · việc dở
 
-1. **A2-08 PLT chưa đo trên MID 3 thật.** Phía bank dựng khoá từ `Y` + `AB` của L1 (đường PM/PI) — AS-IS dùng `ID Payee`/kỳ DV ở **ITL Ledge** (gồm Manual input) ⇒ kỳ vọng nhiều dòng MID 3 ⛔ khớp ở A2 (⇒ chạy lại sau A3). Cần lượt đo: đọc 4 tab MID 3 (cột B/F/H/L) rồi đếm khớp/lệch khoá.
-2. **Ảnh PM/PE/PI đủ cột + L1 đủ 38 cột** vẫn chưa đóng băng trong repo (phép đo SA thay, nhưng bài offline chỉ S·T).
-3. 19 dòng bank PM-vs-H1000 xung đột HD/CDT1 (§F).
-4. `R-A2-LE`: `LY_DO_HANG_CHO` ⛔ có mã LE ⇒ ĐỎ chỉ ở `dem["luat"]` + `source_thieu_le`.
-5. 14 ô kỳ 10 + 5 dòng ảnh "AS-IS `#N/A` mà FLS ghép được" chưa giải thích được nguồn.
-6. `ten_cot_l1()` đã BỎ (hợp đồng: CSV tiêu đề = chữ cái canon rồi cột kỹ thuật).
-7. Hiệu năng: 13.153 × 3.909 + H1000 12.074 chạy ≈ vài giây; chưa thử ≥ 10⁵ dòng.
+1. **A2-08 chỉ có nghĩa SAU A3** (§E3): 4A4 phải gọi `noi_plt` với Payee/tháng Final; trên A3 lý tưởng cũng chỉ khớp 1.459/3.254 dòng MID 3. `pe_cdt1` (RATE) ⛔ đo trên dữ liệu thật — MID 3 ⛔ có cột CDT1 ở RI_PLT, nguồn `pe_cdt1` chưa có (hỏi orchestrator Q2 đã duyệt keyword, nhưng ai cấp dữ liệu?).
+2. **Ảnh PM/PE/PI đủ cột + L1 đủ 38 cột** vẫn chưa đóng băng trong repo (phép đo SA thay; bài offline chỉ S·T). Xin lượt sau.
+3. **19 dòng bank PM-vs-H1000 xung đột HD/CDT1** (§F) — chủ/BA quyết bên nào thắng; hiện PM thắng.
+4. `MA_KHAC_AS_IS` thiếu mã cho (a) dòng gán nhãn từ H1000 (b) hình E/D — xin orchestrator thêm (§D-6, §D-7).
+5. `R-A2-LE`: `LY_DO_HANG_CHO` ⛔ có mã LE ⇒ ĐỎ chỉ ở `dem["luat"]` + `source_thieu_le`.
+6. 14 ô kỳ 10 + 5 dòng ảnh "AS-IS `#N/A` mà FLS ghép được" chưa giải thích được nguồn.
+7. `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` ĐỎ vì sàn `MONG_PYTEST_TOAN_BO = 6528` ≠ thu thập **6607** (làn này thêm **79** bài). ⛔ sửa sàn (WO-449 §6) ⇒ orchestrator đặt khi gộp (cộng bài các làn khác).
+8. Hiệu năng: 13.153 × 3.909 + H1000 12.074 chạy ≈ vài giây; chưa thử ≥ 10⁵ dòng.
 
-## K · pytest nhóm liên quan
+## K · pytest toàn bộ @ `a00eec2` — phân tích tập đỏ
 
-(điền sau lượt chạy)
+`17 failed · 14 errors · 2 xfailed`; `docs/ITL/03_Dev/isp-3.1/duong_nen_bai_do.txt` ghi **28** bài đỏ/XFAIL nền. Danh sách = 26 bài đỏ + 2 XFAIL. **26/26 bài đỏ đều có mặt** lượt này (2 XFAIL nằm ở mục `2 xfailed`); thêm **5** bài đỏ ngoài danh sách, đã tra từng bài:
+
+| Bài | Nguyên nhân (đo) |
+|---|---|
+| `tests/staging/test_03_dung_app.py` ×2 | ĐỎ cả ở nền `b695176` (chạy riêng ở worktree nền: `2 failed, 58 passed`) — `git archive c4a0f39` ⛔ có commit trong bản sao nông của container |
+| `tests/staging/test_01_iam_lan_truyen.py::test_secretAccessor…` | ĐỎ trong lượt đầy đủ, **XANH khi chạy riêng** (nền · nhánh đều) — [Unverified] phụ thuộc thứ tự/trạng thái |
+| `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` | sàn 6528 ≠ thu thập 6607 — **do làn này** (+79 bài), §J-7 |
+| `tests/web/test_wo042_mot_tap_ky_tu_trang.py::test_AC9_QUET_strip_upper…` | **do làn này** — `_la_dong_tong` dùng `.strip().upper()`; đã sửa ở `327e438` (HD so đúng chuỗi như `kt3.loai_tu_hd`); chạy lại: `tests/agent` + file này = `732 passed, 1 failed` (bài đỏ còn lại = `AC11…`, thuộc 28 bài nền) |
