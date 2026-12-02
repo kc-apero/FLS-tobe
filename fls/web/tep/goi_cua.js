@@ -206,7 +206,7 @@ const FLS = (function () {
     },
     'FLS-LO-ANH-XA-DO': {
       cau: 'Đối chiếu thử bản ánh xạ đang ĐỎ — chưa duyệt được.',
-      lam_gi: 'Đọc luật nêu bên dưới: tổng Nợ, tổng Có hay số dòng sau chuẩn hoá khác tệp gốc. Sửa ánh xạ rồi thử lại.'
+      lam_gi: 'Đọc luật nêu bên dưới: tổng Nợ, tổng Có hay số dòng sau chuẩn hoá khác tệp gốc. Bấm Đề xuất ánh xạ để máy soạn lại, hoặc tải tệp đúng hơn.'
     },
     'FLS-LO-CON-KHUON-MOI': {
       cau: 'Còn tệp chưa được nhận diện nên chưa chạy được.',

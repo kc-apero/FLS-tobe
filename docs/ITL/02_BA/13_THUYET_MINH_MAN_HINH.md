@@ -508,6 +508,23 @@ Tôi nói: *"hai cột **Nội dung ghi ở bank** và **Tên tài khoản** đi
 
 ---
 
+## §6c · `SCR-LO` Lô tệp gốc — ✅ **ĐÃ DỰNG** *(LÁT 02/12 · `WO-423` · làn C; dev KHAI, BA/PO duyệt khi gộp)*
+
+Sáu khối theo đúng thứ tự người kế toán đi: ① tải · ② nhận diện · ③ duyệt ánh xạ · ④ chạy · ⑤ tiến độ · ⑥ đầu ra. Người tải/duyệt/chạy là **tài khoản phiên** *(cửa lấy từ thẻ — màn ⛔ gửi `actor`)*.
+
+| Nút | Nghĩa | `US` |
+|---|---|:--:|
+| ✅ **Tải lên lô mới** | Khối ①: kỳ `yyyymm` + n tệp đã chọn ⇒ `POST /lo` rồi `POST /lo/{id}/tep` **từng tệp** *(trình duyệt đọc tệp, gửi base64; tối đa ≈ 6 MiB/tệp)*. Mỗi tệp một dòng *"Đã nhận"* / *"Đã có trong lô"* / lỗi tiếng Việt. Xong ⇒ mở lô vừa tạo | *(chưa có `US` — nợ `fls-ba`)* |
+| ✅ **Thêm vào lô đang mở** | Như trên nhưng **⛔ tạo lô mới** — thêm tệp vào lô đang xem *(khoá tới khi có lô mở)* | *(chưa có `US`)* |
+| ✅ **Đề xuất ánh xạ** | Khối ④: có tệp **khuôn mới** ⇒ `POST /lo/{id}/de-xuat` gọi Job `de_xuat` *(A1 soạn bản ánh xạ từ TÊN cột, ⛔ giá trị tiền)*. ⛔ có tệp mới ⇒ nút khoá | *(chưa có `US`)* |
+| ✅ **Duyệt ánh xạ này** | Khối ③, mỗi khuôn một nút: `POST /lo/{id}/anh-xa/{vân tay}/duyet`. **Khoá khi đối chiếu ĐỎ** *(quyết chủ D4)* — màn nêu luật bằng chữ; người duyệt = tài khoản phiên. Duyệt xong ⇒ tệp thành *"Khuôn đã duyệt"* | *(chưa có `US`)* |
+| ✅ **Chạy lô** | Khối ④: `POST /lo/{id}/chay` — chỉ mở khi **mọi tệp** đã nhận *(RI khớp hoặc khuôn đã duyệt)* và lô ⛔ đang chạy. Còn tệp khuôn mới / đỏ ⇒ khoá và nêu tên tệp | *(chưa có `US`)* |
+| ✅ **Tải <tên tệp>** *(liên kết, khối ⑥)* | `GET /lo/{id}/tep/{tep_id}` bằng `fetch` có thẻ ⇒ lưu **byte nguyên** *(ITL_ADJUST · NGUON · CCR · BAO_CAO)*. Khối ⑤ tự làm mới **5 giây** khi lô đang chờ/chạy | *(chưa có `US`)* |
+
+⛔ Chưa có: sửa ánh xạ trên màn *(chỉ duyệt/khoá)* · ⛔ huỷ duyệt · ⛔ ghi sổ `fls_itl` *(`T5` đã HOÃN — đầu ra là TỆP)*. Spec cửa: `BA-07 §4i`.
+
+---
+
 ## §7 · Nội dung **các hộp thoại** hiện ra
 
 ⭐⭐ **Chỗ đáng nhìn nhất ⛔ không phải cái hộp HỎI, mà cái hộp BÁO LẠI.** Bốn hộp *"Đã …"* tồn tại để nói ra thứ máy **⛔ KHÔNG làm** — và nếu chúng im, kế toán sẽ tưởng máy đã dọn sạch mọi thứ.
