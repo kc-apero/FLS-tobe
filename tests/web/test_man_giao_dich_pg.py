@@ -121,6 +121,13 @@ KB_LUOI = r"""
   await p.click('.gd-chip-tt[data-tt="MA_TK_RONG"]');
   kq.chip_loc = await p.$$eval('.gd-luoi tbody tr', es => es.length);
   await p.click('button.gd-xoa-loc');
+  // gõ NHÃN tiếng Việt vào ô lọc cột Trạng thái (cột 10) ⇒ cùng kết quả với chip (mã `MA_TK_RONG` ⛔ ai gõ)
+  await p.fill('.gd-loc[data-c="10"]', 'mã tk rỗng');
+  kq.loc_nhan_tt = await p.$$eval('.gd-luoi tbody tr', es => es.length);
+  await p.click('button.gd-xoa-loc');
+  await p.fill('.gd-loc[data-c="10"]', 'bình thường');
+  kq.loc_nhan_ok = await p.$$eval('.gd-luoi tbody tr', es => es.length);
+  await p.click('button.gd-xoa-loc');
   // phím: chọn ô (0,0) ⇒ → ⇒ ↓ ⇒ Enter mở chi tiết ⇒ Enter đóng
   await p.click('.gd-luoi td[data-r="0"][data-c="0"]');
   await p.keyboard.press('ArrowRight');
@@ -203,6 +210,7 @@ def test_luoi_11_cot_so_ke_toan_sap_loc_tim_phim_va_chi_doc():
     assert kq["sap_tang"][0] == "-75" and kq["sap_giam"][0] == "250.000" and kq["aria_sort"] == "descending", (kq["sap_tang"], kq["sap_giam"])
     assert kq["sau_xoa"] == 5 and kq["loc_usd"] == 1 and kq["tim"] == ["giả D"] and kq["tim_rong"] == {"hang": 0, "thong_bao": "block"}
     assert kq["chip_loc"] == 1                                                                 # một dòng `Sheet lạ` ⇒ Mã TK rỗng
+    assert kq["loc_nhan_tt"] == 1 and kq["loc_nhan_ok"] == kq["so_hang"] - 1             # nhãn gõ tay ≡ chip; mẫu số khai: 5 dòng, 1 Mã TK rỗng
     assert kq["o_chon"] == ["2,1"] and "Chi tiết dòng 3" in kq["chi_tiet"] and kq["chi_tiet_dong"] == 0
     assert kq["o_bien"] == ["0,0"]                                                             # kẹp ở mép lưới (⛔ ra ngoài)
 
