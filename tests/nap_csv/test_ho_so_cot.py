@@ -72,7 +72,7 @@ def test_dang_so_va_ti_le_am():
     assert am["kieu"] == "so" and am["ti_le_am"] == "0.5000" and am["dang_so"] == "nguyen"          # 3/6 âm
     _, _, p2 = _doc(bank_tep())
     no = next(c for c in p2["cot"] if c["ten"] == "Debit")
-    assert no["dang_so"] in ("nghin_phay", "nghin_phay_thap_phan_cham", "hon_hop") and no["ti_le_am"] == "0.0000"
+    assert no["dang_so"] == "hon_hop" and no["ti_le_am"] == "0.0000"
 
 
 def test_cot_cam_email_khong_co_ho_so_va_duoc_danh_dau():

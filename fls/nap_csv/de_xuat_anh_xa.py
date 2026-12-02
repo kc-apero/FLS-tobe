@@ -47,14 +47,23 @@ DO_TIN = ("cao", "vừa", "thấp")
 SO_TIN = {"cao": 0.9, "vừa": 0.6, "thấp": 0.3}
 KHOA_CHUNG = "*"                  # `ly_do["*"]` = lý do chung của cả bản (vd "mô hình trả sai lược đồ")
 
-#: Cột BẮT BUỘC mỗi họ (Q4 chủ chốt 30/11 = A: chỉ khoá giao dịch). bank 6 = KEY7 trừ `Diễn giải` · FPS 2 (AP §4.5.1.5 ②) ·
-#: H1000 = KEY7 · PLT chưa khai (chờ chủ ký — C5) ⇒ `None` ⇒ `thieu = None` (KHÔNG ĐO ĐƯỢC, ⛔ coi là đủ — R-DU-06).
-BAT_BUOC: dict[str, tuple[str, ...] | None] = {
+#: Cột BẮT BUỘC mỗi họ (Q4 chủ chốt 30/11 = A: chỉ khoá giao dịch) — NGUỒN: bank = KEY7 trừ `Diễn giải` (6, AP §4.5.1.5 ②) · FPS =
+#: `ID PMLine` + `Reference number` (2, cùng chỗ) · H1000 = KEY7 · PLT chưa khai (chờ chủ ký — C5) ⇒ `None` ⇒ `thieu = None` (KHÔNG ĐO ĐƯỢC, ⛔ coi là đủ — R-DU-06).
+#: ⭐ R1-01 (KQ-421): DẪN XUẤT = nguồn ∩ `LUOC_DO[ho]` — cột ⛔ thuộc lược đồ RI của họ thì ⛔ có cách phủ ⇒ đòi nó là báo thiếu VĨNH VIỄN
+#:   (H1000: KEY7 7 cột − `Số chứng từ` − `Diễn giải` = 5). Bài ghim `BAT_BUOC[ho] ⊆ LUOC_DO[ho]` ∀ ho. `ri_can.py` (AX11) tới thì thay nguồn, giữ phép ∩.
+_BAT_BUOC_GOC: dict[str, tuple[str, ...] | None] = {
     "bank": tuple(c for c in khai_ho.KEY7 if c != "Diễn giải"),
     "p100": ("ID PMLine", "Reference number"),
     "h1000": khai_ho.KEY7,
     "plt": None,
 }
+
+
+def _dan_xuat_bat_buoc() -> dict[str, tuple[str, ...] | None]:
+    ld = luoc_do()
+    return {ho: (None if goc is None else tuple(c for c in goc if c in ld[ho])) for ho, goc in _BAT_BUOC_GOC.items()}
+
+
 TEN_NO_CO = ("PS Nợ", "PS Có")
 
 
@@ -75,9 +84,14 @@ def luoc_do() -> dict[str, tuple[str, ...]]:
     return _LUOC_DO
 
 
+BAT_BUOC: dict[str, tuple[str, ...] | None] = _dan_xuat_bat_buoc()
+
+
 # ───────────────────────────── che ô theo HÌNH DẠNG ─────────────────────────────
 _MAU_NGAY_TRONG_CHU = re.compile(r"(\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b)")
-_CUM_SO = re.compile(r"\d[\d.,]*\d|\d")
+#: Lớp ký tự gom nhóm: `.` `,` + dấu nháy đơn thẳng/cong (kiểu Thuỵ Sĩ `1'234'567`) + NBSP/NNBSP — MỘT chỗ cho `che_o`, `tap_ro`, `dau_ro` (R1-07).
+_NHOM = "[\\d.,'\u2019\u00a0\u202f]"
+_CUM_SO = re.compile(rf"\d{_NHOM}*\d|\d")
 
 
 def _chu_so_9(s: str) -> str:
@@ -257,7 +271,9 @@ def kiem_ban(ban: Any, ten_cot_goc: list[str]) -> list[str]:
             loi.append(f"cot[{n}].phep ngoài PHEP")
             continue
         if ph != "BO":
-            if ri not in ld:
+            if ri in TEN_NO_CO:                                # R1-02 (K1 · R-ANHXA-09): PS Nợ/PS Có ⛔ khai bằng phép — chỉ qua `quy_tac_dau`
+                loi.append(f"cot[{n}].ri là PS Nợ/PS Có — R-ANHXA-09: chỉ khai bằng quy_tac_dau + cot_no/cot_co")
+            elif ri not in ld:
                 loi.append(f"cot[{n}].ri ngoài LUOC_DO[{ho}]")
             elif ri in thay_ri:
                 loi.append(f"cot[{n}].ri trùng")
@@ -439,11 +455,11 @@ def dung_yeu_cau(rows: list[list[str]], h: int, ten_cot: list[str], profile: dic
     return yc, an_toan | {x for x in re.findall(r"\d+", doc_prompt()) if len(x) >= 4}
 
 
-def uoc_usd(yc: dict, slug: str) -> float:
+def uoc_usd(yc: dict, slug: str) -> float | None:
     """ƯỚC USD của lời gọi (vào ≈ ký tự/3, ra = trần `max_tokens`) theo bảng giá có NGÀY TRA — cận TRÊN thô, ⛔ nhãn THẬT."""
     g = mh.bang_gia_openrouter().get(slug)
     if not g:
-        return 0.0
+        return None                                            # R1-05 (Đ5): ⛔ đo được ⇒ ĐỎ, ⛔ coi là 0
     vao = math.ceil((len(yc["system"]) + sum(len(m["content"]) for m in yc["messages"])) / 3)
     return (vao * g["vao"] + yc["max_tokens"] * g["ra"]) / 1_000_000
 
@@ -508,6 +524,8 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc: Any) -> dict:
                     khong_phi, canh)
     tran = min(TRAN_USD_MOI_TEP, getattr(ncc, "tran_usd", None) or TRAN_USD_MOI_TEP)
     uoc = uoc_usd(yc, slug)
+    if uoc is None:
+        return _lui(rows, h, ten_cot, profile, "VUOT_TRAN", "không đo được giá của mô hình (ngoài bảng giá ghim) — ⛔ gửi, 0 byte", khong_phi, canh)
     if uoc >= tran:
         return _lui(rows, h, ten_cot, profile, "VUOT_TRAN", f"ước lời gọi ~{uoc:.4f} USD ≥ trần {tran} USD/tệp — ⛔ gửi", khong_phi, canh)
     truoc = len(getattr(ncc, "nhat_ky", None) or [])

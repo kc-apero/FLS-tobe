@@ -45,3 +45,27 @@ def bank_tep_dau_don(dau_am: bool = True) -> bytes:
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerows(hang)
     return buf.getvalue().encode("utf-8")
+
+
+def bank_tep_co_cam(gia_tri_cam: str = "ZQXVCAMMARKER") -> bytes:
+    """`bank_tep()` + cột CẤM `Email Address` ở cuối; ô cột cấm = `gia_tri_cam` (mặc định KHÔNG phải email — R1-03)."""
+    rows = list(csv.reader(io.StringIO(bank_tep().decode("utf-8-sig"), newline="")))
+    out = []
+    for i, r in enumerate(rows):
+        out.append(r + (["Email Address"] if i == 1 else [gia_tri_cam] if i >= 2 else [""]))
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(out)
+    return buf.getvalue().encode("utf-8")
+
+
+def bank_tep_so_lien() -> bytes:
+    """Mọi số tiền là SỐ NGUYÊN LIỀN (kiểu xuất CSV ngân hàng) — nhóm nghìn ⛔ cứu được (R1-04)."""
+    rows = list(csv.reader(io.StringIO(bank_tep(tien_trong_chu=False).decode("utf-8-sig"), newline="")))
+    lien = ("1234567", "7654321", "5000000", "2345678")
+    for i, r in enumerate(rows[2:]):
+        for j in (3, 4):
+            if r[j]:
+                r[j] = lien[(i + j) % 4]
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(rows)
+    return buf.getvalue().encode("utf-8")

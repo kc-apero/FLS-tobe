@@ -108,7 +108,7 @@ def test_ghim_van_tay_khuon_bang_nhan_cua_lan_A_va_la_64_hex():
     for tep in (bank_tep(), bank_tep_dau_don(), bank_tep(dau_phan_cach=";")):
         d = dx.de_xuat(tep, "x.csv", KY, None)
         n = nhan_khuon.nhan(tep, "x.csv", {})
-        assert n["ho"] in (None, "bank") or True
+        assert n["ket"] == "KHUON_MOI"                                                  # tệp lạ chưa duyệt ⇒ A trả KHUON_MOI (mẫu số: 3 tệp)
         assert d["van_tay_khuon"] == n["van_tay_khuon"] and re.fullmatch(r"[0-9a-f]{64}", d["van_tay_khuon"])
         assert d["hang_tieu_de"] == n["hang_tieu_de"] and d["ten_cot_goc"] == n["ten_cot_goc"]
     assert hs.van_tay_khuon is nhan_khuon.van_tay_khuon                               # MỘT hàm, ⛔ chép công thức
@@ -140,7 +140,7 @@ def test_B1_cot_cam_email_vao_bo_va_khong_vao_loi_goi():
 
 def test_B1_thieu_cot_bat_buoc_FPS_va_PLT_khong_do_duoc():
     assert dx.BAT_BUOC["p100"] == ("ID PMLine", "Reference number")                  # AP §4.5.1.5 ②: FPS 2 khoá
-    assert dx.BAT_BUOC["h1000"] == khai_ho.KEY7 and dx.BAT_BUOC["plt"] is None       # H1000 KEY7 · PLT chờ chủ khai (R-DU-06)
+    assert dx.BAT_BUOC["h1000"] == tuple(c for c in khai_ho.KEY7 if c in _luoc_do("h1000")) and dx.BAT_BUOC["plt"] is None   # H1000 = KEY7 ∩ LUOC_DO (R1-01) · PLT chờ chủ khai
 
 
 # ───────────────────────────── mô hình GIẢ đúng ─────────────────────────────
@@ -250,6 +250,13 @@ def test_B2_dau_ro_bat_duoc_o_tap_co_ro():
     assert dx.dau_ro(bank_tep(), "SD-1 · NG-1 · vị trí 3") == 0
 
 
+def test_B2_dau_nghin_o_dau_ra_la_do_ca_khi_chi_4_chu_so_co_dau():
+    """R1-08 / X11: luật `\\d{1,3}([.,]\\d{3})+` có bài riêng — `5,000` (4 chữ số, ⛔ bị luật ≥ 4 liền bắt)."""
+    for t in ("tổng 5,000 dòng", "tổng 5.000 dòng"):
+        b = dx.de_xuat(bank_tep(), "x.csv", KY, Gian(tra=json.dumps({**_ban_dung_bank(), "ly_do": {"*": t}})))
+        assert b["canh"]["ma_lui"] == "R-ANHXA-04", t
+
+
 def test_B2_mo_hinh_gia_chep_mot_o_tien_thi_do_va_bo_de_xuat():
     for mau in (MOC_TIEN[0], MOC_TIEN[2], MOC_TIEN[4]):
         ban = {**_ban_dung_bank(), "ly_do": {"*": f"cột Debit thường có {mau}"}}
@@ -289,6 +296,8 @@ def test_B2_ma_tran_che_o_theo_hinh_dang_khong_theo_danh_sach_cot():
     for x in ("1.234.567", "NGUYEN VAN AN", "123456789", "0912345678", "a@b.vn"):
         assert x not in s, x
     assert dx.che_o("R | 12345678_TCB VND_TERASOFTS", "chu") == "R | <SO>_TCB VND_TERASOFTS"
+    assert dx.che_o("NGAY 13/09/2026 HD", "chu") == "NGAY 99/99/9999 HD"                # R1-08 / X14: ngày TRONG chữ giữ hình dạng
+    assert dx.che_o("NGAY 2026-09-13 HD", "chu") == "NGAY 9999-99-99 HD"
 
 
 # ───────────────────────────── AC-B4 · lượt THẬT ─────────────────────────────
