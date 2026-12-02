@@ -83,6 +83,8 @@ COT_KY_THUAT_L1 = ("khoa_ghep", "Sổ", "Mã TK")
 COT_KHOI_L1 = {"hd": "S", "pay_type": "H", "cdt1": "T", "svc_start": "AB", "svc_end": "AC", "id_payee": "Y", "invoice": "AD"}
 #: Cột của tệp hàng chờ (mọi làn ghi cùng hình).
 COT_HANG_CHO = ("khoa_ghep", "khoi", "ly_do", "chi_tiet", "lam_boi")
+#: `khoi` của hàng chờ = một khối trong `KHOI_4A` hoặc `KHOI_CA_DONG` (cả dòng, vd hình D/E/F) — trả R1 4A2 (R1-04).
+KHOI_CA_DONG = "*"
 #: Cột của tệp chi tiết H1000 (A2-07) và liên kết PLT (A2-08).
 COT_H1000_CHI_TIET = ("khoa_ghep", "Số chứng từ", "Kỳ lương", "Loại sổ", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE",
                       "PS Nợ", "PS Có")
