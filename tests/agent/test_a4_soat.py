@@ -544,13 +544,15 @@ def test_A4_13_ITL_ID_PLT_tro_dong_GL_cung_vendor_thang():
 
 
 def test_A4_14_thang_luong_nap_hai_lan_la_co_khac_AS_IS_co_ten():
-    r = {"khoa_ghep": g.khoa(100), "Số chứng từ": "TEST-1", "Kỳ lương": "2025-06", "Loại sổ": "PIT", "Budget Code (HDCode)": "x",
+    r = {"khoa_ghep": g.khoa(100), "Số chứng từ": "TEST-1", "Kỳ lương": g.KY, "Loại sổ": "PIT", "Budget Code (HDCode)": "x",
          "Chủ dự toán (CDT1)": "C1", "LE": "LE1", "PS Nợ": "5", "PS Có": "0"}
     rows = [g.dong_l1(1, co="5")]
     kq = chay(rows, k2=g.a2(rows, h1000=[r, dict(r, khoa_ghep=g.khoa(101))]))
     d = ma_cua(kq, "A4-14")
     assert len(d) == 1 and "PIT" in d[0][kq["bat_thuong"]["cot"].index("chi_tiet")] and kq["ket"] == "DAT"
     assert ma_cua(chay(rows, k2=g.a2(rows, h1000=[r])), "A4-14") == []
+    khac = dict(r, **{"Kỳ lương": "2025-06"})                                   # WO-463 S3: tháng lương KHÁC kỳ ⇒ ⛔ bất thường của kỳ này
+    assert ma_cua(chay(rows, k2=g.a2(rows, h1000=[khac, dict(khac, khoa_ghep=g.khoa(101))])), "A4-14") == []
 
 
 def test_A4_15_HD_can_phan_bo_ma_thieu_Method_la_co():

@@ -735,7 +735,8 @@ def phep_a4_14(ctx: Ctx) -> tuple[list[BatThuong], str]:
     for (loai, ky), c in sorted(nhom.items()):
         lap = sum(n - 1 for n in c.values() if n > 1)
         if lap:
-            ra.append(BatThuong("A4-14", "CO", chi_tiet=f"{loai} {ky}: {lap} dòng H1000 nạp lặp (khác AS-IS)"))
+            if ky == ctx.ky:                                    # WO-463 S3: bất thường CỦA KỲ — tháng lương khác ⇒ chỉ gán nhãn dưới (HD1), ⛔ đếm vào kỳ này
+                ra.append(BatThuong("A4-14", "CO", chi_tiet=f"{loai} {ky}: {lap} dòng H1000 nạp lặp (khác AS-IS)"))
             for r in h1:                                       # dòng bank mà dòng H1000 lặp trỏ tới ⇒ ô "khác AS-IS có tên" của HD1
                 if (_s(r.get("Loại sổ")), _s(r.get("Kỳ lương"))) == (loai, ky) and _s(r.get("khoa_ghep")):
                     ctx.khac_as_is_hang["A4-14_LUONG_HAI_LAN"].add(_s(r["khoa_ghep"]))

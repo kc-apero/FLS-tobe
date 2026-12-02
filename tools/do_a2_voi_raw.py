@@ -399,7 +399,8 @@ def do(ky: str, h1000: bool = False, plt: bool = False, mong_ghi_de: dict[str, i
         loi_15 = loi_15_hang(hang_nguon)
         trong_ky = [i for i, n in enumerate(ngay) if n.startswith(ky)]
         truot = dong_as_is_truot(kq["l1"], loi_15, trong_ky)
-        in_canh(f"[AS-IS-TRƯỢT] kỳ {ky}: {len(truot)} dòng (AS-IS lỗi cả 15 cột H…V ∧ FLS có ID PMLine) / {len(trong_ky)} dòng kỳ")
+        in_canh(f"[AS-IS-TRƯỢT] kỳ {ky}: {len(truot)} dòng (AS-IS lỗi cả 15 cột H…V ∧ FLS có ID PMLine) / {len(trong_ky)} dòng kỳ "
+                f"· mẫu số: AS-IS lỗi cả 15 cột {sum(loi_15[i] for i in trong_ky)} · FLS có ID PMLine {sum(kq['l1'][i]['N'] is not None for i in trong_ky)}")   # Đ3: 0 ⇒ nói mẫu số
         if ghi_truot:
             ghi_as_is_truot(ghi_truot, ky, truot)
             in_canh(f"[GHI] danh sách AS-IS trượt {len(truot)} khoá → tệp 600 (⛔ commit)")
