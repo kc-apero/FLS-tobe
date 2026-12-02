@@ -98,7 +98,8 @@ COT_PM_CHI_MUC = ("ID PMLine", "Reference number", "Tổng số tiền thanh to�
 COT_PLT_PHAN_BO = ("Mã đối tác (ID Payee)", "yyyymm", "cdt1", "pe", "pm", "chia_pe", "chia_pm")
 #: `khac_as_is` = {mã: [khoa_ghep, …]} — ô/dòng CỐ Ý khác AS-IS, A4-12 ⛔ tính trượt HD1 (trả 4A4 Q6).
 MA_KHAC_AS_IS = ("A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-02_HANG_CHO_DEF", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI",
-                 "A2-07_H1000", "A2-08_PLT_N", "A4-14_LUONG_HAI_LAN")   # +HANG_CHO_DEF · +H1000: trả 4A2 02/12 09:32
+                 "A2-07_H1000", "A2-08_PLT_N", "A4-14_LUONG_HAI_LAN",
+                 "A2-02_AS_IS_TRUOT")   # FLS ghép hình A, AS-IS `#N/A` cả 15 cột H…V dù mã trùng khít (6 dòng toàn tập; nguyên nhân [Unverified]) — 4A2 02/12   # +HANG_CHO_DEF · +H1000: trả 4A2 02/12 09:32
 
 # ───────────────────────────── A3 · rule ─────────────────────────────
 #: Bảy khối (cùng thứ tự `tools/khuon_dong_bang/itl_ledge_adjustment.py:47`).
