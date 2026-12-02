@@ -35,12 +35,16 @@ RI_P100 = ("Timestamp", "Loại giao dịch (Payment Type)", "ID PELine - Nội 
            "ID PESlip", "ID PELine", "ID PISlip", "ID PILine", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Chủ dự toán *",
            "Status_Final", "Reference number", "Đơn vị tiền tệ (Currency)", "Tổng số tiền thanh toán (Transaction Amount)")
 #: RI của `pe` — cột `PE_Unpivot` (script 214: 22 cột A–V; E = ID Payee · R = ID PESlip · S = ID PELine).
-RI_PE = ("ID PESlip", "ID PELine", "Mã đối tác (ID Payee)", "Payment Type", "Budget Code", "CDT1",
-         "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Số tiền cần thanh toán", "Currency",
-         "Status_Final")
+#: Tên = tiêu đề THẬT `PE_Unpivot` hàng 2 (4A1 đo SA 02/12, 23 cột) — quyết orchestrator 02/12: hợp đồng theo tên thật.
+RI_PE = ("ID PESlip", "ID PELine", "Mã đối tác (ID Payee)", "Loại giao dịch (Payment Type)", "Budget Code (HDCode)",
+         "Chủ dự toán (CDT1)", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
+         "Số tiền cần thanh toán", "Đơn vị tiền tệ (Currency)", "Status_Final")
 #: RI của `pi` — cột `PI_Unpivot` (script 215: 23 cột A–W; R = ID PELine · S = ID PISlip · T = ID PILine · P = Budget Code_PI).
+#: Tên = tiêu đề THẬT `PI_Unpivot` hàng 2 (4A1 đo SA 02/12, 24 cột). Tiền của PILine = `Số tiền cần thanh toán` (script 215:
+#: số tiền từng lần thanh toán); ⛔ nhầm với `Tổng số tiền phát sinh (Transaction Amount)` (tổng của slip).
 RI_PI = ("ID PISlip", "ID PILine", "ID PELine", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
-         "File đính kèm: Hóa đơn", "File đính kèm: Khác", "Ghi chú", "Budget Code_PI", "CDT1", "Số tiền", "Status_Final")
+         "File đính kèm: Hóa đơn", "File đính kèm: Khác", "Ghi chú (nếu có)", "Budget Code (HDCode)_PI", "Chủ dự toán (CDT1)",
+         "Số tiền cần thanh toán", "Status_Final")
 #: RI của `h1000` — sheet `1.3 Ledger` của TỪNG file lương tháng (A1-10). `Loại sổ` ∈ `LOAI_SO_H1000`; `Kỳ lương` = `YYYY-MM`.
 RI_H1000 = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản",
             "Loại giao dịch (Payment Type)", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE", "Loại sổ", "Kỳ lương")
