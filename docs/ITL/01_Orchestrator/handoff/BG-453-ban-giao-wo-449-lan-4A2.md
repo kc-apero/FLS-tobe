@@ -166,7 +166,7 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
 | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 59 tuyen` |
 | `python tools/kiem_thuyet_minh.py` | `✅ CONG THUYET MINH DAT — 39/39 nut co mat trong CA 2 ban` |
-| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (635 file, 3590 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (635 file, 3591 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
 | `python tools/quet_pii_repo.py` | `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` |
 | `docs/ITL/_tools/khop_owner.py --kiem` | **LỆCH ở nền `b695176` y hệt** (đo 2 lượt: nền và nhánh — `B1`/`C6` "ĐỔI TRẠNG THÁI"); ⛔ do làn này |
 | `tools/kiem_so_song.py` | ⛔ chạy được ở container Linux (`FileNotFoundError: .venv/Scripts/lint-imports.exe` — đường Windows cứng) |
