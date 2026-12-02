@@ -18,8 +18,8 @@
  },
  "so_rule": {
   "DU_DIEU_KIEN": 35,
-  "CHUA_KIEM_DUOC": 36,
-  "TRUOT": 20
+  "CHUA_KIEM_DUOC": 33,
+  "TRUOT": 22
  },
  "rules": [
   {
@@ -873,46 +873,6 @@
    "ket": "CHUA_KIEM_DUOC"
   },
   {
-   "ma": "PLT-VEN-VD0-01",
-   "dich": "plt_vendor",
-   "nhan": "VD0",
-   "dieu_kien": [
-    {
-     "dac_trung": "tok",
-     "gia_tri": "h:048b4945a7"
-    }
-   ],
-   "ho_tro_hoc": 10,
-   "khop_hoc": 10,
-   "ho_tro_giu": 0,
-   "khop_giu": 0,
-   "ho_tro_them": 0,
-   "khop_them": 0,
-   "ket": "CHUA_KIEM_DUOC"
-  },
-  {
-   "ma": "PLT-VEN-VD0-02",
-   "dich": "plt_vendor",
-   "nhan": "VD0",
-   "dieu_kien": [
-    {
-     "dac_trung": "dang_so",
-     "gia_tri": "tron_nghin"
-    },
-    {
-     "dac_trung": "tok",
-     "gia_tri": "h:fff88e827f"
-    }
-   ],
-   "ho_tro_hoc": 5,
-   "khop_hoc": 5,
-   "ho_tro_giu": 0,
-   "khop_giu": 0,
-   "ho_tro_them": 0,
-   "khop_them": 0,
-   "ket": "CHUA_KIEM_DUOC"
-  },
-  {
    "ma": "PLT-VEN-VD108-01",
    "dich": "plt_vendor",
    "nhan": "VD108",
@@ -1040,9 +1000,9 @@
    ],
    "ho_tro_hoc": 7,
    "khop_hoc": 7,
-   "ho_tro_giu": 7,
+   "ho_tro_giu": 4,
    "khop_giu": 3,
-   "ho_tro_them": 8,
+   "ho_tro_them": 7,
    "khop_them": 7,
    "ket": "TRUOT"
   },
@@ -1143,16 +1103,16 @@
    "dieu_kien": [
     {
      "dac_trung": "tok",
-     "gia_tri": "h:c3ca1010ce"
+     "gia_tri": "h:e59720c9e5"
     }
    ],
    "ho_tro_hoc": 8,
    "khop_hoc": 8,
-   "ho_tro_giu": 0,
+   "ho_tro_giu": 1,
    "khop_giu": 0,
-   "ho_tro_them": 0,
-   "khop_them": 0,
-   "ket": "CHUA_KIEM_DUOC"
+   "ho_tro_them": 6,
+   "khop_them": 4,
+   "ket": "TRUOT"
   },
   {
    "ma": "PLT-VEN-VD178-01",
@@ -1302,7 +1262,7 @@
    "khop_hoc": 7,
    "ho_tro_giu": 4,
    "khop_giu": 3,
-   "ho_tro_them": 2,
+   "ho_tro_them": 1,
    "khop_them": 1,
    "ket": "TRUOT"
   },
@@ -1412,9 +1372,9 @@
    ],
    "ho_tro_hoc": 11,
    "khop_hoc": 11,
-   "ho_tro_giu": 38,
+   "ho_tro_giu": 24,
    "khop_giu": 19,
-   "ho_tro_them": 78,
+   "ho_tro_them": 73,
    "khop_them": 65,
    "ket": "TRUOT"
   },
@@ -1432,7 +1392,7 @@
    "khop_hoc": 16,
    "ho_tro_giu": 3,
    "khop_giu": 2,
-   "ho_tro_them": 10,
+   "ho_tro_them": 7,
    "khop_them": 7,
    "ket": "TRUOT"
   },
@@ -1586,9 +1546,9 @@
    ],
    "ho_tro_hoc": 58,
    "khop_hoc": 58,
-   "ho_tro_giu": 40,
+   "ho_tro_giu": 37,
    "khop_giu": 25,
-   "ho_tro_them": 50,
+   "ho_tro_them": 49,
    "khop_them": 12,
    "ket": "TRUOT"
   },
@@ -1813,6 +1773,24 @@
    "ho_tro_them": 0,
    "khop_them": 0,
    "ket": "CHUA_KIEM_DUOC"
+  },
+  {
+   "ma": "PLT-VEN-VD79-01",
+   "dich": "plt_vendor",
+   "nhan": "VD79",
+   "dieu_kien": [
+    {
+     "dac_trung": "tok",
+     "gia_tri": "h:d30d028c59"
+    }
+   ],
+   "ho_tro_hoc": 10,
+   "khop_hoc": 10,
+   "ho_tro_giu": 1,
+   "khop_giu": 0,
+   "ho_tro_them": 1,
+   "khop_them": 1,
+   "ket": "TRUOT"
   },
   {
    "ma": "PLT-VEN-VD99-01",

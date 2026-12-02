@@ -1,7 +1,7 @@
 # KT2 · PLT — khai thác rule bằng SA (`WO-443` M2 · `BG-445`)
 
 > **Dòng băm chéo** `bam("FLS-KIEM-BAM")` = `h:d810bc3415` *(WO-443 §2 — ba phiên PHẢI cùng giá trị; orchestrator so)*.
-> **Đọc lúc** 2026-12-02 06:07 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
+> **Đọc lúc** 2026-12-02 06:09 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
 > Báo cáo do `python tools/khai_thac_rule/kt2_plt.py` sinh; `--kiem` đọc lại và so với tệp này *(khác ⇒ mã thoát ≠ 0)*. Rule ứng viên máy đọc: `docs/ITL/02_BA/khai_thac_rule/ung_vien_kt2.json`.
 > ⛔ Đây là phép ĐO — ⛔ bật rule nào, ⛔ sửa `fls/`, ⛔ ghi kho. Chủ duyệt từng rule sau.
 
@@ -302,22 +302,22 @@ Dòng loại khỏi tập học *(Final = mặc định R3.5 / rỗng)*: mặc �
 
 ### 4.2 Nhãn = vendor *(= ID Payee Final, dạng `VD<số>`; chỉ dòng thuộc 4 nhóm)*
 
-Dòng dùng: HỌC **740** · GIỮ **352** · THÊM **579** · vendor phân biệt: **98** · vendor có ≥ 5 dòng HỌC *(đủ ngưỡng để có rule)*: **43** · kết quả rule: ĐỦ **15** · CHƯA KIỂM ĐƯỢC **22** · TRƯỢT **13** · dòng GIỮ 352, phủ bởi rule ĐỦ **57** · dòng THÊM 579, phủ **65**.
+Dòng loại khỏi tập học *(ID Payee Final = mặc định R3.5 `VD0`)*: **78**. Dòng dùng: HỌC **714** · GIỮ **325** · THÊM **554** · vendor phân biệt: **97** · vendor có ≥ 5 dòng HỌC *(đủ ngưỡng để có rule)*: **42** · kết quả rule: ĐỦ **15** · CHƯA KIỂM ĐƯỢC **19** · TRƯỢT **15** · dòng GIỮ 325, phủ bởi rule ĐỦ **57** · dòng THÊM 554, phủ **65**.
 
 `network`: trong `IX.VEN` có 29 cặp (tab, vendor) mang tên network; **26** có đúng 1 network, **3** có > 1 ⇒ `(tab, vendor, network)` suy từ vendor *(không học thêm)* cho 26 cặp; 3 cặp cần đặc trưng khác *(chưa đo được — GL ⛔ có Source/network)*.
 
 ## 5 · R3.8 — độ thuần `vendor ⇒ giá trị` *(§6.5)*
 
-Vendor = ID Payee Final của dòng GL thuộc 4 nhóm *(dạng `VD<số>`)*: 1671 dòng · 98 vendor phân biệt. Tháng = **Final thời điểm bắt đầu DV** *(cùng đồng hồ với `F` của PLT)*; 54 dòng có tháng ngoài vùng HỌC/GIỮ/THÊM bị bỏ. Giá trị mặc định R3.5 bị loại. Số đếm = VENDOR.
+Vendor = ID Payee Final của dòng GL thuộc 4 nhóm *(dạng `VD<số>`, ⛔ `VD0` mặc định R3.5)*: 1593 dòng · 97 vendor phân biệt. Tháng = **Final thời điểm bắt đầu DV** *(cùng đồng hồ với `F` của PLT)*; 52 dòng có tháng ngoài vùng HỌC/GIỮ/THÊM bị bỏ. Giá trị mặc định R3.5 bị loại. Số đếm = VENDOR.
 
 | Giá trị | Vendor có giá trị | …có dòng HỌC | Thuần ở HỌC (đúng 1 giá trị) | …giữ nguyên ở GIỮ | …ĐỔI ở GIỮ | …CHƯA KIỂM ĐƯỢC (⛔ dòng GIỮ) | Không thuần ở HỌC | Chỉ có ở GIỮ |
 |---|---|---|---|---|---|---|---|---|
-| vendor ⇒ HD (Final) | 98 | 76 | 67 | 27 | 7 | 33 | 9 | 9 |
-| vendor ⇒ Loại GD (Final) | 31 | 22 | 22 | 12 | 0 | 10 | 0 | 6 |
-| vendor ⇒ CDT1 (Final) | 90 | 65 | 50 | 12 | 12 | 26 | 15 | 9 |
+| vendor ⇒ HD (Final) | 97 | 75 | 67 | 27 | 7 | 33 | 8 | 9 |
+| vendor ⇒ Loại GD (Final) | 30 | 21 | 21 | 11 | 0 | 10 | 0 | 6 |
+| vendor ⇒ CDT1 (Final) | 89 | 64 | 50 | 12 | 12 | 26 | 14 | 9 |
 | vendor ⇒ Payee (băm) — TẦM THƯỜNG (vendor = payee) | 97 | 75 | 75 | 41 | 0 | 34 | 0 | 9 |
 
-Vendor xuất hiện ở **> 1 nhóm** PLT: **18** *(⇒ `vendor ⇒ HD` KHÔNG thuần theo định nghĩa; HD PHẢI đi kèm network/tab)*. `vendor ⇒ HD` ở phía PLT (cột D của MID3) là TẦM THƯỜNG: mỗi tab đúng 1 HD *(§2)*.
+Vendor xuất hiện ở **> 1 nhóm** PLT: **17** *(⇒ `vendor ⇒ HD` KHÔNG thuần theo định nghĩa; HD PHẢI đi kèm network/tab)*. `vendor ⇒ HD` ở phía PLT (cột D của MID3) là TẦM THƯỜNG: mỗi tab đúng 1 HD *(§2)*.
 
 ## 6 · R3.9 — chiều Nợ/Có × tab × dấu PE/PM Amount *(§6.6)*
 
@@ -373,6 +373,15 @@ Toàn bộ dòng GL theo nhóm *(Final HD)* và chiều tiền *(đếm DÒNG GL
 | SC | 10 | 0 | 0 |
 | PS | 53 | 0 | 0 |
 
+Phía ngân hàng *(ID Payee Final của dòng GL có Final HD = HD của tab; ⛔ `VD0` mặc định)* so với `IX.VEN` của cùng tab:
+
+| Tab | Vendor phân biệt ở GL | …⛔ có trong IX.VEN (mã `VD…`) | Dòng GL mang vendor ngoài IX.VEN | Dòng GL có Payee Final ⛔ dạng `VD<số>` (chỉ đếm) |
+|---|---|---|---|---|
+| GI | 23 | VD108, VD418, VD654, VD68, VD872, VD893 | 26 | 6 |
+| OMC | 26 | VD336, VD421, VD52, VD529, VD606, VD69, VD811 | 16 | 1 |
+| SC | 25 | VD108, VD125, VD162, VD324, VD428, VD45, VD526, VD53, VD58, VD606, VD62, VD68, VD729, VD79, VD813 | 77 | 1 |
+| PS | 46 | VD134, VD543, VD70, VD820, VD855, VD856, VD889, VD891, VD892, VD903 | 25 | 0 |
+
 Network / tài khoản: MID3 **⛔ có** cột network/tài khoản *(`AG`·`AH` = `Vendor Name`·`Network & Acc` là lỗi `#REF!`/`#N/A` ở bản `[COPY]`: 0 giá trị dùng được)* ⇒ đo từ `Source (Looker)` của từng sổ:
 
 | Tab | Dòng có network/channel/provider | Giá trị phân biệt | …⛔ có trong fixture IX.VEN | Tài khoản phân biệt | …⛔ có trong fixture |
@@ -426,7 +435,7 @@ Network / tài khoản: MID3 **⛔ có** cột network/tài khoản *(`AG`·`AH`
 | PLT-VEN-VD654-01 | `chieu=CO` ∧ `tok=h:e0a1816677` | VD654 | 16/16 | 5/5 | 7/8 |
 | PLT-VEN-VD654-02 | `tk=h:74cbbcea9f` ∧ `tok=FACEBOOK` | VD654 | 5/5 | 1/1 | 3/3 |
 
-### 8.2 CHƯA KIỂM ĐƯỢC (`ho_tro_giu` = 0 — Đ3) — 36 rule
+### 8.2 CHƯA KIỂM ĐƯỢC (`ho_tro_giu` = 0 — Đ3) — 33 rule
 
 | Mã | Điều kiện | ⇒ Nhãn | hoc (khớp/hỗ trợ) | giữ (khớp/hỗ trợ) | thêm (khớp/hỗ trợ) |
 |---|---|---|---|---|---|
@@ -444,15 +453,12 @@ Network / tài khoản: MID3 **⛔ có** cột network/tài khoản *(`AG`·`AH`
 | PLT-TAB-PS-07 | `tok=h:9f308f9eb7` | PS | 15/15 | 0/0 | 16/23 |
 | PLT-TAB-PS-08 | `tok=h:bd7ae524b3` | PS | 7/7 | 0/0 | 2/2 |
 | PLT-TAB-PS-09 | `tok=h:d11a1dcdd2` | PS | 6/6 | 0/0 | 0/0 |
-| PLT-VEN-VD0-01 | `tok=h:048b4945a7` | VD0 | 10/10 | 0/0 | 0/0 |
-| PLT-VEN-VD0-02 | `dang_so=tron_nghin` ∧ `tok=h:fff88e827f` | VD0 | 5/5 | 0/0 | 0/0 |
 | PLT-VEN-VD109-01 | `tok=h:bd3789231d` | VD109 | 24/24 | 0/0 | 0/0 |
 | PLT-VEN-VD109-02 | `tok=PHI MINTEGRAL` | VD109 | 6/6 | 0/0 | 0/0 |
 | PLT-VEN-VD109-03 | `ngay=cuoi` ∧ `tok=h:95edebbd08` | VD109 | 7/7 | 0/0 | 0/0 |
 | PLT-VEN-VD126-01 | `tok=h:326fc4e0ac` | VD126 | 5/5 | 0/0 | 0/0 |
 | PLT-VEN-VD128-01 | `tok=h:d11a1dcdd2` | VD128 | 6/6 | 0/0 | 0/0 |
 | PLT-VEN-VD130-01 | `tok=h:f44566f2c6` | VD130 | 6/6 | 0/0 | 0/0 |
-| PLT-VEN-VD17-01 | `tok=h:c3ca1010ce` | VD17 | 8/8 | 0/0 | 0/0 |
 | PLT-VEN-VD322-01 | `tok=h:e6e88c5fcc` | VD322 | 9/9 | 0/0 | 2/2 |
 | PLT-VEN-VD326-01 | `tok=h:770cd37ff4` | VD326 | 9/9 | 0/0 | 0/0 |
 | PLT-VEN-VD328-01 | `tok=h:b3cc60ee60` | VD328 | 9/9 | 0/0 | 0/0 |
@@ -467,7 +473,7 @@ Network / tài khoản: MID3 **⛔ có** cột network/tài khoản *(`AG`·`AH`
 | PLT-VEN-VD77-01 | `tok=h:e12d1a18bd` | VD77 | 5/5 | 0/0 | 0/0 |
 | PLT-VEN-VD99-01 | `tok=h:94c7d43bbf` | VD99 | 6/6 | 0/0 | 0/0 |
 
-### 8.3 TRƯỢT — 20 rule *(thuần 100% ở HỌC nhưng GIỮ sai; đầy đủ ở `ung_vien_kt2.json`)*
+### 8.3 TRƯỢT — 22 rule *(thuần 100% ở HỌC nhưng GIỮ sai; đầy đủ ở `ung_vien_kt2.json`)*
 
 ## 9 · Từ khoá hạt giống có phủ *(để chủ duyệt lại từng từ)*
 
@@ -605,7 +611,6 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | Băm | Độ dài chữ | Cụm 2 từ? | Dòng GL có từ | Số TK |
 |---|---|---|---|---|
 | h:016cbf99f1 | 3 | không | 138 | 10 |
-| h:048b4945a7 | 9 | có | 18 | 3 |
 | h:131159098b | 5 | không | 112 | 5 |
 | h:20bee89523 | 11 | có | 94 | 3 |
 | h:305a48e06d | 3 | không | 175 | 3 |
@@ -639,10 +644,10 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | h:bdebc7bce4 | 10 | có | 22 | 2 |
 | h:bdebcee7cf | 3 | không | 18 | 3 |
 | h:bffe1175c3 | 10 | có | 481 | 18 |
-| h:c3ca1010ce | 10 | có | 8 | 1 |
 | h:c65ca64554 | 3 | không | 181 | 11 |
 | h:caf2113f1b | 10 | có | 9 | 2 |
 | h:d11a1dcdd2 | 6 | có | 6 | 1 |
+| h:d30d028c59 | 6 | không | 13 | 3 |
 | h:d632b48a9c | 7 | không | 203 | 11 |
 | h:d82461c10b | 7 | không | 14 | 3 |
 | h:dc6d95c0ec | 9 | có | 20 | 3 |
@@ -654,6 +659,7 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | h:e206a028eb | 6 | không | 14 | 4 |
 | h:e36fba8ba3 | 8 | có | 15 | 1 |
 | h:e3976b7c65 | 11 | không | 35 | 4 |
+| h:e59720c9e5 | 3 | không | 20 | 3 |
 | h:e627593a13 | 7 | không | 11 | 2 |
 | h:e6e88c5fcc | 8 | có | 11 | 2 |
 | h:e8c0623f74 | 8 | có | 18 | 1 |
@@ -665,7 +671,6 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 | h:f1f536a83f | 6 | không | 33 | 5 |
 | h:f417cafc90 | 7 | có | 19 | 2 |
 | h:f44566f2c6 | 10 | có | 6 | 1 |
-| h:fff88e827f | 2 | không | 149 | 4 |
 
 ## 10 · `mong` → `đo` *(Đ5 — khai trước, NO cả hai chiều; khác ⇒ công cụ thoát ≠ 0 và ⛔ ghi tệp)*
 
@@ -700,7 +705,7 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **74** từ. 
 - **ITL ID là khoá ghép bằng chữ** `<ID Payee>-<yyyymm>-No<n>` ⇒ "phủ ITL ID" đo độ phủ của **kế toán điền Payee + tháng**, ⛔ phải độ phủ của một thuật toán ghép; số lệch `ID Payee Final ≠ H` ở §3 là dòng mà bản dán MID3 và GL không cùng thời điểm.
 - **Rule băm** `tok=h:…` ⛔ đọc được bằng mắt: chủ duyệt qua `--tra` *(chỉ chạy ở máy chủ, `FLS_KT_CHO_TRA=1`)* hoặc nhờ phiên khác tra; ⛔ in chữ vào repo.
 - **API chỉ có 20 dòng GL** (HỌC 13) ⇒ không thể có rule; "API là nguồn thứ 5?" cần chủ trả lời, không phải đo thêm.
-- Độ phủ rule còn thấp: nhóm — GIỮ phủ 129/356 dòng · vendor — GIỮ phủ 57/352 dòng *(§4)*; phần còn lại cho người.
+- Độ phủ rule còn thấp: nhóm — GIỮ phủ 129/356 dòng · vendor — GIỮ phủ 57/325 dòng *(§4)*; phần còn lại cho người.
 
 ## 13 · Câu hỏi cho chủ
 

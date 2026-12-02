@@ -812,9 +812,12 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
     rules_tab = quy_nap(ban_ghi_tab, list(NHOM_MUC_TIEU), tien_to_ma="PLT-TAB", toi_da_atom=250)
     for r in rules_tab:
         r["dich"] = "plt_tab"
-    ban_ghi_ven = []
+    ban_ghi_ven, loai_ven = [], Counter()
     for g in glr:
         n = nhom_cua(g["hd"])
+        if n in ("GI", "OMC", "SC", "PS") and g["payee"] in PAYEE_MAC_DINH:
+            loai_ven["MAC_DINH_VD0"] += 1                       # R3.5: `VD0` là giá trị "Input here", loại khỏi tập học
+            continue
         if n in ("GI", "OMC", "SC", "PS") and _PAT_VD.fullmatch(g["payee"]):
             ban_ghi_ven.append({"id": g["hang"], "thang": g["thang"], "nhan": g["payee"], "dac_trung": dac_trung_bank(g, bam, hat)})
     dem_ven = Counter(b["nhan"] for b in ban_ghi_ven if tap_cua(b["thang"]) == "HOC")
@@ -830,7 +833,7 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
                                   "dong_hoc": sum(1 for b in ban_ghi_tab if b["nhan"] == L and tap_cua(b["thang"]) == "HOC"),
                                   "phu_giu": do_phu(rules_tab, ban_ghi_tab, L, tap="GIU"), "phu_them": do_phu(rules_tab, ban_ghi_tab, L, tap="THEM")}
                               for L in NHOM_MUC_TIEU}},
-        "vendor": {"dem_theo_tap": dem_theo_tap(ban_ghi_ven), "so_vendor": len({b["nhan"] for b in ban_ghi_ven}), "so_vendor_du_hoc": len(muc_ven),
+        "vendor": {"bo_loai": _bang_dem(loai_ven), "dem_theo_tap": dem_theo_tap(ban_ghi_ven), "so_vendor": len({b["nhan"] for b in ban_ghi_ven}), "so_vendor_du_hoc": len(muc_ven),
                    "ket": _bang_dem(Counter(r["ket"] for r in rules_ven)),
                    "phu_giu": {"tong": sum(1 for b in ban_ghi_ven if tap_cua(b["thang"]) == "GIU"),
                                "phu": sum(do_phu(rules_ven, ban_ghi_ven, L, tap="GIU")["phu"] for L in muc_ven)},
@@ -863,7 +866,7 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
                             "nhieu_network": sum(1 for v in so_ven_net.values() if v > 1)}
 
     # ── R3.8 · độ thuần vendor ⇒ giá trị *(vendor = ID Payee Final của dòng GL thuộc 4 nhóm; tháng = svc_start Final)* ──
-    nhom4 = [g for g in glr if nhom_cua(g["hd"]) in ("GI", "OMC", "SC", "PS") and _PAT_VD.fullmatch(g["payee"])]
+    nhom4 = [g for g in glr if nhom_cua(g["hd"]) in ("GI", "OMC", "SC", "PS") and _PAT_VD.fullmatch(g["payee"]) and g["payee"] not in PAYEE_MAC_DINH]
     kq["r38"] = {
         "dong": len(nhom4), "vendor_phan_biet": len({g["payee"] for g in nhom4}),
         "vendor_hd": do_thuan([(g["payee"], g["svc"], g["hd"]) for g in nhom4], mac_dinh=HD_MAC_DINH),
@@ -889,6 +892,13 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
     ven_plt = {t: [r["vendor"] for r in plt[t]] for t in TAB}
     r49 = vendor_ngoai_ix_ven(ven_plt, ix["ven"])
     kq["r49_vendor"] = r49
+    ven_gl = {t: [g["payee"] for g in glr if nhom_cua(g["hd"]) == t and g["payee"] not in PAYEE_MAC_DINH] for t in TAB}
+    r49gl = vendor_ngoai_ix_ven(ven_gl, ix["ven"])
+    for t in TAB:
+        ngoai = set(r49gl[t]["ngoai"])
+        r49gl[t]["dong_gl_ngoai"] = sum(1 for g in glr if nhom_cua(g["hd"]) == t and g["payee"] in ngoai)
+        r49gl[t]["dong_gl_payee_khong_phai_vd"] = sum(1 for g in glr if nhom_cua(g["hd"]) == t and g["payee"] not in PAYEE_MAC_DINH and not _PAT_VD.fullmatch(g["payee"]))
+    kq["r49_gl"] = r49gl
     src = {}
     for t in TAB:
         pairs = tho["books"][t]["src_net"]
@@ -1184,7 +1194,7 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     vd = r37["vendor"]
     A("### 4.2 Nhãn = vendor *(= ID Payee Final, dạng `VD<số>`; chỉ dòng thuộc 4 nhóm)*")
     A("")
-    A(f"Dòng dùng: HỌC **{vd['dem_theo_tap']['HOC']}** · GIỮ **{vd['dem_theo_tap']['GIU']}** · THÊM **{vd['dem_theo_tap']['THEM']}** · vendor phân biệt: **{vd['so_vendor']}** · vendor có ≥ 5 dòng HỌC *(đủ ngưỡng để có rule)*: **{vd['so_vendor_du_hoc']}** · kết quả rule: ĐỦ **{vd['ket'].get('DU_DIEU_KIEN', 0)}** · CHƯA KIỂM ĐƯỢC **{vd['ket'].get('CHUA_KIEM_DUOC', 0)}** · TRƯỢT **{vd['ket'].get('TRUOT', 0)}** · dòng GIỮ {vd['phu_giu']['tong']}, phủ bởi rule ĐỦ **{vd['phu_giu']['phu']}** · dòng THÊM {vd['phu_them']['tong']}, phủ **{vd['phu_them']['phu']}**.")
+    A(f"Dòng loại khỏi tập học *(ID Payee Final = mặc định R3.5 `VD0`)*: **{vd['bo_loai'].get('MAC_DINH_VD0', 0)}**. Dòng dùng: HỌC **{vd['dem_theo_tap']['HOC']}** · GIỮ **{vd['dem_theo_tap']['GIU']}** · THÊM **{vd['dem_theo_tap']['THEM']}** · vendor phân biệt: **{vd['so_vendor']}** · vendor có ≥ 5 dòng HỌC *(đủ ngưỡng để có rule)*: **{vd['so_vendor_du_hoc']}** · kết quả rule: ĐỦ **{vd['ket'].get('DU_DIEU_KIEN', 0)}** · CHƯA KIỂM ĐƯỢC **{vd['ket'].get('CHUA_KIEM_DUOC', 0)}** · TRƯỢT **{vd['ket'].get('TRUOT', 0)}** · dòng GIỮ {vd['phu_giu']['tong']}, phủ bởi rule ĐỦ **{vd['phu_giu']['phu']}** · dòng THÊM {vd['phu_them']['tong']}, phủ **{vd['phu_them']['phu']}**.")
     A("")
     nw = r37["network"]
     A(f"`network`: trong `IX.VEN` có {nw['so_ven_co_net']} cặp (tab, vendor) mang tên network; **{nw['dung_1_network']}** có đúng 1 network, **{nw['nhieu_network']}** có > 1 ⇒ `(tab, vendor, network)` suy từ vendor *(không học thêm)* cho {nw['dung_1_network']} cặp; {nw['nhieu_network']} cặp cần đặc trưng khác *(chưa đo được — GL ⛔ có Source/network)*.")
@@ -1193,7 +1203,7 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     r38 = kq["r38"]
     A("## 5 · R3.8 — độ thuần `vendor ⇒ giá trị` *(§6.5)*")
     A("")
-    A(f"Vendor = ID Payee Final của dòng GL thuộc 4 nhóm *(dạng `VD<số>`)*: {r38['dong']} dòng · {r38['vendor_phan_biet']} vendor phân biệt. Tháng = **Final thời điểm bắt đầu DV** *(cùng đồng hồ với `F` của PLT)*; {r38['dong_svc_ngoai_vung']} dòng có tháng ngoài vùng HỌC/GIỮ/THÊM bị bỏ. Giá trị mặc định R3.5 bị loại. Số đếm = VENDOR.")
+    A(f"Vendor = ID Payee Final của dòng GL thuộc 4 nhóm *(dạng `VD<số>`, ⛔ `VD0` mặc định R3.5)*: {r38['dong']} dòng · {r38['vendor_phan_biet']} vendor phân biệt. Tháng = **Final thời điểm bắt đầu DV** *(cùng đồng hồ với `F` của PLT)*; {r38['dong_svc_ngoai_vung']} dòng có tháng ngoài vùng HỌC/GIỮ/THÊM bị bỏ. Giá trị mặc định R3.5 bị loại. Số đếm = VENDOR.")
     A("")
     rows5 = []
     for ten, k in (("vendor ⇒ HD (Final)", "vendor_hd"), ("vendor ⇒ Loại GD (Final)", "vendor_loai_gd"), ("vendor ⇒ CDT1 (Final)", "vendor_cdt1"), ("vendor ⇒ Payee (băm) — TẦM THƯỜNG (vendor = payee)", "vendor_payee_bam")):
@@ -1221,6 +1231,11 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     A("")
     A(bang(["Tab", "Vendor phân biệt ở MID3 (cột H)", "…⛔ có trong IX.VEN (mã `VD…`)", "…tên ⛔ phải mã VD (chỉ đếm)"],
            [[t, kq["r49_vendor"][t]["phan_biet"], ", ".join(kq["r49_vendor"][t]["ngoai"]) or "0", kq["r49_vendor"][t].get("ngoai_khong_phai_ma_vd", 0)] for t in TAB]))
+    A("")
+    A("Phía ngân hàng *(ID Payee Final của dòng GL có Final HD = HD của tab; ⛔ `VD0` mặc định)* so với `IX.VEN` của cùng tab:")
+    A("")
+    A(bang(["Tab", "Vendor phân biệt ở GL", "…⛔ có trong IX.VEN (mã `VD…`)", "Dòng GL mang vendor ngoài IX.VEN", "Dòng GL có Payee Final ⛔ dạng `VD<số>` (chỉ đếm)"],
+           [[t, kq["r49_gl"][t]["phan_biet"], ", ".join(kq["r49_gl"][t]["ngoai"]) or "0", kq["r49_gl"][t]["dong_gl_ngoai"], kq["r49_gl"][t]["dong_gl_payee_khong_phai_vd"]] for t in TAB]))
     A("")
     A("Network / tài khoản: MID3 **⛔ có** cột network/tài khoản *(`AG`·`AH` = `Vendor Name`·`Network & Acc` là lỗi `#REF!`/`#N/A` ở bản `[COPY]`: 0 giá trị dùng được)* ⇒ đo từ `Source (Looker)` của từng sổ:")
     A("")
