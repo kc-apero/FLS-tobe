@@ -34,6 +34,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
 from fls.adapters.pm_join import canon_ref
+from fls.adapters.sao_ke import SO_TRUONG
 from fls.agent import che as che_mod
 from fls.agent import hop_dong_4a as hd
 from fls.agent.chuoi import doc_json_tra_loi
@@ -63,7 +64,11 @@ ITL_A_R = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn v�
            "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Mã đối tác (ID Payee)",
            "File đính kèm: Hóa đơn", "File đính kèm: Khác", "LE", "No", "ITL ID")
 COT_ITL = tuple(ITL_A_R) + tuple(f"{TEN_KHOI[k]} | {l}" for k in KHOI for l in LOAI_COT_KHOI)      # 18 + 28 = 46
-CCR_NHAN = ("Entity", "Bank", "Currency", "Mã TK sổ", "Account type", "Dòng")
+#: ⭐ Tên cột lấy từ MỘT bản khai (⛔ gõ trần hai tên cột của sao kê trong cùng một tệp ⇒ `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` ĐỎ):
+#: `Currency` = trường 3 của sao kê (`sao_ke.SO_TRUONG`); `Reference number` của dòng PM = cột thứ 2 của `hd.COT_PM_CHI_MUC` (bài `test_a4_soat` ghim hai nơi khớp nhau).
+NHAN_TIEN_TE = SO_TRUONG["3"]
+COT_PM_REF = hd.COT_PM_CHI_MUC[1]
+CCR_NHAN = ("Entity", "Bank", NHAN_TIEN_TE, "Mã TK sổ", "Account type", "Dòng")
 CCR_DONG_ACCOUNTING = ("Accounting — PS Nợ trong ngày", "Accounting — PS Có trong ngày", "Accounting — Ròng trong ngày (Nợ − Có)")
 CCR_DONG_LUY_KE = "Accounting — Lũy kế biến động từ đầu kỳ"
 CCR_DONG_TRONG = ("EBT — số dư cuối ngày (Treasury)", "EBA — số dư cuối ngày (Accounting)", "DIF = Treasury − Accounting")
@@ -759,7 +764,7 @@ def _hinh_a(ctx: Ctx) -> set[str]:
     (iii) `ID PMLine` chỉ MỘT dòng L1 · (iv) chỉ mục `kq_a2["pm"]` có ĐÚNG MỘT dòng PM mang `Reference number` ấy (⛔ 1 bank × N PM = hình B). Thiếu `pm` ⇒ rỗng."""
     ref_n = Counter(d.ref for d in ctx.dongs if d.ref)
     line_n = Counter(d.pm_line for d in ctx.dongs if d.pm_line)
-    pm_n = Counter((canon_ref(_s(r.get("Reference number"))) or _s(r.get("Reference number")).upper()) for r in ctx.k2.get("pm") or [])
+    pm_n = Counter((canon_ref(_s(r.get(COT_PM_REF))) or _s(r.get(COT_PM_REF)).upper()) for r in ctx.k2.get("pm") or [])
     return {d.kg for d in dongs_ghep(ctx) if d.nguon.get(CHU_PM_LINE) == "ENGINE" and ref_n[d.ref] == 1 and line_n[d.pm_line] == 1 and pm_n.get(d.ref, 0) == 1}
 
 

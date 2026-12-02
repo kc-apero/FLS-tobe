@@ -174,6 +174,7 @@ def _gia_kho(monkeypatch, org_tk_le=None, vendor=("VD1",), cdt1=("C1",), cach="t
 
 def test_nap_cau_hinh_4a_dung_hai_tep_700_tu_kho_va_khong_chua_khoa(tmp_path, monkeypatch):
     _gia_kho(monkeypatch, vendor=("VD1", "VD7", "VD1"), cdt1=("C2", "C1"))
+    monkeypatch.setitem(sys.modules, "fls.repo.luat_repo", None)                  # bài này đo HAI tệp ⇒ khoá `luat_repo` (4A3 đã gộp: con trỏ giả ⇒ ValueError)
     cn = _Cn([("HD-API", "Need to Allocate to CFA2", "Method-X"), ("HD-BUT", "need to allocate to cfa2", None), ("HD-KHAC", "No need", "x"), ("", "Need to Allocate to CFA2", "y")])
     p = clg.nap_cau_hinh_4a(cn, tmp_path)
     assert set(p) == {"FLS_4A_MAPPING_MASTER", "FLS_4A_THAM_CHIEU"}

@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import io
+import importlib
 import json
 import os
 import re
@@ -416,9 +417,11 @@ def nap_cau_hinh_4a(cn: Any, tam: Path) -> dict[str, str]:
 
 def nap_luat_4a(cn: Any) -> list[dict]:
     """Rule của A3 từ kho (`fls.repo.luat_repo`, làn 4A3): `DA_DUYET` (GHI Final) + `DE_XUAT` (chỉ gợi ý) — ⛔ `TU_CHOI`. Làn 4A3 CHƯA gộp ⇒ `[]` (A3 chạy
-    không rule; ⛔ ĐỎ vì đó là trạng thái thật của kho). Chữ ký `doc_luat(cn, *, trang_thai)` là GIẢ ĐỊNH (BG-459) — lệch ⇒ `LoiLo` có tên."""
+    không rule; ⛔ ĐỎ vì đó là trạng thái thật của kho). Chữ ký thật `doc_luat(conn, khoi=None, trang_thai=None)` đã ĐO ở `isp/4A3` (a14ee43) — lệch ⇒ `LoiLo` có tên.
+    ⭐ Nạp bằng `importlib.import_module` ⛔ không `from fls.repo import luat_repo`: dạng `from` lấy THUỘC TÍNH của gói (sau khi 4A3 gộp, thuộc tính ấy có thật
+    và đi vòng `sys.modules`) ⇒ bài tiêm giả/`None` bị bỏ qua, chạm mô-đun thật."""
     try:
-        from fls.repo import luat_repo as lr
+        lr = importlib.import_module("fls.repo.luat_repo")
     except ImportError:
         return []
     ra: list[dict] = []
@@ -426,7 +429,7 @@ def nap_luat_4a(cn: Any) -> list[dict]:
         try:
             ra += [dict(x) for x in lr.doc_luat(cn, trang_thai=tt)]
         except TypeError as e:
-            raise LoiLo("CAU_HINH_4A: `luat_repo.doc_luat` chữ ký ≠ (cn, *, trang_thai) — làn 4A3 đổi chữ ký? (GIẢ ĐỊNH ở BG-459)") from e
+            raise LoiLo("CAU_HINH_4A: `luat_repo.doc_luat` chữ ký ≠ (conn, khoi=None, trang_thai=None) — làn 4A3 đổi chữ ký?") from e
     return ra
 
 
