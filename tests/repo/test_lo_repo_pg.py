@@ -254,3 +254,12 @@ def test_ban_THAT_cua_lan_A_B_ho_p100_va_quy_tac_dau_None_la_hop_le(c, ho, qt):
 
 def test_quy_tac_dau_la_chuoi_ngoai_danh_muc_van_bi_chan_du_None_da_hop_le():
     assert any("quy_tac_dau" in x for x in L.kiem_ban(_ban(_vt(), quy_tac_dau="SD-9")))
+
+
+@pytest.mark.parametrize("ho", ["bank", "h1000"])
+def test_ho_co_PS_No_Co_ma_quy_tac_dau_None_van_bi_chan(c, ho):
+    """Orchestrator 02/12: `None` chỉ hợp lệ cho họ ⛔ có cặp Nợ/Có (p100 · fps · plt)."""
+    b = _ban(_vt(), ho=ho, quy_tac_dau=None)
+    assert any("quy_tac_dau" in x for x in L.kiem_ban(b))
+    with pytest.raises(L.LoLa, match="quy_tac_dau"):
+        L.luu_ban_anh_xa(c, b, actor="k")
