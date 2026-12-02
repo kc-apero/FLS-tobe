@@ -36,7 +36,7 @@ khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**
 |---|---|
 | `fls/agent/a2_itl_raw.py` *(mới)* | `dung_itl_raw` · `dung_itl_raw_chi_tiet` (+ danh sách ô "khác AS-IS" có tên) · `noi_plt` · `classifying_khoi` · `khoa_dong` · `KHAC_AS_IS` · `HD_DONG_TONG` · `NHOM_PLT_HD`. Khoá hàng `l1` = chữ cái `CANON_COLS` (⛔ hằng riêng) |
 | `tools/do_a2_voi_raw.py` *(mới)* | đo A2 ↔ L1 AS-IS mọi cột H…AL một kỳ (`--ky`), `--h1000` (A2-07), `--plt` (A2-08), `--liet-ke-tab`. `in_canh` + `sys.excepthook` |
-| `tests/agent/a2_gia.py` · `test_a2_itl_raw.py` · `test_a2_parity_anh.py` · `test_do_a2_voi_raw.py` *(mới)* | RI bịa đúng `RI_*` · 85 · 5 · 20 bài (**110**) |
+| `tests/agent/a2_gia.py` · `test_a2_itl_raw.py` · `test_a2_parity_anh.py` · `test_do_a2_voi_raw.py` *(mới)* | RI bịa đúng `RI_*` · 88 · 5 · 20 bài (**113**) |
 | `fls/agent/hop_dong_4a.py` | ⛔ KHÔNG sửa (chỉ gộp bản của orchestrator) |
 
 ## C · Hình dạng kết quả (đúng `KHOA_KQ_A2`, theo thứ tự)
@@ -44,7 +44,7 @@ khớp **22.610** · lệch có tên **237** · **lệch chưa giải thích 0**
 `l1` · `l1_nguon` · `hang_cho` · `h1000` · `plt` · `plt_phan_bo` · `pm` · `khac_as_is` · `dem`.
 - `l1[i]` khoá = chữ cái canon `A…AL` + `khoa_ghep` · `Sổ` · `Mã TK`; ô ⛔ có = `None`. `l1_nguon[i]` = `{khoa_ghep, A…AL}` → `RI` · `ENGINE` · `H1000` · `PLT` · `TRONG`. `TRONG` = máy ⛔ trả lời (AS-IS `#N/A`) ≠ `RI` + `None` (tra được, ô rỗng).
 - A4 lấy `Classifying` bằng `a2_itl_raw.classifying_khoi(l1[i], l1_nguon[i])` (⛔ có cột riêng trong hợp đồng).
-- `dem` — số đếm, mỗi khoá nói nó đếm gì: `hinh` (đếm **nhóm mã**) · `dong_theo_hinh` (đếm **dòng bank**) · `luat` (4 mã A2) · `khac_as_is_o` (đếm **ô** theo tên chi tiết) · `classifying_ntmi` (dòng) · `h1000_*` · `plt_*` · `pm_chua_duyet_khoa` (băm 16 hex) · `source_thieu_le` (tên Source — chỉ khi chạy THẬT, ⛔ vào repo).
+- `dem` — số đếm, mỗi khoá nói nó đếm gì: `hinh` (đếm **nhóm mã**) · `dong_theo_hinh` (đếm **dòng bank**) · `luat` (4 mã A2) · `khac_as_is_o` (đếm **ô** theo tên chi tiết) · `classifying_ntmi` (dòng) · `h1000_*` · `plt_*` · `pm_chua_duyet_khoa` (băm 16 hex) · `source_thieu_le` (BĂM `h:…` của tên Source — R1-05).
 
 ## D · Trả lời tin orchestrator (09:00–09:05) và GIẢ ĐỊNH còn lại
 
@@ -161,7 +161,7 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 
 | Lệnh | Dòng KẾT nguyên văn |
 |---|---|
-| `pytest tests/agent/test_a2_itl_raw.py tests/agent/test_a2_parity_anh.py tests/agent/test_do_a2_voi_raw.py` | `110 passed` |
+| `pytest tests/agent/test_a2_itl_raw.py tests/agent/test_a2_parity_anh.py tests/agent/test_do_a2_voi_raw.py` | `113 passed` |
 | `pytest tests/agent tests/adapters tests/bao_cao tests/canon tests/ledger` (lượt giữa — trước `noi_plt`) | `1128 passed in 213.85s (0:03:33)` |
 | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
 | `python tools/soi_bang_tuyen.py` | `✅ ban khai KHOP SQL that o ca 59 tuyen` |
@@ -178,9 +178,9 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 1. **A2-08 chỉ có nghĩa SAU A3** (§E3): 4A4 phải gọi `noi_plt` với Payee/tháng Final; trên A3 lý tưởng cũng chỉ khớp 1.459/3.254 dòng MID 3. `pe_cdt1` (RATE) ⛔ đo trên dữ liệu thật — MID 3 ⛔ có cột CDT1 ở RI_PLT, nguồn `pe_cdt1` chưa có (hỏi orchestrator Q2 đã duyệt keyword, nhưng ai cấp dữ liệu?).
 2. **Ảnh PM/PE/PI đủ cột + L1 đủ 38 cột** vẫn chưa đóng băng trong repo (phép đo SA thay; bài offline chỉ S·T). Xin lượt sau.
 3. ~~19 dòng PM ≠ H1000~~ — đã duyệt PM thắng + cờ (§D-3). 4. ~~`MA_KHAC_AS_IS` thiếu mã~~ — đã thêm (§D-6, §D-7).
-5. `R-A2-LE`: `LY_DO_HANG_CHO` ⛔ có mã LE ⇒ ĐỎ chỉ ở `dem["luat"]` + `source_thieu_le`.
+5. `R-A2-LE`: `LY_DO_HANG_CHO` ⛔ có mã LE ⇒ ĐỎ chỉ ở `dem["luat"]` + `source_thieu_le` (băm — tra ngược bằng `bam_ten(<tên Source>)`).
 6. 14 ô kỳ 10 + 5 dòng ảnh = **6 dòng** "AS-IS `#N/A` mà FLS ghép được": đã đo đặc điểm (§E4), nguyên nhân vẫn [Unverified].
-7. `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` ĐỎ vì sàn `MONG_PYTEST_TOAN_BO = 6528` ≠ thu thập **6638** (= 6528 + **110** bài của làn này: `pytest --collect-only` đo @ vòng sửa R1). ⛔ sửa sàn (WO-449 §6) ⇒ orchestrator đặt khi gộp (cộng bài các làn khác).
+7. `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` ĐỎ vì sàn `MONG_PYTEST_TOAN_BO = 6528` ≠ thu thập **6641** (= 6528 + **113** bài của làn này: `pytest --collect-only` đo @ vòng sửa R1). ⛔ sửa sàn (WO-449 §6) ⇒ orchestrator đặt khi gộp (cộng bài các làn khác).
 8. Hiệu năng: 13.153 × 3.909 + H1000 12.074 chạy ≈ vài giây; chưa thử ≥ 10⁵ dòng.
 
 ## K · pytest toàn bộ @ `a00eec2` — phân tích tập đỏ
@@ -202,7 +202,7 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 | R1-02 | `noi_plt` TRẢ thêm `l1` · `l1_nguon` (đã điền `Y`·`AB`·`S`·`T`, nguồn `RULE`/`PLT`) · `khac_as_is["A2-08_PLT_N"]` làm tươi; ⛔ sửa `kq_a2`; ô đã có từ PM/PI ⛔ đổi (`test_R1_02_*` ×2; 2 đột biến ĐỎ) | ĐÃ SỬA |
 | R1-03 | 4 bài diệt 4 đột biến SỐNG: ngoại tệ dung sai 0 · dòng tổng ghi PS Nợ · bank PS Nợ · HD `NIS \| …` cần `.strip()` (`test_R1_03_*`; 4 đột biến ĐỎ) | ĐÃ SỬA |
 | R1-04 | `hd.KHOI_CA_DONG` thay chuỗi `"*"`; bài khoá miền `khoi` | ĐÃ SỬA |
-| R1-05 | Payee / tên Source trong `dem` | **BACKLOG** — tên Source = tên tab và Payee = mã cấu hình có trong fixture (KT2 cho phép "tên tab · mã cấu hình có trong fixture"); `R-A2-LE` đòi "ĐỎ có tên"; A4 `BAO_CAO` chỉ lấy số đếm. Đổi sang băm nếu orchestrator muốn |
+| R1-05 | `dem` và lời lỗi ⛔ mang tên Source (`R \| <số TK>_…`) hay Payee rõ — **orchestrator 13:27: ⛔ backlog, làm ngay**: `bam_ten()` = `h:<10 hex>` (sha256 chuẩn hoá khoảng trắng); `dem["source_thieu_le"]` = danh sách băm; `plt_rate.loi` thay mọi Payee bằng băm (kể cả lời của `phan_bo` — `_giau_payee`, dài trước). Hàng chờ `chi_tiet` ⛔ mang tên (đã soát). Dữ liệu LEDGER (`l1.G`/`Y` · `plt` · `h1000`) vẫn mang Source/Payee/Số CT — là chính sổ ITL, ⛔ phải báo cáo (`test_R1_05_*` ×3; 4 đột biến ĐỎ) | ĐÃ SỬA |
 | R1-06 | công cụ đo ⛔ ghi bản thô ra đĩa (xoá vòng ghi; bản thô chỉ ở RAM); `in_canh` gộp dấu cách/chấm/phẩy giữa hai chữ số trước khi đếm; bài HÀNH VI chạy `do()` với phiên giả: stdout ⛔ mang giá trị/`@`, ⛔ tệp mới (`test_do_chay_hanh_vi_*`; 4 đột biến ĐỎ). Còn kẽ: tên người ⛔ chặn được bằng quy tắc — công cụ chỉ in tên tab/cột/số đếm | ĐÃ SỬA (kẽ tên người ghi nhận) |
 | R1-07 | `_dec` chặn `NaN`/`sNaN`/`Infinity` ⇒ `ValueError` có tên cột, ⛔ giá trị (đột biến ĐỎ) | ĐÃ SỬA |
 | R1-08 | **chốt orchestrator: Cash CÓ vào đếm `n`** (AS-IS GL = 112 + 111) — `chua_payee` đếm cả cash; bài khoá (đột biến ĐỎ) | ĐÃ SỬA |
@@ -212,8 +212,8 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 | R1-12 | công cụ đo có cổng `mong` số hàng thô MỖI tab (L1 14.267 · PM 3.910 · PE 2.957 · PI 3.465 · MM 76 · H1000 12.074 · MID3 3.254 = 408+890+741+1.215): thiếu/thừa ⇒ ĐỎ có số, ⛔ tính kết quả; ghi đè bằng `--mong` sau khi xem. [Inference] lượt 22.414/220 sáng nay là đọc thiếu — cổng này bắt kiểu đó | ĐÃ SỬA |
 | R1-13 | F nhiều bank × 1 PM ⇒ `HANG_CHO_DEF` (trả nhiều lần lệch Σ ⛔ mã dùng lại) — **giữ**; thêm bài khoá | ĐÃ GHIM |
 
-**Đột biến thêm ở vòng sửa:** 9 ở `a2_itl_raw.py` (R03a–d · R07 · R08 · R02a · R02b · R11) + 4 ở công cụ (T1 bỏ gộp dấu · T2 cổng `mong` luôn True · T3 ghi đĩa lại · T4 `AG` nhận tên hàng chờ) = **13/13 ĐỎ**; cộng lượt trước **43/43 ĐỎ**.
+**Đột biến thêm ở vòng sửa:** 9 ở `a2_itl_raw.py` (R03a–d · R07 · R08 · R02a · R02b · R11) + 4 ở công cụ (T1 bỏ gộp dấu · T2 cổng `mong` luôn True · T3 ghi đĩa lại · T4 `AG` nhận tên hàng chờ) = **13/13 ĐỎ**; cộng lượt trước **43/43 ĐỎ**; R1-05 thêm 4 đột biến (S1–S4: tên Source/Payee rõ ở `source_thieu_le` · lời `thiếu PE` · lời `phan_bo` · băm cắt còn 1 hex) = **47/47 ĐỎ**.
 **Số đo SA sau sửa** (`do_a2_voi_raw`, qua cổng `mong`): kỳ 9 `22.847 ô = khớp 22.610 + lệch có tên 237 + chưa giải thích 0`; kỳ 10 `32.178 ô = khớp 32.021 + lệch có tên 157 + chưa giải thích 0`; `--ky 2026-09 --mong L1=14000` ⇒ `[ĐỎ] hàng thô L1: mong 14000 · đọc 14267 · THỪA 267`.
-**Backlog còn:** R1-05 (trên) · 14 ô kỳ 10 nguyên nhân [Unverified] · ảnh PM/PE/PI đủ cột · `pe_cdt1` chưa có nguồn · `--duong-nen` chưa chạy.
+**Backlog còn:** 14 ô kỳ 10 nguyên nhân [Unverified] · ảnh PM/PE/PI đủ cột · `pe_cdt1` chưa có nguồn · `--duong-nen` chưa chạy.
 
 **pytest toàn bộ sau vòng sửa @ `853ab09`:** `15 failed, 6602 passed, 5 skipped, 2 xfailed, 14 errors in 2445.33s (0:40:45)`. Ngoài danh sách nền `duong_nen_bai_do.txt` chỉ còn **3** bài: `tests/staging/test_03_dung_app.py` ×2 (đỏ cả ở nền `b695176` — `git archive` commit ⛔ có trong bản sao nông) và `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` (sàn 6528 ≠ thu thập 6638 = 6528 + 110 — orchestrator đặt sàn khi gộp). `test_01_iam…` và `test_AC9_QUET…` (lượt trước) **hết đỏ**. `--duong-nen` vẫn CHƯA chạy.

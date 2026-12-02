@@ -10,6 +10,7 @@ import copy
 import importlib.util
 import pathlib
 import random
+import re
 import sys
 from decimal import Decimal
 
@@ -495,7 +496,8 @@ def test_A2_08_RATE_qua_phan_bo_KS_AL_va_cdt1_duy_nhat_dien_T():
 def test_A2_08_RATE_loi_co_ten_khi_tong_PE_bang_0_khong_im():
     rows = [g.plt("VD-1-202608-No1", "VD-1", pe_amt="0", pm_amt="100")]
     kq = chay(_plt_ri(n_bank=1, plt_rows=rows), pe_cdt1={("VD-1", "202608"): {"CDT-A": Decimal("0")}})
-    assert kq["dem"]["plt_rate"]["loi"] and "VD-1" in kq["dem"]["plt_rate"]["loi"][0]
+    loi = kq["dem"]["plt_rate"]["loi"]
+    assert loi and a2.bam_ten("VD-1") in loi[0] and "VD-1" not in loi[0]          # R1-05: Payee ⛔ rõ — chỉ mã băm
 
 
 def test_A2_08_noi_plt_sau_A3_dung_Payee_thang_Final_khong_de_len_PM_PI():
@@ -767,3 +769,37 @@ def test_R1_13_F_nhieu_bank_1_PM_la_HANG_CHO_DEF_khong_phai_ma_dung_lai():     #
                    p100=[g.pm("P1", "FTM1", 5000000)]))
     assert {x["ly_do"] for x in kq["hang_cho"]} == {"HINH_F"}
     assert len(kq["khac_as_is"]["A2-02_HANG_CHO_DEF"]) == 2 and kq["khac_as_is"]["A2-02_MA_DUNG_LAI"] == []
+
+
+# R1-05 — `dem` và mọi lời lỗi/báo cáo ⛔ mang tên Source (= số TK) hay Payee rõ ────────────────────────
+def _het_ten(obj, ten_cam):
+    van = repr(obj)
+    return [t for t in ten_cam if t in van]
+
+
+def test_R1_05_bam_ten_xac_dinh_dang_h_10_hex_khong_lo_ten():
+    h = a2.bam_ten("R | 1234567890_VND")
+    assert h == a2.bam_ten("R | 1234567890_VND") and re.fullmatch(r"h:[0-9a-f]{10}", h) and "1234567890" not in h
+    assert a2.bam_ten("A") != a2.bam_ten("B")
+
+
+def test_R1_05_dem_khong_chua_ten_Source_va_Payee_ro_o_moi_khoa():
+    rows = [g.plt("VD-1-202608-No1", "VD-1", pe_amt="0", pm_amt="100")]                 # Σ PE = 0 ⇒ LoiPhanBo có tên vendor
+    r = _plt_ri(n_bank=1, plt_rows=rows)
+    r["bank"] += [g.tien("FTN1", co=1, tk="R | SOTK123456_VND"), g.tien("FTN2", co=1, tk="R | SOTK123456_VND")]
+    kq = chay(r, pe_cdt1={("VD-1", "202608"): {"CDT-A": Decimal("0")}})
+    assert kq["dem"]["plt_rate"]["loi"] and kq["dem"]["so_source_thieu_le"] == 1       # mẫu số ≠ 0 (Đ3): Source thiếu + lỗi RATE CÓ
+    assert _het_ten(kq["dem"], ["SOTK123456", "R | SOTK", "VD-1"]) == []
+    assert kq["dem"]["source_thieu_le"] == [a2.bam_ten("R | SOTK123456_VND")]
+    pe_thieu = chay(_plt_ri(n_bank=1, plt_rows=[g.plt("VD-1-202608-No1", "VD-1")]), pe_cdt1={("VD-ZZ", "202608"): {"C": Decimal("1")}})
+    assert _het_ten(pe_thieu["dem"], ["VD-1", "VD-ZZ"]) == [] and pe_thieu["dem"]["plt_rate"]["loi"]   # nhánh "thiếu PE theo CDT1"
+
+
+def test_R1_05_hang_cho_chi_tiet_va_noi_plt_dem_cung_khong_lo_ten():
+    rows = [g.plt("VD-1-202608-No1", "VD-OTHER", pe_amt="0", pm_amt="100")]
+    kq = chay(g.ri(bank=[g.tien("FTT0", co=100, tk="R | SOTK123456_VND")], p=rows), mm={"R | SOTK123456_VND": g.LE})
+    k = kq["l1"][0]["khoa_ghep"]
+    sau = a2.noi_plt(kq, rows, {k: ("VD-1", "202608")}, pe_cdt1={("VD-1", "202608"): {"CDT-A": Decimal("0")}})
+    for ra in (sau["hang_cho"], sau["dem"]):
+        assert _het_ten(ra, ["SOTK123456", "VD-1", "VD-OTHER"]) == [], ra
+    assert sau["dem"]["plt_rate"]["loi"]

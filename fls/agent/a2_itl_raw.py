@@ -140,6 +140,12 @@ def khoa_dong(so_ct: Any, no: Any, co: Any, tk: Any, cur: Any) -> str:
     return hashlib.sha256(json.dumps(phan, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
+def bam_ten(ten: Any) -> str:
+    """`h:<10 hex>` — mã băm xác định của MỘT tên (Source `R | <số TK>_…` · Payee). `dem` · lời lỗi · báo cáo ⛔ mang tên rõ (R1-05, C-04):
+    chỉ số đếm hoặc mã này; người cần tra ngược băm TÊN họ có trong tay (`bam_ten("…") == mã`)."""
+    return "h:" + hashlib.sha256(" ".join(str(ten).split()).encode("utf-8")).hexdigest()[:10]
+
+
 def _dem_cot(ri_ho: Sequence[Mapping[str, Any]], ho: str, cot: Iterable[str]) -> None:
     if not ri_ho:
         return
@@ -290,7 +296,7 @@ def dung_itl_raw_chi_tiet(ri: Mapping[str, Sequence[Mapping[str, Any]]], mapping
         else:
             h["AG"], ng["AG"] = _c(le), "RI"
         _le_phan_nhan(h, ng)
-    dem["so_source_thieu_le"], dem["source_thieu_le"] = len(thieu_src), sorted(thieu_src)
+    dem["so_source_thieu_le"], dem["source_thieu_le"] = len(thieu_src), sorted(bam_ten(t) for t in thieu_src)   # R1-05: ⛔ tên Source (= số TK)
 
     # ── A2-07 H1000 · A2-08 PLT — chỉ điền ô TRỐNG, ⛔ đè PM ──
     h1000_ra = _h1000(ri.get("h1000") or [], dong, hang, nguon, dem, cho)
@@ -609,6 +615,13 @@ def _noi_nhom(nhom, mid3, dong, hang, nguon, cho, ra, da_khop, linked) -> None:
                 hang[k]["S"], nguon[k]["S"] = hd_nhom, "PLT"
 
 
+def _giau_payee(van: str, payee: Iterable[str]) -> str:
+    """Thay mọi Payee xuất hiện trong lời lỗi của `phan_bo` bằng mã băm (dài trước — ⛔ `VD-1` ăn một phần `VD-10`). R1-05."""
+    for p in sorted(payee, key=len, reverse=True):
+        van = van.replace(p, bam_ten(p))
+    return van
+
+
 def _rate(linked, hang, nguon, dem, pe_cdt1) -> list[dict[str, str]]:
     """RATE_cdt = PE_cdt ÷ Σ PE theo Vendor-tháng — qua `fls.bao_cao.phan_bo.chia_nen_tang` (⛔ chép) + `KS.AL`."""
     o: dict[tuple[str, str], Decimal] = defaultdict(lambda: Decimal(0))
@@ -619,7 +632,7 @@ def _rate(linked, hang, nguon, dem, pe_cdt1) -> list[dict[str, str]]:
         p[(payee, th)] += _dec(r.get("PM Amount"), "PM Amount")
     dung = {k for k in o if k in pe_cdt1}
     for k in sorted(set(o) - dung):
-        loi.append(f"{k[0]} · {k[1]}: ⛔ có PE theo CDT1 để chia RATE")
+        loi.append(f"{bam_ten(k[0])} · {k[1]}: ⛔ có PE theo CDT1 để chia RATE")
     pe = {k: dict(pe_cdt1[k]) for k in sorted(dung)}
     cdt = tuple(sorted({c for d in pe.values() for c in d}))
     rate: dict[tuple[str, str], dict[str, Decimal]] = {}
@@ -634,7 +647,7 @@ def _rate(linked, hang, nguon, dem, pe_cdt1) -> list[dict[str, str]]:
             rate, kq_chia = kq.rate, kq.chia
             dem["plt_rate"]["vendor_thang"] = len(kq.chia)
         except LoiPhanBo as e:
-            loi.extend(e.ly_do)
+            loi.extend(_giau_payee(x, {k[0] for k in o}) for x in e.ly_do)
     dem["plt_rate"]["loi"] = loi
     phan_bo = [{"Mã đối tác (ID Payee)": k[0], "yyyymm": k[1], "cdt1": c, "pe": format(o[k], "f"), "pm": format(p[k], "f"),
                 "chia_pe": format(kq_chia[k][c][0], "f"), "chia_pm": format(kq_chia[k][c][1], "f")}
