@@ -1406,6 +1406,43 @@ NAP_CSV: dict[str, Callable[..., Any]] = {}
 _KHOA_NHAN = ("ket", "ho", "hang_tieu_de", "van_tay_khuon", "ten_cot_goc", "luat", "cot_khac")
 _KET_CAN_ANH_XA = ("KHUON_MOI", "DO")       # chặn `chay`
 _ID_TOI_DA = 2 ** 62
+#: ⭐ R1-04 (`C0212-R1-04`): hạn của MỘT bước Job (phút) = `--task-timeout=1800s` của `tools/staging/13_job_lo.sh` (đọc 02/12). Sự kiện cuối là
+#:   `CHO_*`/`CHAY` CŨ hơn hạn ⇒ Job coi như CHẾT cứng (⛔ kịp ghi `LOI`): `de-xuat`/`chay` ghi `LOI{luat:QUA_HAN}` rồi cho kích lại.
+HAN_JOB_PHUT = 30
+_DANG_CHO = ("CHO_DE_XUAT", "CHO_CHAY", "CHAY")
+
+
+def _bay_gio():
+    """Đồng hồ của cửa (UTC, có múi) — MỘT chỗ để bài đặt đồng hồ giả (`monkeypatch.setattr(xu_ly, "_bay_gio", …)`)."""
+    import datetime as _dt
+    return _dt.datetime.now(_dt.timezone.utc)
+
+
+def _het_han(d: dict[str, Any]) -> tuple[bool, int | None]:
+    """`(quá hạn?, tuổi phút)` của dòng sự kiện CUỐI khi trạng thái là `CHO_*`/`CHAY`; trạng thái khác ⇒ `(False, None)`."""
+    if d["trang_thai"] not in _DANG_CHO or not d["su_kien"]:
+        return False, None
+    tuoi = (_bay_gio() - d["su_kien"][-1]["luc"]).total_seconds() / 60
+    return tuoi > HAN_JOB_PHUT, int(tuoi)
+
+
+def _ghi_neu_het_han(yc: "YeuCau", d: dict[str, Any], *, actor: str) -> None:
+    """Job chết cứng ⇒ ghi `LOI{buoc, luat:QUA_HAN, tuoi_phut}` (chỉ-thêm) để lô thoát CHO_*/CHAY; ⛔ làm gì nếu chưa hết hạn."""
+    het, tuoi = _het_han(d)
+    if het:
+        buoc = "de_xuat" if d["trang_thai"] == "CHO_DE_XUAT" else "chay"
+        lor.them_su_kien(yc.conn, d["lo_id"], "LOI", {"buoc": buoc, "luat": "QUA_HAN", "tuoi_phut": tuoi}, actor=actor)
+        d["trang_thai"], d["buoc_loi"] = "LOI", buoc
+
+
+def _ma_job_ngan(r: Any) -> str | None:
+    """R1-07: CHỈ tên lần chạy NGẮN (đoạn sau `/executions/`); `dict` của D ⇒ khoá `execution`; số/lạ ⇒ `None` (⛔ lộ project/vùng)."""
+    if isinstance(r, dict):
+        r = r.get("execution")
+    if not isinstance(r, str) or not r:
+        return None
+    ten = r.rsplit("/executions/", 1)[-1] if "/executions/" in r else r.rsplit("/", 1)[-1]
+    return ten if _re.fullmatch(r"[A-Za-z0-9._-]{1,80}", ten) else None
 
 
 @dataclass(frozen=True)
@@ -1468,7 +1505,7 @@ def _doi_chieu_thu(chuan_hoa, doi_chieu, nd: bytes, ban: dict) -> dict[str, Any]
         csv_ri, dc = chuan_hoa(nd, ban)
     except Exception as e:                                                  # noqa: BLE001
         return {"ket": "DO", "luat": [f"CHUAN-HOA-LOI: {type(e).__name__}"], "so_dong_goc": None, "so_dong_ri": None,
-                "so_dong_rong": None, "sigma": None}
+                "so_dong_rong": None, "sigma": None, "canh_bao": []}
     luat = [str(x) for x in (dc.get("luat") or [])]
     ket = dc.get("ket")
     if ket not in ("XANH", "DO"):
@@ -1480,8 +1517,20 @@ def _doi_chieu_thu(chuan_hoa, doi_chieu, nd: bytes, ban: dict) -> dict[str, Any]
             luat += [str(x) for x in (dc2.get("luat") or [])] or [f"DOI-CHIEU-DOC-LAP: {dc2.get('ket')!r}"]
     except Exception as e:                                                  # noqa: BLE001
         ket, luat = "DO", luat + [f"DOI-CHIEU-DOC-LAP-LOI: {type(e).__name__}"]
+    # ⭐ R1-01: `canh_bao` (W-SO-MO-HO — ô số mơ hồ `1.234` bị coi là NGHÌN) KHÔNG đỏ nhưng người duyệt PHẢI thấy trước khi chạy.
     return {"ket": ket, "luat": list(dict.fromkeys(luat)), "so_dong_goc": dc.get("so_dong_goc"),
-            "so_dong_ri": dc.get("so_dong_ri"), "so_dong_rong": dc.get("so_dong_rong"), "sigma": dc.get("sigma")}
+            "so_dong_ri": dc.get("so_dong_ri"), "so_dong_rong": dc.get("so_dong_rong"), "sigma": dc.get("sigma"),
+            "canh_bao": [dict(x) for x in (dc.get("canh_bao") or []) if isinstance(x, dict)]}
+
+
+def _gop_canh_bao(ds: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Gộp cảnh báo của NHIỀU tệp cùng khuôn: cùng `(ma, cot)` ⇒ cộng `so_o`. Thứ tự tất định."""
+    gop: dict[tuple[Any, Any], int] = {}
+    for d in ds:
+        for x in d:
+            k = (x.get("ma"), x.get("cot"))
+            gop[k] = gop.get(k, 0) + int(x.get("so_o") or 0)
+    return [{"ma": m, "cot": c, "so_o": n} for (m, c), n in sorted(gop.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1])))]
 
 
 def ds_lo(yc: YeuCau):
@@ -1538,6 +1587,7 @@ def _anh_xa_cua_lo(yc: YeuCau, tep: list[dict[str, Any]], tep_noi: dict[int, byt
             doi = dict(theo[0][1])
             doi["ket"] = "XANH" if all(x[1]["ket"] == "XANH" for x in theo) else "DO"
             doi["luat"] = list(dict.fromkeys(l for x in theo for l in x[1]["luat"]))
+            doi["canh_bao"] = _gop_canh_bao([x[1]["canh_bao"] for x in theo])
             doi["theo_tep"] = [{"ten": n, "ket": x["ket"]} for n, x in theo]
         ra.append({"van_tay": vt, "ket_nhan": nhan_theo_tep[ts[0]["tep_id"]]["ket"], "ten_tep": [t["ten"] for t in ts],
                    "ten_cot_goc": nhan_theo_tep[ts[0]["tep_id"]]["ten_cot_goc"],
@@ -1554,6 +1604,8 @@ def mot_lo(yc: YeuCau):
         d = lor.doc_lo(yc.conn, lo_id)
     except lor.KhongCoLo as e:
         raise _dich_lo(e) from e
+    d["qua_han"], d["tuoi_phut"] = _het_han(d)
+    d["han_phut"] = HAN_JOB_PHUT
     if _co(yc.q, yc.than, "nhe"):
         d["anh_xa"] = []
         return d, "flash"
@@ -1576,10 +1628,13 @@ def _goi_job(yc: YeuCau, lo_id: int, buoc: str, *, actor: str) -> str | None:
     try:
         r = yc.goi_job(lo_id, buoc)
     except Exception as e:                                                  # noqa: BLE001
+        if type(e).__name__ == "ChuaCauHinhJob":      # R1-02: theo TÊN lớp (`fls.api` ⛔ import `fls.agent`); `str(e)` chỉ mang TÊN biến (D)
+            lor.them_su_kien(yc.conn, lo_id, "LOI", {"buoc": buoc, "luat": "FLS-JOB-CHUA-CAU-HINH"}, actor=actor)
+            raise LoiCua("FLS-JOB-CHUA-CAU-HINH", str(e)[:300]) from None
         lor.them_su_kien(yc.conn, lo_id, "LOI", {"buoc": buoc, "luat": "FLS-JOB-LOI", "loai_loi": type(e).__name__},
                          actor=actor)
         raise LoiCua("FLS-JOB-LOI", f"goi Job `{buoc}` cho lo {lo_id} no ({type(e).__name__}) — da ghi su kien LOI") from None
-    return None if r is None else str(r)[:200]
+    return _ma_job_ngan(r)
 
 
 def de_xuat(yc: YeuCau):
@@ -1588,6 +1643,7 @@ def de_xuat(yc: YeuCau):
     lo_id = _id(yc, "lo_id")
     try:
         goc = lor.tep_goc_cua_lo(yc.conn, lo_id)
+        d = lor.doc_lo(yc.conn, lo_id)
     except lor.KhongCoLo as e:
         raise _dich_lo(e) from e
     da_duyet = lor.ban_da_duyet(yc.conn)
@@ -1597,6 +1653,7 @@ def de_xuat(yc: YeuCau):
         raise LoiCua("FLS-LO-KHONG-CAN-DE-XUAT", f"lo {lo_id} ({len(goc)} tep goc) ⛔ co tep nao la KHUON_MOI")
     if yc.goi_job is None:
         raise LoiCua("FLS-JOB-CHUA-CAU-HINH", "cua ⛔ duoc cap ham goi Job `de_xuat` (`goi_job`)")
+    _ghi_neu_het_han(yc, d, actor=yc.actor)          # R1-04: Job chết cứng ⇒ LOI QUA_HAN rồi cho kích lại
     return {"buoc": "de_xuat", "ma_job": _goi_job(yc, lo_id, "de_xuat", actor=yc.actor), "tep_moi": moi}, "flash"
 
 
@@ -1627,8 +1684,10 @@ def duyet_anh_xa(yc: YeuCau):
         raise LoiCua("FLS-LO-KHUON-LA", f"lo {lo_id} ⛔ co tep nao mang khuon {vt[:12]}…")
     do: list[str] = []
     luat: list[str] = []
+    canh_bao: list[list[dict[str, Any]]] = []
     for g in cua_khuon:
         r = _doi_chieu_thu(ch, dc, g["noi_dung"], ban)
+        canh_bao.append(r["canh_bao"])
         if r["ket"] != "XANH":
             do.append(g["ten"])
             luat += r["luat"]
@@ -1641,7 +1700,7 @@ def duyet_anh_xa(yc: YeuCau):
         lor.them_su_kien(yc.conn, lo_id, "DUYET", {"van_tay": vt, "phien_ban": pb}, actor=yc.actor)
     except (lor.LoLa, lor.KhongCoLo) as e:
         raise _dich_lo(e) from e
-    return {"van_tay": vt, "phien_ban": pb, "trang_thai": "DA_DUYET"}, "flash"
+    return {"van_tay": vt, "phien_ban": pb, "trang_thai": "DA_DUYET", "canh_bao": _gop_canh_bao(canh_bao)}, "flash"
 
 
 def chay_lo(yc: YeuCau):
@@ -1655,6 +1714,7 @@ def chay_lo(yc: YeuCau):
         raise _dich_lo(e) from e
     if not goc:
         raise LoiCua("FLS-LO-RONG", f"lo {lo_id} chua co tep goc nao — ⛔ co gi de chay")
+    _ghi_neu_het_han(yc, d, actor=yc.actor)          # R1-04 (CHỈ ghi khi quá hạn); sau đó trạng thái = LOI ⇒ ⛔ chặn DANG-CHAY
     if d["trang_thai"] in ("CHO_CHAY", "CHAY"):
         raise LoiCua("FLS-LO-DANG-CHAY", f"lo {lo_id} dang o trang thai {d['trang_thai']} — cho XONG/LOI roi chay lai")
     nhan = _ham_nap_csv("nhan")

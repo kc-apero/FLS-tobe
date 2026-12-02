@@ -494,14 +494,20 @@ def test_tai_ve_tep_text_csv_Content_Disposition_dung_byte():
 
 
 def test_tai_ve_ten_tep_doc_hai_khong_chen_header():
+    """R1-06: khẳng định DƯƠNG (⛔ `or True`): bản ASCII chỉ gồm `[A-Za-z0-9._-]` ⇒ `"` · `;` không chèn được tham số;
+    `filename*` giải mã ra ĐÚNG tên gốc. Đột biến `an = ten` (tên thô) phải làm bài ĐỎ."""
+    import re
+    import urllib.parse
     with _may() as (m, _):
         lo = tao(m)
-        # `ten` chặn ký tự điều khiển ở repo ⇒ chèn header qua tên là ⛔ vào được; dấu `"` và ký tự lạ phải được thoát
         _, j = tai(m, lo, 'a"b;c ñ.csv', b"x,y\n")
         s, d, h = goi(m, "GET", f"/lo/{lo}/tep/{j['data']['tep_id']}", tho=True)
         cd = h["Content-Disposition"]
-        assert s == 200 and '"b' not in cd.split("filename*=")[0].replace('filename="', "", 1).rstrip('"').replace("_", "") or True
-        assert "\r" not in cd and "\n" not in cd and "filename*=UTF-8''" in cd
+        assert s == 200 and "\r" not in cd and "\n" not in cd
+        mo = re.fullmatch(r"attachment; filename=\"([^\"]*)\"; filename\*=UTF-8''(\S+)", cd)
+        assert mo, cd
+        assert re.fullmatch(r"[A-Za-z0-9._-]+", mo.group(1)), mo.group(1)
+        assert urllib.parse.unquote(mo.group(2)) == 'a"b;c ñ.csv'
 
 
 def test_tai_ve_loi_co_ten_tep_la_404_tep_cua_lo_khac_404_id_khong_phai_so_400():
@@ -522,3 +528,143 @@ def test_moi_tuyen_lo_khong_the_401():
         c = http.client.HTTPConnection(*m.server_address, timeout=10)
         c.request("GET", V + "/lo")
         assert c.getresponse().status == 401
+
+
+# ══ VÒNG SỬA SAU R1 (KQ-425) ═══════════════════════════════════════════════════════════════════════════════════════
+def test_R1_01_canh_bao_cua_A_duoc_giu_o_GET_lo_cong_theo_tep_va_o_duyet():
+    with _may() as (m, _):
+        lo = tao(m)
+        a, b = MOI_1 + b"1\n", MOI_1 + b"2\n"                                   # hai tệp CÙNG khuôn (cùng hàng tiêu đề)
+        tai(m, lo, "a.csv", a)
+        tai(m, lo, "b.csv", b)
+        ban = ban_cho(MOI_1, ly_do={"CANH_BAO": "giả lập số mơ hồ"})
+        # chưa duyệt: bản đề xuất phải có sẵn để GET thấy — duyệt sinh bản; kiểm ở phản hồi duyệt rồi ở GET
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{_van_tay(MOI_1)}/duyet", {"ban": ban})
+        assert s == 201 and j["data"]["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 2}], j       # cộng 2 tệp
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert d["anh_xa"][0]["doi_chieu"]["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 2}]
+        assert d["anh_xa"][0]["doi_chieu"]["ket"] == "XANH"                           # cảnh báo ⛔ chặn
+
+
+def test_R1_01_ban_khong_canh_bao_thi_canh_bao_la_danh_sach_rong_khong_thieu_khoa():
+    with _may() as (m, _):
+        lo = tao(m)
+        tai(m, lo, "a.csv", MOI_1)
+        s, j = goi(m, "POST", f"/lo/{lo}/anh-xa/{_van_tay(MOI_1)}/duyet", {"ban": ban_cho(MOI_1)})
+        assert s == 201 and j["data"]["canh_bao"] == []                               # Đ3: rỗng là KẾT QUẢ, ⛔ vắng khoá
+        assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["anh_xa"][0]["doi_chieu"]["canh_bao"] == []
+
+
+class ChuaCauHinhJob(RuntimeError):
+    """Cùng TÊN lớp với `fls.agent.goi_job.ChuaCauHinhJob` (cửa nhận theo tên: `fls.api` ⛔ import `fls.agent`)."""
+
+
+def test_R1_02_Job_chua_cau_hinh_503_co_ten_bien_va_van_ghi_LOI_de_lo_khong_ket():
+    job = JobGia()
+    job.loi = ChuaCauHinhJob("thiếu biến cấu hình Job: FLS_STG_PROJECT, FLS_JOB_LO")
+    with _may(goi_job=job) as (m, _):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
+        assert (s, j["error"]["code"]) == (503, "FLS-JOB-CHUA-CAU-HINH")
+        assert "FLS_STG_PROJECT" in j["error"]["detail"] and "FLS_JOB_LO" in j["error"]["detail"]
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert d["trang_thai"] == "LOI" and d["buoc_loi"] == "chay"                    # ⛔ kẹt ở CHO_CHAY
+        assert d["su_kien"][-1]["chi_tiet"]["luat"] == "FLS-JOB-CHUA-CAU-HINH"
+        job.loi = None
+        assert goi(m, "POST", f"/lo/{lo}/chay", {})[0] == 202                          # sửa biến xong ⇒ chạy lại được
+
+
+def test_R1_02_loi_goi_Job_khac_van_502():
+    job = JobGia()
+    job.loi = RuntimeError("mạng đứt")
+    with _may(goi_job=job) as (m, _):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
+        assert (s, j["error"]["code"]) == (502, "FLS-JOB-LOI")
+
+
+def test_R1_03_hinh_sigma_cua_ban_gia_la_tap_con_hinh_cua_ham_THAT():
+    """Bản giả ⛔ được bịa hình (R1-03: `{no:{goc,ri}}` ≠ thật): khoá `sigma` của giả ⊆ khoá `_sigma` THẬT của làn A."""
+    from decimal import Decimal as D
+    from fls.nap_csv.doi_chieu_tep import _sigma
+    that = set(_sigma("bank", D("1"), D("2"), D("1"), D("2"))) | set(_sigma("p100", D("1"), D("2"), D("1"), D("2")))
+    gia = set(gia_chuan_hoa(b"x", {})[1]["sigma"])
+    assert gia and gia <= that, (gia, that)
+
+
+class _DongHo:
+    """Đồng hồ GIẢ của cửa: `xu_ly._bay_gio` trả thật + `lech` phút."""
+
+    def __init__(self, monkeypatch, phut: float):
+        import datetime as dt
+        monkeypatch.setattr(xu_ly, "_bay_gio", lambda: dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=phut))
+
+
+def test_R1_04_han_job_30_phut_bang_task_timeout_cua_Job():
+    assert xu_ly.HAN_JOB_PHUT == 30                                                    # `13_job_lo.sh`: --task-timeout=1800s
+
+
+def test_R1_04_chua_het_han_van_409_het_han_thi_ghi_LOI_QUA_HAN_roi_cho_kich_lai(monkeypatch):
+    with _may() as (m, job):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        assert goi(m, "POST", f"/lo/{lo}/chay", {})[0] == 202                           # đang CHO_CHAY
+        _DongHo(monkeypatch, 29)
+        d = goi(m, "GET", f"/lo/{lo}")[1]["data"]
+        assert d["qua_han"] is False and d["han_phut"] == 30
+        s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
+        assert (s, j["error"]["code"]) == (409, "FLS-LO-DANG-CHAY") and len(job.goi) == 1
+        _DongHo(monkeypatch, 31)
+        assert goi(m, "GET", f"/lo/{lo}")[1]["data"]["qua_han"] is True
+        s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
+        assert s == 202 and len(job.goi) == 2
+        sk = goi(m, "GET", f"/lo/{lo}")[1]["data"]["su_kien"]
+        loai = [x["loai"] for x in sk]
+        assert loai[-3:] == ["CHO_CHAY", "LOI", "CHO_CHAY"], loai
+        assert sk[-2]["chi_tiet"] == {"buoc": "chay", "luat": "QUA_HAN", "tuoi_phut": sk[-2]["chi_tiet"]["tuoi_phut"]}
+        assert sk[-2]["chi_tiet"]["tuoi_phut"] >= 30
+
+
+def test_R1_04_de_xuat_het_han_cung_ghi_QUA_HAN_va_lo_dang_XONG_khong_bi_dong_vao(monkeypatch):
+    with _may() as (m, job):
+        lo = tao(m)
+        tai(m, lo, "a.csv", MOI_1)
+        assert goi(m, "POST", f"/lo/{lo}/de-xuat", {})[0] == 202
+        _DongHo(monkeypatch, 31)
+        assert goi(m, "POST", f"/lo/{lo}/de-xuat", {})[0] == 202
+        loai = [x["loai"] for x in goi(m, "GET", f"/lo/{lo}")[1]["data"]["su_kien"]]
+        assert loai[-3:] == ["CHO_DE_XUAT", "LOI", "CHO_DE_XUAT"], loai
+        lo2 = tao(m)
+        tai(m, lo2, "ri.csv", RI)
+        with psycopg.connect(dsn_test(), autocommit=True) as c:
+            L.them_su_kien(c, lo2, "XONG", {}, actor="job")
+        assert goi(m, "GET", f"/lo/{lo2}")[1]["data"]["qua_han"] is False                # XONG cũ ⛔ phải "quá hạn"
+
+
+def test_R1_07_ma_job_chi_la_ten_lan_chay_ngan_khong_lo_project():
+    class JobDict:
+        def __call__(self, lo_id, buoc):
+            return {"thao_tac": "projects/du-an-bi-mat/locations/vung-x/operations/op-1",
+                    "execution": "projects/du-an-bi-mat/locations/vung-x/jobs/fls-staging-lo/executions/fls-staging-lo-abc12"}
+    with _may(goi_job=JobDict()) as (m, _):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        s, j = goi(m, "POST", f"/lo/{lo}/chay", {})
+        assert s == 202 and j["data"]["ma_job"] == "fls-staging-lo-abc12"
+        assert "du-an-bi-mat" not in json.dumps(j) and "projects" not in json.dumps(j)
+    class JobChuoiDai:
+        def __call__(self, lo_id, buoc):
+            return "projects/p/locations/r/jobs/j/executions/j-xyz99"
+    with _may(goi_job=JobChuoiDai()) as (m, _):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        assert goi(m, "POST", f"/lo/{lo}/chay", {})[1]["data"]["ma_job"] == "j-xyz99"
+    class JobLa:
+        def __call__(self, lo_id, buoc):
+            return 12345
+    with _may(goi_job=JobLa()) as (m, _):
+        lo = tao(m)
+        tai(m, lo, "ri.csv", RI)
+        assert goi(m, "POST", f"/lo/{lo}/chay", {})[1]["data"]["ma_job"] is None             # ⛔ số/dict lạ ⇒ bỏ

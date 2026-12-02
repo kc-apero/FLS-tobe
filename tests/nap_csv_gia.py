@@ -24,7 +24,8 @@ def gia_nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict) -> dict:
 
 def gia_chuan_hoa(noi_dung: bytes, ban: dict):
     do = "EP_DO" in (ban.get("ly_do") or {})
-    return "csv-ri-gia", {"ket": "DO" if do else "XANH", "luat": ["R-ANHXA-05"] if do else [], "so_dong_goc": 3, "so_dong_ri": 3,
+    cb = [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 1}] if "CANH_BAO" in (ban.get("ly_do") or {}) else []
+    return "csv-ri-gia", {"ket": "DO" if do else "XANH", "canh_bao": cb, "luat": ["R-ANHXA-05"] if do else [], "so_dong_goc": 3, "so_dong_ri": 3,
                           "so_dong_rong": 0, "sigma": {"no_mong": "10.00", "co_mong": "7.50", "no_ri": "10.00", "co_ri": "7.50"}}
 
 

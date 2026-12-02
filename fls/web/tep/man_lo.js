@@ -361,6 +361,19 @@ const LO = (function () {
     k.appendChild(qt);
     if ((b.bo || []).length) _ghi(k, 'Cột gốc bị bỏ: ' + b.bo.join(', ') + '.');
     _ve_sigma(k, dc);
+    if ((dc.canh_bao || []).length) {       /* R1-01: cảnh báo KHÔNG đỏ — hiện TRÊN nút Duyệt, ⛔ khoá nút */
+      const w = _c('div', 'note warn');
+      w.dataset.khoi = 'canh-bao';
+      w.appendChild(_c('b', null, 'Ô số mơ hồ — kiểm lại trước khi duyệt:'));
+      const wl = _c('ul');
+      dc.canh_bao.forEach(function (x) {
+        wl.appendChild(_c('li', null, x.ma === 'W-SO-MO-HO'
+          ? 'Cột ' + _x(x.cot) + ': ' + _x(x.so_o) + ' ô dạng 1.234 đang được coi là nghìn (' + x.ma + ').'
+          : _x(x.ma) + ' — cột ' + _x(x.cot) + ', ' + _x(x.so_o) + ' ô.'));
+      });
+      w.appendChild(wl);
+      k.appendChild(w);
+    }
     if (dc.ket !== 'XANH') {
       const n = _c('div', 'note crit');
       n.dataset.khoi = 'luat-do';
@@ -374,7 +387,7 @@ const LO = (function () {
     const da_duyet = ax.trang_thai === 'DA_DUYET';
     const nut = _nut(da_duyet ? 'Đã duyệt' : 'Duyệt ánh xạ này', 'pri lo-duyet', function () { _duyet(d.lo_id, ax, nut, k); });
     nut.disabled = da_duyet || dc.ket !== 'XANH';
-    if (nut.disabled && !da_duyet) nut.title = 'Đối chiếu đang ĐỎ — sửa bản ánh xạ hoặc đổi tệp trước khi duyệt';
+    if (nut.disabled && !da_duyet) nut.title = 'Đối chiếu đang ĐỎ — Đề xuất ánh xạ lại hoặc đổi tệp trước khi duyệt';
     k.appendChild(nut);
     pad.appendChild(k);
   }
@@ -403,19 +416,21 @@ const LO = (function () {
     const goc = d.tep.filter(t => t.vai === 'goc');
     const chua = goc.filter(t => t.nhan && (t.nhan.ket === 'KHUON_MOI' || t.nhan.ket === 'DO'));
     const moi = goc.filter(t => t.nhan && t.nhan.ket === 'KHUON_MOI');
-    const dang = DANG_CHAY.indexOf(d.trang_thai) >= 0;
+    const dang = DANG_CHAY.indexOf(d.trang_thai) >= 0 && !d.qua_han;     // R1-04: quá hạn ⇒ cho bấm lại
     const row = _c('div');
     row.style.display = 'flex';
     row.style.gap = '10px';
     row.style.flexWrap = 'wrap';
     const dx = _nut('Đề xuất ánh xạ', 'lo-de-xuat', function () { _hanh_dong(pad, d.lo_id, '/de-xuat', dx); });
-    dx.disabled = !moi.length || d.trang_thai === 'CHO_DE_XUAT';
+    dx.disabled = !moi.length || (d.trang_thai === 'CHO_DE_XUAT' && !d.qua_han);
     const ch = _nut('Chạy lô', 'pri lo-chay', function () { _hanh_dong(pad, d.lo_id, '/chay', ch); });
     ch.disabled = !goc.length || chua.length > 0 || dang;
     row.appendChild(dx);
     row.appendChild(ch);
     pad.appendChild(row);
-    if (!goc.length) _ghi(pad, 'Lô chưa có tệp — chưa chạy được.', 'note warn');
+    if (d.qua_han) _ghi(pad, 'Quá hạn — bấm lại. Lô nằm ở "' + (TEN_TT[d.trang_thai] || d.trang_thai) + '" ' + _x(d.tuoi_phut) +
+      ' phút, vượt hạn ' + _x(d.han_phut) + ' phút; tiến trình có thể đã dừng.', 'note warn').dataset.khoi = 'qua-han';
+    else if (!goc.length) _ghi(pad, 'Lô chưa có tệp — chưa chạy được.', 'note warn');
     else if (chua.length) _ghi(pad, 'Còn ' + chua.length + '/' + goc.length + ' tệp chưa nhận được: ' +
                                     chua.map(t => t.ten).join(', ') + '. Duyệt ánh xạ ở khối ③ trước.', 'note warn');
     else if (dang) _ghi(pad, 'Lô đang ở trạng thái "' + (TEN_TT[d.trang_thai] || d.trang_thai) + '" — chờ xong rồi mới chạy lại.');
@@ -436,7 +451,7 @@ const LO = (function () {
       const ct = s.chi_tiet ? Object.keys(s.chi_tiet).map(k => k + '=' + String(s.chi_tiet[k]).slice(0, 60)).join(' · ') : '';
       return [String(s.luc || '').replace('T', ' ').slice(0, 19), TEN_TT[s.loai] || s.loai, s.actor, ct || '—'];
     }), (tr, i) => { tr.dataset.loai = sk[i].loai; }));
-    if (DANG_CHAY.indexOf(d.trang_thai) >= 0)
+    if (DANG_CHAY.indexOf(d.trang_thai) >= 0 && !d.qua_han)
       _ghi(pad, 'Màn tự làm mới ' + (CAU_HINH.lam_moi_ms / 1000) + ' giây một lần khi lô đang chờ hoặc chạy.');
   }
 
@@ -489,13 +504,13 @@ const LO = (function () {
 
   function _hen_lam_moi(lo_id, trang_thai, lan) {
     _dung_hen();
-    if (DANG_CHAY.indexOf(trang_thai) < 0) return;
+    if (DANG_CHAY.indexOf(trang_thai) < 0) return;      // (quá hạn ⇒ `mo_lo` KHÔNG gọi hàm này: DỪNG làm mới — R1-04)
     _hen = setTimeout(async function () {
       if (lan !== _lan || lo_id !== _lo_id) return;
       let d;
       try { d = (await FLS.doc('/lo/' + lo_id, { nhe: '1' })).data; } catch (e) { _hen_lam_moi(lo_id, trang_thai, lan); return; }
       if (lan !== _lan || lo_id !== _lo_id) return;
-      if (d.trang_thai !== trang_thai || d.su_kien.length !== (_ct.querySelectorAll('[data-khoi="tien-do"] tr[data-loai]').length)) {
+      if (d.qua_han || d.trang_thai !== trang_thai || d.su_kien.length !== (_ct.querySelectorAll('[data-khoi="tien-do"] tr[data-loai]').length)) {
         mo_lo(lo_id);                         // đổi trạng thái hoặc có sự kiện mới ⇒ vẽ lại ĐỦ (nhận diện, đầu ra…)
       } else {
         _hen_lam_moi(lo_id, trang_thai, lan);
@@ -512,7 +527,7 @@ const LO = (function () {
     return TT.chay(_ct, () => FLS.doc('/lo/' + lo_id), function (d, m, o) {
       _ve_ct(d, m, o);
     }, { so_dong: 6, la_rong: d => !d, con_hieu_luc: () => lan === _lan }).then(function (kq) {
-      if (kq && kq.data && lan === _lan) _hen_lam_moi(lo_id, kq.data.trang_thai, lan);
+      if (kq && kq.data && lan === _lan && !kq.data.qua_han) _hen_lam_moi(lo_id, kq.data.trang_thai, lan);
       return kq;
     });
   }

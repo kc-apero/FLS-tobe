@@ -55,13 +55,15 @@ class JobGiaGhiKho:
                     if n["ket"] != "KHUON_MOI":
                         continue
                     do = b"EP_DO" in g["noi_dung"]
+                    cb = b"CANH_BAO" in g["noi_dung"]
                     ban = {"phien_ban_luoc_do": 1, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": n["van_tay_khuon"],
                            "ten_cot_goc": n["ten_cot_goc"],
                            "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": n["ten_cot_goc"][0], "thu_tu": "DM"},
                                    {"ri": "Diễn giải", "phep": "CHON", "goc": n["ten_cot_goc"][-1]}],
                            "quy_tac_dau": "SD-1", "cot_no": n["ten_cot_goc"][1], "cot_co": n["ten_cot_goc"][2],
                            "cot_tien_co_dau": None, "bo": [],
-                           "ly_do": {"Ngày chứng từ": "tên cột gốc nói rõ là ngày", **({"EP_DO": "giả lập ĐỎ"} if do else {})},
+                           "ly_do": {"Ngày chứng từ": "tên cột gốc nói rõ là ngày", **({"EP_DO": "giả lập ĐỎ"} if do else {}),
+                                  **({"CANH_BAO": "giả lập số mơ hồ"} if cb else {})},
                            "do_tin": {"Ngày chứng từ": 0.9}, "nguon_de_xuat": "gia", "trang_thai": "DE_XUAT"}
                     L.luu_ban_anh_xa(c, ban, actor="job-gia")
                     vts.append(n["van_tay_khuon"])
@@ -195,6 +197,20 @@ KB_LUONG = r"""
   kq.mac_dinh_lam_moi = await p.evaluate(() => window.__lam_moi_mac_dinh);
 """
 
+KB_QUA_HAN = r"""
+  await p.evaluate(id => { LO.cau_hinh.lam_moi_ms = 120; return LO.mo(Number(id)); }, process.env.LO_ID);
+  await p.waitForSelector('[data-khoi="tien-do"]');
+  await p.waitForSelector('[data-khoi="qua-han"]');
+  kq.qua_han = (await text('[data-khoi="qua-han"]'))[0];
+  kq.chay_tat = await p.$eval('button.lo-chay', e => e.disabled);
+  const so_nhe = () => post.length;           // POST đếm; GET nhẹ đếm riêng bên dưới
+  const dem = { n: 0 };
+  p.on('request', r => { if (r.url().includes('nhe=1')) dem.n++; });
+  await p.waitForTimeout(900);
+  kq.get_nhe_sau_qua_han = dem.n;              // quá hạn ⇒ DỪNG tự làm mới: 0 yêu cầu `?nhe=1` trong 900 ms (≈ 7 nhịp 120 ms)
+  kq.tu_lam_moi_ghi = (await text('[data-khoi="tien-do"]'))[0];
+"""
+
 KB_DO = r"""
   await p.fill('.lo-ky', '202609');
   await p.setInputFiles('.lo-tep-chon', [tep('do.csv', process.env.TEP_DO)]);
@@ -241,7 +257,7 @@ def _chay(kb: str, cong: int, env_them: dict, anh_dir: str = "") -> dict:
 
 def _tep_moi() -> dict:
     u = os.urandom(5).hex()
-    return {"TEP_A": f"NgayA{u},NoA,CoA,Dien giai\n01/09,1,0,x\n", "TEP_B": f"NgayB{u},NoB,CoB,Dien giai\n01/09,0,2,y\n",
+    return {"TEP_A": f"NgayA{u},NoA,CoA,Dien giai\n01/09,1,0,x\n", "TEP_B": f"NgayB{u},NoB,CoB,Dien giai CANH_BAO\n01/09,0,2,y\n",
             "TEP_C": f"RI{u},tieu,de\n1,2,3\n", "TEP_DO": f"NgayD{u},NoD,CoD,EP_DO\n01/09,1,0,z\n"}
 
 
@@ -263,6 +279,9 @@ def test_AC_C4_tai_hai_tep_gia_thay_nhan_dien_duyet_chay_job_gia_roi_thay_lien_k
     # ③ duyệt: hai khối, đối chiếu XANH ⇒ nút MỞ; quy tắc dấu hiện BẰNG CHỮ
     assert len(kq["duyet"]) == 2 and all(x["tat"] is False for x in kq["duyet"]), kq["duyet"]
     assert all("Đối chiếu XANH" in x["txt"] and "Giữ nguyên" in x["qt"] for x in kq["duyet"]), kq["duyet"]
+    # R1-01: cảnh báo số mơ hồ hiện TRÊN nút Duyệt cho khuôn có cảnh báo (b), ⛔ cho khuôn không có (a); ⛔ khoá nút
+    assert sum("Ô số mơ hồ" in x["txt"] and "đang được coi là nghìn" in x["txt"] for x in kq["duyet"]) == 1, kq["duyet"]
+    assert all(x["tat"] is False for x in kq["duyet"])
     assert all("Từ tệp gốc" in x["txt"] and "Sau chuẩn hoá" in x["txt"] for x in kq["duyet"])   # Σ gốc ↔ chuẩn hoá
     # sigma PHẲNG của hàm làn A thật `{no_mong, no_ri, co_mong, co_ri}` ⇒ ghép thành hai HÀNG `no` · `co` (⛔ bốn hàng lẻ)
     assert all(re.search(r"no\s*10\.00\s*10\.00", x["txt"]) and re.search(r"co\s*7\.50\s*7\.50", x["txt"])
@@ -343,3 +362,21 @@ def test_man_lo_chi_doc_actor_de_HIEN_ten_nguoi_khong_bao_gio_gui_no():
     ma = _bo_chu_thich(open(os.path.join(THU_MUC, "man_lo.js"), encoding="utf-8").read())
     assert re.findall(r"""['"]?actor['"]?\s*:""", ma) == []
     assert sorted(set(re.findall(r"\b(\w+)\.actor\b", ma))) == ["d", "l", "s"]
+
+
+@can_node
+def test_R1_04_lo_ket_qua_han_hien_qua_han_bam_lai_nut_chay_mo_va_DUNG_tu_lam_moi(monkeypatch):
+    import datetime as dt
+    env = _tep_moi()
+    with _may() as (m, job):
+        with psycopg.connect(dsn_test(), autocommit=True) as c:
+            lo = L.tao_lo(c, "202609", actor="k")
+            L.them_tep(c, lo, "goc", "ri.csv", env["TEP_C"].encode(), actor="k")
+            L.them_su_kien(c, lo, "CHO_CHAY", {"buoc": "chay"}, actor="k")
+        monkeypatch.setattr(xu_ly, "_bay_gio", lambda: dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=45))
+        kq = _chay(KB_QUA_HAN, m.server_address[1], {**env, "LO_ID": str(lo)})
+    assert "Quá hạn" in kq["qua_han"] and "bấm lại" in kq["qua_han"] and "45" in kq["qua_han"], kq["qua_han"]
+    assert kq["chay_tat"] is False                                                   # cho bấm lại ⇒ cửa ghi LOI QUA_HAN rồi kích
+    assert kq["get_nhe_sau_qua_han"] == 0, kq["get_nhe_sau_qua_han"]
+    assert "tự làm mới" not in kq["tu_lam_moi_ghi"]
+    assert kq["loi_trang"] == []
