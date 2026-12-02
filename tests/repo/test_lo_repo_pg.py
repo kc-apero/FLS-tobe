@@ -263,3 +263,71 @@ def test_ho_co_PS_No_Co_ma_quy_tac_dau_None_van_bi_chan(c, ho):
     assert any("quy_tac_dau" in x for x in L.kiem_ban(b))
     with pytest.raises(L.LoLa, match="quy_tac_dau"):
         L.luu_ban_anh_xa(c, b, actor="k")
+
+
+# ══ WO-431 · làn C — chọn HỌ khi tải · đổi họ · từ chối bản ═════════════════════════════════════════════════════
+def test_W431_them_tep_ho_goi_y_vao_chi_tiet_TAI_TEP_va_ho_goi_y_cua_lo_doc_lai(c):
+    lo = L.tao_lo(c, "202609", actor="k")
+    a = L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k", ho_goi_y="p100")
+    b = L.them_tep(c, lo, "goc", "b.csv", b"B", actor="k")                       # không gợi ý ⇒ None (máy đoán)
+    L.them_tep(c, lo, "ri", "r.csv", b"R", actor="job")                          # vai ≠ goc ⇒ ⛔ có trong kết quả
+    d = L.doc_lo(c, lo)
+    tai = [s for s in d["su_kien"] if s["loai"] == "TAI_TEP"]
+    assert [s["chi_tiet"]["ho_goi_y"] for s in tai] == ["p100", None]            # khoá có MẶT cả khi None
+    assert L.ho_goi_y_cua_lo(c, lo) == {a: "p100", b: None}
+    assert {t["tep_id"]: t["ho_goi_y"] for t in d["tep"] if t["vai"] == "goc"} == {a: "p100", b: None}
+
+
+@pytest.mark.parametrize("ho", ["fps", "BANK", "", "x", 5, "bank "])
+def test_W431_ho_goi_y_ngoai_khai_ho_HO_la_LoLa_va_0_tep(c, ho):
+    lo = L.tao_lo(c, "202609", actor="k")
+    with pytest.raises(L.LoLa, match="ho_goi_y"):
+        L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k", ho_goi_y=ho)
+    assert L.doc_lo(c, lo)["tep"] == []
+
+
+def test_W431_doi_ho_ghi_DOI_HO_ban_moi_nhat_theo_sk_id_thang_va_KHONG_doi_trang_thai_lo(c):
+    lo = L.tao_lo(c, "202609", actor="k")
+    a = L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k", ho_goi_y="bank")
+    L.them_su_kien(c, lo, "XONG", {}, actor="job")
+    sk1 = L.doi_ho(c, lo, a, "p100", actor="ke.toan")
+    sk2 = L.doi_ho(c, lo, a, "h1000", actor="ke.toan")
+    assert sk2 > sk1 and L.ho_goi_y_cua_lo(c, lo) == {a: "h1000"}
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "XONG"                                              # DOI_HO ⛔ phải trạng thái (⛔ "DOI_HO" kẹt)
+    assert [s["loai"] for s in d["su_kien"]][-2:] == ["DOI_HO", "DOI_HO"]
+    assert d["su_kien"][-1]["chi_tiet"] == {"tep_id": a, "ho_goi_y": "h1000"} and d["su_kien"][-1]["actor"] == "ke.toan"
+    L.doi_ho(c, lo, a, None, actor="ke.toan")                                     # về "để máy đoán"
+    assert L.ho_goi_y_cua_lo(c, lo) == {a: None}
+    assert L.ds_lo(c, 500)[0]["trang_thai"] == "XONG"                             # danh sách cũng ⛔ lấy DOI_HO làm trạng thái
+
+
+@pytest.mark.parametrize("sai", ["tep_la", "tep_lo_khac", "tep_ri", "ho_la", "lo_la"])
+def test_W431_doi_ho_loi_co_ten_va_0_su_kien(c, sai):
+    lo = L.tao_lo(c, "202609", actor="k")
+    lo2 = L.tao_lo(c, "202609", actor="k")
+    a = L.them_tep(c, lo, "goc", "a.csv", b"A", actor="k")
+    ri = L.them_tep(c, lo, "ri", "r.csv", b"R", actor="job")
+    kia = L.them_tep(c, lo2, "goc", "k.csv", b"K", actor="k")
+    truoc = len(L.doc_lo(c, lo)["su_kien"])
+    if sai == "ho_la":
+        with pytest.raises(L.LoLa, match="ho_goi_y"):
+            L.doi_ho(c, lo, a, "fps", actor="k")
+    else:
+        tep, lo_id = {"tep_la": (-5, lo), "tep_lo_khac": (kia, lo), "tep_ri": (ri, lo), "lo_la": (a, -5)}[sai]
+        with pytest.raises(L.KhongCoLo):
+            L.doi_ho(c, lo_id, tep, "bank", actor="k")
+    assert len(L.doc_lo(c, lo)["su_kien"]) == truoc
+
+
+def test_W431_ban_da_duyet_theo_phien_ban_MOI_NHAT_DA_v1_TU_CHOI_v2_khong_tra_DA_v3_tra_v3(c):
+    vt = _vt()
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET", nguon_de_xuat="v1"), actor="a")
+    assert L.ban_da_duyet(c)[vt]["nguon_de_xuat"] == "v1"
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="TU_CHOI", nguon_de_xuat="v1"), actor="b")
+    assert vt not in L.ban_da_duyet(c)                                            # ⛔ gỡ được bản sai
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DA_DUYET", nguon_de_xuat="v3"), actor="a")
+    da = L.ban_da_duyet(c)
+    assert da[vt]["nguon_de_xuat"] == "v3" and da[vt]["trang_thai"] == "DA_DUYET"
+    L.luu_ban_anh_xa(c, _ban(vt, trang_thai="DE_XUAT", nguon_de_xuat="v4"), actor="job")   # đề xuất lại SAU ⇒ cũng thu hồi
+    assert vt not in L.ban_da_duyet(c)
