@@ -35,12 +35,16 @@ RI_P100 = ("Timestamp", "Loại giao dịch (Payment Type)", "ID PELine - Nội 
            "ID PESlip", "ID PELine", "ID PISlip", "ID PILine", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "Chủ dự toán *",
            "Status_Final", "Reference number", "Đơn vị tiền tệ (Currency)", "Tổng số tiền thanh toán (Transaction Amount)")
 #: RI của `pe` — cột `PE_Unpivot` (script 214: 22 cột A–V; E = ID Payee · R = ID PESlip · S = ID PELine).
-RI_PE = ("ID PESlip", "ID PELine", "Mã đối tác (ID Payee)", "Payment Type", "Budget Code", "CDT1",
-         "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Số tiền cần thanh toán", "Currency",
-         "Status_Final")
+#: Tên = tiêu đề THẬT `PE_Unpivot` hàng 2 (4A1 đo SA 02/12, 23 cột) — quyết orchestrator 02/12: hợp đồng theo tên thật.
+RI_PE = ("ID PESlip", "ID PELine", "Mã đối tác (ID Payee)", "Loại giao dịch (Payment Type)", "Budget Code (HDCode)",
+         "Chủ dự toán (CDT1)", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
+         "Số tiền cần thanh toán", "Đơn vị tiền tệ (Currency)", "Status_Final")
 #: RI của `pi` — cột `PI_Unpivot` (script 215: 23 cột A–W; R = ID PELine · S = ID PISlip · T = ID PILine · P = Budget Code_PI).
+#: Tên = tiêu đề THẬT `PI_Unpivot` hàng 2 (4A1 đo SA 02/12, 24 cột). Tiền của PILine = `Số tiền cần thanh toán` (script 215:
+#: số tiền từng lần thanh toán); ⛔ nhầm với `Tổng số tiền phát sinh (Transaction Amount)` (tổng của slip).
 RI_PI = ("ID PISlip", "ID PILine", "ID PELine", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ",
-         "File đính kèm: Hóa đơn", "File đính kèm: Khác", "Ghi chú", "Budget Code_PI", "CDT1", "Số tiền", "Status_Final")
+         "File đính kèm: Hóa đơn", "File đính kèm: Khác", "Ghi chú (nếu có)", "Budget Code (HDCode)_PI", "Chủ dự toán (CDT1)",
+         "Số tiền cần thanh toán", "Status_Final")
 #: RI của `h1000` — sheet `1.3 Ledger` của TỪNG file lương tháng (A1-10). `Loại sổ` ∈ `LOAI_SO_H1000`; `Kỳ lương` = `YYYY-MM`.
 RI_H1000 = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản",
             "Loại giao dịch (Payment Type)", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE", "Loại sổ", "Kỳ lương")
@@ -49,6 +53,10 @@ LOAI_SO_H1000 = ("NIS_INT_COM", "PIT")
 RI_PLT = ("Nhóm", "Khoá B", "Mã đối tác (ID Payee)", "Thời điểm bắt đầu sử dụng dịch vụ", "No Transactions Per Vendor",
           "PE Amount", "PM Amount", "ITL ID", "PE Cash Date", "PM Cash Date")
 NHOM_PLT = ("GI", "OMC", "SC", "PS", "API")
+
+#: Khoá thêm của `doi_chieu` (A1) cho A4-01 ở tầng RI: `theo_nhom` = {"<Tài khoản>|<tiền tệ>|<YYYY-MM-DD>": {"n": int,
+#: "no": "<Decimal>", "co": "<Decimal>"}} — trả 4A4 Q2. Thiếu ⇒ A4-01 so tổng gốc↔RI + ghi `chưa đo được theo nhóm`.
+KHOA_DOI_CHIEU_THEO_NHOM = "theo_nhom"
 
 # ───────────────────────────── A2 · ITL raw ─────────────────────────────
 #: Nhãn NGUỒN của một ô (C-02). `RULE:<mã>@<phiên bản>` ghi dạng tiền tố `RULE`.
@@ -65,19 +73,38 @@ LY_DO_HANG_CHO = (
     "RULE_MAU_THUAN",                        # A3-04 ②
     "CHO_NGUOI",                             # A3-04 ⑥
     "A4_GO_GHEP",                            # A4-11 tự gỡ ghép
+    "A4_DUA_HANG_CHO",                       # A4-11 tự đưa hàng chờ (trả 4A4 Q4)
 )
-#: Cột của tệp ra A2 (CSV — một dòng mỗi dòng giao dịch): 38 cột L1 theo tên tiêu đề L1 (hàng 3 sổ RAW) + 3 cột kỹ thuật.
+#: Hàng L1 của A2 = dict KHOÁ THEO CHỮ CÁI CANON `A`…`AL` (đúng `fls.canon.spec.CANON_COLS[i].letter` — tên tiêu đề L1 TRÙNG nhau
+#: ở W/X≡AB/AC · AH–AK, Z/AA rỗng nên ⛔ khoá theo tên; quyết orchestrator 02/12 trả 4A2 Q1) + 3 cột kỹ thuật dưới đây.
+#: CSV ra: hàng tiêu đề = chữ cái canon rồi cột kỹ thuật.
 COT_KY_THUAT_L1 = ("khoa_ghep", "Sổ", "Mã TK")
+#: Khối → chữ cái L1 cấp Classifying (FPM:375 · `ITL Ledge` I:O ← L1 S,T,AB,AC,Y,AD; Loại GD ← H).
+COT_KHOI_L1 = {"hd": "S", "pay_type": "H", "cdt1": "T", "svc_start": "AB", "svc_end": "AC", "id_payee": "Y", "invoice": "AD"}
 #: Cột của tệp hàng chờ (mọi làn ghi cùng hình).
 COT_HANG_CHO = ("khoa_ghep", "khoi", "ly_do", "chi_tiet", "lam_boi")
 #: Cột của tệp chi tiết H1000 (A2-07) và liên kết PLT (A2-08).
 COT_H1000_CHI_TIET = ("khoa_ghep", "Số chứng từ", "Kỳ lương", "Loại sổ", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE",
                       "PS Nợ", "PS Có")
 COT_PLT_LIEN_KET = ("khoa_ghep", "Khoá B", "Nhóm", "Mã đối tác (ID Payee)", "co_lech_payee")
+#: Khoá của dict kết quả A2 (`dung_itl_raw`). `pm` = chỉ mục dòng PM cho A3-04 ① (quyết orchestrator 02/12 trả 4A3 Q2).
+KHOA_KQ_A2 = ("l1", "l1_nguon", "hang_cho", "h1000", "plt", "plt_phan_bo", "pm", "khac_as_is", "dem")
+COT_PM_CHI_MUC = ("ID PMLine", "Reference number", "Tổng số tiền thanh toán (Transaction Amount)",
+                  "Đơn vị tiền tệ (Currency)", "Status_Final", "da_ghep",
+                  # + 3 cột cho A3-04 ④ (R3.4 tiền + ngày) — trả 4A3 02/12 09:51; ngày = `Timestamp` (KT1 đo R3.4 trên cột này)
+                  "Timestamp", "Budget Code (HDCode)", "Chủ dự toán (CDT1)")
+#: `plt_phan_bo` — một dòng mỗi (vendor, tháng, CDT1) khi có `pe_cdt1` (A2-08 · A4-08; tiền là chuỗi Decimal). Rỗng khi ⛔ có
+#: `pe_cdt1` ⇒ A4-08 ghi `chưa đo được` nếu lô có dòng PLT (Đ5) — trả 4A4 Q3.
+COT_PLT_PHAN_BO = ("Mã đối tác (ID Payee)", "yyyymm", "cdt1", "pe", "pm", "chia_pe", "chia_pm")
+#: `khac_as_is` = {mã: [khoa_ghep, …]} — ô/dòng CỐ Ý khác AS-IS, A4-12 ⛔ tính trượt HD1 (trả 4A4 Q6).
+MA_KHAC_AS_IS = ("A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-02_HANG_CHO_DEF", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI",
+                 "A2-07_H1000", "A2-08_PLT_N", "A4-14_LUONG_HAI_LAN")   # +HANG_CHO_DEF · +H1000: trả 4A2 02/12 09:32
 
 # ───────────────────────────── A3 · rule ─────────────────────────────
 #: Bảy khối (cùng thứ tự `tools/khuon_dong_bang/itl_ledge_adjustment.py:47`).
 KHOI_4A = ("hd", "pay_type", "cdt1", "svc_start", "svc_end", "id_payee", "invoice")
+#: Khối của KHO RULE = 7 khối + 2 khối nhóm (rule KT2 nhãn nhóm/vendor PLT · KT3 nhãn loại lương) — trả 4A3 Q3.
+KHOI_LUAT_THEM = ("plt", "h1000")
 TIEN_TO_BANG_LUAT = "IX.LUAT:"
 TRANG_THAI_LUAT = ("DE_XUAT", "DA_DUYET", "TU_CHOI")
 #: Khoá của MỘT rule (JSON) — trùng khoá rule của `docs/ITL/02_BA/khai_thac_rule/ung_vien_kt*.json` + 5 khoá quản trị.
@@ -116,6 +143,7 @@ LUAT_4A = {
     "R-A2-B-NHIEU-HD": "hình B có PM line khác HD/CDT1 — A2-03",
     "R-A2-H1000-SIGMA": "|Σ H1000 − tiền bank| > 1.000 VND theo Số CT — A2-07",
     "R-A2-PM-CHUA-DUYET": "dòng PM ghép được có Status_Final ≠ Approve — A2-11",
+    "R-A2-PM-H1000-LECH": "dòng bank có HD/CDT1 từ PM ≠ nhãn H1000 cùng Số CT — PM thắng, báo — A2-07",
     "R-A4-01": "Σ / số dòng xuyên suốt lệch — chặn xuất ITL_ADJUST — A4-01",
     "R-A4-MAC-DINH": "Final mang giá trị mặc định cũ — A4-05",
 }
