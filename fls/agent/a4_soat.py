@@ -640,6 +640,19 @@ def phep_a4_10(ctx: Ctx) -> tuple[list[BatThuong], str]:
         tong_h[ref] += a + b
     ra = []
     cur_ref = {d.ref: d.cur for d in ctx.dongs}
+    # `R-A2-PM-H1000-LECH` (A2-07): HD/CDT1 của dòng bank (từ PM) ≠ nhãn H1000 cùng Số CT — PM THẮNG, A4 chỉ LIỆT KÊ (⛔ sửa)
+    bank_theo_ref: dict[str, list[Dong]] = defaultdict(list)
+    for d in ctx.dongs:
+        bank_theo_ref[d.ref].append(d)
+    da_bao: set[tuple[str, str]] = set()
+    for r in h1:
+        ref = canon_ref(_s(r.get("Số chứng từ"))) or _s(r.get("Số chứng từ")).upper()
+        for d in bank_theo_ref.get(ref, []):
+            for ten, chu, cot in (("HD", CHU_KHOI["hd"], "Budget Code (HDCode)"), ("CDT1", CHU_KHOI["cdt1"], "Chủ dự toán (CDT1)")):
+                pm, hk = _g(d.r, chu), _s(r.get(cot))
+                if pm and hk and pm != hk and (d.kg, ten) not in da_bao:
+                    da_bao.add((d.kg, ten))
+                    ra.append(BatThuong("A4-10", "CO", d.kg, "hd" if ten == "HD" else "cdt1", f"R-A2-PM-H1000-LECH: {ten} từ PM ≠ nhãn H1000 cùng Số CT (PM thắng)"))
     for ref, t in sorted(tong_h.items()):
         if ref not in theo_ref:
             ra.append(BatThuong("A4-10", "CO", chi_tiet=f"H1000 Số CT {_bam8(ref)} ⛔ có ở bank"))
@@ -754,6 +767,8 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
             ten = list(ten_cua.get(d.kg, []))
             if (o.cls_nguon == "PLT" and o.cls != NEED) or (o.final and o.final_nguon == "PLT"):
                 ten.append("A2-08_PLT_N")
+            elif (o.cls_nguon == "H1000" and o.cls != NEED) or (o.final and o.final_nguon == "H1000"):
+                ten.append("A2-07_H1000")
             if ten:
                 khac[ten[0]] += 1
                 khac_theo_khoi[k] += 1

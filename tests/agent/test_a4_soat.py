@@ -713,3 +713,22 @@ def test_A4_14_gan_nhan_A4_14_LUONG_HAI_LAN_cho_dong_H1000_lap_vao_HD1():
     rows = [g.ghep_pm(g.dong_l1(1, co="5"), hd="H1")]
     kq = chay(rows, dap_an_hd1=[dap(1, hd="KHAC", cdt1="C1")], k2=g.a2(rows, h1000=[r, dict(r)]))
     assert kq["hd1"]["tom_tat"]["khac_as_is"] == {"A4-14_LUONG_HAI_LAN": 2}
+
+
+def test_R_A2_PM_H1000_LECH_HD_CDT1_tu_PM_khac_nhan_H1000_cung_So_CT_chi_liet_ke_PM_thang():
+    rows = [g.ghep_pm(g.dong_l1(1, co="5"), hd="HD-PM", cdt1="C1")]
+    h = lambda hdc, cdt: [{"khoa_ghep": g.khoa(100), "Số chứng từ": "TEST-1", "Kỳ lương": "2026-09", "Loại sổ": "PIT", "Budget Code (HDCode)": hdc,   # noqa: E731
+                           "Chủ dự toán (CDT1)": cdt, "LE": "LE1", "PS Nợ": "5", "PS Có": "0"}]
+    kq = chay(rows, k2=g.a2(rows, h1000=h("HD-H1000", "C2")))
+    d = [b[kq["bat_thuong"]["cot"].index("chi_tiet")] for b in ma_cua(kq, "A4-10")]
+    assert len(d) == 2 and all("R-A2-PM-H1000-LECH" in x for x in d) and kq["ket"] == "DAT"       # cờ, ⛔ ĐỎ, ⛔ sửa
+    assert o_itl(kq, 0, "Budget Code (HDCode) | Final") == "HD-PM"                                   # PM thắng
+    assert "R-A2-PM-H1000-LECH" in hd.LUAT_4A
+    assert ma_cua(chay(rows, k2=g.a2(rows, h1000=h("HD-PM", "C1"))), "A4-10") == []
+    assert ma_cua(chay(rows, k2=g.a2(rows, h1000=h("", ""))), "A4-10") == []                        # H1000 ⛔ có nhãn ⇒ ⛔ so
+
+
+def test_o_nguon_H1000_thanh_nhan_A2_07_H1000_va_ten_nam_trong_MA_KHAC_AS_IS():
+    rows = [g.ghep_pm(g.dong_l1(1), hd="H1")]
+    kq = chay(rows, dap_an_hd1=[dap(1, hd="KHAC", cdt1="C1")], k2=g.a2(rows, nguon=[{"khoa_ghep": g.khoa(1), "S": "H1000"}]))
+    assert kq["hd1"]["tom_tat"]["khac_as_is"] == {"A2-07_H1000": 1} and "A2-07_H1000" in hd.MA_KHAC_AS_IS
