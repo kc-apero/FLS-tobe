@@ -78,10 +78,16 @@ COT_HANG_CHO = ("khoa_ghep", "khoi", "ly_do", "chi_tiet", "lam_boi")
 COT_H1000_CHI_TIET = ("khoa_ghep", "Số chứng từ", "Kỳ lương", "Loại sổ", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE",
                       "PS Nợ", "PS Có")
 COT_PLT_LIEN_KET = ("khoa_ghep", "Khoá B", "Nhóm", "Mã đối tác (ID Payee)", "co_lech_payee")
+#: Khoá của dict kết quả A2 (`dung_itl_raw`). `pm` = chỉ mục dòng PM cho A3-04 ① (quyết orchestrator 02/12 trả 4A3 Q2).
+KHOA_KQ_A2 = ("l1", "l1_nguon", "hang_cho", "h1000", "plt", "pm", "dem")
+COT_PM_CHI_MUC = ("ID PMLine", "Reference number", "Tổng số tiền thanh toán (Transaction Amount)",
+                  "Đơn vị tiền tệ (Currency)", "Status_Final", "da_ghep")
 
 # ───────────────────────────── A3 · rule ─────────────────────────────
 #: Bảy khối (cùng thứ tự `tools/khuon_dong_bang/itl_ledge_adjustment.py:47`).
 KHOI_4A = ("hd", "pay_type", "cdt1", "svc_start", "svc_end", "id_payee", "invoice")
+#: Khối của KHO RULE = 7 khối + 2 khối nhóm (rule KT2 nhãn nhóm/vendor PLT · KT3 nhãn loại lương) — trả 4A3 Q3.
+KHOI_LUAT_THEM = ("plt", "h1000")
 TIEN_TO_BANG_LUAT = "IX.LUAT:"
 TRANG_THAI_LUAT = ("DE_XUAT", "DA_DUYET", "TU_CHOI")
 #: Khoá của MỘT rule (JSON) — trùng khoá rule của `docs/ITL/02_BA/khai_thac_rule/ung_vien_kt*.json` + 5 khoá quản trị.
