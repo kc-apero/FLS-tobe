@@ -31,6 +31,7 @@ GOC = P.GOC
 TRUOC = GOC / "docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.2.3_A1-Chuan-hoa-Tep-goc_2026-11-30.html"   # ĐÓNG BĂNG, chỉ ĐỌC
 RA = GOC / "docs/ITL/02_BA/Artifacts/AP_FLS-Voi_v3.3.0_Mapping-ITL_2026-12-02.html"
 VSL = GOC / "docs/ITL/_tools/voi_so_luong.json"
+RA_LE = GOC / "docs/ITL/02_BA/Artifacts/Voi-Mapping-ITL-7.1.1_2026-12-02.html"   # chỉ Part 7, tự đứng (orchestrator 02/12)
 NGAY = "2026-12-02"
 DE = P.DE
 QUYET = P.QUYET
@@ -115,6 +116,9 @@ NGUON_VSL = "<code>docs/ITL/_tools/voi_so_luong.json</code> (ảnh đóng băng 
 FPM = "<code>FLS-Process-PM-den-ITL.md</code>"
 BAR = "<code>BON_AGENT_RULES_2026-12-02.md</code>"
 CHO = '<span class="badge tbd">CHỜ KT</span>'
+KT1 = "<code>KT1_bank_pm_mo_coi.md</code> (BG-444)"
+KT3 = "<code>KT3_h1000.md</code> (BG-446)"
+KTD = '<span class="badge built">ĐO · WO-443</span>'
 DO_ = '<span class="badge built">ĐO</span>'
 GT = '<span class="badge partial">GIẢ THUYẾT</span>'
 
@@ -134,57 +138,69 @@ những loại giao dịch nào và tại sao?”</i> — chủ, 2026-12-02 (qua
     "khác mặc định. [Inference] KR suy từ HD qua cây <code>BGC</code> — chưa có phép đo KR riêng.",
     "Nhãn số: <b>dòng</b> = dòng giao dịch · <b>ô</b> = ô Final của 7 khối · <b>kỳ</b> = tháng. Ba tập tháng theo QC-3: "
     "<b>HỌC</b> 10/2024–09/2025 · <b>GIỮ</b> riêng 10–12/2025 · <b>THÊM</b> 01–08/2026 (ảnh 26/08 có tới 2026-08; tập THÊM là GIẢ ĐỊNH của <code>WO-443</code> §4).",
-    "Trạng thái: " + DO_ + " số có trong repo · " + GT + " chưa đo · " + CHO + " đang đo ở <code>WO-443</code> (KT1 bank/PM · KT2 PLT · KT3 H1000, hạn 09:45 UTC).",
+    "Trạng thái: " + DO_ + " số có trong repo · " + KTD + " số của <code>WO-443</code> (KT1 bank/PM · KT3 H1000, đã tích hợp) · " + GT + " chưa đo · " + CHO + " KT2 PLT chưa bàn giao.",
 ))
 
 # ═══════════════════════════════ §7.1.1 ═══════════════════════════════
-S11 = H("h3", "v330-1-1", "7.1.1", "SI: sáu câu của chủ — trả lời ở đâu") + """
-<p>Sáu ý của chủ, xếp vào năm mục con (ý 2 và ý 4 chung một bảng: mỗi bước của luồng nói luôn vào · ra của nó).</p>
-""" + bang([6, 34, 22, 38], [
-    ["1", "Các loại giao dịch", "§7.1.1.1", "5 nhóm · 14 loại lá; số dòng đo cho 10 loại, 4 loại " + CHO],
-    ["2 · 4", "Workflow scan → KR đã map · input &amp; output", "§7.1.1.2", "Figure 7.1.1.2 (AS-IS ↔ TO-BE, 5 tầng) + bảng vào · ra từng hộp"],
-    ["3", "Quy tắc cũ và mới — theo tháng", "§7.1.1.3", "công thức AS-IS ↔ rule R1–R4; ô gõ / mặc định theo 23 tháng × 3 tập QC-3"],
-    ["5", "Giá trị trước và sau khi map", "§7.1.1.4", "5 ca chuyển giá trị ở mức cột + phân bố mặc định 7 khối"],
-    ["6", "Thống kê · chưa map được loại nào và tại sao", "§7.1.1.5", "tổng đã map / training / ghép chắc; 9 lý do, mỗi lý do có số + tệp:dòng"],
-], ["ý", "câu chủ", "mục", "trả lời gồm"])
-
 # ── §7.1.1.1 loại giao dịch ──
-S111 = H("h4", "v330-1-1-1", "7.1.1.1", "SI: các loại giao dịch — năm nhóm") + """
-<p>Năm nhóm chia theo <b>đường nhãn đi tới</b> (có lệnh PM · mồ côi · ⛔ qua lệnh · H1000 · PLT), ⛔ theo số. Mỗi lá: dấu hiệu nhận ra · số đo (đếm gì, nguồn) · nhãn ra · agent TO-BE.</p>
-""" + bang([17, 25, 30, 13, 15], [
+LOAI_HANG = [
     ["① <b>Bank tiền RA có lệnh PM</b> — khoá <code>Số CT</code> ↔ <code>PM_Unpivot!Z</code> (<code>Reference number</code>) · hình ghép A–F"],
     ["A · B · C — tự ghép", "A 1×1 · B 1×N · C N×1; Σ tiền khớp trong dung sai",
      f"ảnh 26/08 (dòng bank): A {n(HINH['A'])} · B {n(HINH['B'])} · C {n(HINH['C'])} = <b>{n(HINH['A'] + HINH['B'] + HINH['C'])}</b> — {NGUON_VSL} <code>bank_tong</code>. "
-     f"Staging 30/11: A 2.438 · B 30 · C 404 ({BAR}:62)", "HD · Loại GD · CDT1 · PE/PI · Payee từ lệnh", "A2 (R2.1–R2.8) " + DO_],
+     f"Staging 30/11: A 2.438 · B 30 · C 404 ({BAR}:63). L1 sống 02/12: 3.549/13.153 dòng có ID PMLine ({KT1} §1)", "HD · Loại GD · CDT1 · PE/PI · Payee từ lệnh", "A2 (R2.1–R2.8) " + DO_],
     ["D · E · F — để A3 / người", "D N×M · E khác tiền tệ · F Σ lệch",
      f"ảnh 26/08: D {n(HINH['D'])} · E {n(HINH['E'])} · F {n(HINH['F'])} = <b>{n(HINH['D'] + HINH['E'] + HINH['F'])}</b>. Staging 30/11: D 27 · E 201 · F 438",
-     "hàng chờ có lý do", "A3 (R3.4) " + GT],
+     "hàng chờ có lý do", "A3 (R3.4) " + KTD],
     ["② <b>Bank tiền RA mồ côi</b> — ⛔ tìm được lệnh theo Số CT"],
     ["mã PM nằm trong Diễn giải", "chuỗi dạng mã PM trong Diễn giải",
-     "77 đề xuất ghép · 56 xung đột · 60 mã ⛔ tồn tại (dòng) — <code>Ket-qua-US-KT-037…md:20–22</code>; 136 dòng đã ghép mà Diễn giải ghi mã khác (<code>:23</code>)",
-     "như ①, sau khi ghép", "A3 (R3.1) " + DO_],
-    ["chi lương · PIT · bảo hiểm", "tiền RA khớp Σ H1000 cùng tháng × loại", "chưa đo", "HD · CDT1 theo phân bổ H1000", "A3 (R3.10) " + CHO + " KT3"],
+     "US-KT-037: 77 đề xuất ghép · 56 xung đột · 60 mã ⛔ tồn tại · 136 đã ghép mà ghi mã khác (dòng, <code>Ket-qua-US-KT-037…md:20–23</code>). "
+     f"Đo lại trên L1 sống, Σ ba tập: A 44 · B 119 · C 390 · D 175 ({KT1} §3 — nguồn và định nghĩa khác, ⛔ trừ cho nhau)",
+     "như ①, sau khi ghép", "A3 (R3.1) " + KTD],
+    ["chi lương · PIT · bảo hiểm", "HD ∈ NIS · INT · COM · PIT; khoá = <b>Số CT</b>",
+     f"696 dòng bank có HD nhóm lương, 679 chiều Có; 200/200 dòng tổng H1000 có Số CT trùng bank; Σ khớp theo Số CT 165/172 ({KT3} §3–5) ⇒ <b>cùng giao dịch với ④</b>, ⛔ mồ côi thật",
+     "HD · CDT1 theo phân bổ H1000", "A3 (R3.10) " + KTD],
     ["chi nền tảng (PLT)", "đặc trưng Source · từ khoá · số tiền ≈ <code>PM Amount</code>", "chưa đo", "vendor · network ⇒ HD · CDT1 theo RATE", "A3 (R3.7–R3.8) " + CHO + " KT2"],
     ["còn lại — chưa phân loại", "dòng RA ⛔ lệnh ngoài ba loại trên",
-     f"tổng mồ côi RA <b>4.940</b> dòng / 9.767 dòng đọc live (<code>{FPM[6:-7]}:664</code>); chia theo loại: chưa đo", "người gõ (AS-IS)", "A3 (R3.3) " + CHO + " KT1"],
-    ["③ <b>Dòng ⛔ qua lệnh</b> — 5 loại kế toán tự ghi ở <code>Check list mapping</code> (UC-KT-04)"],
-    ["tiền VÀO (thu tiền · lãi · doanh thu nền tảng · điều chuyển vào)", "chiều Nợ · ⛔ lệnh",
-     f"<b>1.493</b> dòng ⛔ ghép + 210 dòng ghép được (<code>{FPM[6:-7]}:666</code>); chia 5 loại: chưa đo", "Loại GD / HD theo mẫu", "A3 (R3.2) " + CHO + " KT1"],
-    ["tiền RA ⛔ lệnh (phí bank · điều chuyển ra)", "chiều Có · mẫu Diễn giải",
-     "nằm trong 4.940 dòng của ②; tách riêng: chưa đo. [Inference] phí bank và điều chuyển nội bộ có chiều RA nên ⛔ thuộc trọn nhóm “VÀO”", "Loại GD / HD theo mẫu", "A3 (R3.2) " + CHO + " KT1"],
-    ["④ <b>H1000</b> — sổ <code>H1000 Ledger (APERO-HR Allocate HD_FS1)</code>, dòng mang sẵn HD · CDT1 · LE"],
+     f"ảnh 26/08 đọc live: <b>4.940</b>/9.767 dòng (<code>{FPM[6:-7]}:664</code>). L1 sống 02/12: mồ côi 9.604/13.153 dòng — Có 7.478 · Nợ 2.124 ({KT1} §1)",
+     "người gõ (AS-IS)", "A3 (R3.3) " + KTD],
+    ["③ <b>Dòng ⛔ qua lệnh</b> — 5 loại kế toán ghi ở <code>Check list mapping</code>: tab 8 hàng văn bản, 0 ô công thức ⇒ ⛔ bảng mẫu máy đọc (" + KT1 + " §4)"],
+    ["tiền VÀO (thu tiền · lãi · doanh thu nền tảng · điều chuyển vào)", "chiều Nợ + từ khoá hạt giống",
+     f"<b>1.493</b> dòng ⛔ ghép (<code>{FPM[6:-7]}:666</code>). Mẫu, dòng HỌC · GIỮ · THÊM: thu tiền 19 · 14 · 61 · lãi 118 · 38 · 141 · doanh thu nền tảng 92 · 58 · 367 — mỗi mẫu đúng <b>1</b> nhãn Loại GD ({KT1} §4)",
+     "Loại GD theo chiều; HD theo từ khoá", "A3 (R3.2) " + KTD],
+    ["tiền RA ⛔ lệnh (phí bank · điều chuyển)", "chiều Có + từ khoá hạt giống",
+     f"phí bank 1.052 · 560 · 3.192 dòng, HD 12 · 13 · 24 nhãn ⇒ <b>mẫu yếu</b>; điều chuyển nội bộ 156 · 40 · 398 dòng, HD 3 · 4 · 9 nhãn ({KT1} §4)", "Loại GD / HD theo mẫu", "A3 (R3.2) " + KTD],
+    ["④ <b>H1000</b> — sổ <code>H1000 Ledger (APERO-HR Allocate HD_FS1)</code>, dòng mang sẵn HD · CDT1 · LE; cột 0–23 khớp tên L1 24/24 ở 6/6 tab (" + KT3 + " §2)"],
     ["NIS / INT / COM", "tab <code>1.3 Ledger NIS/INT/COM &lt;năm&gt;</code>, 37 cột, tiêu đề hàng 3",
-     "2025: <b>7.585</b> dòng (<code>AP32_luong_co_ban.md:33</code>, khuôn <code>hr_ledger_2025</code>, đo 19/11); 19 tab <code>NIS#</code> + 19 <code>INT#</code> (" + BAR + ":66)",
-     "đi thẳng ITL file 2/2 (⛔ ghép PM)", "A2 (R2.10–R2.12) " + DO_],
-    ["PIT", "tab <code>1.3 Ledger PIT &lt;năm&gt;</code>", "2025: <b>2.520</b> dòng (<code>AP32_luong_co_ban.md:33</code>); 9 tab <code>PIT#</code>", "như trên", "A2 (R2.10–R2.12) " + DO_],
+     f"dòng có ngày theo tab 2024 · 2025 · 2026: 969 · <b>7.585</b> · 588; tháng 2024-11 → 2026-11, <b>thiếu 2026-01…09</b>; 47 tab mẫu một tiêu đề ({KT3} §1–2)",
+     "đi thẳng ITL file 2/2 (⛔ ghép PM)", "A2 (R2.10–R2.12) " + KTD],
+    ["PIT", "tab <code>1.3 Ledger PIT &lt;năm&gt;</code>",
+     f"dòng có ngày 2024 · 2025: 412 · <b>2.520</b>; tháng 2025-01 → 2025-10; tab 2026: 293 hàng ⛔ ngày ({KT3} §1)", "như trên", "A2 (R2.10–R2.12) " + KTD],
     ["⑤ <b>PLT</b> — sổ <code>Report I General Ledger | P&amp;L Report</code> › <code>CFA2 | MID 3 | {GI · OMC · SC · PS} Platform Data Ledger</code>"],
     ["GI · OMC · SC · PS", "mỗi tab MID 3 một Budget Code: <code>GI | Gross Inflow</code> · <code>OMC | Online Marketing Cost</code> · <code>SC | Server Cost</code> · <code>PS | Profit Share</code>",
-     "số dòng từng tab: " + CHO + " KT2 (KT2 tự báo giữa chặng — chưa đối chiếu)", "HD theo tab; CDT1 theo RATE vendor-tháng", "A2 (R2.13–R2.15) + A3 (R3.7–R3.9) " + CHO],
-    ["API", "nhóm chủ gọi; ⛔ tab MID 3 riêng", "<code>API Ledger</code> <b>0</b> dòng trên 7.883 dòng GL (KT2 tự báo, chưa đối chiếu) — Đ3: tập rỗng là KẾT QUẢ", "chưa có", "câu chủ (b) " + BAR + ":23"],
-], ["loại", "nhận ra bằng", "số đo — đếm gì · nguồn", "nhãn ra", "agent TO-BE"]) + ul(
-    "14 lá trong 5 nhóm (≤ 5 mỗi nhóm). <b>Đã có số dòng</b>: 10 lá (gồm 2 lá chỉ có tổng của nhóm). <b>Chưa đo</b>: chia 4.940 dòng mồ côi và 1.493 dòng VÀO theo loại; số dòng PLT từng tab.",
-    "Bốn mẫu số khác nhau (Đ4): 9.992 dòng bank của ảnh 26/08 · 9.767 dòng đọc live trong FPM §7.6 · 9.808 dòng có Số CT trong US-KT-037 · 9.967 dòng sổ <code>ITL Ledge</code>. ⛔ cộng chéo giữa các nguồn.",
+     "PS = Profit Share — chủ chốt 02/12 (QC-5, " + BAR + ":22). Số dòng từng tab: " + CHO + " KT2", "HD theo tab; CDT1 theo RATE vendor-tháng", "A2 (R2.13–R2.15) + A3 (R3.7–R3.9) " + CHO],
+    ["API · “Platform”", "API có khai, ⛔ tab MID 3 riêng; “Platform” là tên chủ gọi",
+     "<code>API Ledger</code> <b>0</b> dòng trên 7.883 dòng GL (KT2 tự báo, chưa đối chiếu — Đ3: tập rỗng là KẾT QUẢ). “Platform” ứng với sổ nào: <b>câu mở</b> (" + BAR + ":24), ⛔ gán", "chưa có", "câu chủ"],
+]
+LA = [h for h in LOAI_HANG if len(h) > 1]
+LA_CHO = [h for h in LA if "CHỜ KT" in h[2]]
+LA_CHUA = [h for h in LA if h[2] == "chưa đo"]
+S111 = H("h4", "v330-1-1-1", "7.1.1.1", "SI: các loại giao dịch — năm nhóm") + """
+<p>Năm nhóm chia theo <b>đường nhãn đi tới</b> (có lệnh PM · mồ côi · ⛔ qua lệnh · H1000 · PLT), ⛔ theo số. Mỗi lá: dấu hiệu nhận ra · số đo (đếm gì, nguồn) · nhãn ra · agent TO-BE.</p>
+""" + bang([17, 25, 30, 13, 15], LOAI_HANG, ["loại", "nhận ra bằng", "số đo — đếm gì · nguồn", "nhãn ra", "agent TO-BE"]) + ul(
+    f"{len(LA)} lá trong 5 nhóm (≤ 5 mỗi nhóm). <b>Có số đo</b>: {len(LA) - len(LA_CHO) - len(LA_CHUA)} lá · <b>chờ KT2</b> (PLT): {len(LA_CHO)} lá · <b>chưa đo</b>: {len(LA_CHUA)} lá (bank chi nền tảng — KT2).",
+    "Bốn mẫu số khác nhau (Đ4): 9.992 dòng bank của ảnh 26/08 · 9.767 dòng đọc live trong FPM §7.6 · 9.808 dòng có Số CT trong US-KT-037 · 13.153 dòng L1 sống đọc 02/12 (KT1, tới 2026-12) · 9.967 dòng sổ <code>ITL Ledge</code>. ⛔ cộng chéo giữa các nguồn.",
+    "<b>Đếm hai lần</b> (KT3): H1000 và dòng bank lương là cùng giao dịch ⇒ ITL cộng cả hai thì lương · PIT · bảo hiểm bị tính hai lần [Inference của KT3] — câu chủ M4 (§7.1.3).",
 )
+
+S11 = H("h3", "v330-1-1", "7.1.1", "SI: sáu câu của chủ — trả lời ở đâu") + """
+<p>Sáu ý của chủ, xếp vào năm mục con (ý 2 và ý 4 chung một bảng: mỗi bước của luồng nói luôn vào · ra của nó).</p>
+""" + bang([6, 34, 22, 38], [
+    ["1", "Các loại giao dịch", "§7.1.1.1", f"5 nhóm · {len(LA)} loại lá; {len(LA) - len(LA_CHO) - len(LA_CHUA)} lá có số đo, {len(LA_CHO) + len(LA_CHUA)} lá " + CHO + " KT2"],
+    ["2 · 4", "Workflow scan → KR đã map · input &amp; output", "§7.1.1.2", "Figure 7.1.1.2 (AS-IS ↔ TO-BE, 5 tầng) + bảng vào · ra từng hộp"],
+    ["3", "Quy tắc cũ và mới — theo tháng", "§7.1.1.3", "công thức AS-IS ↔ rule R1–R4; ô gõ / mặc định theo 23 tháng × 3 tập QC-3"],
+    ["5", "Giá trị trước và sau khi map", "§7.1.1.4", "5 ca chuyển giá trị ở mức cột + phân bố mặc định 7 khối"],
+    ["6", "Thống kê · chưa map được loại nào và tại sao", "§7.1.1.5", "tổng đã map / training / ghép chắc / rule ứng viên; lý do chưa map, mỗi lý do có số + tệp:dòng"],
+], ["ý", "câu chủ", "mục", "trả lời gồm"])
 
 # ── §7.1.1.2 workflow ──
 SVG = """<svg viewBox="0 0 1120 470" width="100%" role="img" aria-label="luồng mapping AS-IS và TO-BE">
@@ -300,31 +316,57 @@ def bang_thang() -> str:
     return "\n".join(o)
 
 
+RULE_KT = [
+    ["KT1 · định danh khoản chi — bank mồ côi"],
+    ["HD (Budget Code)", "22 · 16 · 20", "508/1.603", "233/859", "626", "759/5.008"],
+    ["Loại GD", "2 · 0 · 0", "599/599", "217/217", "0", "1.243/1.251"],
+    ["CDT1", "4 · 3 · 18", "78/571", "36/444", "408", "41/3.836"],
+    ["KT1 · kỳ dịch vụ (nhãn = lệch tháng K±n so với tháng bank)"],
+    ["Kỳ DV bắt đầu", "9 · 5 · 25", "128/2.297", "55/1.005", "950", "241/5.860"],
+    ["Kỳ DV kết thúc", "3 · 8 · 29", "80/2.296", "8/1.004", "996", "64/5.858"],
+    ["KT1 · đối tác và chứng từ"],
+    ["ID Payee", "1 · 8 · 2", "10/715", "10/551", "541", "51/3.603"],
+    ["Hoá đơn", "9 · 11 · 2", "164/1.027", "16/29", "13", "0/0 (Đ3: tập rỗng)"],
+    ["KT3 · bank ⇒ loại H1000 (nhãn Final HD ảnh 23/11)"],
+    ["NIS", "8 · 2 · 0", "54/82", "33/37", "4", "142/301 (5 sai)"],
+    ["INT", "2 · 0 · 0", "44/45", "21/32", "11", "48/83 (3 sai)"],
+    ["COM", "0 · 4 · 0", "0/31", "0/4", "4", "0/6"],
+    ["PIT", "1 · 1 · 0", "5/10", "6/6", "0", "16/42"],
+]
+KT1_GIU = 859 + 217 + 444 + 1005 + 1004 + 551 + 29
+KT1_GIU_DUNG = 233 + 217 + 36 + 55 + 8 + 10 + 16
+
 S113 = H("h4", "v330-1-1-3", "7.1.1.3", "SI: quy tắc cũ và mới — theo tháng") + """
 <p><b>Quy tắc theo loại giao dịch</b> — công thức / thói quen AS-IS ↔ rule đích (chủ duyệt 02/12) ↔ cách đo theo tháng (QC-3).</p>
 """ + bang([15, 29, 30, 26], [
     ["① có lệnh PM", "<code>VLOOKUP(Số CT, PM_Unpivot!Z)</code>, lấy <b>dòng đầu</b>; mã dùng lại bị bỏ im lặng (75 mã ⇒ 289 dòng PM — " + FPM + ":193)",
-     "R2.2 khoá Số CT · <b>R2.6</b> mã dùng lại ⇒ hàng chờ · <b>R2.7</b> khoá dòng = khoá ghép (⛔ số thứ tự) · R2.8 hình A–F; R2.9 cột lấy từ PC " + CHO + " KT1",
+     "R2.2 khoá Số CT · <b>R2.6</b> mã dùng lại ⇒ hàng chờ · <b>R2.7</b> khoá dòng = khoá ghép (⛔ số thứ tự) · R2.8 hình A–F; R2.9 cột lấy từ PC: <b>0</b> cột L1 trỏ <code>PC11</code>; tab PC11 lỗi <code>#REF!</code> (" + KT1 + " §2)",
      "ghép chắc theo tháng: bảng dưới, dòng “FLS ghép chắc”"],
     ["② mồ côi RA", "người gõ T của 7 khối; gõ “Input here” ⇒ mặc định cứng (§6.1)",
-     "R3.1 mã PM trong Diễn giải (" + DO_ + ") · R3.3 rule học ≤ 3 đặc trưng · R3.4 tiền + ngày ± 0/3/7 · <b>R3.5</b> mặc định ⛔ làm nhãn · R3.6 bật khi QC-1",
+     "R3.1 mã PM trong Diễn giải · R3.3 rule học ≤ 3 đặc trưng (bảng dưới) · R3.4 tiền + ngày ± 0/3/7 · <b>R3.5</b> mặc định ⛔ làm nhãn · R3.6 bật khi QC-1 — " + KTD,
      "rule chọn trên HỌC, chấm trên GIỮ; ⛔ có ca nào ở GIỮ ⇒ CHƯA KIỂM ĐƯỢC (Đ3)"],
-    ["③ ⛔ qua lệnh", "<code>Check list mapping</code> — kế toán ghi tay 5 loại", "R3.2 gán Loại GD / HD theo mẫu, ⛔ tìm PM " + CHO + " KT1", "như ②"],
+    ["③ ⛔ qua lệnh", "<code>Check list mapping</code> — kế toán ghi tay 5 loại", "R3.2 gán Loại GD / HD theo mẫu, ⛔ tìm PM — sổ ⛔ có bảng mẫu ⇒ đo gián tiếp bằng từ hạt giống + chiều " + KTD, "như ②"],
     ["④ H1000", "sổ HR phân bổ sẵn; ADJUSTED đọc tab <code>H1000 Ledge … (HR Allocate HD) Y2024/Y2025/Y2026</code>",
-     "R2.10–R2.12 đọc thẳng · R3.10 ghép bank lương ↔ Σ H1000 tháng × loại " + CHO + " KT3 · R4.10", "Σ bank = Σ H1000 từng tháng × loại (in khớp/lệch, ⛔ Σ)"],
+     "R2.10–R2.12 đọc thẳng · R3.10: Σ tháng × loại chỉ khớp 9/70 ⇒ <b>khoá = Số CT</b> (Σ khớp 165/172) · R4.10 theo Số CT 97,7% · 88,2% · 100% (" + KT3 + ")", "HỌC · GIỮ · THÊM theo Số CT; THÊM của H1000 chỉ 2026-10/11"],
     ["⑤ PLT", "MID 3 đã tính: <code>ITL ID = VLOOKUP(Diễn giải → GL!AY)</code> (KT2 tự báo, chưa đối chiếu) · phân bổ RATE (<code>fls/bao_cao/phan_bo.py</code>)",
      "R2.13–R2.15 · R3.7 ghép theo lịch sử ITL ID · R3.8 RATE ⛔ gán cứng · R3.9 doanh thu / chi phí " + CHO + " KT2 · R4.8 · R4.9",
      "PLT có tới 12/2025 ⇒ ⛔ tập THÊM"],
 ], ["loại", "AS-IS (cũ)", "rule mới", "đo theo tháng"]) + """
+<p><b>Rule ứng viên đã khai thác</b> (<code>WO-443</code>, chủ CHƯA duyệt — ⛔ rule nào bật). ĐỦ = 100% ở HỌC (≥ 5 dòng) và 100% ở GIỮ (≥ 1 dòng); số dòng = dòng mồ côi nối sổ, nhãn Final của ảnh 23/11.</p>
+""" + bang([20, 14, 14, 18, 14, 20], RULE_KT, ["đơn vị nhãn", "rule ĐỦ · CHƯA KIỂM · TRƯỢT", "HỌC: phủ / dòng", "GIỮ: phủ đúng / dòng", "GIỮ: còn cho người", "THÊM: đúng / dòng (chỉ báo)"]) + ul(
+    f"Σ 7 khối KT1 ở GIỮ: rule ĐỦ phủ đúng <b>{n(KT1_GIU_DUNG)}</b>/{n(KT1_GIU)} ô (dòng × khối) = {pct(KT1_GIU_DUNG, KT1_GIU)}; còn {n(KT1_GIU - KT1_GIU_DUNG)} ô cho mô hình đề xuất / người. Σ rule KT1: 197 = ĐỦ 50 · CHƯA KIỂM 51 · TRƯỢT 96 (<code>ung_vien_kt1.json</code>).",
+    "Cột “nghiêm” của KT1 (tính cả dòng GIỮ có Final mặc định là sai): HD 19/22 · Loại GD 1/2 · CDT1 1/4 · Hoá đơn <b>0/9</b> — rule Hoá đơn chỉ đúng khi bỏ dòng mặc định; rule <code>chieu=CO ⇒ Tạm ứng</code> là lệch chọn (BG-444 §6).",
+    "Rule chỉ mang BĂM (token · TK · Source) ⇒ chủ duyệt theo số liệu; Loại GD vào = <code>chieu=NO ⇒ Thu tiền</code> đúng 593/593 · 213/213 · 1.240/1.240 dòng (HỌC · GIỮ · THÊM).",
+) + """
 <p><b>Quy tắc AS-IS theo khối</b> — cột L1 cấp Classifying · mặc định khi người gõ “Input here” · số ô <b>người gõ · mặc định</b> theo ba tập tháng
 (ô Final mà Classifying = <i>Need to manual input</i>; nguồn """ + NGUON_VSL + """).</p>
 """ + bang([19, 22, 15, 15, 14, 15], hang_khoi, ["khối", "cột L1 (vị trí · tên)", "mặc định “Input here”", "HỌC gõ · mđ", "GIỮ gõ · mđ", "THÊM gõ · mđ"]) + """
 <p><b>Theo tháng</b> — 23 kỳ của ảnh 26/08, nhóm cột theo ba tập QC-3 (nguồn """ + NGUON_VSL + """; “–” = khoá ⛔ có trong JSON ở kỳ ấy, chưa đo).</p>
 """ + bang_thang() + ul(
     f"Tập training thật (ô người gõ giá trị khác mặc định): HỌC <b>{n(AG['HỌC']['o_go_that'])}</b> · GIỮ <b>{n(AG['GIỮ']['o_go_that'])}</b> · THÊM <b>{n(AG['THÊM']['o_go_that'])}</b> "
-    f"= <b>{n(G)}</b> ô. " + BAR + ":75 ghi “[Inference] ≈ 30.800 (chưa đo trực tiếp)” — số đo trực tiếp có sẵn: <b>" + n(G) + "</b> (Đ2: bằng chứng dương).",
+    f"= <b>{n(G)}</b> ô. " + BAR + ":76 ghi “[Inference] ≈ 30.800 (chưa đo trực tiếp)” — số đo trực tiếp có sẵn: <b>" + n(G) + "</b> (Đ2: bằng chứng dương).",
     f"Ô mặc định — loại khỏi tập học theo R3.5: HỌC {n(AG['HỌC']['o_mac_dinh'])} · GIỮ {n(AG['GIỮ']['o_mac_dinh'])} · THÊM {n(AG['THÊM']['o_mac_dinh'])} = {n(M_)} ô "
-    f"({pct(M_, G + M_)} của {n(G + M_)} ô người điền — khớp “42% mặc định” ở " + BAR + ":75).",
+    f"({pct(M_, G + M_)} của {n(G + M_)} ô người điền — khớp “42% mặc định” ở " + BAR + ":76).",
     "Đổi theo tháng đã đo: 2025-01 nhảy lên 748 dòng (gồm số dư đầu kỳ); AS-IS VLOOKUP đang cạn — 2026-10 còn 83/5.190 ô (AP v3.2.3 §4.5.3.2, THANG-04) ⇒ phần engine khớp giảm dần, phần rule / đề xuất phải lấp.",
     "Kỳ DV (khối 4–5) ⛔ có mặc định cứng ⇒ mọi ô điền là “gõ” — tập học lớn nhất nhưng nhãn là ngày, rule kiểu “điều kiện ⇒ nhãn” khó áp; [Inference] cần rule dạng “tháng của ngày CT ± k”.",
 )
@@ -359,61 +401,75 @@ S114 = H("h4", "v330-1-1-4", "7.1.1.4", "SI: giá trị trước và sau khi map
 ], ["cột", "AS-IS — trước", "TO-BE — sau " + DE])
 
 # ── §7.1.1.5 thống kê + chưa map được ──
-S115 = H("h4", "v330-1-1-5", "7.1.1.5", "KS: thống kê mapping và loại agent chưa map được — tại sao") + """
-<p><b>Tổng số</b> — ba nghĩa của “đã mapping” (Đ4: mỗi số nói nó đếm gì).</p>
-""" + bang([34, 18, 48], [
+TONG_HANG = [
     ["dòng giao dịch — ảnh 26/08, 23 kỳ"],
     ["dòng sổ <code>ITL Ledge</code>", n(T["co"]), "mẫu số của mọi % dưới đây trừ khi ghi khác · " + NGUON_VSL],
     ["map kiểu NOW: Classifying HD có mã (VLOOKUP trả)", f"{n(T['map_now'])} · {pct(T['map_now'], T['co'])}", "VLOOKUP ⛔ kiểm tiền ⇒ gồm dòng ghép sai tiền"],
-    ["map kiểu FLS: ghép chắc hình A·B·C", f"<b>{n(T['map_fls'])}</b> · {pct(T['map_fls'], T['co'])}", f"khớp “2.700/9.967 (27,1%)” ở {BAR}:75; đẩy người D·E·F: {n(T['day_nguoi'])} dòng"],
+    ["map kiểu FLS: ghép chắc hình A·B·C", f"<b>{n(T['map_fls'])}</b> · {pct(T['map_fls'], T['co'])}", f"khớp “2.700/9.967 (27,1%)” ở {BAR}:76; đẩy người D·E·F: {n(T['day_nguoi'])} dòng"],
     ["tập training — ô Final 7 khối"],
     ["người gõ giá trị thật", f"<b>{n(G)}</b>", f"HỌC {n(AG['HỌC']['o_go_that'])} · GIỮ {n(AG['GIỮ']['o_go_that'])} · THÊM {n(AG['THÊM']['o_go_that'])} (ô)"],
     ["mặc định (loại khỏi học)", n(M_), f"HỌC {n(AG['HỌC']['o_mac_dinh'])} · GIỮ {n(AG['GIỮ']['o_mac_dinh'])} · THÊM {n(AG['THÊM']['o_mac_dinh'])} (ô)"],
     ["FLS tái hiện Final (parity)", f"{n(T['o_parity_khop'])}/{n(T['o_parity'])}", "ô; tái hiện CÔNG THỨC, ⛔ phải là map nhãn mới"],
     ["đo live khác ảnh (⛔ cộng chéo)"],
+    ["L1 sống 02/12 (KT1)", "3.549 / 13.153 · 27,0%", f"dòng L1 có ID PMLine, tới 2026-12; mồ côi 9.604 — {KT1} §1"],
     ["FPM §7.6 — đọc L1 live", "3.301 / 9.767 · 33,8%", f"dòng ghép được PM; 6.466 ⛔ ghép (4.940 RA · 1.493 VÀO · 34 ⛔ số) — <code>{FPM[6:-7]}:664–676</code>"],
     ["US-KT-037", "3.344 / 9.808", "dòng có Số CT đã có ID PMLine — <code>Ket-qua-US-KT-037…md:10–12</code>"],
-    ["staging 30/11 — engine <code>pm_join</code>", "A·B·C 2.872", "dòng: A 2.438 · B 30 · C 404 (" + BAR + ":62)"],
+    ["staging 30/11 — engine <code>pm_join</code>", "A·B·C 2.872", "dòng: A 2.438 · B 30 · C 404 (" + BAR + ":63)"],
+    ["rule ứng viên (WO-443) — chủ CHƯA duyệt"],
+    ["KT1: rule bank mồ côi, 7 khối", "197 = 50 · 51 · 96", "ĐỦ · CHƯA KIỂM · TRƯỢT (rule) — <code>ung_vien_kt1.json</code>"],
+    ["KT1: ô GIỮ phủ đúng bởi rule ĐỦ", f"{n(KT1_GIU_DUNG)} / {n(KT1_GIU)} · {pct(KT1_GIU_DUNG, KT1_GIU)}", "ô = dòng mồ côi nối sổ × khối, tháng 10–12/2025 (bảng §7.1.1.3)"],
+    ["KT3: rule bank ⇒ loại H1000", "ĐỦ 11 · CHƯA 7 · TRƯỢT 0", f"NIS 8 · INT 2 · COM 0 · PIT 1 rule ĐỦ — {KT3} §3–5"],
     ["nghiệm thu QC-1 (HD1 v3.1.0)"],
     ["tháng đạt “mapping 100%, giống quá khứ”", "0 / 23", "dòng 1-1 đủ ở " + str(D["dat_hd1"]["so_ky_dat"]) + "/23 kỳ; tự sinh chỉ đo được 2026-03 (AP v3.2.3 §5.3.3)"],
-    ["rule đã BẬT", "0", "⛔ rule nào qua QC-1 tới nay — <code>WO-443</code> đang đo ứng viên " + CHO],
-], ["phép đếm", "số", "đếm gì · nguồn"]) + """
-<p><b>Agent chưa map được loại nào — và tại sao.</b> Mỗi lý do trỏ số đo + tệp:dòng; ⛔ đo ⇒ ghi “chưa đo” + ai đo.</p>
-""" + bang([18, 14, 40, 28], [
+    ["rule đã BẬT", "0", "chủ chưa duyệt rule ứng viên nào; KT2 (PLT) " + CHO],
+]
+LYDO = [
     ["① · ② bank tiền RA"],
-    ["mồ côi RA ⛔ lệnh", "4.940 dòng", "PM ⛔ phủ: 509/3.674 dòng lệnh (13,9%) chưa có <code>Reference number</code> (" + FPM + ":193; US-KT-037 đo 530/3.703 — <code>:13–14</code>); "
-     "4.940 dòng ⛔ giải thích được bằng 5 loại ⛔ qua lệnh (" + FPM + ":691, <code>GAP-ITL-29</code>)", "chia loại: KT1 " + CHO],
-    ["hình D · E · F", f"{n(T['day_nguoi'])} dòng", "N×M ⛔ đoán; khác tiền tệ; Σ lệch ngoài dung sai 1.000 VND (AP v3.2.3 §4.3.1). A2.04 recall 0,0–0,033 (<code>AP32_luong_co_ban.md:24</code>)", "R3.4: KT1 " + CHO],
-    ["mã dùng lại", "289 dòng PM", "75 Reference number dùng cho nhiều PM line — VLOOKUP bỏ im lặng (" + FPM + ":193); TO-BE đưa hàng chờ (R2.6)", "đo lại: KT1"],
+    ["mồ côi RA ⛔ lệnh", "4.940 dòng (ảnh) · 7.478 dòng Có (L1 sống)",
+     "PM ⛔ phủ: 509/3.674 dòng lệnh (13,9%) chưa có <code>Reference number</code> (" + FPM + ":193; US-KT-037 đo 530/3.703 — <code>:13–14</code>); "
+     "⛔ giải thích hết bằng 5 loại ⛔ qua lệnh (" + FPM + ":691, <code>GAP-ITL-29</code>). Rule ĐỦ HD phủ đúng 233/859 dòng GIỮ ⇒ 626 dòng còn lại (" + KT1 + " §5)",
+     "mô hình đề xuất + người (M3)"],
+    ["hình D · E · F · R3.4", f"{n(T['day_nguoi'])} dòng (ảnh)",
+     "N×M ⛔ đoán; khác tiền tệ; Σ lệch ngoài dung sai (AP v3.2.3 §4.3.1). R3.4 tiền bằng + ngày ± 7: đúng 1 ứng viên HỌC 91/1.702 · GIỮ 81/793 dòng; HD khớp 80/87 · 48/78 ⇒ <b>dưới 100%</b> ⇒ ⛔ qua QC-1 (" + KT1 + " §6)",
+     "chỉ làm gợi ý cho người"],
+    ["mã PM trong Diễn giải xung đột / ⛔ tồn tại", "B 119 · C 390 dòng", "Σ ba tập (" + KT1 + " §3); nhóm A khớp HD 8/8 · 2/3 · 24/27 ⇒ GIỮ chưa 100%", "người"],
+    ["mã dùng lại", "289 dòng PM", "75 Reference number dùng cho nhiều PM line — VLOOKUP bỏ im lặng (" + FPM + ":193); TO-BE đưa hàng chờ (R2.6)", "chưa đo lại"],
     ["③ ⛔ qua lệnh"],
-    ["tiền VÀO", "1.493 dòng", "⛔ có lệnh để ghép; chưa có mẫu nhận diện 5 loại (R3.2 " + GT + ")", "KT1 " + CHO],
-    ["phí bank · điều chuyển", "chưa đo", "trộn trong 4.940 dòng RA; chưa tách", "KT1 " + CHO],
+    ["tiền VÀO — HD", "1.493 dòng (ảnh)", "Loại GD map được (<code>chieu=NO ⇒ Thu tiền</code> GIỮ 213/213); HD: <code>Check list mapping</code> là văn bản 8 hàng, ⛔ bảng mẫu ⇒ chỉ rule token (" + KT1 + " §4)", "rule HD theo token + người"],
+    ["phí bank", "1.052 · 560 · 3.192 dòng", "mẫu token + chiều Có cho 12 · 13 · 24 nhãn HD khác nhau ⇒ <b>mẫu yếu</b>, ⛔ rule (" + KT1 + " §4)", "cần thêm đặc trưng (TK · Source)"],
     ["nhãn khó (mọi loại)"],
-    ["ID Payee", "463 / 12.886 ô", "engine phủ 3,6% ⇒ thiếu tín hiệu; giao người (G1) — AP v3.2.3 §4.5.3.2; mặc định <code>VD0</code> " + pct_md["id_payee"] + " ô người điền", "—"],
-    ["Hoá đơn", "11.354 ô engine ⛔ điền", "là đường dẫn Drive (<code>QĐ-ITL-67</code>) ⇒ ⛔ suy được; mặc định <code>Nợ hoá đơn</code> " + pct_md["invoice"] + " — AP v3.2.3 §4.5.3.2", "⛔ agent"],
-    ["Kỳ DV", "7.589 · 7.596 ô gõ", "⛔ mặc định cứng (GAP-ORA-06); nhãn là ngày ⇒ rule kiểu bảng tra khó áp", "dạng rule: chưa chốt"],
+    ["ID Payee", "463 / 12.886 ô", "engine phủ 3,6% (AP v3.2.3 §4.5.3.2); mặc định <code>VD0</code> " + pct_md["id_payee"] + " ô người điền; KT1: 1 rule ĐỦ, GIỮ 10/551 dòng", "người (G1)"],
+    ["Hoá đơn", "11.354 ô engine ⛔ điền", "đường dẫn Drive (<code>QĐ-ITL-67</code>) ⇒ ⛔ suy được; mặc định <code>Nợ hoá đơn</code> " + pct_md["invoice"] + "; KT1: 9 rule ĐỦ nhưng nghiêm 0/9 · THÊM 0 dòng học được", "⛔ agent"],
+    ["Kỳ DV", "7.589 · 7.596 ô gõ", "⛔ mặc định cứng (GAP-ORA-06); KT1 nhãn K±n: GIỮ phủ đúng 55/1.005 · 8/1.004 dòng", "dạng rule: chưa chốt"],
     ["④ · ⑤ H1000 · PLT"],
-    ["bank lương ↔ H1000", "chưa đo", "R3.10 " + GT + "; ghép theo Số CT H1000: 0 mã (AP v3.2.3 §4.3.1, PP(2)); “đếm hai lần?” chưa trả lời", "KT3 " + CHO],
-    ["PLT", "chưa đo", "A2 chưa dựng ITL raw từ Looker (R2.14); độ phủ ITL ID chưa đo (R2.15); <code>API Ledger</code> 0 dòng; tên nhóm GI · OMC · Platform · Server · API ↔ GI · OMC · SC · PS chưa đối chiếu", "KT2 " + CHO],
+    ["bank lương ↔ H1000", "70 cặp tháng × loại",
+     "Σ tháng × loại khớp 9/70; theo Số CT 165/172; bank có HD lương mà ⛔ dòng tổng H1000: 40 · 38 · 380 Số CT (HỌC · GIỮ · THÊM); H1000 ⛔ có 2026-01…09; COM 0 rule ĐỦ (" + KT3 + ")", "chủ (M4)"],
+    ["PLT", "chưa đo", "A2 chưa dựng ITL raw từ Looker (R2.14); độ phủ ITL ID chưa đo (R2.15); PS = Profit Share (QC-5); “Platform” câu mở", "KT2 " + CHO],
     ["agent hiện có (mọi loại)"],
     ["skill A1 · A2.01–03 · A3", "4 skill", "<code>loai: lam</code> — chép số của công cụ, ⛔ đọc nội dung (đo 02/12, <code>TIEN_DO.md:317</code>) ⇒ phần “map” hôm nay là MÃ, ⛔ agent", "thay bằng R1–R4"],
-], ["loại", "quy mô", "tại sao — số đo · nguồn", "ai đo / bước kế"]) + ul(
-    "Đọc nhanh: phần map được chắc là nhóm ① A·B·C (<b>" + n(T["map_fls"]) + "</b> dòng) + H1000 (dòng mang sẵn HD). Phần lớn còn lại là mồ côi RA (4.940) và ⛔ qua lệnh (1.493 VÀO) — "
-    "đúng hai nhóm <code>WO-443</code> M1 đang khai thác.",
-    "Số lý do ở bảng: 13 lý do trong 5 nhóm; 6 có số đo đủ, 7 “chưa đo” có người đo (KT1 · KT2 · KT3).",
+]
+LYDO_LA = [h for h in LYDO if len(h) > 1]
+
+S115 = H("h4", "v330-1-1-5", "7.1.1.5", "KS: thống kê mapping và loại agent chưa map được — tại sao") + """
+<p><b>Tổng số</b> — ba nghĩa của “đã mapping” + rule ứng viên (Đ4: mỗi số nói nó đếm gì).</p>
+""" + bang([34, 18, 48], TONG_HANG, ["phép đếm", "số", "đếm gì · nguồn"]) + """
+<p><b>Agent chưa map được loại nào — và tại sao.</b> Mỗi lý do trỏ số đo + tệp:dòng; ⛔ đo ⇒ ghi “chưa đo” + ai đo.</p>
+""" + bang([18, 14, 42, 26], LYDO, ["loại", "quy mô", "tại sao — số đo · nguồn", "ai đo / bước kế"]) + ul(
+    "Đọc nhanh: map chắc = nhóm ① A·B·C (<b>" + n(T["map_fls"]) + "</b> dòng) + Loại GD tiền VÀO (rule chiều) + H1000 (mang sẵn HD). "
+    "Phần lớn còn lại là mồ côi RA: rule ứng viên chỉ phủ đúng " + pct(KT1_GIU_DUNG, KT1_GIU) + " ô ở GIỮ ⇒ phần mô hình + người vẫn lớn.",
+    f"{len(LYDO_LA)} lý do trong 5 nhóm; {sum(1 for h in LYDO_LA if 'CHỜ KT' in h[3])} còn chờ KT2.",
 )
 
 # ═══════════════════════════════ §7.1.2 nguồn + chờ KT ═══════════════════════════════
 S12 = H("h3", "v330-1-2", "7.1.2", "KS: nguồn số và phần chờ kết quả khai thác rule (WO-443)") + """
-<p>Bản nháp này chỉ dùng số có trong repo. Ô """ + CHO + """ được điền khi ba phiên khai thác bàn giao (hạn 09:45 UTC) và orchestrator báo đủ.</p>
-""" + bang([14, 40, 46], [
-    ["KT1 · <code>BG-444</code>", "R2.9 cột lấy từ PC · R3.1 đo lại theo HỌC/GIỮ/THÊM · R3.2 mẫu 5 loại · R3.3 rule 7 khối · R3.4 tiền + ngày",
-     "§7.1.1.1 nhóm ② ③ · §7.1.1.3 dòng ① ② ③ · §7.1.1.5 bảng lý do ① ② ③"],
-    ["KT2 · <code>BG-445</code>", "nguồn MID 3 · tên nhóm · độ phủ ITL ID · R3.7 rule · R3.8 độ thuần vendor ⇒ HD · R4.9 vendor ngoài IX.VEN",
-     "§7.1.1.1 nhóm ⑤ · §7.1.1.3 dòng ⑤ · §7.1.1.5 dòng PLT"],
-    ["KT3 · <code>BG-446</code>", "phạm vi tháng H1000 · cột 0–23 khớp L1 · đếm hai lần · R3.10 rule · R4.10 Σ khớp",
-     "§7.1.1.1 nhóm ④ + dòng lương ② · §7.1.1.3 dòng ④ · §7.1.1.5 dòng H1000"],
-], ["phiếu", "câu đang đo", "điền vào"]) + """
+<p>Nháp 1 (sáng 02/12) chỉ dùng số repo; bản này thêm KT1 · KT3 theo báo của orchestrator. Ô """ + CHO + """ còn lại là KT2 (PLT).</p>
+""" + bang([14, 18, 34, 34], [
+    ["KT1 · <code>BG-444</code>", "ĐÃ TÍCH HỢP (sha ở BG-448)", "R2.9 · R3.1 · R3.2 · R3.3 · R3.4 ⇒ §7.1.1.1 ① ② ③ · §7.1.1.3 · §7.1.1.5",
+     "nhãn Final từ ảnh 23/11 (ADJUSTED sống treo) ⇒ 53.046 ô Manual · 42% chưa đối chiếu; GIỮ nhỏ (1.006 dòng mồ côi nối sổ)"],
+    ["KT2 · <code>BG-445</code>", CHO, "nguồn MID 3 · tên nhóm · độ phủ ITL ID · R3.7–R3.9 · R4.9 ⇒ §7.1.1.1 ⑤ · §7.1.1.5 PLT", "PS = Profit Share đã chốt (QC-5)"],
+    ["KT3 · <code>BG-446</code>", "ĐÃ TÍCH HỢP (sha ở BG-448)", "phạm vi H1000 · tiêu đề · đếm hai lần · R3.10 · R4.10 ⇒ §7.1.1.1 ④ + lương ② · §7.1.1.3 · §7.1.1.5",
+     "phía ADJUSTED chưa đọc được (503/timeout); nhãn từ ảnh 23/11"],
+], ["phiếu", "trạng thái", "điền vào", "giới hạn"]) + """
 <details><summary>Để soát: nguồn từng số và cách đo lại (agent đọc)</summary>
 """ + ul(
     "Số tính lại mỗi lần sinh từ <code>docs/ITL/_tools/voi_so_luong.json</code> (bản khai <code>MONG_SO</code> trong <code>docs/ITL/_tools/sinh_ap_voi_v330.py</code>; JSON đổi ⇒ bộ sinh ĐỎ). "
@@ -421,27 +477,35 @@ S12 = H("h3", "v330-1-2", "7.1.2", "KS: nguồn số và phần chờ kết qu�
     "Định nghĩa: <code>o_go_that</code> · <code>o_mac_dinh</code> · <code>o_trong</code> · <code>o_de</code> — <code>tools/do_voi_so_luong.py:645–656</code>; "
     "<code>map_now</code> — <code>:641–643</code>; <code>map_fls</code> · <code>day_nguoi</code> — <code>:706–719</code>.",
     "Chép từ tệp (số dòng nêu cạnh số): <code>FLS-Process-PM-den-ITL.md</code> · <code>Ket-qua-US-KT-037-Ma-lenh-trong-dien-giai.md</code> · <code>AP32_luong_co_ban.md</code> · "
-    "<code>ERD-P100-Ledger.md</code> · <code>BON_AGENT_RULES_2026-12-02.md</code> · <code>TIEN_DO.md</code> · AP v3.2.3 §4.3.1 · §4.5.3.2 · §5.3.3.",
-    "Số “KT2 tự báo” (4 Budget Code MID 3 · API 0/7.883 · ITL ID = VLOOKUP) và “KT3” (sớm nhất 2024-11 · cột 0–23 khớp 24/24) do orchestrator chuyển, CHƯA đối chiếu với BG.",
+    "<code>ERD-P100-Ledger.md</code> · <code>BON_AGENT_RULES_2026-12-02.md</code> (bản <code>1ee7f84</code>) · <code>TIEN_DO.md</code> · AP v3.2.3 §4.3.1 · §4.5.3.2 · §5.3.3.",
+    "Số KT1 · KT3: <code>docs/ITL/02_BA/khai_thac_rule/KT1_bank_pm_mo_coi.md</code> · <code>ung_vien_kt1.json</code> (nhánh <code>…-isp/KT1</code>) · "
+    "<code>KT3_h1000.md</code> (nhánh <code>…-isp/KT3</code>; bảng rule dùng biến thể nhãn “Final HD ảnh 23/11”, §3–5 đầu). Dòng băm chéo ba phiên: <code>h:d810bc3415</code> (KT1 = KT3).",
+    "Số “KT2 tự báo” (4 Budget Code MID 3 · API 0/7.883 · ITL ID = VLOOKUP) do orchestrator chuyển, CHƯA đối chiếu với BG-445.",
 ) + "</details>\n"
 
 # ═══════════════════════════════ §7.1.3 câu cho chủ ═══════════════════════════════
+OD = '<span class="badge built">DECIDED · orchestrator 02/12</span>'
 S13 = H("h3", "v330-1-3", "7.1.3", "SYSTEM: câu cho chủ — phương án, được và mất") + bang([22, 26, 26, 26], [
     ["<b>M1</b> KPI “đã mapping” dùng số nào",
      f"★<b>A · dòng ghép chắc FLS (A·B·C)</b> — {n(T['map_fls'])}/{n(T['co'])}<br><i>được:</i> kiểm cả tiền · cùng nghĩa với QC-1<br><i>mất:</i> thấp hơn số NOW; chưa tính dòng gán bằng rule A3 " + QUYET,
      f"<b>B · NOW VLOOKUP có mã</b> — {n(T['map_now'])}<br><i>được:</i> số kế toán quen<br><i>mất:</i> ⛔ kiểm tiền ⇒ gồm dòng ghép sai " + BAC,
      f"<b>C · ô Final ≠ mặc định</b> — {n(G)} ô<br><i>được:</i> đo cả phần người gõ<br><i>mất:</i> đếm ô ⛔ đếm dòng; lẫn nhãn người với nhãn máy " + BAC],
     ["<b>M2</b> Số Part của mục này",
-     "★<b>A · Part 7 đúng số chủ gọi; Part 6 trống</b><br><i>mất:</i> cổng <code>toc-tree-check</code> ĐỎ (Part ⛔ liền · 6 Part &gt; 5) " + QUYET,
+     "★<b>A · Part 7 đúng số chủ gọi; Part 6 trống</b><br><i>mất:</i> cổng <code>toc-tree-check</code> ĐỎ (Part ⛔ liền · 6 Part &gt; 5) " + OD,
      "<b>B · Part 6</b><br><i>được:</i> cây liền<br><i>mất:</i> lệch số chủ gọi (§7.1.1) " + BAC,
      "<b>C · v4.0.0 dồn lại ≤ 5 Part</b><br><i>được:</i> cổng xanh<br><i>mất:</i> đổi số mọi mục chủ đã đọc " + BAC],
-    ["<b>M3</b> 4.940 dòng mồ côi RA — phân loại trước bằng gì",
-     "★<b>A · rule ứng viên WO-443 trước, mô hình cho phần còn lại</b><br><i>mất:</i> chờ KT1; rule ít ⇒ phần mô hình lớn " + QUYET,
-     "<b>B · mô hình phân loại ngay</b><br><i>được:</i> nhanh<br><i>mất:</i> trái “mã làm, mô hình đề xuất”; ⛔ có độ khớp đo trước " + BAC,
-     "<b>C · người phân loại mẫu 200 dòng</b><br><i>được:</i> nhãn sạch<br><i>mất:</i> tốn công kế toán; mẫu nhỏ " + BAC],
+    ["<b>M3</b> dòng mồ côi RA — gán nhãn bằng gì",
+     f"★<b>A · rule ứng viên WO-443 đã duyệt trước, mô hình đề xuất phần còn lại, người duyệt</b><br><i>mất:</i> rule ĐỦ chỉ phủ đúng {pct(KT1_GIU_DUNG, KT1_GIU)} ô GIỮ ⇒ phần mô hình + người lớn; rule chỉ mang băm " + QUYET,
+     "<b>B · mô hình gán ngay</b><br><i>được:</i> nhanh<br><i>mất:</i> trái “mã làm, mô hình đề xuất”; ⛔ có độ khớp đo trước " + BAC,
+     "<b>C · người gắn nhãn mẫu 200 dòng trước</b><br><i>được:</i> nhãn sạch<br><i>mất:</i> tốn công kế toán; mẫu nhỏ " + BAC],
+    ["<b>M4</b> H1000 và bank lương là CÙNG giao dịch (KT3) — ITL lấy dòng nào",
+     "★<b>A · dòng bank là dòng ITL; H1000 cấp nhãn HD · CDT1 (phân bổ) ghép theo Số CT</b><br><i>được:</i> Σ tiền theo sao kê, ⛔ đếm hai lần<br><i>mất:</i> 2026-01…09 ⛔ có H1000 ⇒ nhãn lương tháng ấy vẫn cần nguồn khác " + QUYET,
+     "<b>B · dòng H1000 là dòng ITL; loại dòng bank lương</b><br><i>được:</i> phân bổ chi tiết sẵn<br><i>mất:</i> 701 dòng H1000 ⛔ Số CT; Σ lệch 7/172 Số CT; mất dấu sao kê " + BAC,
+     "<b>C · giữ cả hai</b><br><i>mất:</i> đếm hai lần lương · PIT · bảo hiểm [Inference của KT3] " + BAC],
 ], ["câu", "phương án khuyến nghị", "phương án 2", "phương án 3"]) + ul(
     "Điều làm đổi ý M1: khi A3 bật rule qua QC-1, KPI = A + dòng gán bằng rule đã bật (vẫn đếm dòng, có tên rule).",
-    "Điều làm đổi ý M3: KT1 cho thấy rule ứng viên phủ &lt; 10% dòng mồ côi ở tháng GIỮ ⇒ cân lại B có kiểm soát (mô hình đề xuất, người duyệt mẫu).",
+    "Điều làm đổi ý M3: đọc sống ADJUSTED cho thấy phần lớn nhãn Final của dòng mồ côi là công thức MID chứ ⛔ người gõ ⇒ tập học phải đổi trước khi chọn.",
+    "Điều làm đổi ý M4: chủ xác nhận sổ ADJUSTED đã loại dòng bank lương khỏi <code>ITL Ledge</code> (khi ấy ⛔ đếm hai lần trong AS-IS) — KT3 chưa đọc được phía ADJUSTED.",
 )
 
 KHOI_P7 = [S11, S111, S112, S113, S114, S115, S12, S13]
@@ -462,9 +526,11 @@ def trang() -> str:
     moi = ("<tr><th>Changes in v3.3.0</th><td>Minor · <b>Part 7 — MAP · Mapping ITL</b> (chủ 02/12, <code>WO-447</code>): §7.1 voi mapping · "
            "<b>§7.1.1</b> trả lời sáu ý của chủ — §7.1.1.1 năm nhóm / 14 loại giao dịch · §7.1.1.2 <b>Figure 7.1.1.2</b> luồng AS-IS ↔ A1–A4 + vào/ra từng hộp · "
            "§7.1.1.3 quy tắc cũ ↔ mới theo 23 tháng × ba tập QC-3 · §7.1.1.4 giá trị trước/sau (5 ca · phân bố mặc định · ví dụ tổng hợp) · "
-           "§7.1.1.5 thống kê + 13 lý do chưa map được · §7.1.2 nguồn + phần chờ <code>WO-443</code> (KT1–KT3) · §7.1.3 câu chủ M1–M3. "
+           "§7.1.1.5 thống kê + lý do chưa map được · §7.1.2 nguồn + trạng thái <code>WO-443</code> · §7.1.3 câu chủ M1–M4. "
+           "<b>Tích hợp khai thác rule</b>: KT1 (<code>BG-444</code>, 197 rule ứng viên bank mồ côi — 50 ĐỦ · 51 CHƯA KIỂM · 96 TRƯỢT; R2.9 = 0 cột PC11; <code>Check list mapping</code> là văn bản) · "
+           "KT3 (<code>BG-446</code>, H1000 ≡ bank lương theo Số CT 165/172 ⇒ câu M4 đếm hai lần); KT2 (PLT) còn chờ; PS = Profit Share (QC-5). "
            f"Số tính lại từ <code>voi_so_luong.json</code> khi sinh (khai <code>MONG_SO</code>); tập training đo trực tiếp <b>{n(G)}</b> ô (thay “≈ 30.800 [Inference]” của RULES). "
-           "<b>Part 6 để trống</b> (số Part theo số chủ gọi — GIẢ ĐỊNH, <code>toc-tree-check</code> ĐỎ có tên). Part 1–5 giữ nguyên: đơn vị cũ ⛔ đổi thân, trừ bảng đếm §1.4.1 + chỉ mục §1.4.2 do máy sinh lại và §5.5 (đơn vị cuối) mất đuôi <code>&lt;/main&gt;</code> — bộ sinh so chữ, ⛔ đổi, giữ <code>approved</code>; "
+           "<b>Part 6 để trống</b> (số Part theo số chủ gọi — orchestrator duyệt phương án A 02/12; <code>toc-tree-check</code> ĐỎ có tên: 6 Part &gt; 5 · Part ⛔ liền). Bản tự đứng chỉ Part 7: <code>Voi-Mapping-ITL-7.1.1_2026-12-02.html</code>. Part 1–5 giữ nguyên: đơn vị cũ ⛔ đổi thân, trừ bảng đếm §1.4.1 + chỉ mục §1.4.2 do máy sinh lại và §5.5 (đơn vị cuối) mất đuôi <code>&lt;/main&gt;</code> — bộ sinh so chữ, ⛔ đổi, giữ <code>approved</code>; "
            "mọi đơn vị mới <code>review</code>. ISP giữ v3.2.3 (Part 7 ⛔ thêm bước dựng; ISP v3.3.0 đi cùng phiếu dựng mã sau WO-443).</td></tr>")
     s = thay(s, cu.group(0), moi)
     lich = re.search(r'(<details><summary><b>)(\d+) sửa đổi trước đó(</b> — )v2 → v3\.2\.2(</summary><table style="margin-top:8px">)', s)
@@ -526,6 +592,37 @@ def chung_minh(s: str) -> int:
     return 0
 
 
+def loc_css(css: str, than: str) -> str:
+    """Giữ quy tắc CSS mà tệp tự đứng cần: bộ chọn ⛔ có lớp, hoặc mọi lớp của nó có trong `than` (để ≤ 80 KB)."""
+    lop = {c for x in re.findall(r'class="([^"]+)"', than) for c in x.split()}
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+    def giu(sel: str) -> bool:
+        return all(c in lop for c in re.findall(r"\.([A-Za-z][\w-]*)", sel))
+
+    ra, i = [], 0
+    while i < len(css):
+        j = css.find("{", i)
+        if j < 0:
+            break
+        sel = css[i:j].strip()
+        if sel.startswith("@"):
+            d, k = 1, j + 1
+            while d:
+                d += {"{": 1, "}": -1}.get(css[k], 0)
+                k += 1
+            trong = loc_css(css[j + 1:k - 1], than)
+            if trong.strip():
+                ra.append(f"{sel}{{{trong}}}")
+            i = k
+            continue
+        k = css.index("}", j)
+        if giu(sel):
+            ra.append(re.sub(r"\s+", " ", css[i:k + 1].strip()))
+        i = k + 1
+    return "\n".join(ra)
+
+
 def main() -> int:
     s = trang()
     if chung_minh(s):
@@ -534,6 +631,18 @@ def main() -> int:
         return 0
     RA.write_text(s, encoding="utf-8")
     print(f"✅ đã ghi {RA.relative_to(GOC)} · {len(s):,} byte")
+    p7 = s[s.index('<h2 class="part-divider">Part 7'):s.index("</main>")]
+    css = loc_css(s[s.index("<style>") + 7:s.index("</style>")], p7)
+    le = ("<!doctype html>\n<!-- Voi-Mapping-ITL-7.1.1 · trích Part 7 của " + RA.name + " · sinh bởi docs/ITL/_tools/sinh_ap_voi_v330.py -->\n"
+          '<html lang="vi"><head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+          "<title>Voi Mapping ITL</title>\n<style>" + css + "</style>\n</head><body>\n"
+          "<h1>Voi mapping ITL — §7.1.1 · AP Voi FLS v3.3.0</h1>\n"
+          f"<p class=\"note\">Trích nguyên Part 7 của <code>{RA.name}</code> (cùng thân, cùng băm). Bản đầy đủ Part 1–7 nằm ở tệp ấy; liên kết § sang Part 1–5 chỉ đọc được ở bản đầy đủ.</p>\n"
+          + p7 + "\n</body></html>\n")
+    if len(le.encode("utf-8")) > 80 * 1024:
+        raise SystemExit(f"⛔ tệp tự đứng {len(le.encode('utf-8')):,} byte > 80 KB")
+    RA_LE.write_text(le, encoding="utf-8")
+    print(f"✅ đã ghi {RA_LE.relative_to(GOC)} · {len(le.encode('utf-8')):,} byte")
     return 0
 
 
