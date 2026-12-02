@@ -85,3 +85,11 @@ Mỗi sửa: bài ĐỎ trước (R1-01/02 đo ĐỎ trước khi sửa; R1-03/0
 | `R1-13` | lô `chay_lo_goc` ⛔ truyền `--as-is-truot` ⇒ HD1 "chưa đo" (Đ5 đúng) — **quyết orchestrator: giữ** | — |
 | `R1-14` | hai chỗ lọc kỳ độc lập (`Ctx.khoa_ky` · `chay_4a.cua_ky`); A4-14 theo tháng lương | `chay_4a` lấy `khoa_ky` từ `Ctx` |
 | `R1-15` | `test_S0_R3_02`: sàn `MONG_PYTEST_TOAN_BO` 7654 < thu thập — orchestrator nâng khi gộp (⛔ làn sửa sàn) | số thu thập mới: xem dòng Cổng |
+
+### Cổng sau vòng sửa
+| cổng | kết |
+|---|---|
+| `pytest tests/agent tests/adapters/test_sao_ke.py tests/nap_csv` (cụm 5437 trống) | **1661 passed · 0 failed · 0 error** (lượt đầu 1 failed + 22 errors do cụm PG 5437 tắt giữa chừng — dựng lại `--cong 5437` rồi chạy lại: xanh) |
+| số bài thu thập toàn bộ (`--collect-only`, cộng theo tệp) | **7684** (7670 + 14 bài vòng sửa) ⇒ `R1-15`: sàn `MONG_PYTEST_TOAN_BO` cần 7654 → **7684** (⛔ làn sửa sàn — orchestrator nâng khi gộp) |
+| `lint-imports` · `quet_pii_repo` · `kiem_tai_lieu` | `11 kept, 0 broken` · `0 chỗ số TK cá nhân · 0 tệp` · ĐẠT (664 tệp · 3.765 bảng) |
+| `pytest` toàn bộ | ⛔ chạy lại (vòng trước: 7.634 passed · 15 failed · 15 errors ngoài làn; R1 đo nền 478f590 cũng 14 + 14) |
