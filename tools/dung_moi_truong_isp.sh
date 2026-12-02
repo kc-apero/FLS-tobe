@@ -439,7 +439,7 @@ MONG_HD1_CHAY=9845
 # + sửa đo thật 13 (D0212 8b1e2ec, +2 bài) ⇒ thu thập THẬT 6503 · web 714.
 # + sửa đo thật lô 43582 (A0212 ce98f4a: một heuristic tiêu đề nhan ↔ de_xuat, +19 bài) ⇒ thu thập THẬT 6522 · web 714.
 # + sửa đo thật #2 lô 43582 (D0212 6edff75: de_xuat theo từng tệp, +6 bài) ⇒ thu thập THẬT 6528 · web 714.
-MONG_PYTEST_TOAN_BO=6641
+MONG_PYTEST_TOAN_BO=6839
 MONG_PYTEST_WEB=714
 
 echo

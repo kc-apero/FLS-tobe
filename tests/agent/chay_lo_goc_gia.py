@@ -21,6 +21,7 @@ def main(argv: list[str]) -> int:
     if argv and argv[0] == "--chuan-hoa-do":
         do = tuple(x for x in argv[1].split(",") if x)
         argv = argv[2:]
+    clg.DUONG_MAC_DINH = "cu"                      # WO-449: các bài WO-427 canh ĐƯỜNG CŨ `chay_ri_thang` — đường 4A có bài riêng (`test_chay_lo_goc_4a`)
     clg.HAM = clg.HamLan(nhan=g.nhan, chuan_hoa=g.lam_chuan_hoa("DO" if do else "XANH", do), de_xuat=g.de_xuat)
     return clg.main(argv)
 

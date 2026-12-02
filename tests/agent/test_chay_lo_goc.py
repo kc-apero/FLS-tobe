@@ -24,6 +24,12 @@ from tests.agent import ham_lan_gia as g
 import ri_thang as rt
 import sinh_lo_gia as sinh
 
+@pytest.fixture(autouse=True)
+def _duong_cu(monkeypatch):
+    """WO-449: mặc định của `chay_lo_goc` là đường 4A; các bài WO-427 canh ĐƯỜNG CŨ `chay_ri_thang` (sau cờ cũ) — bài đường 4A: `test_chay_lo_goc_4a`."""
+    monkeypatch.setattr(clg, "DUONG_MAC_DINH", "cu")
+
+
 GOC = Path(__file__).resolve().parents[2]
 KY = "2026-09"
 VO = GOC / "tests" / "agent" / "chay_lo_goc_gia.py"

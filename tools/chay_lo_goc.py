@@ -52,6 +52,12 @@ import ri_thang as rt  # noqa: E402
 from fls.nap_csv import khuon_anh_xa as k  # noqa: E402
 
 THU_MUC_RI = "ri_chuan_hoa"
+#: ⭐ `WO-449` (rules v2): đường MẶC ĐỊNH = `tools/chay_4a.py` (A2 → A3 → A4). Đường cũ `chay_ri_thang` (engine tháng + chuỗi A1→A4 cũ) CÒN, sau cờ
+#: `--duong-cu` · biến `FLS_DUONG_CU=1` · hoặc đổi hằng này ⇒ `"cu"` — cho tới khi chủ bỏ.
+DUONG_MAC_DINH = "4a"
+#: Nguồn cấu hình của đường 4A (⛔ trong repo): biến môi trường ⇒ cờ của `chay_4a`. `FLS_4A_MAPPING_MASTER` BẮT BUỘC; còn lại tuỳ chọn.
+ENV_4A = (("FLS_4A_MAPPING_MASTER", "--mapping-master"), ("FLS_4A_LUAT", "--luat"), ("FLS_4A_THAM_CHIEU", "--tham-chieu"),
+          ("FLS_4A_LICH_SU", "--lich-su"), ("FLS_4A_DAP_AN_HD1", "--dap-an-hd1"))
 HO_CHO_THIEU_CLI = "h1000,plt"          # quyết chủ D3 — CHỈ do CLI này bật (mặc định của `chay_ri_thang` giữ R0)
 KET_THOAT = {"DAT": 0, "DO_CHAY": 1, "DO_DAU_VAO": 2, "CHO_DUYET": 3}
 
@@ -303,7 +309,7 @@ def chay_thu_muc(a: argparse.Namespace) -> int:
         return KET_THOAT["CHO_DUYET"]
     ri_dir = ra / THU_MUC_RI
     ghi_ri(ri_dir, kq.ri)
-    return goi_chay_ri_thang(a, ri_dir, ra)
+    return goi_chay_ri_thang(a, ri_dir, ra, kq)
 
 
 def ghi_ri(ri_dir: Path, ri: list[tuple[str, bytes]]) -> None:
@@ -323,8 +329,114 @@ def _ghi_bytes_600(p: Path, nd: bytes) -> None:
     os.chmod(p, 0o600)
 
 
-def goi_chay_ri_thang(a: argparse.Namespace, ri_dir: Path, ra: Path) -> int:
-    """Gọi CHÍNH `chay_ri_thang.main` (CanhDoc · cách ly · BAO_CAO giữ nguyên). Đối số dựng từ mảng — ⛔ khoá nào trong đó."""
+def dung_cu(a: argparse.Namespace) -> bool:
+    return bool(getattr(a, "duong_cu", False)) or os.environ.get("FLS_DUONG_CU") == "1" or DUONG_MAC_DINH == "cu"
+
+
+def gop_doi_chieu(kq: KetQuaLo | None) -> dict[str, dict]:
+    """`{họ: doi_chieu}` cho phía GỐC của A4-01 — cộng số đếm/Σ của các tệp CÙNG họ (kết quả `chuan_hoa` của A1). Tệp ⛔ qua `chuan_hoa`
+    (RI_KHOP) ⇒ vắng ⇒ `chay_4a` tự đặt gốc := RI và GHI NHẬN."""
+    from decimal import Decimal
+    ho_cua = {x["ten"]: x["ho"] for x in (kq.nhan if kq else []) if x.get("ho")}
+    ra: dict[str, dict] = {}
+    for ten, dc in ((kq.doi_chieu if kq else {}) or {}).items():
+        ho = ho_cua.get(ten)
+        if not ho or not isinstance(dc, dict):
+            continue
+        g = ra.setdefault(ho, {"so_dong_goc": 0, "so_dong_rong": 0, "sigma": {}, "dong_bo": {"so": 0, "no": "0", "co": "0"},
+                               "ngoai_ky": {"so": 0, "no": "0", "co": "0"}})
+        g["so_dong_goc"] += int(dc.get("so_dong_goc") or 0)
+        g["so_dong_rong"] += int(dc.get("so_dong_rong") or 0)
+        for k in ("no_mong", "co_mong"):
+            v = (dc.get("sigma") or {}).get(k)
+            if v is not None:
+                g["sigma"][k] = format(Decimal(g["sigma"].get(k, "0")) + Decimal(str(v)), "f")
+        for k in ("dong_bo", "ngoai_ky"):
+            x = dc.get(k)
+            if isinstance(x, dict):
+                g[k] = {"so": int(g[k]["so"]) + int(x.get("so") or 0), "no": format(Decimal(g[k]["no"]) + Decimal(str(x.get("no") or 0)), "f"),
+                        "co": format(Decimal(g[k]["co"]) + Decimal(str(x.get("co") or 0)), "f")}
+        for k in ("va_cham", "tien_am", "ref_rong", "ft_ngay"):
+            if k in dc:
+                g[k] = g.get(k, 0) + int(dc[k] or 0) if not isinstance(dc[k], dict) else dc[k]
+    return ra
+
+
+NEED_CFA2 = "need to allocate to cfa2"
+
+
+def nap_cau_hinh_4a(cn: Any, tam: Path) -> dict[str, str]:
+    """⭐ `WO-449` chế độ KHO: dựng HAI tệp cấu hình của đường 4A TỪ KHO (vai ĐỌC) — Mapping Master `{Source: LE}` (IX.ORG `tk_le`) và danh mục A4-09/A4-15
+    (IX.VEN: vendor · CDT1 · cach_tinh; `fls_mapping_master`: HD cần phân bổ → Method). Ghi vào `tam` (700, xoá cuối lượt). → `{cờ: đường dẫn}`.
+    Kho chưa khai ⇒ `LoiLo` CÓ TÊN (⛔ chạy với danh mục rỗng — Đ3)."""
+    from fls.repo import cau_hinh_repo as ch
+    try:
+        org, ven = ch.doc_org(cn), ch.doc_ven(cn)
+    except ch.LoiCauHinh as e:
+        raise LoiLo(f"CAU_HINH_4A: kho ⛔ đọc được IX.ORG/IX.VEN ({type(e).__name__}) — nạp cấu hình trước, hoặc đặt `FLS_4A_MAPPING_MASTER` + `FLS_4A_THAM_CHIEU`") from e
+    with cn.cursor() as cur:
+        cur.execute("SELECT hd_code, need_cfa2, method_cfa2 FROM fls_mapping_master")
+        mm = cur.fetchall()
+    if not org.tk_le or not ven.dong or not mm:
+        raise LoiLo(f"CAU_HINH_4A: kho có IX.ORG {len(org.tk_le)} TK · IX.VEN {len(ven.dong)} dòng · Mapping Master {len(mm)} dòng — ⛔ có gì để soát (mẫu số 0)")
+    theo_ven: dict[str, set[str]] = {}
+    for d in ven.dong:
+        theo_ven.setdefault(d.vendor, set()).add(d.cach_tinh)
+    tc = {"ven": {v: sorted(c) for v, c in sorted(theo_ven.items())}, "cdt1": sorted(ven.cdt1),
+          "hd_can_phan_bo": {str(h).strip(): str(m or "").strip() for h, n, m in mm if h and str(n or "").strip().lower() == NEED_CFA2}}
+    p1, p2 = tam / "mapping_master_4a.json", tam / "tham_chieu_4a.json"
+    rt.ghi_600(p1, json.dumps(dict(org.tk_le), ensure_ascii=False, sort_keys=True))
+    rt.ghi_600(p2, json.dumps(tc, ensure_ascii=False, sort_keys=True))
+    ra = {"FLS_4A_MAPPING_MASTER": str(p1), "FLS_4A_THAM_CHIEU": str(p2)}
+    luat = nap_luat_4a(cn)
+    if luat:
+        p3 = tam / "luat_4a.json"
+        rt.ghi_600(p3, json.dumps(luat, ensure_ascii=False, sort_keys=True, default=str))
+        ra["FLS_4A_LUAT"] = str(p3)
+    return ra
+
+
+def nap_luat_4a(cn: Any) -> list[dict]:
+    """Rule của A3 từ kho (`fls.repo.luat_repo`, làn 4A3): `DA_DUYET` (GHI Final) + `DE_XUAT` (chỉ gợi ý) — ⛔ `TU_CHOI`. Làn 4A3 CHƯA gộp ⇒ `[]` (A3 chạy
+    không rule; ⛔ ĐỎ vì đó là trạng thái thật của kho). Chữ ký `doc_luat(cn, *, trang_thai)` là GIẢ ĐỊNH (BG-459) — lệch ⇒ `LoiLo` có tên."""
+    try:
+        from fls.repo import luat_repo as lr
+    except ImportError:
+        return []
+    ra: list[dict] = []
+    for tt in ("DA_DUYET", "DE_XUAT"):
+        try:
+            ra += [dict(x) for x in lr.doc_luat(cn, trang_thai=tt)]
+        except TypeError as e:
+            raise LoiLo("CAU_HINH_4A: `luat_repo.doc_luat` chữ ký ≠ (cn, *, trang_thai) — làn 4A3 đổi chữ ký? (GIẢ ĐỊNH ở BG-459)") from e
+    return ra
+
+
+def goi_chay_4a(a: argparse.Namespace, ri_dir: Path, ra: Path, kq: KetQuaLo | None = None, cau_hinh: dict[str, str] | None = None) -> int:
+    """⭐ `WO-449`: gọi `chay_4a.main` (hai cửa sổ cách ly · A2 → A3 → A4 · ghi `hop_dong_4a.TEP_RA`). Cấu hình qua `ENV_4A`; thiếu Mapping Master ⇒
+    `LoiLo` có tên. Đối số dựng từ mảng — ⛔ khoá nào trong đó."""
+    import chay_4a as c4
+    argv = ["--thu-muc", str(ri_dir), "--ky", a.ky, "--ra", str(ra)]
+    for bien, co in ENV_4A:
+        v = os.environ.get(bien) or (cau_hinh or {}).get(bien)          # biến môi trường THẮNG (chủ ép tệp); vắng ⇒ dựng từ kho
+        if v:
+            argv += [co, v]
+        elif bien == "FLS_4A_MAPPING_MASTER":
+            raise LoiLo(f"CAU_HINH_4A: thiếu `{bien}` (đường dẫn Mapping Master `{{Source: LE}}` — A2-06/A2-10); hoặc chạy đường cũ bằng `--duong-cu`")
+    dc = gop_doi_chieu(kq)
+    if dc:
+        p = ra / "doi_chieu_a1.json"
+        rt.ghi_600(p, json.dumps(dc, ensure_ascii=False, sort_keys=True))
+        argv += ["--doi-chieu", str(p)]
+    if a.that:
+        argv += ["--that", "--mo-hinh", a.mo_hinh, "--tran-usd", str(a.tran_usd)]
+    return c4.main(argv)
+
+
+def goi_chay_ri_thang(a: argparse.Namespace, ri_dir: Path, ra: Path, kq: KetQuaLo | None = None, cau_hinh: dict[str, str] | None = None) -> int:
+    """Gọi đường CHẠY của lô: mặc định `chay_4a` (WO-449); `--duong-cu` ⇒ CHÍNH `chay_ri_thang.main` (CanhDoc · cách ly · BAO_CAO giữ nguyên)."""
+    if not dung_cu(a):
+        return goi_chay_4a(a, ri_dir, ra, kq, cau_hinh)
     argv = ["--lo", str(ri_dir), "--ky", a.ky, "--ra", str(ra), "--cho-thieu", HO_CHO_THIEU_CLI]
     if a.kho_truoc:
         argv += ["--kho-truoc", str(Path(a.kho_truoc).expanduser())]
@@ -479,9 +591,12 @@ def chay_kho(a: argparse.Namespace) -> int:
             return KET_THOAT["CHO_DUYET"]
         ri_dir = ra_ngoai / THU_MUC_RI
         ghi_ri(ri_dir, kq.ri)
+        cau_hinh = None
+        if not dung_cu(a) and not os.environ.get("FLS_4A_MAPPING_MASTER"):
+            cau_hinh = nap_cau_hinh_4a(cn_doc, tam)
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            ma = goi_chay_ri_thang(a, ri_dir, ra_ngoai)
+            ma = goi_chay_ri_thang(a, ri_dir, ra_ngoai, kq, cau_hinh)
         nhat = buf.getvalue()
         sys.stdout.write(nhat)
         if ma != 0:
@@ -521,7 +636,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ky", help="kỳ YYYY-MM (chế độ thư mục); chế độ kho lấy kỳ của lô")
     ap.add_argument("--ra", help="thư mục ra NGOÀI repo (chế độ thư mục; tạo 700)")
     ap.add_argument("--anh-xa", nargs="+", help="bản ánh xạ ĐÃ DUYỆT (JSON K1) — một hay nhiều tệp")
-    ap.add_argument("--kho-truoc", help="thư mục lô TRƯỚC (đệ quy) — nguồn MƯỢN")
+    ap.add_argument("--kho-truoc", help="thư mục lô TRƯỚC (đệ quy) — nguồn MƯỢN (CHỈ đường cũ `--duong-cu`)")
+    ap.add_argument("--duong-cu", action="store_true", help="⭐ WO-449: chạy đường CŨ `chay_ri_thang` (engine tháng) thay vì `chay_4a` (mặc định). Hoặc `FLS_DUONG_CU=1`")
     ap.add_argument("--lo-id", type=int, help="chế độ KHO: mã lô trong `fls_lo`")
     ap.add_argument("--buoc", choices=k.BUOC_JOB, help="chế độ KHO: `de_xuat` | `chay`")
     ap.add_argument("--that", action="store_true", help="API THẬT qua OpenRouter; cần `--mo-hinh` (khoá ở OPENROUTER_API_KEY)")

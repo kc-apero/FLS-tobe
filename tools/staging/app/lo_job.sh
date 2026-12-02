@@ -13,6 +13,9 @@
 #  ⛔ Mật khẩu ⛔ in, ⛔ argv, ⛔ biến môi trường của job: đọc LÚC CHẠY từ Secret Manager (`lay_bi_mat.py`) vào MỘT tệp 600 trong
 #    thư mục tạm (xoá khi thoát) — vai `fls_doc` (đọc lô) + `fls_ghi` (ghi `ri`/`ra`/sự kiện). Python MỞ HAI kết nối rồi XOÁ tệp
 #    (`FLS_XOA_PGPASSFILE=1`, `chay_lo_goc.chay_kho`) TRƯỚC khi chạy chuỗi agent ⇒ tiến trình con của chuỗi ⛔ tra được mật khẩu ghi.
+#  ⛔ `WO-449` — khoá BĂM đặc trưng của A3 (D4): CHỈ khi Job có biến `FLS_4A_KHOA_BAM_BI_MAT` (tên bí mật — `14_khoa_bam_4a.sh` đặt) VÀ bước = `chay`; đọc từ
+#    Secret Manager (64 hex, thiếu/sai dạng ⇒ DỪNG TRƯỚC proxy) rồi đặt thành `FLS_KHOA_BAM_HEX` CHỈ cho MỘT lệnh python (tiền tố gán biến — ⛔ argv, ⛔ log).
+#    Job KHÔNG mang biến ấy (mặc định) ⇒ hành vi cũ NGUYÊN (⛔ đọc thêm bí mật nào).
 #  ⛔ Khoá OpenRouter: CHỈ khi THẬT; đọc từ Secret Manager vào biến shell rồi đặt thành `OPENROUTER_API_KEY` CHỈ cho MỘT lệnh python
 #    (tiền tố gán biến — ⛔ argv, ⛔ `env VAR=…`); thiếu khoá ⇒ DỪNG TRƯỚC khi mở proxy (⛔ 1 phút rồi mới biết).
 # ══════════════════════════════════════════════════════════════════════════════════════════
@@ -54,6 +57,13 @@ KHOA_OR=""
 if [ "$THAT" = 1 ]; then
   KHOA_OR="$(lay fls-staging-openrouter-key)"; [ -n "$KHOA_OR" ] || { echo "⛔ khoá OpenRouter rỗng" >&2; exit 1; }
 fi
+KHOA_BAM=""
+if [ -n "${FLS_4A_KHOA_BAM_BI_MAT:-}" ] && [ "$FLS_BUOC" = chay ]; then
+  case "$FLS_4A_KHOA_BAM_BI_MAT" in *[!A-Za-z0-9_-]*) echo "⛔ FLS_4A_KHOA_BAM_BI_MAT chỉ gồm [A-Za-z0-9_-]" >&2; exit 2 ;; esac
+  KHOA_BAM="$(lay "$FLS_4A_KHOA_BAM_BI_MAT")"
+  case "$KHOA_BAM" in *[!0-9a-f]*) echo "⛔ khoá băm ⛔ phải 64 ký tự hex thường (bí mật $FLS_4A_KHOA_BAM_BI_MAT)" >&2; exit 1 ;; esac
+  [ "${#KHOA_BAM}" -eq 64 ] || { echo "⛔ khoá băm ⛔ phải 64 ký tự hex (bí mật $FLS_4A_KHOA_BAM_BI_MAT, độ dài ${#KHOA_BAM})" >&2; exit 1; }
+fi
 { printf '127.0.0.1:%s:%s:fls_doc:%s\n' "$CONG_PROXY" "$KHO" "$MK_DOC"
   printf '127.0.0.1:%s:%s:fls_ghi:%s\n' "$CONG_PROXY" "$KHO" "$MK_GHI"; } > "$TAM/pgpass"
 chmod 600 "$TAM/pgpass"
@@ -79,9 +89,9 @@ if [ "$THAT" = 1 ]; then
   ARGS+=(--that --mo-hinh "$MO_HINH")
   PGPASSFILE="$TAM/pgpass" FLS_XOA_PGPASSFILE=1 PYTHONUTF8=1 \
     PG_DSN="postgresql://fls_doc@127.0.0.1:$CONG_PROXY/$KHO" PG_DSN_GHI="postgresql://fls_ghi@127.0.0.1:$CONG_PROXY/$KHO" \
-    OPENROUTER_API_KEY="$KHOA_OR" "$PY" "${ARGS[@]}"
+    OPENROUTER_API_KEY="$KHOA_OR" FLS_KHOA_BAM_HEX="$KHOA_BAM" "$PY" "${ARGS[@]}"
 else
   PGPASSFILE="$TAM/pgpass" FLS_XOA_PGPASSFILE=1 PYTHONUTF8=1 \
     PG_DSN="postgresql://fls_doc@127.0.0.1:$CONG_PROXY/$KHO" PG_DSN_GHI="postgresql://fls_ghi@127.0.0.1:$CONG_PROXY/$KHO" \
-    "$PY" "${ARGS[@]}"
+    FLS_KHOA_BAM_HEX="$KHOA_BAM" "$PY" "${ARGS[@]}"
 fi
