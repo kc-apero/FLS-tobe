@@ -126,3 +126,39 @@ def test_do_chay_hanh_vi_khong_ghi_dia_khong_lo_gia_tri_va_cong_mong_chan(tool, 
     assert tool.do("2026-09", mong_ghi_de={**mong, "PM": 3}) == 2
     ra2 = capsys.readouterr().out
     assert "THIẾU 1" in ra2 and "TỔNG" not in ra2 and "BẢNG" not in ra2
+
+
+# ───────────────────────────── WO-463 S2 · danh sách AS-IS trượt SỐNG (MỘT bản khai) ─────────────────────────────
+def hang_loi(n_loi=15, dai=38):
+    """Một hàng L1 thô: 7 cột đầu bình thường, cột H…V (vị trí 7…21) = `#N/A` đủ `n_loi` ô đầu, phần còn lại có giá trị."""
+    h = ["x"] * dai
+    for p in range(7, min(22, dai)):
+        h[p] = "#N/A" if p - 7 < n_loi else "co-gia-tri"
+    return h
+
+
+def test_loi_15_hang_can_ca_15_cot_H_V_va_hang_du_dai(tool):
+    xs = [hang_loi(15), hang_loi(14), hang_loi(15, dai=21), hang_loi(0)]
+    assert tool.loi_15_hang(xs) == [True, False, False, False]                  # 14/15 ô lỗi ⇒ ⛔ · hàng ngắn (≤ 21 cột) ⇒ ⛔ · mẫu số 4 hàng
+
+
+def test_dong_as_is_truot_can_loi_15_va_FLS_co_ID_PMLine_va_thuoc_ky(tool):
+    kq_l1 = [{"khoa_ghep": f"k{i}", "N": n} for i, n in enumerate(["PM1", None, "PM3", "PM4"])]
+    loi = [True, True, False, True]
+    assert tool.dong_as_is_truot(kq_l1, loi, [0, 1, 2]) == ["k0"]               # k1: FLS ⛔ ghép (N=None) · k2: AS-IS ⛔ lỗi · k3: ngoài kỳ (chỉ số ⛔ trong danh sách kỳ)
+
+
+def test_ghi_as_is_truot_tep_600_dung_cau_truc_cho_chay_4a(tool, tmp_path):
+    import json
+    import stat
+    p = tmp_path / "t.json"
+    tool.ghi_as_is_truot(str(p), "2026-09", ["b", "a"])
+    assert stat.S_IMODE(p.stat().st_mode) == 0o600
+    assert json.loads(p.read_text(encoding="utf-8")) == {"ky": "2026-09", "n": 2, "khoa_ghep": ["a", "b"]}
+
+
+def test_do_nhan_co_ghi_as_is_truot_o_dong_lenh(tool, monkeypatch):
+    got = {}
+    monkeypatch.setattr(tool, "do", lambda ky, h, p, g, t=None: got.update(ky=ky, t=t) or 0)
+    monkeypatch.setattr(sys, "argv", ["x", "--ky", "2026-09", "--ghi-as-is-truot", "/tmp/xx.json"])
+    assert tool.main() == 0 and got == {"ky": "2026-09", "t": "/tmp/xx.json"}

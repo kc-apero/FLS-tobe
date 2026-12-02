@@ -285,7 +285,24 @@ def _tom_tat_plt_sau_a3(a2, kq: dict, ri_p: list[dict[str, str]]) -> None:
 
 
 # ───────────────────────────── đo ─────────────────────────────
-def do(ky: str, h1000: bool = False, plt: bool = False, mong_ghi_de: dict[str, int] | None = None) -> int:
+def loi_15_hang(hang_nguon: list[list[Any]]) -> list[bool]:
+    """AS-IS `#N/A`/lỗi ở CẢ 15 cột H…V (đúng chú thích hợp đồng), ⛔ chỉ cột H — MỘT bản khai (WO-463 S2: A4-12 nhận danh sách này, ⛔ định nghĩa song song)."""
+    return [all(_chu(h[p]) == "ERR" for p in range(7, 22) if p < len(h)) and len(h) > 21 for h in hang_nguon]
+
+
+def dong_as_is_truot(kq_l1: list[dict], loi_15: list[bool], trong_ky: list[int]) -> list[str]:
+    """`khoa_ghep` của dòng THUỘC kỳ mà AS-IS lỗi ở cả 15 cột H…V VÀ FLS ghép được (ô `N` = `ID PMLine` có giá trị) ⇒ mã `A2-02_AS_IS_TRUOT`."""
+    return [kq_l1[i]["khoa_ghep"] for i in trong_ky if loi_15[i] and kq_l1[i]["N"] is not None]
+
+
+def ghi_as_is_truot(duong: str, ky: str, khoa: list[str]) -> None:
+    """Tệp trung gian cho `tools/chay_4a.py --as-is-truot`: `{ky, n, khoa_ghep}` (`n` = mong, số của CHÍNH lượt đo). Mang khoá ghép ⇒ chmod 600, ⛔ commit, xoá sau dùng."""
+    fd = os.open(duong, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"ky": ky, "n": len(khoa), "khoa_ghep": sorted(khoa)}, f, ensure_ascii=False)
+
+
+def do(ky: str, h1000: bool = False, plt: bool = False, mong_ghi_de: dict[str, int] | None = None, ghi_truot: str | None = None) -> int:
     from fls.agent import a2_itl_raw as a2
     from fls.agent import hop_dong_4a as hd
     from fls.canon.o_loi import la_o_loi
@@ -379,8 +396,14 @@ def do(ky: str, h1000: bool = False, plt: bool = False, mong_ghi_de: dict[str, i
                 for k in ks:
                     ma_khoa[k].append(ma)
         # `A2-02_AS_IS_TRUOT` = AS-IS `#N/A`/lỗi ở CẢ 15 cột H…V (đúng chú thích hợp đồng), ⛔ chỉ cột H
-        loi_15 = [all(_chu(h[p]) == "ERR" for p in range(7, 22) if p < len(h)) and len(h) > 21 for h in hang_nguon]
+        loi_15 = loi_15_hang(hang_nguon)
         trong_ky = [i for i, n in enumerate(ngay) if n.startswith(ky)]
+        truot = dong_as_is_truot(kq["l1"], loi_15, trong_ky)
+        in_canh(f"[AS-IS-TRƯỢT] kỳ {ky}: {len(truot)} dòng (AS-IS lỗi cả 15 cột H…V ∧ FLS có ID PMLine) / {len(trong_ky)} dòng kỳ "
+                f"· mẫu số: AS-IS lỗi cả 15 cột {sum(loi_15[i] for i in trong_ky)} · FLS có ID PMLine {sum(kq['l1'][i]['N'] is not None for i in trong_ky)}")   # Đ3: 0 ⇒ nói mẫu số
+        if ghi_truot:
+            ghi_as_is_truot(ghi_truot, ky, truot)
+            in_canh(f"[GHI] danh sách AS-IS trượt {len(truot)} khoá → tệp 600 (⛔ commit)")
         in_canh(f"[KỲ] {len(trong_ky)} dòng L1 thuộc {ky} / {len(ngay)} dòng")
         if not trong_ky:
             in_canh("[ĐỎ] kỳ rỗng — ⛔ đo được (Đ3)")
@@ -454,13 +477,14 @@ def main() -> int:
     ap.add_argument("--ky", default="2026-09")
     ap.add_argument("--h1000", action="store_true", help="đọc thêm 6 tab `1.3 Ledger` của sổ H1000 (A2-07)")
     ap.add_argument("--plt", action="store_true", help="đọc thêm 4 tab MID 3 của sổ P&L (A2-08)")
+    ap.add_argument("--ghi-as-is-truot", default=None, help="ghi danh sách dòng `A2-02_AS_IS_TRUOT` của kỳ (JSON 600) cho `chay_4a --as-is-truot`")
     ap.add_argument("--mong", default="", help="ghi đè `mong` số hàng thô, vd `L1=14300,PM=3920` (chỉ sau khi xem đổi là chính đáng)")
     a = ap.parse_args()
     if a.liet_ke_tab:
         liet_ke_tab(_phien())
         return 0
     ghi_de = {k: int(v) for k, v in (x.split('=') for x in a.mong.split(',') if x)}
-    return do(a.ky, a.h1000, a.plt, ghi_de)
+    return do(a.ky, a.h1000, a.plt, ghi_de, a.ghi_as_is_truot)
 
 
 if __name__ == "__main__":

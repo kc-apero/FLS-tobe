@@ -189,6 +189,18 @@ def doc_dap_an_hd1(p: Path, ky: str) -> list[dict]:
     return ra
 
 
+def doc_as_is_truot(p: Path, ky: str) -> tuple[list[str], int]:
+    """WO-463 S2 — danh sách dòng `A2-02_AS_IS_TRUOT` do `tools/do_a2_voi_raw.py --ghi-as-is-truot` đo trên sổ RAW SỐNG: `{ky, n, khoa_ghep}`.
+    `n` = số của CHÍNH lượt đo (mong); lệch với số khoá thuộc L1 của kỳ ⇒ A4-12 ĐỎ. Sai kỳ / sai cấu trúc ⇒ `LoiChay4A` (⛔ giá trị trong lời)."""
+    d = doc_json(p, "--as-is-truot")
+    if not isinstance(d, dict) or d.get("ky") != ky:
+        raise LoiChay4A("`--as-is-truot`: tệp ⛔ phải `{ky, n, khoa_ghep}` và `ky` ⛔ khớp kỳ chạy (⛔ in giá trị)")
+    ks, n = d.get("khoa_ghep"), d.get("n")
+    if not isinstance(ks, list) or not all(isinstance(k, str) for k in ks) or not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        raise LoiChay4A("`--as-is-truot`: `khoa_ghep` ⛔ phải list chuỗi và `n` ⛔ phải số nguyên ≥ 0")
+    return ks, n
+
+
 def khoa_bam() -> bytes:
     h = os.environ.get(hd.BIEN_KHOA_BAM, "").strip()
     if not h:
@@ -317,18 +329,24 @@ def ghi_ra(ra: Path, ky: str, kq2: dict, kq3: dict, kq4: dict) -> dict[str, str]
     """Ghi các tệp `TEP_RA` (600). → {khoá `TEP_RA`: tên tệp ĐÃ ghi}. HD1 ⛔ áp dụng / ITL bị chặn ⇒ ⛔ ghi tệp ấy."""
     ten = {k: v.format(ky=ky) for k, v in hd.TEP_RA.items()}
     da: dict[str, str] = {}
+    # ⭐ WO-463 S3: L1 toàn tập là NGỮ CẢNH ghép; tệp ra chỉ cho dòng có ngày thuộc `ky` (khoá lạ — không thuộc L1 — giữ)
+    moi_khoa = {str(r.get("khoa_ghep", "")) for r in kq2.get("l1") or []}
+    khoa_ky = {str(r.get("khoa_ghep", "")) for r in kq2.get("l1") or [] if a4_soat._g(r, a4_soat.CHU_NGAY)[:7] == ky}
+
+    def cua_ky(rows):
+        return [r for r in rows if str(r.get("khoa_ghep", "")) in khoa_ky or str(r.get("khoa_ghep", "")) not in moi_khoa]
 
     def ghi(khoa: str, tieu: list[str], hang: list[list[Any]]) -> None:
         rt.ghi_csv(ra / ten[khoa], tieu, hang)
         da[khoa] = ten[khoa]
 
-    for khoa, nguon, mac_dinh in (("l1", kq2.get("l1") or [], hd.COT_KY_THUAT_L1), ("l1_nguon", kq2.get("l1_nguon") or [], hd.COT_KY_THUAT_L1),
+    for khoa, nguon, mac_dinh in (("l1", cua_ky(kq2.get("l1") or []), hd.COT_KY_THUAT_L1), ("l1_nguon", cua_ky(kq2.get("l1_nguon") or []), hd.COT_KY_THUAT_L1),
                                   ("h1000", kq2.get("h1000") or [], hd.COT_H1000_CHI_TIET), ("plt", kq2.get("plt") or [], hd.COT_PLT_LIEN_KET),
-                                  ("de_xuat", kq3.get("de_xuat") or [], hd.COT_DE_XUAT)):
+                                  ("de_xuat", cua_ky(kq3.get("de_xuat") or []), hd.COT_DE_XUAT)):
         ghi_dict_csv(ra / ten[khoa], list(nguon), tuple(mac_dinh))
         os.chmod(ra / ten[khoa], 0o600)
         da[khoa] = ten[khoa]
-    hc = [{c: r.get(c, "") for c in hd.COT_HANG_CHO} for r in list(kq2.get("hang_cho") or []) + list(kq3.get("hang_cho") or [])]
+    hc = [{c: r.get(c, "") for c in hd.COT_HANG_CHO} for r in cua_ky(list(kq2.get("hang_cho") or []) + list(kq3.get("hang_cho") or []))]
     hc += [dict(zip(hd.COT_HANG_CHO, h)) for h in kq4["hang_cho_a4"]["hang"]]
     ghi_dict_csv(ra / ten["hang_cho"], hc, hd.COT_HANG_CHO)
     os.chmod(ra / ten["hang_cho"], 0o600)
@@ -350,6 +368,7 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
     ra = rt.thu_muc_ngoai_repo(a.ra)
     ri_dir = rt.thu_muc_ngoai_repo(a.thu_muc, tao=False)
     tep_cfg = [Path(p) for p in (a.mapping_master, a.luat, a.tham_chieu, a.lich_su, a.doi_chieu) if p]
+    truot = doc_as_is_truot(Path(a.as_is_truot), a.ky) if a.as_is_truot else None            # đọc TRƯỚC hai cửa sổ (⛔ vào A2/A3 · ⛔ mô hình)
     may_cho = {"127.0.0.1", "::1", "localhost"} | ({"openrouter.ai"} if a.that else set())
     b: dict[str, Any] = {"ky": a.ky, "che_do": "THẬT" if a.that else "GIẢ", "do": [], "canh_bao": [], "ghi_nhan": [],
                          "luc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
@@ -390,7 +409,8 @@ def chay(a: argparse.Namespace) -> tuple[int, dict]:
         dc1, gn = dung_doi_chieu_a1(ri, a1)
         b["ghi_nhan"] += gn
         kq4 = a4_soat.soat(dc1, kq2, kq3, ncc4, ky=a.ky, lich_su=lich_su, tham_chieu=tc, dap_an_hd1=dap_an,
-                           khac_as_is=kq2.get("khac_as_is"), mo_hinh_a4=mo_hinh_a4, mo_hinh_lam=mo_hinh_lam)
+                           khac_as_is={a4_soat.MA_TRUOT: truot[0]} if truot else None, as_is_truot_mong=truot[1] if truot else None,
+                           mo_hinh_a4=mo_hinh_a4, mo_hinh_lam=mo_hinh_lam)
         b["da_ghi"] = ghi_ra(ra, a.ky, kq2, kq3, kq4)
     b["canh2"] = crt.phan_loai_doc(canh2, xet2, may_cho)
     b["kq4"], b["dem_ri"] = kq4, {h: len(v) for h, v in sorted(ri.items())}
@@ -449,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lich-su", help="JSON quyết định NGƯỜI `[{khoa_ghep, khoi, loai:'manual', gia_tri}]`")
     ap.add_argument("--doi-chieu", help="JSON `{họ: doi_chieu}` của A1 (phía gốc của A4-01); vắng ⇒ gốc := RI")
     ap.add_argument("--dap-an-hd1", help="ảnh đáp án HD1 (`tests/fixture/itl_ledge_adjustment_song_*.json`) — nạp SAU A2/A3 (A4-12)")
+    ap.add_argument("--as-is-truot", help="JSON `{ky, n, khoa_ghep}` — dòng AS-IS trượt đo trên sổ RAW SỐNG (`do_a2_voi_raw --ghi-as-is-truot`); vắng ⇒ A4-12 `chưa đo` (ĐỎ)")
     ap.add_argument("--that", action="store_true", help="API THẬT qua OpenRouter; cần `--mo-hinh`")
     ap.add_argument("--mo-hinh", choices=sorted(crt.SLUG_MO_HINH), help="mô hình agent LÀM (A2/A3); A4 dùng mô hình KHÁC")
     ap.add_argument("--tran-usd", type=float, default=crt.TRAN_USD_LO, help=f"trần USD cả lượt (mặc định {crt.TRAN_USD_LO})")
@@ -482,7 +503,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"đã ghi {ten}")
     kq4 = b["kq4"]
     d = kq4["dem"]
-    print(f"A4: L1 {d['so_dong_l1']} dòng → ITL {d['so_dong_itl']} dòng · bất thường {len(kq4['bat_thuong']['hang'])} "
+    print(f"A4: L1 của kỳ {d['so_dong_l1']} dòng (ngữ cảnh toàn tập {d['so_dong_l1_nen']}) → ITL {d['so_dong_itl']} dòng · bất thường {len(kq4['bat_thuong']['hang'])} "
           f"(V1 tự áp {d['v1_tu_ap']} · chờ người {d['v1_cho_nguoi']} · V2 chạy lại {d['v2_dong_chay_lai']}) · "
           f"hàng chờ A4 {len(kq4['hang_cho_a4']['hang'])} · chưa đo được {len(kq4['chua_do'])}")
     for c in kq4["chua_do"]:
