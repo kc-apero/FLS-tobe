@@ -18,10 +18,10 @@
 
 | Việc (WO §5) | Kết | Bằng chứng |
 |---|---|---|
-| 1 · `a4_soat.soat` A4-01…10 · 13…15 bằng mã | **XONG** | `test_a4_soat.py` 87 bài; mỗi phép có bài ĐỎ (dữ liệu hỏng đúng 1 chỗ) + bài XANH (mẫu số in cạnh, Đ3) |
+| 1 · `a4_soat.soat` A4-01…10 · 13…15 bằng mã | **XONG** | `test_a4_soat.py` 95 bài; mỗi phép có bài ĐỎ (dữ liệu hỏng đúng 1 chỗ) + bài XANH (mẫu số in cạnh, Đ3) |
 | 1 · V1/V2 (A4-11) mô hình KHÁC; tự áp gỡ ghép + đưa hàng chờ; đổi nhãn ⇒ người; ⛔ vòng 3 | **XONG** | `LoiA4` nếu `mo_hinh_a4 ∈ mo_hinh_lam`; `chay_4a.chon_mo_hinh_a4` kiểm bằng CHÍNH `chuoi.kiem_a4_khac_mo_hinh`; `dem["vong_toi_da"]==2` |
 | 1 · HD1 (A4-12) trên ảnh `…song_20261123.json` nối `khoa_ghep` | **XONG** | `doc_dap_an_hd1` (chỉ kỳ cần) + `phep_a4_12`; ô "khác AS-IS có tên" tách riêng, ⛔ tính trượt; đáp án ⛔ vào mô hình (bài `test_A4_12_hd1_khong_vao_mo_hinh`) |
-| 2 · `tools/chay_4a.py` + nối `chay_lo_goc --buoc chay` | **XONG** | `test_chay_4a.py` 37 · `test_chay_lo_goc_4a.py` 18; đường cũ còn (`--duong-cu` · `FLS_DUONG_CU=1`) |
+| 2 · `tools/chay_4a.py` + nối `chay_lo_goc --buoc chay` | **XONG** | `test_chay_4a.py` 40 · `test_chay_lo_goc_4a.py` 18; đường cũ còn (`--duong-cu` · `FLS_DUONG_CU=1`) |
 | 3 · ITL_ADJUST A–R + 7 khối × Cls/Manual/MID/Final · CCR · BAO_CAO | **XONG** | 46 cột = 18 + 28; nguồn ô cùng lưới (`itl_adjust_nguon`); CCR Treasury · EBA · DIF = `chưa đo được` (D8) |
 | 4 · khối lệnh staging cho CHỦ | **XONG** (⛔ chạy GCP thật) | `docs/ITL/01_Orchestrator/handoff/LAT-0212-4a-staging.md` · `tools/staging/14_khoa_bam_4a.sh` · `tools/in_khoa_bam.py` · `lo_job.sh`; `test_14_khoa_bam_4a.py` 34 bài |
 
@@ -36,20 +36,20 @@
 | `tools/staging/14_khoa_bam_4a.sh` *(mới)* | secret `fls-staging-khoa-bam` (STDIN, `read -s`) · `secretAccessor` mức BÍ MẬT · Job mang TÊN bí mật · BÁO CÁO 6 mục |
 | `tools/staging/app/lo_job.sh` | đọc khoá băm CHỈ khi Job có `FLS_4A_KHOA_BAM_BI_MAT` + bước `chay`; mặc định hành vi cũ nguyên |
 | `docs/ITL/01_Orchestrator/handoff/LAT-0212-4a-staging.md` *(mới)* | khối lệnh CHỦ (0→6) + bảng `LOI(chay)` thường gặp |
-| `tests/agent/{a4_gia,test_a4_soat,test_chay_4a,test_chay_lo_goc_4a}.py` · `tests/staging/test_14_khoa_bam_4a.py` *(mới)* | 176 bài |
+| `tests/agent/{a4_gia,test_a4_soat,test_chay_4a,test_chay_lo_goc_4a}.py` · `tests/staging/test_14_khoa_bam_4a.py` *(mới)* | 187 bài |
 | `tests/agent/{test_chay_lo_goc,test_chay_lo_goc_pg,chay_lo_goc_gia}.py` | thêm fixture/dòng đặt `DUONG_MAC_DINH = "cu"` — các bài WO-427 canh ĐƯỜNG CŨ (⛔ đổi nội dung bài nào) |
 
 ## C · Bài (số mới · ĐỎ trước)
 
 | Tệp bài | Số | ĐỎ trước |
 |---|---|---|
-| `tests/agent/test_a4_soat.py` | 87 | `ImportError: cannot import name 'a4_soat'` trước khi có mã; sau đó 2 bài ĐỎ thật ở lượt xanh đầu (`A4-09` thiếu danh mục · `A4-12` mẫu số 0) ⇒ sửa mã/bài |
-| `tests/agent/test_chay_4a.py` | 37 | viết sau mã; lượt đầu xanh ⇒ chứng minh ĐỎ bằng đột biến (§D) |
+| `tests/agent/test_a4_soat.py` | 95 | `ImportError: cannot import name 'a4_soat'` trước khi có mã; sau đó 2 bài ĐỎ thật ở lượt xanh đầu (`A4-09` thiếu danh mục · `A4-12` mẫu số 0) ⇒ sửa mã/bài |
+| `tests/agent/test_chay_4a.py` | 40 | viết sau mã; lượt đầu xanh ⇒ chứng minh ĐỎ bằng đột biến (§D) |
 | `tests/agent/test_chay_lo_goc_4a.py` | 18 | lượt đầu ĐỎ 2 bài (thiếu `FLS_4A_THAM_CHIEU` ⇒ A4-09/15 `chưa đo được` — ĐÚNG; p100 một dòng rỗng) ⇒ sửa bài |
 | `tests/staging/test_14_khoa_bam_4a.py` | 34 | lượt đầu ĐỎ 1 bài (đếm mục BÁO CÁO) ⇒ sửa bản khai |
-| Tổng mới | **176** | |
+| Tổng mới | **187** (95 + 40 + 18 + 34) | |
 
-## D · Đột biến chứng minh ĐỎ — 55/55 bị bài cắn (phá nguồn, chạy, xem, trả nguyên)
+## D · Đột biến chứng minh ĐỎ — 62/62 bị bài cắn (phá nguồn, chạy, xem, trả nguyên)
 
 Vòng đầu (trước khi gộp hợp đồng mới): 5/47 SỐNG (A4-01 ba vế · số Σ dòng · `chua_do` mô hình lỗi · Số CT chuẩn hoá lọt kiểm riêng tư · một đột biến vô nghĩa) ⇒ bổ bài
 (`..._chi_lech_SO_DONG…` · `..._chi_lech_SIGMA_CO…` · `..._builder_sai…` · quét `TEST` thay `TEST-1`) và thay đột biến vô nghĩa; chạy lại 48/48 ĐỎ. Sau gộp hợp đồng chữ-cái: thêm 7 đột biến (HD1 đọc bản V1 · `A4_DUA_HANG_CHO` ghi sai · A4-08 bỏ vế PM · bỏ nhãn `A2-08_PLT_N` · bỏ nhãn `A4-14_LUONG_HAI_LAN` · L1 nhận cả khoá tên · ảnh cấu hình đè/không dùng) ⇒ 55/55 ĐỎ; hai đột biến (prompt/BAO_CAO chứa Diễn giải) lúc đầu SỐNG vì viết theo khoá TÊN — sửa sang chữ `C` rồi ĐỎ. Lỗi thật bắt được: HD1 từng tính trên bản V1 thay vì bản đã xuất (đã sửa + bài).
@@ -71,7 +71,7 @@ Cổng cục bộ (cụm PG cổng 5437). Lệnh · dòng KẾT nguyên văn:
 
 ```
 python -m pytest tests/agent/test_a4_soat.py tests/agent/test_chay_4a.py tests/agent/test_chay_lo_goc_4a.py tests/agent/test_chay_lo_goc.py \
-  tests/agent/test_skill_tang.py tests/canon/test_o_loi.py tests/staging/test_14_khoa_bam_4a.py tests/staging/test_13_job_lo.py   → 100% (không dòng lỗi)
+  tests/agent/test_skill_tang.py tests/canon/test_o_loi.py tests/staging/test_14_khoa_bam_4a.py tests/staging/test_13_job_lo.py   → 308 passed in 44.97s   (sau vòng sửa R1; 9 tệp)
 .venv/bin/lint-imports                        → Contracts: 11 kept, 0 broken.
 python tools/soi_bang_tuyen.py                → ✅ ban khai KHOP SQL that o ca 59 tuyen
 python docs/ITL/_tools/kiem_tai_lieu.py       → ✅ cong tai lieu DAT — va no da do duoc that (633 file, 3572 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'
@@ -126,3 +126,24 @@ python tools/kiem_thuyet_minh.py              → ✅ CONG THUYET MINH DAT — 3
 2. 4A1 xuất `theo_nhom` ở `doi_chieu`; A4 chưa đọc `kq_a2["pm"]` (A4-02 dùng L1 — đủ).
 3. Nối `lich_su` từ kho (bản ghi Manual của người) vào `chay_kho`.
 4. Chủ chạy khối `LAT-0212-4a-staging.md` (bước 4 tính khoá + 14).
+
+## I · Vòng sửa sau R1 (`KQ-460` TRƯỢT P0 0 · P1 3 · P2 9 @ `4916dea`)
+
+Mỗi sửa: bài ĐỎ trước (8 bài mới ĐỎ ở lượt đầu: R1-01 ×2 · R1-02/03 ×6), rồi sửa mã, rồi XANH. Hợp đồng `f53e58f`, ⛔ đổi.
+
+| Mã R1 | Đã làm | Tệp:dòng | Bài (ĐỎ trước) | Đột biến ĐỎ |
+|---|---|---|---|---|
+| **R1-01** (P1) | vắng `sigma.no_mong`/`co_mong` ⇒ `ctx.chua_do` + `CHUA_DO` (cùng khuôn `so_dong_goc` vắng) ⇒ `ket=DO`, chặn xuất | `a4_soat.py:388` | `test_A4_01_vang_sigma_no_mong_hoac_co_mong_la_chua_do_DO_R1_01[no_mong|co_mong]` | M56 (đổi lại `continue`) |
+| **R1-02** (P1) | A4-09 = lỗi CẤU HÌNH có tên: ⛔ thuộc `MA_SUA_DUOC`, ⛔ chạy ở V2, trạng thái `CHI_BAO` ⇒ `ket` DO cho tới khi cấu hình sửa; ô Final ⛔ bị xoá, 0 hàng chờ A4 | `a4_soat.py:77` · `:603` | `test_A4_09_vendor_cdt1_ngoai_danh_muc_la_loi_CAU_HINH_co_ten_khong_tu_sua_va_ket_DO_R1_02` | M57 |
+| **R1-03** (P1, quyết orchestrator) | A4-09 = (a) vendor của hàng PLT ∉ IX.VEN · (b) dòng IX.VEN có `cach_tinh` ∉ {Max · VD341 · VD428 · VD444 · VD62 · thường} (= `vendor.NHAN_RIENG` + `NHAN_THUONG`) hoặc CDT1 ∉ danh sách · (c) ô Final vendor/CDT1 lạ (chỉ báo). `cach_tinh` TRA theo vendor: `tham_chieu["ven"]` = `{vendor: [cach_tinh]}`; ⛔ đọc cột PLT. Mẫu số in: `a4_09_ven_dong` · `a4_09_plt_dong`; `ven` rỗng/không phải ánh xạ ⇒ `CHUA_DO`. `chay_4a` (`--tham-chieu` + ảnh repo) và `chay_lo_goc.nap_cau_hinh_4a` (từ kho) đổi sang hình mới; bài chạy A4-09 trên ảnh THẬT: 91 vendor, mọi `cach_tinh` ⊆ tập hợp lệ | `a4_soat.py:603-650` · `chay_4a.py:139,155` · `chay_lo_goc.py:382` | `test_A4_09_a_…` · `_b_cach_tinh_…` · `_b_cdt1_…` · `_ven_khong_phai_anh_xa_…` · `_khong_doc_cot_cach_tinh_o_hang_PLT` · `test_a4_09_tren_anh_cau_hinh_that_…` · `test_tham_chieu_cli_ven_la_danh_sach_…` | M58 · M59 · M60 · M62 |
+| R1-04 (P2) | LÀM: `BAT_THUONG` thêm hai cột `nguon_de_xuat` (`MA`/`MODEL`) · `ly_do_de_xuat` (≤ 200 ký tự của mô hình) | `a4_soat.py:72` · `:946` | `test_BAT_THUONG_ghi_nguon_de_xuat_va_ly_do_cua_mo_hinh_R1_04` | M61 |
+| R1-07 (P2) | LÀM: `LAT-0212-4a-staging.md` ghi `mong` = **4** mục ĐỎ + tên (đo); `13 --kiem` ghi rõ "⛔ có `mong` số" (chưa đo ở GCP thật) | `LAT-0212-4a-staging.md` bước 3 · 4 | `test_kiem_lan_dau_DO_chi_doc_khong_ghi_gi` khẳng định `(4 mục ĐỎ)` | — |
+| R1-08 (P2) | LÀM: bước 6 thêm lệnh `14 --kiem` (BẮT BUỘC sau khi chạy lại `13`) | `LAT-0212-4a-staging.md` bước 6 | — (tài liệu) | — |
+| R1-09 (P2) | LÀM: dòng KẾT pytest nguyên văn (`308 passed in 44.97s`); `test_chay_4a.py` viết SAU mã — GHI NHẬN (bù bằng đột biến); đường nền chưa chạy lại | BG §E | — | — |
+| R1-12 (P2) | LÀM: bỏ vòng no-op · `MA_CAP_DONG` · tham số `co` của `_tt_phep` · `a.mo_hinh = a.mo_hinh` · khoá chết `o_tien_xau` (nay là dòng GHI NHẬN "N dòng RI có ô tiền ⛔ phải số") · docstring `a4_gia.py` | `a4_soat.py` · `chay_4a.py` · `a4_gia.py:4-5` | `test_dung_doi_chieu_a1_ghi_nhan_dong_RI_o_tien_khong_phai_so` | — |
+| R1-05 (P2) | **BACKLOG**: mã vendor/CDT1 nguyên văn trong `BAT_THUONG` — chờ chủ quyết "danh mục hay danh tính?"; hiện tệp 600 ngoài repo, khối lệnh dặn ⛔ gửi lại nội dung | — | — | — |
+| R1-06 (P2) | **BACKLOG**: nghĩa "tháng nạp hai lần" (cả tháng vs dòng lặp) — chờ BA một câu; hiện gắn cả (Loại sổ, Kỳ lương) | `a4_soat.py` A4-14 | — | — |
+| R1-10 (P2) | **BACKLOG**: A4-05 ô KHÔNG nhãn nguồn rơi `ENGINE` ⇒ chỉ đếm — xác nhận lại GIẢ ĐỊNH 5 khi A2 thật gộp (ô không nhãn có nên `chưa đo được`?) | `a4_soat.py:287,493` | — | — |
+| R1-11 (P2) | **BACKLOG**: bài tích hợp "rule `DE_XUAT` ⇒ `ghi_final = FALSE`" ở R2 lượt gộp 4 làn (cần A3 thật) | `chay_lo_goc.py` `nap_luat_4a` | — | — |
+
+Cổng sau vòng sửa (cụm PG 5437): `308 passed in 44.97s` (9 tệp §E) · `Contracts: 11 kept, 0 broken.` · `✅ ban khai KHOP SQL that o ca 59 tuyen` · `✅ cong tai lieu DAT …` · `✅ CONG THUYET MINH DAT — 39/39 nut co mat trong CA 2 ban`. Đường nền KHÔNG chạy lại (41 phút/lượt) — số "THÊM 4" của §E vẫn là của cây `45bf5f1`.
