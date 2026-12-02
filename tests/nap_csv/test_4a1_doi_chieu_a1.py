@@ -226,3 +226,40 @@ def test_bao_cao_khong_mang_gia_tri_o():
     r = ch.chuan_hoa(nd, duyet(nd, "bank"))[1]
     van = json.dumps(r, ensure_ascii=False)
     assert "SECRETREF" not in van and "SYNSECRET" not in van and "FT26256" not in van
+
+
+# ───────────────────────────── A1 → A4-01 · `theo_nhom` (hợp đồng @ 5a7bd0d) ─────────────────────────────
+def test_theo_nhom_khoa_la_hang_so_hop_dong_va_mac_dinh_rong_o_moi_nhanh_tra_ve():
+    assert hd.KHOA_DOI_CHIEU_THEO_NHOM == "theo_nhom"
+    _csv, r = ch.chuan_hoa(b"", duyet(tep([d_("01/09/2026", no="1")]), "bank"))                   # nhánh ĐỎ sớm (tệp rỗng) vẫn có khoá
+    assert r["ket"] == "DO" and r[hd.KHOA_DOI_CHIEU_THEO_NHOM] == {}
+
+
+def test_theo_nhom_bank_nhom_theo_tai_khoan_tien_te_ngay_dem_dong_ri_va_sigma_no_co_bang_tay():
+    nd = tep([d_("09/01/2026", no="100", src="R | SYN1_a"),
+              d_("09/01/2026", co="30.50", src="R | SYN1_a", ref="F2"),
+              ["09/01/2026", "giả", "USD", "5", "", "F3", "R | SYN1_a", "1"],
+              d_("09/02/2026", no="7", src="R | SYN1_a", ref="F4"),
+              d_("09/01/2026", no="1", src="R | SYN2_b", ref="F5"),
+              d_("", no="999", ref="BO"),                                                       # dòng BỎ ⛔ vào nhóm
+              d_("08/31/2026", no="888", ref="NK")])                                            # ngoài kỳ ⛔ vào nhóm
+    csv_ri, r = ch.chuan_hoa(nd, duyet(nd, "bank"), ky=KY)
+    t = r["theo_nhom"]
+    mong = {"R | SYN1_a|VND|2026-09-01": {"n": 2, "no": "100", "co": "30.50"},
+            "R | SYN1_a|USD|2026-09-01": {"n": 1, "no": "5", "co": "0"},
+            "R | SYN1_a|VND|2026-09-02": {"n": 1, "no": "7", "co": "0"},
+            "R | SYN2_b|VND|2026-09-01": {"n": 1, "no": "1", "co": "0"}}
+    assert len(ri(csv_ri)) == 5 and t == mong, t                                                # mẫu số khai: 5 dòng RI · 4 nhóm
+    assert sum(g["n"] for g in t.values()) == len(ri(csv_ri))                                   # Σ n nhóm = số dòng RI
+    assert all(isinstance(g["no"], str) and isinstance(g["co"], str) for g in t.values())       # tiền là CHUỖI Decimal
+
+
+def test_theo_nhom_cash_cung_co_va_cac_ho_khac_la_rong():
+    nd = tep([d_("09/01/2026", no="10", src="R | SYNC_c")])
+    _c, r = ch.chuan_hoa(nd, duyet(nd, "cash"), ky=KY)
+    assert r["theo_nhom"] == {"R | SYNC_c|VND|2026-09-01": {"n": 1, "no": "10", "co": "0"}}
+    td_pe = list(hd.RI_PE)
+    nd2 = tep([["ID1"] * len(td_pe)], td_pe)
+    b2 = duyet(nd2, "pe")
+    _c2, r2 = ch.chuan_hoa(nd2, b2, ky=KY)
+    assert r2["theo_nhom"] == {}                                                                # pe ⛔ thuộc A4-01 cấp tài khoản

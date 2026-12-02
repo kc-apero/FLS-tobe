@@ -194,7 +194,7 @@ _NUM = ("num",)
 _BANK_DN = {"Ngày chứng từ": _NGAY, "Số chứng từ": _SO_CT, "Diễn giải": _DIEN_GIAI, "Đơn vị tiền tệ": _TIEN_TE, "Tài khoản": _NGUON, "Num": _NUM}
 _KHOANG_DV = ("thoi diem bat dau su dung dich vu", "thoi diem ket thuc su dung dich vu")
 #: RI → từ đồng nghĩa, THEO HỌ (cùng tên Anh có thể là cột khác nhau ở họ khác: `Reference number` bank = Số chứng từ · FPS = chính nó).
-#: ⭐ 4A1: tiêu đề THẬT (đo SA 02/12) của `PE_Unpivot` · `PI_Unpivot` ≠ tên RI của hợp đồng ở 4 chỗ mỗi họ — ánh xạ ở ĐÂY (GIẢ ĐỊNH (a) ghi BG-450).
+#: ⭐ 4A1: tên RI của `pe` · `pi` = tiêu đề THẬT `PE_Unpivot` · `PI_Unpivot` (đo SA 02/12; orchestrator chọn (b) @ b0fad1f) ⇒ khoá ở đây TRÙNG tiêu đề thật.
 DONG_NGHIA: dict[str, dict[str, tuple[str, ...]]] = {
     "bank": dict(_BANK_DN),
     "cash": dict(_BANK_DN),
@@ -211,19 +211,19 @@ DONG_NGHIA: dict[str, dict[str, tuple[str, ...]]] = {
              "Chủ dự toán (CDT1)": ("cdt1", "chu du toan")},
     "pe": {"ID PESlip": ("id peslip",), "ID PELine": ("id peline",),
            "Mã đối tác (ID Payee)": ("ma doi tac id payee", "id payee", "payee"),
-           "Payment Type": ("loai giao dich payment type", "payment type"),
-           "Budget Code": ("budget code hdcode", "budget code", "hdcode"),
-           "CDT1": ("chu du toan cdt1", "cdt1"),
+           "Loại giao dịch (Payment Type)": ("loai giao dich payment type", "payment type"),
+           "Budget Code (HDCode)": ("budget code hdcode", "budget code", "hdcode"),
+           "Chủ dự toán (CDT1)": ("chu du toan cdt1", "cdt1"),
            "Thời điểm bắt đầu sử dụng dịch vụ": (_KHOANG_DV[0],), "Thời điểm kết thúc sử dụng dịch vụ": (_KHOANG_DV[1],),
            "Số tiền cần thanh toán": ("so tien can thanh toan",),
-           # nháy ĐƠN ở khoá tiền tệ: `tests/adapters/test_sao_ke.py::CHI_MOT_BAN_KHAI` quét cặp chuỗi nháy KÉP (số tham chiếu + nhãn tiền tệ) trong cùng tệp
-           'Currency': ("don vi tien te currency", "currency"), "Status_Final": ("status final",)},
+           "Đơn vị tiền tệ (Currency)": _TIEN_TE, "Status_Final": ("status final",)},
     "pi": {"ID PISlip": ("id pislip",), "ID PILine": ("id piline",), "ID PELine": ("id peline",),
            "Thời điểm bắt đầu sử dụng dịch vụ": (_KHOANG_DV[0],), "Thời điểm kết thúc sử dụng dịch vụ": (_KHOANG_DV[1],),
            "File đính kèm: Hóa đơn": ("file dinh kem hoa don",), "File đính kèm: Khác": ("file dinh kem khac",),
-           "Ghi chú": ("ghi chu neu co", "ghi chu"), "Budget Code_PI": ("budget code hdcode pi", "budget code pi"),
-           "CDT1": ("chu du toan cdt1", "cdt1"),
-           "Số tiền": ("so tien can thanh toan",), "Status_Final": ("status final",)},
+           "Ghi chú (nếu có)": ("ghi chu neu co", "ghi chu"),
+           "Budget Code (HDCode)_PI": ("budget code hdcode pi", "budget code pi"),
+           "Chủ dự toán (CDT1)": ("chu du toan cdt1", "cdt1"),
+           "Số tiền cần thanh toán": ("so tien can thanh toan",), "Status_Final": ("status final",)},
     "plt": {"Khoá B": ("dien giai",), "Mã đối tác (ID Payee)": ("ma doi tac id payee", "id payee"),
             "ITL ID": ("itl id",), "PE Amount": ("pe amount",), "PM Amount": ("pm amount",),
             "No Transactions Per Vendor": ("no transactions per vendor",),
@@ -381,7 +381,7 @@ COT_NGAY = {"bank": ("Ngày chứng từ",), "cash": ("Ngày chứng từ",), "h
             "pe": ("Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ"),
             "pi": ("Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ"),
             "plt": ("Thời điểm bắt đầu sử dụng dịch vụ", "PE Cash Date", "PM Cash Date")}
-COT_SO = {"p100": ("Tổng số tiền thanh toán (Transaction Amount)",), "pe": ("Số tiền cần thanh toán",), "pi": ("Số tiền",),
+COT_SO = {"p100": ("Tổng số tiền thanh toán (Transaction Amount)",), "pe": ("Số tiền cần thanh toán",), "pi": ("Số tiền cần thanh toán",),
           "plt": ("PE Amount", "PM Amount")}
 #: Dạng số khi tệp ⛔ có bằng chứng nào: cả 2 sổ gốc (Bank · Cash) locale `en_US` (đo SA 02/12 — `#,##0.00` · `#,##0`) ⇒ `US`.
 DANG_SO_MAC_DINH = "US"

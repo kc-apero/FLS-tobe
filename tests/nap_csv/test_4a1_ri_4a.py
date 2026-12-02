@@ -209,13 +209,13 @@ def dong_pe(i: int, tien: str) -> list[str]:
 PE = csv_bytes(TD_PE, [dong_pe(1, "5,000,000"), dong_pe(2, "120,000")])
 
 
-def test_pe_ra_dung_RI_PE_ten_RI_theo_hop_dong_nguon_la_tieu_de_that():
+def test_pe_ra_dung_RI_PE_ten_RI_chinh_la_tieu_de_that():
     csv_ri, d = ch.chuan_hoa(PE, duyet(PE, "pe"))
     h, hang = doc_ri(csv_ri)
     assert tuple(h) == hd.RI_PE and d["ket"] == "XANH", d
     assert hang[0]["ID PELine"] == "PE00001-1" and hang[0]["Mã đối tác (ID Payee)"] == "SYNPAYEE1"
-    assert hang[0]["Payment Type"] == "Thanh toán (Regular)" and hang[0]["Budget Code"] == "SYN-HD1" and hang[0]["CDT1"] == "SYN-CDT1"
-    assert hang[0]["Currency"] == "VND" and hang[0]["Thời điểm bắt đầu sử dụng dịch vụ"] == "2026-09-01"
+    assert hang[0]["Loại giao dịch (Payment Type)"] == "Thanh toán (Regular)" and hang[0]["Budget Code (HDCode)"] == "SYN-HD1" and hang[0]["Chủ dự toán (CDT1)"] == "SYN-CDT1"
+    assert hang[0]["Đơn vị tiền tệ (Currency)"] == "VND" and hang[0]["Thời điểm bắt đầu sử dụng dịch vụ"] == "2026-09-01"
     assert [x["Số tiền cần thanh toán"] for x in hang] == ["5000000", "120000"]
     assert d["sigma"] == {"tong_mong": "5120000", "tong_ri": "5120000"} and "nguoi1@example.invalid" not in csv_ri
 
@@ -242,9 +242,9 @@ def test_pi_ra_dung_RI_PI_va_hai_cot_email_deu_bi_bo():
     csv_ri, d = ch.chuan_hoa(PI, duyet(PI, "pi"))
     h, hang = doc_ri(csv_ri)
     assert tuple(h) == hd.RI_PI and d["ket"] == "XANH", d
-    assert hang[0]["ID PILine"] == "PI00001-1" and hang[0]["ID PELine"] == "PE00001-1" and hang[0]["Budget Code_PI"] == "SYN-HD1"
-    assert hang[0]["Ghi chú"] == "ghi chú giả" and hang[0]["CDT1"] == "SYN-CDT1"
-    assert [x["Số tiền"] for x in hang] == ["700000", "80500"]
+    assert hang[0]["ID PILine"] == "PI00001-1" and hang[0]["ID PELine"] == "PE00001-1" and hang[0]["Budget Code (HDCode)_PI"] == "SYN-HD1"
+    assert hang[0]["Ghi chú (nếu có)"] == "ghi chú giả" and hang[0]["Chủ dự toán (CDT1)"] == "SYN-CDT1"
+    assert [x["Số tiền cần thanh toán"] for x in hang] == ["700000", "80500"]    # ⛔ `Tổng số tiền phát sinh` (cột 6) — tiền PILine là số cần thanh toán
     assert set(d["bo_cam"]) == {"Email Address", "Email cấp quản lý/ liên quan PI"}
     assert "@example.invalid" not in csv_ri
     assert d["sigma"] == {"tong_mong": "780500", "tong_ri": "780500"}

@@ -33,7 +33,7 @@ from fls.nap_csv.khuon_anh_xa import QUY_TAC_DAU
 
 HO_PS = ("bank", "cash", "h1000")                           # họ có hai cột PS Nợ / PS Có
 #: Họ MỘT cột tiền (RI) ⇒ Σ gộp `tong_mong`/`tong_ri` (luật 05). PLT (hai cột PE/PM Amount) chỉ đối chiếu SỐ DÒNG.
-COT_TIEN_MOT = {"p100": "Tổng số tiền thanh toán (Transaction Amount)", "pe": "Số tiền cần thanh toán", "pi": "Số tiền"}
+COT_TIEN_MOT = {"p100": "Tổng số tiền thanh toán (Transaction Amount)", "pe": "Số tiền cần thanh toán", "pi": "Số tiền cần thanh toán"}
 _BAD = object()
 _SO_CHUAN = re.compile(r"^-?\d+(\.\d+)?$")
 

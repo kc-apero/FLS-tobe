@@ -31,7 +31,7 @@ import io
 import re
 from decimal import Decimal
 
-from fls.agent.hop_dong_4a import DANG_SO, LOAI_SO_H1000, NHOM_PLT, SO_CUA_HO
+from fls.agent.hop_dong_4a import DANG_SO, KHOA_DOI_CHIEU_THEO_NHOM, LOAI_SO_H1000, NHOM_PLT, SO_CUA_HO
 from fls.nap_csv._doc_ri import LUOC_DO, chuan_so_dang, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay
 from fls.nap_csv.doi_chieu_tep import HO_NGAY_BO, doi_chieu, mac_dinh_a1
 from fls.nap_csv.khuon_anh_xa import HANG_KY_LO, MAU_TRICH, PHEP, PHIEN_BAN_LUOC_DO, THU_TU_NGAY
@@ -55,7 +55,7 @@ _MAU = {k: re.compile(v) for k, v in MAU_TRICH.items()}
 def _hong(luat: list[str], **them) -> tuple[str, dict]:
     d = {"ket": "DO", "luat": sorted(set(luat)), "so_dong_goc": 0, "so_dong_ri": 0, "so_dong_rong": 0, "so_dong_co_tien_goc": 0,
          "so_dong_co_tien_ri": 0, "sigma": {}, "o_ngoai_dang": {}, "tra_thieu": {}, "trich_khong_khop": {}, "bo_cam": [],
-         "cot_thieu": [], "mo_ho_so": 0, "dang_so": {}, "dang_so_xung": {}, "dong_goc_ri": [], **mac_dinh_a1()}
+         "cot_thieu": [], "mo_ho_so": 0, "dang_so": {}, "dang_so_xung": {}, "dong_goc_ri": [], KHOA_DOI_CHIEU_THEO_NHOM: {}, **mac_dinh_a1()}
     d.update(them)
     return "", d
 
@@ -149,6 +149,21 @@ def _so(s: str, dang: str):
     if t is None:
         return False
     return Decimal(t) if t else None
+
+
+def _theo_nhom(ten_ri: tuple[str, ...], ra: list[list[str]]) -> dict[str, dict]:
+    """A4-01 ở tầng RI (hợp đồng `KHOA_DOI_CHIEU_THEO_NHOM`): `{"<Tài khoản>|<tiền tệ>|<YYYY-MM-DD>": {"n": số dòng RI, "no": Σ PS Nợ, "co": Σ PS Có}}`.
+    Tiền = chuỗi Decimal (⛔ float); ô PS rỗng = 0. CHỈ dòng ĐÃ vào RI (dòng bỏ · ngoài kỳ ⛔ vào). `Tài khoản` là nguyên chuỗi `Source` và CÓ THỂ
+    chứa `|` ⇒ bên nhận tách TỪ PHẢI (`rsplit("|", 2)`)."""
+    i_tk, i_tt, i_ng = (ten_ri.index(c) for c in ("Tài khoản", "Đơn vị tiền tệ", "Ngày chứng từ"))
+    i_no, i_co = ten_ri.index("PS Nợ"), ten_ri.index("PS Có")
+    nhom: dict[str, list] = {}
+    for r in ra:
+        g = nhom.setdefault(f"{r[i_tk]}|{r[i_tt]}|{r[i_ng]}", [0, Decimal(0), Decimal(0)])
+        g[0] += 1
+        g[1] += Decimal(r[i_no]) if r[i_no] else Decimal(0)
+        g[2] += Decimal(r[i_co]) if r[i_co] else Decimal(0)
+    return {k: {"n": n, "no": format(no, "f"), "co": format(co, "f")} for k, (n, no, co) in sorted(nhom.items())}
 
 
 def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str | None = None) -> tuple[str, dict]:
@@ -315,6 +330,7 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
     w.writerow(ten_ri)
     w.writerows(ra)
     csv_ri = b.getvalue()
+    theo_nhom = _theo_nhom(ten_ri, ra) if ho in HO_NGAY_BO else {}
 
     d = doi_chieu(noi_dung, ban, csv_ri, ky=ky_chuan)         # đường ĐỘC LẬP — kết quả được GẮN, ⛔ tự chấm
     if o_loi:
@@ -337,5 +353,6 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
               "mo_ho_so": 0, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": {}, "dong_goc_ri": doan,
               # cờ KHÔNG đỏ (A1-04): Source ⛔ khớp mẫu `Mã TK` ⇒ ô rỗng + đếm — ⛔ chặn
               "canh_bao": canh_bao,
-              "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest()})
+              "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest(),
+              KHOA_DOI_CHIEU_THEO_NHOM: theo_nhom})
     return csv_ri, d
