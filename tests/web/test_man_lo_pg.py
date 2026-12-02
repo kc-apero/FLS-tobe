@@ -142,7 +142,7 @@ const fs = require('fs');
   await p.click('button[data-s="man-lo"]');
   await p.waitForSelector('.lo-ky');
   await p.evaluate(() => { window.__lam_moi_mac_dinh = LO.cau_hinh.lam_moi_ms; LO.cau_hinh.lam_moi_ms = 150; });
-  const chup = async ten => { if (anh) await p.screenshot({ path: anh + '/' + ten + '.png' }); };
+  const chup = async ten => { if (anh) await p.screenshot({ path: anh + '/' + ten + '.png', fullPage: true }); };
   const tep = (ten, nd) => ({ name: ten, mimeType: 'text/csv', buffer: Buffer.from(nd, 'utf-8') });
   const text = sel => p.$$eval(sel, es => es.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
   let kq = {};
