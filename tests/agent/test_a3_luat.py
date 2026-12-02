@@ -61,12 +61,16 @@ def kq(*l1, pm=None, **them):
     return d
 
 
-def luat(ma, khoi, dk, nhan, tt="DA_DUYET", ket="DU_DIEU_KIEN", nguon="KT1", hoc=(12, 12), giu=(3, 3), pb=1, **phu):
+def luat(ma, khoi, dk, nhan, tt="DA_DUYET", ket="DU_DIEU_KIEN", nguon="KT1", hoc=(12, 12), giu=(3, 3), pb=1, bam_kiem="tu_dong", **phu):
     r = {"ma": ma, "phien_ban": pb, "khoi": khoi, "dieu_kien": [{"dac_trung": a, "gia_tri": b} for a, b in dk], "nhan": nhan,
          "ho_tro_hoc": hoc[0], "khop_hoc": hoc[1], "ho_tro_giu": giu[0], "khop_giu": giu[1], "ho_tro_them": 0, "khop_them": 0,
          "ket": ket, "trang_thai": tt, "nguon": nguon, "nguoi_duyet": "ke.toan" if tt == "DA_DUYET" else None, "luc": None}
     if phu:
         r["phu"] = phu
+    if bam_kiem == "tu_dong":          # rule có điều kiện `h:` mang `bam_kiem` của KHOA bịa (4A3-R1-01); rule ⛔ băm ⛔ cần
+        bam_kiem = A.bam_kiem(KHOA) if any(b.strip().lower().startswith("h:") for _, b in dk) else None
+    if bam_kiem is not None:
+        r["bam_kiem"] = bam_kiem
     return r
 
 
@@ -390,6 +394,26 @@ def test_buoc3_rule_TRUOT_khong_duoc_goi_y():
     r = luat("T-hd", "hd", LUAT_HD, "HD-A | Bia", tt="DE_XUAT", ket="TRUOT", giu=(3, 1))
     kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="HD-A | Bia")), [r], ncc=Gian())
     assert doc(kqa, "K1", "hd")["nguon"] == "TRONG"
+
+
+def test_R1_02_rule_DA_DUYET_nhung_ket_TRUOT_khong_ghi_Final_va_duoc_dem():
+    """4A3-R1-02: `trang_thai = DA_DUYET` đi qua `cau_hinh_repo.nap` chung ⇒ ⛔ tin một mình; số đo TRƯỢT ⇒ ⛔ GHI Final."""
+    bad = luat("T-hd", "hd", LUAT_HD, "HD-A | Bia", tt="DA_DUYET", ket="TRUOT", hoc=(0, 0), giu=(0, 0))
+    kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="HD-A | Bia")), [bad], ncc=Gian())
+    assert doc(kqa, "K1", "hd")["ghi_final"] == "0" and doc(kqa, "K1", "hd")["nguon"] == "TRONG"
+    assert kqa["dem"]["ghi_final"] == 0 and kqa["dem"]["rule_ap_dung"] == 0 and kqa["dem"]["rule_da_duyet_truot_bo"] == 1
+
+
+def test_R1_02_rule_DA_DUYET_binh_thuong_van_ghi_Final_va_dem_bo_bang_0():
+    ok = luat("T-hd", "hd", LUAT_HD, "HD-A | Bia", tt="DA_DUYET", ket="DU_DIEU_KIEN")
+    kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="HD-A | Bia")), [ok], ncc=Gian())
+    assert doc(kqa, "K1", "hd")["ghi_final"] == "1" and kqa["dem"]["rule_da_duyet_truot_bo"] == 0
+
+
+def test_R1_02_DA_DUYET_TRUOT_khong_ap_cho_dong_nao_nen_dem_la_so_RULE_khong_phai_so_lan_khop():
+    bad = luat("T-hd", "hd", LUAT_HD, "HD-A | Bia", tt="DA_DUYET", ket="TRUOT")
+    kqa = chay(kq(dong(kg="K1"), dong(kg="K2"), dong_co_nhan("Kx", hd="HD-A | Bia")), [bad], ncc=Gian())
+    assert kqa["dem"]["rule_da_duyet_truot_bo"] == 1
 
 
 def test_buoc3_goi_y_xep_theo_ket_roi_ty_le_giu_roi_ho_tro_hoc():
@@ -858,10 +882,18 @@ def _dong_khop_rule(r):
     return dong(kg="KR", no=amount if chieu == "NO" else "0", co=amount if chieu == "CO" else "0", cur=cur, ngay=ngay, dg=" ".join(tokens) or "x")
 
 
+MONG_RULE_BAM = 370      # đếm: rule (trong 447) có ≥ 1 điều kiện `h:` — đo 02/12 trên ba JSON (KT1+KT2+KT3)
+
+
 def test_447_rule_that_deu_chuan_hoa_duoc_khong_rule_nao_co_dac_trung_la():
     from tools import nap_luat_kt as N
     ds = N.chuyen()
     assert len(ds) == 447 and [r["ma"] for r in ds if A.chuan_dieu_kien(r) is None] == []
+    # JSON KT mang `bam_kiem` của khoá THẬT; bài chạy bằng khoá BỊA ⇒ cổng khoá băm phải ĐỎ trên đúng 447 rule thật (370 có điều kiện `h:`)
+    with pytest.raises(A.LoiKhoaBam) as e:
+        chay(kq(dong(), dong_co_nhan("Kx", hd="H")), ds, ncc=Gian())
+    assert (e.value.ma_loi, e.value.lech, e.value.thieu) == ("R-A3-KHOA-BAM", MONG_RULE_BAM, 0)
+    ds = [{**r, "bam_kiem": A.bam_kiem(KHOA)} if "bam_kiem" in r else r for r in ds]       # đổi sang khoá bài
     kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="H")), ds, ncc=Gian())
     assert kqa["dem"]["rule_dac_trung_la"] == 0
 
@@ -882,3 +914,75 @@ def test_moi_nguon_KT_co_it_nhat_3_rule_that_khop_dong_dung_dieu_kien_va_khong_k
             assert not A.khop(r, A.dac_trung_khop(d2, KHOA)), (nguon, r["ma"])
             sai_tien_te += 1
     assert nguon != "KT1" or sai_tien_te >= 1                        # KT1 có rule dùng `tien_te` ⇒ phép "sai tiền tệ" có mẫu số
+
+
+# ═════════════════════════════ 4A3-R1-01 · cổng chéo khoá băm ═════════════════════════════
+KHOA_SAI = A.tao_khoa("khoa-bia-0002")
+
+
+def _ca_bam(**kw):
+    """Một lô nhỏ có 1 rule băm (tk) + 1 rule KHÔNG băm (token hạt giống) — cùng chạy qua `de_xuat`."""
+    return [luat("B-pt", "pay_type", [("tk", bam_dl("ZZ99"))], "P-A", **kw),
+            luat("R-hd", "hd", LUAT_HD, "HD-A | Bia")]
+
+
+def _lo_bam():
+    return kq(dong(), dong_co_nhan("Kx", hd="HD-A | Bia", pay_type="P-A"))
+
+
+def test_khoa_dung_rule_bam_mang_bam_kiem_chay_binh_thuong():
+    kqa = chay(_lo_bam(), _ca_bam(), ncc=Gian())
+    assert kqa["dem"]["rule_dac_trung_la"] == 0 and kqa["de_xuat"]
+
+
+def test_khoa_SAI_do_R_A3_KHOA_BAM_co_ten_va_dem_rule_lech():
+    with pytest.raises(A.LoiKhoaBam) as e:
+        A.de_xuat(_lo_bam(), _ca_bam(), KHOA_SAI, Gian())
+    assert e.value.ma_loi == "R-A3-KHOA-BAM" and (e.value.lech, e.value.thieu) == (1, 0)
+    assert "R-A3-KHOA-BAM" in str(e.value) and "1 rule lệch" in str(e.value) and "trên 1 rule có điều kiện băm" in str(e.value)
+
+
+def test_thong_diep_loi_khoa_bam_khong_in_khoa_khong_in_bam_kiem():
+    with pytest.raises(A.LoiKhoaBam) as e:
+        A.de_xuat(_lo_bam(), _ca_bam(), KHOA_SAI, Gian())
+    m = str(e.value)
+    for cam in (KHOA.hex(), KHOA_SAI.hex(), A.bam_kiem(KHOA), A.bam_kiem(KHOA_SAI), "khoa-bia-0001", "khoa-bia-0002"):
+        assert cam not in m, cam
+
+
+def test_rule_bam_THIEU_bam_kiem_do_va_dem_thieu():
+    with pytest.raises(A.LoiKhoaBam) as e:
+        chay(_lo_bam(), _ca_bam(bam_kiem=None), ncc=Gian())
+    assert (e.value.ma_loi, e.value.lech, e.value.thieu) == ("R-A3-KHOA-BAM", 0, 1)
+
+
+def test_rule_KHONG_bam_thieu_bam_kiem_van_chay():
+    rs = [luat("R-hd", "hd", LUAT_HD, "HD-A | Bia", bam_kiem=None)]
+    assert "bam_kiem" not in rs[0] and chay(_lo_bam(), rs, ncc=Gian())["de_xuat"]
+
+
+def test_khoa_bam_sai_dung_CA_A3_khong_ap_rule_nao_va_khong_goi_mo_hinh():
+    """Rule KHÔNG băm đứng cạnh rule băm hỏng: vẫn ⛔ áp (dừng cả A3), ⛔ gọi mô hình."""
+    gian = Gian()
+    with pytest.raises(A.LoiKhoaBam):
+        A.de_xuat(_lo_bam(), _ca_bam(), KHOA_SAI, gian)
+    assert gian.yc == []
+
+
+def test_loi_khoa_bam_moi_rule_lech_deu_duoc_dem():
+    rs = _ca_bam() + [luat("B-pt2", "pay_type", [("source_loai", bam_dl("QQ"))], "P-B"),
+                       luat("B-pt3", "pay_type", [("tk", bam_dl("WW"))], "P-C", bam_kiem=None)]
+    with pytest.raises(A.LoiKhoaBam) as e:
+        A.de_xuat(_lo_bam(), rs, KHOA_SAI, Gian())
+    assert (e.value.lech, e.value.thieu) == (2, 1)
+
+
+def test_rule_TU_CHOI_cung_bi_kiem_khoa_bam():
+    with pytest.raises(A.LoiKhoaBam):
+        chay(_lo_bam(), _ca_bam(bam_kiem=None, tt="TU_CHOI"), ncc=Gian())
+
+
+def test_R1_02_chi_DA_DUYET_TRUOT_moi_duoc_dem_DE_XUAT_TRUOT_khong():
+    de = luat("T-hd", "hd", LUAT_HD, "HD-A | Bia", tt="DE_XUAT", ket="TRUOT")
+    kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="HD-A | Bia")), [de], ncc=Gian())
+    assert kqa["dem"]["rule_da_duyet_truot_bo"] == 0

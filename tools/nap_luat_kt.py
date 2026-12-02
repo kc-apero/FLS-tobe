@@ -25,6 +25,8 @@ from typing import Any
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC))
 
+from fls.agent import hop_dong_4a as H   # noqa: E402
+
 THU_MUC = GOC / "docs" / "ITL" / "02_BA" / "khai_thac_rule"
 BIEN_CHO_GHI = "FLS_CHO_GHI_THAT"
 #: (nguồn, tệp, khoá danh sách) — `mong` 197 · 90 · 160 (đo 02/12).
@@ -33,7 +35,23 @@ NGUON = (("KT1", "ung_vien_kt1.json", "rule"), ("KT2", "ung_vien_kt2.json", "rul
 KHOA_PHU = ("dich", "nhan_bam", "nguon_bank", "nhan_nguon", "ho_tro_giu_tat_ca", "ho_tro_them_tat_ca")
 
 
-def _rule(nguon: str, g: dict[str, Any]) -> dict[str, Any]:
+def _co_bam(g: dict[str, Any]) -> bool:
+    return any(isinstance(x, dict) and str(x.get("gia_tri", "")).strip().lower().startswith("h:") for x in _dk_chuan(g))
+
+
+def _dk_chuan(g: dict[str, Any]) -> list[Any]:
+    """Điều kiện KT ở dạng `{dac_trung, gia_tri}` HOẶC chuỗi `đặc_trưng=giá_trị` (KT3 cũ) ⇒ danh sách `{dac_trung, gia_tri}`."""
+    ra: list[Any] = []
+    for x in g["dieu_kien"]:
+        if isinstance(x, str) and "=" in x:
+            a, b = x.split("=", 1)
+            ra.append({"dac_trung": a, "gia_tri": b})
+        else:
+            ra.append(x)
+    return ra
+
+
+def _rule(nguon: str, g: dict[str, Any], bam_kiem: str) -> dict[str, Any]:
     khoi = g.get("khoi") or {"KT2": "plt", "KT3": "h1000"}[nguon]
     phu = {k: g[k] for k in KHOA_PHU if k in g}
     r = {"ma": g["ma"], "phien_ban": 1, "khoi": khoi, "dieu_kien": g["dieu_kien"], "nhan": g["nhan"],
@@ -42,16 +60,34 @@ def _rule(nguon: str, g: dict[str, Any]) -> dict[str, Any]:
          "trang_thai": "DE_XUAT", "nguon": nguon, "nguoi_duyet": None, "luc": None}
     if phu:
         r["phu"] = phu
+    if _co_bam(g):
+        r[H.KHOA_LUAT_BAM_KIEM] = bam_kiem      # 4A3-R1-01: rule băm mang `bam("FLS-KIEM-BAM")` của khoá đã băm nó
     return r
+
+
+class LoiBamKiem(ValueError):
+    """Ba JSON KT ⛔ cùng `bam_kiem` (hoặc thiếu) ⇒ ba phiên khai thác dùng ba khoá khác nhau — ĐỎ khi nạp."""
+
+
+def doc_bam_kiem(d: dict[str, Any]) -> str | None:
+    """`bam_kiem` của một JSON KT; KT3 ghi `bam_cheo` (cùng nghĩa) — chuẩn hoá một chỗ."""
+    v = d.get("bam_kiem", d.get("bam_cheo"))
+    return v if isinstance(v, str) and v.strip() else None
 
 
 def chuyen(thu_muc: Path | str | None = None) -> list[dict[str, Any]]:
     """Ba tệp ứng viên ⇒ danh sách rule hợp đồng (xếp KT1 → KT2 → KT3, trong nguồn giữ thứ tự tệp)."""
     tm = Path(thu_muc) if thu_muc else THU_MUC
+    tho = {nguon: json.loads((tm / tep).read_text(encoding="utf-8")) for nguon, tep, _ in NGUON}
+    bk = {nguon: doc_bam_kiem(d) for nguon, d in tho.items()}
+    if len(set(bk.values())) != 1 or None in bk.values():
+        # ⛔ chép giá trị băm vào thông điệp — chỉ nói nguồn nào thiếu / có bao nhiêu giá trị khác nhau
+        raise LoiBamKiem(f"ba JSON KT ⛔ cùng `bam_kiem`: thiếu ở {sorted(k for k, v in bk.items() if v is None)} · "
+                         f"{len({v for v in bk.values() if v})} giá trị khác nhau — ba phiên dùng khoá khác nhau, ⛔ nạp")
+    chung = next(iter(bk.values()))
     ra: list[dict[str, Any]] = []
-    for nguon, tep, khoa in NGUON:
-        d = json.loads((tm / tep).read_text(encoding="utf-8"))
-        ra += [_rule(nguon, g) for g in d[khoa]]
+    for nguon, _, khoa in NGUON:
+        ra += [_rule(nguon, g, chung) for g in tho[nguon][khoa]]
     return ra
 
 

@@ -132,3 +132,60 @@ def test_nap_vao_kho_thu_447_rule_DE_XUAT_roi_nap_lai_bo_qua_het(luat):
         assert {x["trang_thai"] for x in trong_kho if x["ghi_boi"] == "a3.nap"} <= {"DE_XUAT"}
         n2 = N.nap(c, luat, nguoi_nap="a3.nap")
         assert n2 == {"moi": 0, "bo_qua": 447}                              # chỉ-thêm: nạp lại KHÔNG thêm bản ghi
+
+
+# ── 4A3-R1-01 · `bam_kiem` từ ba JSON KT ──────────────────────────────────────────────────────────────────────────
+MONG_RULE_BAM = 370      # đếm: rule có ≥ 1 điều kiện `h:` (đo 02/12 trên ba JSON)
+
+
+def _co_bam(r) -> bool:
+    return any(str(x["gia_tri"]).strip().lower().startswith("h:") for x in r["dieu_kien"])
+
+
+def test_rule_bam_mang_bam_kiem_cua_ba_json_rule_khong_bam_thi_khong(luat):
+    co = [r for r in luat if _co_bam(r)]
+    assert len(co) == MONG_RULE_BAM                                      # mẫu số ≠ 0 (Đ3)
+    assert {r.get("bam_kiem") for r in co} == {"h:d810bc3415"}           # cùng giá trị ở cả KT1 · KT2 · KT3 (KT3 ghi `bam_cheo`)
+    assert [r["ma"] for r in luat if not _co_bam(r) and "bam_kiem" in r] == []
+    assert all(LR.kiem_luat(r) == [] for r in luat)
+
+
+def _chep_json(tmp_path, sua):
+    import shutil
+    for _, tep, _k in N.NGUON:
+        shutil.copy(N.THU_MUC / tep, tmp_path / tep)
+    for tep, ham in sua.items():
+        d = json.loads((tmp_path / tep).read_text(encoding="utf-8"))
+        ham(d)
+        (tmp_path / tep).write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    return tmp_path
+
+
+def test_ba_json_khac_bam_kiem_thi_DO_khi_nap_va_khong_chep_gia_tri(tmp_path):
+    tm = _chep_json(tmp_path, {"ung_vien_kt2.json": lambda d: d.update(bam_kiem="h:ffffffffff")})
+    with pytest.raises(N.LoiBamKiem) as e:
+        N.chuyen(tm)
+    assert "2 giá trị khác nhau" in str(e.value) and "h:ffffffffff" not in str(e.value) and "h:d810bc3415" not in str(e.value)
+
+
+def test_thieu_bam_kiem_o_mot_json_thi_DO_khi_nap(tmp_path):
+    tm = _chep_json(tmp_path, {"ung_vien_kt3.json": lambda d: d.pop("bam_cheo")})
+    with pytest.raises(N.LoiBamKiem) as e:
+        N.chuyen(tm)
+    assert "thiếu ở ['KT3']" in str(e.value)
+
+
+def test_kt3_ghi_bam_cheo_duoc_chuan_hoa_thanh_bam_kiem():
+    assert N.doc_bam_kiem({"bam_cheo": "h:0123456789"}) == "h:0123456789" == N.doc_bam_kiem({"bam_kiem": "h:0123456789"})
+    assert N.doc_bam_kiem({"bam_cheo": ""}) is None and N.doc_bam_kiem({}) is None and N.doc_bam_kiem({"bam_kiem": 5}) is None
+
+
+def test_ca_ba_json_deu_thieu_bam_kiem_cung_DO_khong_duoc_coi_la_cung_gia_tri(tmp_path):
+    """⛔ `{None}` có đúng 1 phần tử — phép "cùng giá trị" một mình sẽ cho qua khi CẢ BA đều thiếu (Đ3: tập rỗng ≠ khớp)."""
+    def bo(d):
+        d.pop("bam_kiem", None)
+        d.pop("bam_cheo", None)
+    tm = _chep_json(tmp_path, {tep: bo for _, tep, _k in N.NGUON})
+    with pytest.raises(N.LoiBamKiem) as e:
+        N.chuyen(tm)
+    assert "thiếu ở ['KT1', 'KT2', 'KT3']" in str(e.value)

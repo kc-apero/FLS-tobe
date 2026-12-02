@@ -3,7 +3,7 @@
 
    ⭐ Rules v2 §5 A3-06 · D3: người duyệt TỪNG rule. Mỗi hàng là một rule `ĐIỀU KIỆN ⇒ NHÃN` đã khai thác từ lịch sử (`WO-443`):
      · lọc theo khối và trạng thái; cột số đo HỌC · GIỮ · THÊM dạng `khớp/hỗ trợ` (số DÒNG GIAO DỊCH, ⛔ số tiền);
-     · nút **Duyệt rule** CHỈ mở cho rule đủ điều kiện: khớp 100% ở HỌC (từ 5 dòng) VÀ 100% ở GIỮ (từ 1 dòng). Máy chủ tính lại điều
+     · nút **Duyệt rule** CHỈ mở cho rule đủ điều kiện: khớp 100% ở HỌC (từ `nguong.hoc` dòng) VÀ 100% ở GIỮ (từ `nguong.giu` dòng) — hai số do máy chủ trả ở `GET /luat`, ⛔ gõ ở đây. Máy chủ tính lại điều
        kiện từ số đo (`du_dieu_kien`), màn chỉ khoá nút — ⛔ tin nhãn `ket` của công cụ khai thác;
      · giá trị băm hiện `h:…` (mã băm 10 ký tự), kèm LOẠI đặc trưng. ⛔ Màn không giải mã được và không cần.
 
@@ -97,11 +97,23 @@ const LUAT = (function () {
     return o;
   }
 
+  let _nguong = null;     // {hoc, giu} — máy chủ trả ở GET /luat (hằng hợp đồng); chưa tải xong thì ghi chú nói không số
+  let _ghi_chu = null;
+
+  function _ve_ghi_chu_nguong() {
+    if (!_ghi_chu) return;
+    const so = _nguong
+      ? ' (từ ' + _nguong.hoc + ' dòng) và 100% ở tập GIỮ (từ ' + _nguong.giu + ' dòng). '
+      : ' và 100% ở tập GIỮ, mỗi tập đủ số dòng tối thiểu. ';
+    _ghi_chu.textContent = 'Nút Duyệt rule chỉ mở khi rule khớp 100% ở tập HỌC' + so +
+      'Số đo là số dòng giao dịch, không phải số tiền. Người duyệt lấy từ tài khoản đang đăng nhập.';
+  }
+
   function _ly_do_khoa(r) {
     if (r.trang_thai === 'DA_DUYET') return 'Rule đã duyệt.';
     if (r.du_dieu_kien) return 'Khớp 100% ở HỌC và ở GIỮ — duyệt được.';
     if (r.ho_tro_giu === 0) return 'Chưa kiểm được: tập GIỮ chưa có dòng nào.';
-    if (r.ho_tro_hoc < 5) return 'Tập HỌC mới có ' + r.ho_tro_hoc + ' dòng, cần từ 5 dòng.';
+    if (_nguong && r.ho_tro_hoc < _nguong.hoc) return 'Tập HỌC mới có ' + r.ho_tro_hoc + ' dòng, cần từ ' + _nguong.hoc + ' dòng.';
     return 'Chưa khớp 100% ở HỌC hoặc ở GIỮ.';
   }
 
@@ -185,6 +197,8 @@ const LUAT = (function () {
     return TT.chay(_vung, () => FLS.doc('/luat' + (q.length ? '?' + q.join('&') : '')), function (d, _m, vung) {
       const ds = loc.chi_du ? d.luat.filter(r => r.du_dieu_kien) : d.luat;
       const dem = d.dem;
+      _nguong = d.nguong;
+      _ve_ghi_chu_nguong();
       const tt = Object.keys(dem.theo_trang_thai).map(k => (TEN_TT[k] || k) + ' ' + dem.theo_trang_thai[k]).join(' · ');
       const tom = _c('div', 'muted luat-tom',
         dem.tong + ' rule · ' + dem.du_dieu_kien + ' đủ điều kiện duyệt · ' + tt +
@@ -231,9 +245,9 @@ const LUAT = (function () {
     dong.appendChild(hop);
     dong.appendChild(_nut('Lọc rule', 'pri luat-loc-nut', function () { ve_ds(); }));
     goc.appendChild(dong);
-    goc.appendChild(_c('div', 'muted',
-      'Nút Duyệt rule chỉ mở khi rule khớp 100% ở tập HỌC (từ 5 dòng) và 100% ở tập GIỮ (từ 1 dòng). ' +
-      'Số đo là số dòng giao dịch, không phải số tiền. Người duyệt lấy từ tài khoản đang đăng nhập.'));
+    _ghi_chu = _c('div', 'muted luat-ghi-chu');
+    goc.appendChild(_ghi_chu);
+    _ve_ghi_chu_nguong();
     _vung = _c('div', 'stack luat-ds');
     goc.appendChild(_vung);
     return ve_ds();

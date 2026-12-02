@@ -239,7 +239,7 @@ const FLS = (function () {
     },
     'FLS-LUAT-CHUA-DU-DIEU-KIEN': {
       cau: 'Rule chưa đủ điều kiện để duyệt.',
-      lam_gi: 'Cần khớp 100% ở tập HỌC (từ 5 dòng) và 100% ở tập GIỮ (từ 1 dòng). Dòng GIỮ bằng 0 nghĩa là chưa kiểm được.'
+      lam_gi: 'Cần khớp 100% ở cả tập HỌC và tập GIỮ, mỗi tập đủ số dòng tối thiểu (xem ghi chú đầu màn). Dòng GIỮ bằng 0 nghĩa là chưa kiểm được.'
     },
     'FLS-LUAT-TRANG-THAI': {
       cau: 'Trạng thái hiện tại của rule không cho làm bước này.',

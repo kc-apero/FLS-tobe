@@ -414,3 +414,14 @@ def test_man_de_xuat_nhan_khong_gui_gia_tri_chi_sua_moi_gui():
     hm = re.search(r"function _mot\(.*?\n  }", ma, re.S).group(0)
     assert re.search(r"if \(quyet === 'SUA'\) x\.gia_tri_cuoi = gia_tri_cuoi;", hm)         # chỉ gán khi SUA
     assert "gia_tri_cuoi:" not in hm                                                           # ⛔ khoá nằm sẵn trong đối tượng gửi đi
+
+
+@pytest.mark.parametrize("ten", ["man_luat.js", "goi_cua.js"])
+def test_R1_03_web_khong_go_cung_nguong_dong_trong_chu_giai_thich(ten):
+    """4A3-R1-03: ngưỡng HỌC/GIỮ do máy chủ trả (`GET /luat` ⇒ `nguong`); chữ ở web ⛔ chứa `từ <số> dòng` gõ tay.
+    `man_luat.js` chỉ được ghép số từ biến `_nguong`; `goi_cua.js` (lời lỗi tĩnh) ⛔ nêu số."""
+    ma = _bo_chu_thich(_doc(ten))
+    assert len(ma) > 1000                                                    # mẫu số ≠ 0 (Đ3): đã đọc được mã
+    assert re.findall(r"từ\s+\d+\s+dòng", ma) == []
+    if ten == "man_luat.js":
+        assert "_nguong.hoc" in ma and "_nguong.giu" in ma and "d.nguong" in ma

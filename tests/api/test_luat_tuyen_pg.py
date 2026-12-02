@@ -464,3 +464,12 @@ def test_cua_chi_doc_chan_quyet_a3_403(c):
         s, j = goi(m, "POST", f"/lo/{lo}/quyet-a3", {"quyet": [{"khoa_ghep": "kb1", "khoi": "hd", "quyet": "BO"}]})
         s2, _ = goi(m, "GET", f"/lo/{lo}/de-xuat-a3")
     assert s == 403 and s2 == 200 and LR.doc_quyet(c, ky) == {}
+
+
+def test_ds_luat_tra_nguong_la_hang_hop_dong_chu_khong_phai_so_go_tay_R1_03():
+    from fls.agent import hop_dong_4a as H
+    with _may() as m:
+        s, j = goi(m, "GET", "/luat?khoi=pay_type")
+    assert s == 200, j
+    assert j["data"]["nguong"] == {"hoc": H.NGUONG_HO_TRO_HOC, "giu": H.NGUONG_HO_TRO_GIU}
+    assert (H.NGUONG_HO_TRO_HOC, H.NGUONG_HO_TRO_GIU) == (5, 1)     # số HIỆN TẠI của hợp đồng — web ⛔ được gõ lại hai số này

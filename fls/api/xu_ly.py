@@ -1790,7 +1790,7 @@ def _luat_ra(r: dict[str, Any]) -> dict[str, Any]:
 
 
 def ds_luat(yc: YeuCau):
-    """`GET /luat[?khoi=&trang_thai=]` ⇒ `{luat:[…], dem:{tong, du_dieu_kien, theo_trang_thai}}` xếp theo `ma`."""
+    """`GET /luat[?khoi=&trang_thai=]` ⇒ `{luat:[…], nguong:{hoc, giu}, dem:{tong, du_dieu_kien, theo_trang_thai}}` xếp theo `ma`."""
     _khong_run_id(yc)
     try:
         ds = lur.doc_luat(yc.conn, khoi=yc.q.get("khoi") or None, trang_thai=yc.q.get("trang_thai") or None)
@@ -1800,7 +1800,9 @@ def ds_luat(yc: YeuCau):
     tt: dict[str, int] = {}
     for r in ra:
         tt[r["trang_thai"]] = tt.get(r["trang_thai"], 0) + 1
-    return {"luat": ra, "dem": {"tong": len(ra), "du_dieu_kien": sum(1 for r in ra if r["du_dieu_kien"]), "theo_trang_thai": tt}}, "flash"
+    # `nguong` = hằng HỢP ĐỒNG (⛔ web gõ số: 4A3-R1-03) — đúng hai số mà `luat_repo.du_dieu_kien` dùng để khoá nút Duyệt
+    return {"luat": ra, "nguong": {"hoc": _h4a.NGUONG_HO_TRO_HOC, "giu": _h4a.NGUONG_HO_TRO_GIU},
+            "dem": {"tong": len(ra), "du_dieu_kien": sum(1 for r in ra if r["du_dieu_kien"]), "theo_trang_thai": tt}}, "flash"
 
 
 def _ma_luat(yc: YeuCau) -> str:

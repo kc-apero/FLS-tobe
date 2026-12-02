@@ -329,3 +329,24 @@ def test_bang_la_ngoai_danh_muc_khoi_cau_hinh_repo_tu_choi(c):
     from fls.repo import cau_hinh_repo as chc
     with pytest.raises(chc.BangLa):
         chc.nap(c, "IX.LUAT:khong-phai-khoi!", [("k", {})], nguon="t", actor="x")
+
+
+# ── 4A3-R1-01 · `bam_kiem` đi cùng rule băm ────────────────────────────────────────────────────────────────────────
+def test_luu_luat_mang_bam_kiem_va_doc_lai_dung_qua_duyet(c):
+    r = _luat(bam_kiem="h:0a1b2c3d4e")
+    assert LR.luu_luat(c, [r], actor="a3.nap") == {"moi": 1, "bo_qua": 0}
+    assert next(x for x in LR.doc_luat(c, khoi="hd") if x["ma"] == r["ma"])["bam_kiem"] == "h:0a1b2c3d4e"
+    LR.duyet(c, r["ma"], actor="ke.toan")                       # bản MỚI (DA_DUYET) dựng từ bản cũ ⇒ ⛔ làm rơi `bam_kiem`
+    assert next(x for x in LR.doc_luat(c, khoi="hd") if x["ma"] == r["ma"])["bam_kiem"] == "h:0a1b2c3d4e"
+
+
+@pytest.mark.parametrize("xau", ["", "h:0a1b2c3d4", "h:0A1B2C3D4E", "0a1b2c3d4e", "h:0a1b2c3d4eff", 12, None])
+def test_bam_kiem_sai_dang_bi_tu_choi_va_khong_chep_gia_tri(c, xau):
+    with pytest.raises(LR.LuatLa) as e:
+        LR.luu_luat(c, [_luat(bam_kiem=xau)], actor="a3.nap")
+    assert "bam_kiem" in str(e.value) and "h:0a1b2c3d4" not in str(e.value) and "0A1B2C3D4E" not in str(e.value)
+
+
+def test_rule_khong_mang_bam_kiem_van_hop_le(c):
+    r = _luat()
+    assert "bam_kiem" not in r and LR.kiem_luat(r) == []

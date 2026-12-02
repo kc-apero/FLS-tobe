@@ -93,9 +93,19 @@ HUONG_DAN = (
 )
 
 
+MA_LOI_KHOA_BAM = "R-A3-KHOA-BAM"
+assert MA_LOI_KHOA_BAM in H.LUAT_4A      # mã lỗi do HỢP ĐỒNG khai (⛔ gõ lệch tên)
+
+
 # ═════════════════════════════ lỗi ═════════════════════════════
 class LoiKhoaBam(ValueError):
-    """Khoá băm vắng/hỏng — thông điệp ⛔ chép lại giá trị (khoá là bí mật, D4)."""
+    """Khoá băm vắng/hỏng/SAI — thông điệp ⛔ chép lại giá trị (khoá là bí mật, D4; ⛔ cả `bam_kiem`).
+
+    Lỗi cổng chéo (4A3-R1-01) mang `ma_loi == "R-A3-KHOA-BAM"` + `lech` · `thieu` (đếm: rule); lỗi hình khoá thì `ma_loi = None`."""
+
+    def __init__(self, thong_diep: str, *, ma_loi: str | None = None, lech: int = 0, thieu: int = 0) -> None:
+        super().__init__(thong_diep)
+        self.ma_loi, self.lech, self.thieu = ma_loi, lech, thieu
 
 
 class LoiKqA2(ValueError):
@@ -357,6 +367,33 @@ def _khop_chuan(dk: tuple[tuple[str, str], ...] | None, nguon: str, dt: DacTrung
     return True
 
 
+def _co_dieu_kien_bam(r: Mapping[str, Any]) -> bool:
+    return any(isinstance(x.get("gia_tri"), str) and x["gia_tri"].strip().lower().startswith("h:") for x in r["dieu_kien"])
+
+
+def kiem_khoa_bam(luat: Sequence[Mapping[str, Any]], khoa: bytes) -> None:
+    """4A3-R1-01 · Đ5: khoá chạy phải cho `bam("FLS-KIEM-BAM")` ≡ `bam_kiem` MANG THEO từng rule có điều kiện `h:`.
+
+    Lệch HOẶC thiếu ⇒ `LoiKhoaBam` mã `R-A3-KHOA-BAM` + số rule lệch/thiếu — dừng CẢ A3, ⛔ áp rule nào (khoá sai ⇒ MỌI rule băm
+    ⛔ khớp ⇒ ô rơi xuống "chờ người" như thể ⛔ có rule). ⛔ chép khoá, ⛔ chép giá trị băm vào thông điệp. Rule ⛔ băm ⇒ ⛔ đòi."""
+    mong = bam_kiem(khoa)
+    lech = thieu = tong = 0
+    for r in luat:
+        if not _co_dieu_kien_bam(r):
+            continue
+        tong += 1
+        v = r.get(H.KHOA_LUAT_BAM_KIEM)
+        if not v:
+            thieu += 1
+        elif str(v).strip() != mong:
+            lech += 1
+    if lech or thieu:
+        raise LoiKhoaBam(f"⛔ {MA_LOI_KHOA_BAM}: khoá băm của lượt chạy ⛔ khớp `{H.KHOA_LUAT_BAM_KIEM}` của rule có điều kiện băm — "
+                         f"{lech} rule lệch · {thieu} rule thiếu (trên {tong} rule có điều kiện băm); A3 dừng, ⛔ áp rule nào "
+                         "(nạp lại khoá đúng ở Secret Manager, hoặc nạp lại rule từ JSON KT).",
+                         ma_loi=MA_LOI_KHOA_BAM, lech=lech, thieu=thieu)
+
+
 def khop(r: Mapping[str, Any], dt: DacTrungKhop) -> bool:
     return _khop_chuan(chuan_dieu_kien(r), str(r.get("nguon") or ""), dt)
 
@@ -594,7 +631,7 @@ def _dem_moi() -> dict[str, Any]:
             "b1_de_xuat_ghep": 0, "b1_xung_dot": 0, "b1_khong_co": 0, "b1_cho_nguoi": 0, "b1_khong_co_pm": 0,
             "rule_ap_dung": 0, "rule_dac_trung_la": 0, "rule_nhan_khong_giai_duoc": 0, "bo_mac_dinh": 0,
             "mo_hinh_goi": 0, "mo_hinh_loi": 0, "mo_hinh_bo_nhan_la": 0, "mo_hinh_bo_ngoai_yeu_cau": 0, "mo_hinh_bo_do_tin_la": 0,
-            "plt_goi_y": 0, "h1000_goi_y": 0, "b4_khong_co_cot_pm": 0, "hang_cho_theo_ly_do": {}}
+            "plt_goi_y": 0, "h1000_goi_y": 0, "b4_khong_co_cot_pm": 0, "rule_da_duyet_truot_bo": 0, "hang_cho_theo_ly_do": {}}
 
 
 # ═════════════════════════════ de_xuat ═════════════════════════════
@@ -617,7 +654,10 @@ def de_xuat(kq_a2: Mapping[str, Any], luat: Sequence[Mapping[str, Any]], khoa_ba
         lu = _Luat(r, chuan_dieu_kien(r), str(r.get("nguon") or ""))
         if lu.dk is None:
             dem["rule_dac_trung_la"] += 1
+        if r["trang_thai"] == "DA_DUYET" and r["ket"] == "TRUOT":
+            dem["rule_da_duyet_truot_bo"] += 1                 # 4A3-R1-02: DA_DUYET mà số đo TRƯỢT ⇒ ⛔ GHI Final (đếm: rule, ⛔ lượt khớp)
         ds_luat.append(lu)
+    kiem_khoa_bam([lu.r for lu in ds_luat], khoa)          # 4A3-R1-01: khoá sai/thiếu ⇒ ĐỎ trước khi áp BẤT KỲ rule nào
     luat_khoi: dict[str, list[_Luat]] = {k: [] for k in KHOI_RULE}
     for lu in ds_luat:
         luat_khoi[lu.r["khoi"]].append(lu)
@@ -694,6 +734,8 @@ def de_xuat(kq_a2: Mapping[str, Any], luat: Sequence[Mapping[str, Any]], khoa_ba
             for lu in luat_khoi[k]:
                 if lu.r["trang_thai"] == "TU_CHOI" or not _khop_chuan(lu.dk, lu.nguon, dt):
                     continue
+                if lu.r["trang_thai"] == "DA_DUYET" and lu.r["ket"] == "TRUOT":
+                    continue                                   # 4A3-R1-02: ⛔ tin `trang_thai` một mình — số đo TRƯỢT thì ⛔ ghi Final
                 if lu.r["trang_thai"] == "DA_DUYET":
                     v = giai_nhan(k, lu.r["nhan"], dg.ngay)
                     if v is not None:

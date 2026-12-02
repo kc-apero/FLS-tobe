@@ -32,6 +32,10 @@ KHOI_LUAT = tuple(H.KHOI_4A) + tuple(H.KHOI_LUAT_THEM)
 KET_LUAT = ("DU_DIEU_KIEN", "CHUA_KIEM_DUOC", "TRUOT")
 #: Khoá phụ được phép đi kèm 16 khoá hợp đồng — `phu` = số đo/nhãn phụ của công cụ khai thác (`dich` · `nhan_bam` · …).
 KHOA_PHU = ("phu",)
+#: Khoá TÙY CHỌN ở đỉnh rule: `bam_kiem` = `bam("FLS-KIEM-BAM")` của khoá đã băm các điều kiện `h:` của rule (4A3-R1-01) —
+#: `a3_luat.de_xuat` so nó với khoá chạy; lệch/thiếu ⇒ ĐỎ `R-A3-KHOA-BAM`. Rule không băm ⛔ cần.
+KHOA_TUY_CHON = KHOA_PHU + (H.KHOA_LUAT_BAM_KIEM,)
+_RE_BAM_KIEM = re.compile(r"h:[0-9a-f]{10}")
 _SO = ("ho_tro_hoc", "khop_hoc", "ho_tro_giu", "khop_giu", "ho_tro_them", "khop_them")
 #: Khoá quản trị — `luc` do máy đặt ⇒ ⛔ nhận từ người gọi (bỏ khi lưu); `ly_do_ha` chỉ do `ha` đặt.
 _KHOA_LUU_BO = ("luc",)
@@ -82,7 +86,7 @@ def kiem_luat(r: Any) -> list[str]:
     thieu = [k for k in H.KHOA_LUAT if k not in r]
     if thieu:
         loi.append(f"thiếu khoá hợp đồng {thieu}")
-    la = sorted(set(r) - set(H.KHOA_LUAT) - set(KHOA_PHU))
+    la = sorted(set(r) - set(H.KHOA_LUAT) - set(KHOA_TUY_CHON))
     if la:
         loi.append(f"khoá lạ {la}")
     if thieu:
@@ -121,6 +125,9 @@ def kiem_luat(r: Any) -> list[str]:
         loi.append("nguoi_duyet phải chuỗi hoặc null")
     if "phu" in r and not isinstance(r["phu"], Mapping):
         loi.append("phu phải đối tượng")
+    bk = r.get(H.KHOA_LUAT_BAM_KIEM)
+    if H.KHOA_LUAT_BAM_KIEM in r and not (isinstance(bk, str) and _RE_BAM_KIEM.fullmatch(bk)):
+        loi.append(f"{H.KHOA_LUAT_BAM_KIEM} phải dạng h:<10 hex thường> (giá trị ⛔ chép vào thông điệp)")
     return loi
 
 
