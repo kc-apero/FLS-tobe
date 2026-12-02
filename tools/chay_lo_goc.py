@@ -145,14 +145,17 @@ class KetQuaLo:
     nhan: list[dict] = field(default_factory=list)                 # mỗi tệp: ten · ket · ho · luat · van_tay_khuon
     ri: list[tuple[str, bytes]] = field(default_factory=list)      # (tên tệp RI, nội dung)
     de_xuat: list[tuple[str, dict]] = field(default_factory=list)  # (tên tệp gốc, bản K1)
+    khuon_moi: list[str] = field(default_factory=list)             # tên MỌI tệp KHUON_MOI (kể cả khi ⛔ gọi `de_xuat`)
     do: list[str] = field(default_factory=list)                    # dòng ĐỎ có tên luật (⛔ giá trị)
     doi_chieu: dict[str, dict] = field(default_factory=dict)
 
 
 def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dict], ham: HamLan, ncc: Any = None,
-              chuan_hoa_ca: bool = True) -> KetQuaLo:
+              chuan_hoa_ca: bool = True, goi_de_xuat: bool = True) -> KetQuaLo:
     """⭐ Một lượt qua TOÀN BỘ tệp (⛔ dừng ở tệp ĐỎ đầu tiên — người dùng thấy MỌI lỗi một lần).
-    `chuan_hoa_ca=False` (bước `de_xuat` của Job) ⇒ chỉ nhận + đề xuất; ⛔ chép RI · ⛔ chuẩn hoá."""
+    `chuan_hoa_ca=False` (bước `de_xuat` của Job) ⇒ chỉ nhận + đề xuất; ⛔ chép RI · ⛔ chuẩn hoá.
+    `goi_de_xuat=False` (bước `chay` của Job) ⇒ tệp KHUON_MOI chỉ được GHI TÊN (`khuon_moi`) — ⛔ gọi `de_xuat` (tốn tiền khi THẬT, vô ích
+    vì bước `chay` dừng ở «chờ duyệt»)."""
     kq = KetQuaLo()
     dung: set[str] = set()
     for stt, (ten, nd) in enumerate(sorted(tep, key=lambda x: x[0]), 1):
@@ -165,8 +168,11 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
         elif ket == "DO":
             kq.do.append(f"`{ten}`: ĐỎ nhận khuôn — luật {', '.join(n.get('luat') or ['⛔ nêu luật'])}")
         elif ket == "KHUON_MOI":
-            b = va_ban_de_xuat(ham.de_xuat(nd, ten, ky, ncc), n.get("van_tay_khuon"))
-            thieu = kiem_ban_de_xuat(b)
+            kq.khuon_moi.append(ten)
+            if not goi_de_xuat:
+                continue
+            b = ham.de_xuat(nd, ten, ky, ncc)
+            thieu = kiem_ban_de_xuat(b) or kiem_hop_dong_de_xuat(b, n.get("van_tay_khuon"))
             if thieu:
                 kq.do.append(f"`{ten}`: đề xuất ánh xạ ⛔ hợp lệ — {'; '.join(thieu)}")
             else:
@@ -192,20 +198,20 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
     return kq
 
 
-def va_ban_de_xuat(b: Any, van_tay_nhan: str | None) -> Any:
-    """⚠ LỚP VÁ có nhãn (GIẢ ĐỊNH — `BG-428` mục lệch hợp đồng A·B·C, đo 02/12 khi nối ba làn): ① `nhan_khuon.nhan` đặt `van_tay_khuon`
-    = sha256 64 hex còn `de_xuat` (làn B) trả 16 hex ⇒ `ban_da_duyet[van_tay của nhan]` ⛔ bao giờ khớp bản đã lưu ⇒ GHI ĐÈ bằng vân tay
-    của `nhan` (chính khoá sẽ được tra); ② `ly_do` chuỗi ⇒ `{cột RI: câu}` (`lo_repo.kiem_ban`). Đã khớp ⇒ ⛔ đổi gì (no-op) — khi
-    A/B thống nhất, lớp vá tự hết tác dụng; bài canh cả hai chiều. Giá trị ô ⛔ đi qua đây (chỉ tên cột + chuỗi lý do)."""
+def kiem_hop_dong_de_xuat(b: Any, van_tay_nhan: str | None) -> list[str]:
+    """Quyết orchestrator 02/12: vân tay của `nhan_khuon.nhan` là NGUỒN SỰ THẬT (đó là khoá sẽ được TRA ở lần chạy sau). Bản của
+    `de_xuat` (làn B) mang vân tay KHÁC ⇒ ĐỎ có tên `LOI_HOP_DONG` nêu hai giá trị RÚT GỌN (8 ký tự đầu) — ⛔ ghi đè, ⛔ bọc `ly_do`.
+    `ly_do` phải là {cột RI: câu} (`lo_repo.kiem_ban`); chuỗi ⇒ ĐỎ cùng tên. Rỗng = hợp lệ."""
     if not isinstance(b, dict):
-        return b
-    b = dict(b)
-    if van_tay_nhan and b.get("van_tay_khuon") != van_tay_nhan:
-        b["van_tay_khuon_de_xuat"] = b.get("van_tay_khuon")      # giữ bản gốc của B để truy vết
-        b["van_tay_khuon"] = van_tay_nhan
-    if isinstance(b.get("ly_do"), str) and isinstance(b.get("cot"), list):
-        b["ly_do"] = {str(c.get("ri")): b["ly_do"] for c in b["cot"] if isinstance(c, dict) and c.get("ri")}
-    return b
+        return ["LOI_HOP_DONG: `de_xuat` ⛔ trả đối tượng JSON"]
+    loi = []
+    vt = b.get("van_tay_khuon")
+    if van_tay_nhan and vt != van_tay_nhan:
+        loi.append(f"LOI_HOP_DONG: vân tay `de_xuat`={str(vt)[:8]}… ≠ vân tay `nhan`={str(van_tay_nhan)[:8]}… (nhan là nguồn sự thật; "
+                   f"làn B phải dùng `nhan_khuon.van_tay_khuon`)")
+    if not isinstance(b.get("ly_do"), dict):
+        loi.append(f"LOI_HOP_DONG: `ly_do` kiểu {type(b.get('ly_do')).__name__} ⛔ phải {{cột RI: câu}}")
+    return loi
 
 
 def _ten_ri(ten: str, stt: int, dung: set[str], tien_to: str) -> str:
@@ -398,7 +404,7 @@ def chay_kho(a: argparse.Namespace) -> int:
         ra_ngoai = rt.thu_muc_ngoai_repo(ra)
         ncc, nk = dung_ncc_de_xuat(a, ra_ngoai)
         try:
-            kq = phan_loai(tep, ky, ban, ham, ncc, chuan_hoa_ca=(a.buoc == "chay"))
+            kq = phan_loai(tep, ky, ban, ham, ncc, chuan_hoa_ca=(a.buoc == "chay"), goi_de_xuat=(a.buoc == "de_xuat"))
         finally:
             ghi_nk_de_xuat(ncc, nk, ky, ra_ngoai)
         in_ket_qua(kq)
@@ -416,9 +422,9 @@ def chay_kho(a: argparse.Namespace) -> int:
             return KET_THOAT["DAT"]
         # ── buoc = chay ──
         sk("CHAY", so_tep=len(tep))
-        if kq.de_xuat:
-            sk("LOI", buoc="chay", luat=["R-ANHXA-02"], tep=[t for t, _ in kq.de_xuat])
-            print(f"CHỜ DUYỆT: {len(kq.de_xuat)} tệp khuôn mới ⛔ chạy (R-ANHXA-02)")
+        if kq.khuon_moi:
+            sk("LOI", buoc="chay", luat=["R-ANHXA-02"], tep=list(kq.khuon_moi))
+            print(f"CHỜ DUYỆT: {len(kq.khuon_moi)} tệp khuôn mới ⛔ chạy (R-ANHXA-02)")
             print("KẾT: CHỜ DUYỆT")
             return KET_THOAT["CHO_DUYET"]
         ri_dir = ra_ngoai / THU_MUC_RI

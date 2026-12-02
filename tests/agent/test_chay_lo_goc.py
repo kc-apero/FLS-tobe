@@ -432,26 +432,25 @@ def test_kho_thieu_ham_lan_ten_ro(monkeypatch, capsys, kho_cli):
     assert "LAN_CHUA_GOP" in capsys.readouterr().out
 
 
-# ═════════════════════════ lớp vá lệch hợp đồng A·B (`va_ban_de_xuat`) ═════════════════════════
+# ═════════════════════════ hợp đồng vân tay A·B (`kiem_hop_dong_de_xuat`) — quyết orchestrator 02/12 ═════════════════════════
 VT64 = "ab" * 32
 
 
-def test_va_ban_ghi_de_van_tay_nhan_va_boc_ly_do_chuoi():
-    b = {"van_tay_khuon": "a189ddf6b79da6b3", "ly_do": "một câu", "cot": [{"ri": "Ngày chứng từ"}, {"ri": "PS Nợ"}]}
-    v = clg.va_ban_de_xuat(b, VT64)
-    assert v["van_tay_khuon"] == VT64 and v["van_tay_khuon_de_xuat"] == "a189ddf6b79da6b3"
-    assert v["ly_do"] == {"Ngày chứng từ": "một câu", "PS Nợ": "một câu"}
-    assert b["van_tay_khuon"] == "a189ddf6b79da6b3" and b["ly_do"] == "một câu"          # ⛔ sửa đối tượng của làn B
+def test_hop_dong_van_tay_lech_do_neu_hai_gia_tri_khong_ghi_de():
+    b = {"van_tay_khuon": "a189ddf6b79da6b3", "ly_do": {"PS Nợ": "x"}}
+    loi = clg.kiem_hop_dong_de_xuat(b, VT64)
+    assert len(loi) == 1 and "LOI_HOP_DONG" in loi[0] and "a189ddf6" in loi[0] and "abababab" in loi[0]
+    assert b["van_tay_khuon"] == "a189ddf6b79da6b3"                       # ⛔ ghi đè
 
 
-def test_va_ban_no_op_khi_da_khop():
-    b = {"van_tay_khuon": VT64, "ly_do": {"PS Nợ": "x"}, "cot": [{"ri": "PS Nợ"}]}
-    assert clg.va_ban_de_xuat(b, VT64) == b and "van_tay_khuon_de_xuat" not in clg.va_ban_de_xuat(b, VT64)
-    assert clg.va_ban_de_xuat(b, None) == b and clg.va_ban_de_xuat("⛔ dict", VT64) == "⛔ dict"
+def test_hop_dong_ly_do_chuoi_do_va_khop_thi_hop_le():
+    assert clg.kiem_hop_dong_de_xuat({"van_tay_khuon": VT64, "ly_do": {"PS Nợ": "x"}}, VT64) == []
+    loi = clg.kiem_hop_dong_de_xuat({"van_tay_khuon": VT64, "ly_do": "một câu"}, VT64)
+    assert len(loi) == 1 and "ly_do" in loi[0]
+    assert clg.kiem_hop_dong_de_xuat("⛔ dict", VT64)
 
 
-def test_phan_loai_luu_ban_de_xuat_voi_van_tay_cua_nhan(tep_lo):
-    """Hàm `de_xuat` lệch (16 hex) ⇒ bản ra khỏi `phan_loai` mang vân tay của `nhan` — khoá mà lần chạy sau sẽ TRA."""
+def test_phan_loai_de_xuat_lech_van_tay_do_va_khong_luu_ban(tep_lo):
     from tests.agent import ham_lan_gia as gg
 
     def de_xuat_lech(nd, ten, ky, ncc):
@@ -461,4 +460,4 @@ def test_phan_loai_luu_ban_de_xuat_voi_van_tay_cua_nhan(tep_lo):
     ham = clg.HamLan(nhan=lambda nd, t, bd: {**gg.nhan(nd, t, bd), "van_tay_khuon": VT64 if t == "ngan_hang_goc.csv" else gg.nhan(nd, t, bd)["van_tay_khuon"]},
                      chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat_lech)
     kq = clg.phan_loai(tep_lo, KY, {}, ham)
-    assert [b["van_tay_khuon"] for _, b in kq.de_xuat] == [VT64]
+    assert kq.de_xuat == [] and len(kq.do) == 1 and "LOI_HOP_DONG" in kq.do[0] and "ngan_hang_goc.csv" in kq.do[0]

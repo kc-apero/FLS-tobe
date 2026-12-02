@@ -69,23 +69,39 @@ def _lo_hai_tep(c) -> int:
     return lo
 
 
-def test_de_xuat_roi_duyet_roi_chay_dau_cuoi_ham_that(moi_truong, capsys):
+def _ban_viet_tay() -> dict:
+    """Bản ánh xạ VIẾT TAY của làn A (`anh_xa/bank_sd1.json`, cùng tiêu đề với bank gốc ở đây) ⇒ người DUYỆT."""
+    import json
+    return {**json.loads((CSV_GOC / "anh_xa" / "bank_sd1.json").read_text(encoding="utf-8")), "trang_thai": "DA_DUYET"}
+
+
+def test_de_xuat_that_khop_hop_dong_hoac_do_co_ten(moi_truong, capsys):
+    """Bước `de_xuat` với `de_xuat` THẬT của làn B. Quyết orchestrator 02/12: vân tay của `nhan` là NGUỒN SỰ THẬT ⇒ B còn lệch (16 hex ≠
+    64 hex · `ly_do` chuỗi) thì ĐỎ `LOI_HOP_DONG` (exit 2) + sự kiện LOI; B đã sửa ⇒ exit 0 + bản `DE_XUAT` hiện ở `ban_de_xuat`.
+    Bài chấp nhận CẢ HAI và ghi lại là cái nào (⛔ xanh giả: mỗi nhánh có khẳng định riêng)."""
     c = moi_truong
     lo = _lo_hai_tep(c)
-    # ① Job `de_xuat`: bank gốc là KHUÔN MỚI ⇒ bản DE_XUAT; FPS là RI_KHOP ⇒ ⛔ đề xuất
-    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0, capsys.readouterr().out
+    ma = clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"])
+    out = capsys.readouterr().out
     d = L.doc_lo(c, lo)
-    assert [s["loai"] for s in d["su_kien"]] == ["TAO", "TAI_TEP", "TAI_TEP", "DE_XUAT_XONG"]
-    assert len(d["ban_de_xuat"]) == 1                                  # mẫu số 1 khuôn mới (Đ3)
-    bd = d["ban_de_xuat"][0]["ban"]
-    assert bd["trang_thai"] == "DE_XUAT" and bd["ho"] == "bank"
-    # ② `chay` khi CHƯA duyệt ⇒ exit 3 + sự kiện LOI mang luật R-ANHXA-02
+    if ma == 0:
+        assert [s["loai"] for s in d["su_kien"]] == ["TAO", "TAI_TEP", "TAI_TEP", "DE_XUAT_XONG"]
+        assert len(d["ban_de_xuat"]) == 1 and d["ban_de_xuat"][0]["ban"]["trang_thai"] == "DE_XUAT"
+    else:
+        assert ma == 2 and "LOI_HOP_DONG" in out, out[-1500:]
+        assert [s["loai"] for s in d["su_kien"]][-1] == "LOI" and d["ban_de_xuat"] == []
+
+
+def test_chay_dau_cuoi_ham_that_ban_viet_tay_cua_A(moi_truong, capsys):
+    c = moi_truong
+    lo = _lo_hai_tep(c)
+    # `chay` khi CHƯA duyệt ⇒ exit 3 + sự kiện LOI mang luật R-ANHXA-02 (⛔ gọi `de_xuat`)
     assert clg.main(["--lo-id", str(lo), "--buoc", "chay"]) == 3
     sk = L.doc_lo(c, lo)["su_kien"]
     assert [s["loai"] for s in sk][-2:] == ["CHAY", "LOI"] and "R-ANHXA-02" in sk[-1]["chi_tiet"]["luat"]
     assert [t for t in L.doc_lo(c, lo)["tep"] if t["vai"] in ("ri", "ra")] == []
-    # ③ người DUYỆT (lưu phiên bản DA_DUYET) ⇒ ④ `chay`
-    L.luu_ban_anh_xa(c, {**bd, "trang_thai": "DA_DUYET"}, actor="nguoi.duyet")
+    # người DUYỆT (lưu phiên bản DA_DUYET) ⇒ `chay`
+    L.luu_ban_anh_xa(c, _ban_viet_tay(), actor="nguoi.duyet")
     capsys.readouterr()
     ma = clg.main(["--lo-id", str(lo), "--buoc", "chay"])
     out = capsys.readouterr().out
@@ -94,8 +110,7 @@ def test_de_xuat_roi_duyet_roi_chay_dau_cuoi_ham_that(moi_truong, capsys):
     assert [s["loai"] for s in d["su_kien"]][-2:] == ["CHAY", "XONG"] and d["trang_thai"] == "XONG"
     ten = {v: sorted(t["ten"] for t in d["tep"] if t["vai"] == v) for v in ("ri", "ra")}
     assert ten["ri"] == ["bank_goc.ri.csv", "fps.csv"], ten
-    assert ten["ra"] == ["BAO_CAO_2026-09.csv".replace(".csv", ".md"), "CCR_2026-09.csv", "ITL_ADJUST_2026-09.csv",
-                         "ITL_ADJUST_2026-09_NGUON.csv"], ten
+    assert ten["ra"] == ["BAO_CAO_2026-09.md", "CCR_2026-09.csv", "ITL_ADJUST_2026-09.csv", "ITL_ADJUST_2026-09_NGUON.csv"], ten
     itl = next(L.doc_tep(c, t["tep_id"])["noi_dung"] for t in d["tep"] if t["ten"] == "ITL_ADJUST_2026-09.csv")
     assert itl.decode("utf-8").count("\n") == 1 + SO_BANK            # tiêu đề + 40 dòng bank (Đ3: mẫu số)
     # Σ ĐỘC LẬP: tiền trong ITL = tiền trong tệp gốc (đọc lại từ chính `sinh_lo_gia`, ⛔ qua `chuan_hoa`) — Decimal, ⛔ float
@@ -108,7 +123,7 @@ def test_de_xuat_roi_duyet_roi_chay_dau_cuoi_ham_that(moi_truong, capsys):
         mong = sum((Decimal(r[tb[cot]]) for r in bank[3:] if r[tb[cot]]), Decimal(0))
         co = sum((Decimal(r[ix[cot]]) for r in rows[1:] if r[ix[cot]]), Decimal(0))
         assert mong > 0 and co == mong, (cot, co, mong)                   # mẫu số: Σ > 0 (Đ3)
-    # ⑤ chạy LẠI ⇒ cùng nội dung ⇒ TepTrung bị bỏ qua, vẫn exit 0 (chỉ-thêm, ⛔ nhân đôi)
+    # chạy LẠI ⇒ cùng nội dung ⇒ TepTrung bị bỏ qua, vẫn exit 0 (chỉ-thêm, ⛔ nhân đôi)
     capsys.readouterr()
     assert clg.main(["--lo-id", str(lo), "--buoc", "chay"]) == 0
     assert "BỎ QUA" in capsys.readouterr().out
