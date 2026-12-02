@@ -911,3 +911,19 @@ def test_BAO_CAO_in_so_dong_AS_IS_TRUOT_va_so_dong_hinh_A():
     rows = [l1_a(1)]
     kq = chay(rows, k2=g.a2(rows, nguon=nguon_n(1), pm=pm_idx(("PM1-1", "TEST-1"))), dap_an_hd1=[dap_cls(1, hd="X", cdt1="X", pay_type="X")])
     assert "`A2-02_AS_IS_TRUOT` gán cho **1** dòng (hình A của tháng theo A2: **1**" in kq["bao_cao"]
+
+
+def test_R2_05_hinh_C_N_bank_mot_PM_khong_phai_hinh_A_moi_dieu_kien_tu_dung_duoc():
+    """Cô lập từng vế: (ii) Số CT trùng ⛔ PM line trùng · (iii) PM line trùng ⛔ Số CT trùng — mỗi vế một mình đã loại dòng khỏi hình A."""
+    da = lambda *ns: [dap_cls(n, hd="X", cdt1="X", pay_type="X") for n in ns]       # noqa: E731
+    a, b = l1_a(1), l1_a(2)
+    b[g.k("Số chứng từ")] = a[g.k("Số chứng từ")]                                    # (ii) cùng Số CT, KHÁC PM line, chỉ mục pm chỉ 1 dòng cho ref ấy
+    kq = chay([a, b], k2=g.a2([a, b], nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"))), dap_an_hd1=da(1, 2), tu_ap=False)
+    assert kq["dem"]["a4_12_as_is_truot_dong"] == 0
+    a, b = l1_a(1), l1_a(2)
+    b[g.k("ID PMLine")] = a[g.k("ID PMLine")]                                        # (iii) cùng PM line, KHÁC Số CT, mỗi ref một dòng PM
+    kq = chay([a, b], k2=g.a2([a, b], nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"), ("PM1-1", "TEST-2"))), dap_an_hd1=da(1, 2), tu_ap=False)
+    assert kq["dem"]["a4_12_as_is_truot_dong"] == 0
+    a, b = l1_a(1), l1_a(2)                                                          # đối chứng: cả hai hình A ⇒ 2
+    kq = chay([a, b], k2=g.a2([a, b], nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"), ("PM2-1", "TEST-2"))), dap_an_hd1=da(1, 2), tu_ap=False)
+    assert kq["dem"]["a4_12_as_is_truot_dong"] == 2
