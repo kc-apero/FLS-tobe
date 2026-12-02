@@ -83,6 +83,9 @@ CHI_THEM_SQL="'fls_agent_vong','fls_agent_goi'"
 # `WO-387` (di trú `0029_ket_qua_chuoi`): hai sổ KẾT QUẢ CHUỖI chỉ-THÊM — `fls_ghi` INSERT + SELECT, ⛔ UPDATE/DELETE (02b · 2c'').
 CHUOI=(fls_chuoi_lan fls_chuoi_cong)
 CHUOI_SQL="'fls_chuoi_lan','fls_chuoi_cong'"
+# `WO-423` (di trú `0030_lo`): ba sổ LÔ TỆP GỐC chỉ-THÊM — `fls_ghi` INSERT + SELECT, ⛔ UPDATE/DELETE (02b · 2c''').
+LO=(fls_lo fls_lo_tep fls_lo_su_kien)
+LO_SQL="'fls_lo','fls_lo_tep','fls_lo_su_kien'"
 G=(gcloud --project="$PROJECT" --quiet)
 HOST=127.0.0.1
 
@@ -277,7 +280,7 @@ export R_PUBLIC_CO_QUYEN="$(do_mot "$ADMIN" "$MK_ADMIN" \
 
 # fls_ghi
 export R_GHI_THIEU_DML="$(do_mot "$ADMIN" "$MK_ADMIN" \
-  "SELECT count(*) $JOIN WHERE $LOP AND c.relname NOT IN ('$SO','$SO_DI_TRU',$CHI_THEM_SQL,$CHUOI_SQL) AND NOT (
+  "SELECT count(*) $JOIN WHERE $LOP AND c.relname NOT IN ('$SO','$SO_DI_TRU',$CHI_THEM_SQL,$CHUOI_SQL,$LO_SQL) AND NOT (
      has_table_privilege('$GHI', c.oid, 'SELECT') AND has_table_privilege('$GHI', c.oid, 'INSERT')
      AND has_table_privilege('$GHI', c.oid, 'UPDATE') AND has_table_privilege('$GHI', c.oid, 'DELETE'))")"
 export R_GHI_SO_QUYEN="$(do_mot "$ADMIN" "$MK_ADMIN" \
@@ -291,7 +294,7 @@ export R_GHI_UPDATE_SO="$(thu_ghi "$GHI" "$MK_GHI" "UPDATE $SO SET itl_id = itl_
 export R_GHI_DELETE_SO="$(thu_ghi "$GHI" "$MK_GHI" "DELETE FROM $SO WHERE false")"
 export R_GHI_SELECT_SO="$(do_mot "$GHI" "$MK_GHI" "SELECT count(*) >= 0 FROM $SO")"
 # `WO-383` + `WO-387`: hai sổ kết quả agent VÀ hai sổ kết quả chuỗi — quyền ĐÚNG khai báo + UPDATE/DELETE bị chặn ở tầng QUYỀN (⛔ chỉ trigger).
-for _b in "${CHI_THEM[@]}" "${CHUOI[@]}"; do
+for _b in "${CHI_THEM[@]}" "${CHUOI[@]}" "${LO[@]}"; do
   _K="$(echo "$_b" | tr 'a-z' 'A-Z')"
   export "R_GHI_Q_$_K=$(do_mot "$ADMIN" "$MK_ADMIN" \
     "SELECT coalesce(string_agg(p, ',' ORDER BY p), '') FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
@@ -348,14 +351,14 @@ hang = [
   ("bảng/view/seq KHÔNG thuộc fls_admin", so(e["R_KHONG_CHU"]),                    0),
   ("bảng/view còn quyền cho PUBLIC",      so(e["R_PUBLIC_CO_QUYEN"]),              0),
   # ── fls_ghi ──
-  ("fls_ghi · bảng thiếu DML (trừ fls_itl, fls_migration, 2 sổ agent, 2 sổ kết quả chuỗi)", so(e["R_GHI_THIEU_DML"]), 0),
+  ("fls_ghi · bảng thiếu DML (trừ fls_itl, fls_migration, 2 sổ agent, 2 sổ kết quả chuỗi, 3 sổ lô)", so(e["R_GHI_THIEU_DML"]), 0),
   ("fls_ghi · quyền trên fls_itl", e["R_GHI_SO_QUYEN"] or None,                    "INSERT,SELECT"),
   ("fls_ghi · quyền trên fls_migration", e["R_GHI_DI_TRU_QUYEN"] or None,          "SELECT"),
   ("fls_ghi · UPDATE fls_itl bị chặn",  co(e["R_GHI_UPDATE_SO"], "permission denied"),   True),
   ("fls_ghi · DELETE fls_itl bị chặn",  co(e["R_GHI_DELETE_SO"], "permission denied"),   True),
   ("fls_ghi · SELECT fls_itl chạy được", e["R_GHI_SELECT_SO"] == "t",               True),
   # ── fls_ghi · hai sổ kết quả agent (`WO-383`) VÀ hai sổ kết quả chuỗi (`WO-387`) CHỈ-THÊM ──
-  *[r for b in ("fls_agent_vong", "fls_agent_goi", "fls_chuoi_lan", "fls_chuoi_cong") for r in (
+  *[r for b in ("fls_agent_vong", "fls_agent_goi", "fls_chuoi_lan", "fls_chuoi_cong", "fls_lo", "fls_lo_tep", "fls_lo_su_kien") for r in (
     (f"fls_ghi · quyền trên {b}", e.get(f"R_GHI_Q_{b.upper()}") or None, "INSERT,SELECT"),
     (f"fls_ghi · UPDATE {b} bị chặn", co(e.get(f"R_GHI_U_{b.upper()}"), "permission denied"), True),
     (f"fls_ghi · DELETE {b} bị chặn", co(e.get(f"R_GHI_D_{b.upper()}"), "permission denied"), True))],

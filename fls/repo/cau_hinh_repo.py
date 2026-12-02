@@ -37,12 +37,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from fls.cau_hinh import ban_ky, dong_pl, driver, fx, hd, ky, luat_pb, to_chuc, vendor
+from fls.nap_csv import khuon_anh_xa
 from fls.repo import ghi_tay
 
 BANG_FX = fx.BANG                 # "IX.FX"
@@ -55,6 +57,7 @@ BANG_PL = dong_pl.BANG           # "IX.PL" — dòng PL là biểu thức trên 
 BANG_ALR = luat_pb.BANG          # "IX.ALR" — luật phân bổ hiệu lực theo kỳ + cờ (`C11`)
 BANG_DRV = driver.BANG           # "IX.DRV" — driver theo (loại, CDT1, tháng) (`C10`)
 BANG_KY_FX = "IX.FX · KY"        # bản KÝ tháng của IX.FX (`C7`) — mỗi bản = mọi chữ ký tới lúc ấy
+_TIEN_TO_ANH_XA = khuon_anh_xa.TIEN_TO_BANG_CAU_HINH   # `IX.ANHXA:` — một `bang` MỖI khuôn (`WO-423`)
 
 # ⭐ Danh mục `bang` config HỢP LỆ *(AP: IX.FX · IX.HD · IX.ORG · IX.PER · IX.VEN ·
 #   IX.DRV · IX.ALR · IX.PL · IX.TMP — `.importlinter` khối `C5`)*. Một `bang` ⛔ ở
@@ -128,8 +131,16 @@ def _checksum(bang: str, cap: Iterable[tuple[str, Any]]) -> str:
     return hashlib.sha256(noi.encode("utf-8")).hexdigest()
 
 
+def _bang_anh_xa(bang: str) -> bool:
+    """`IX.ANHXA:<vân tay>` — bản ánh xạ tệp gốc của MỘT khuôn *(LÁT 02/12 · `WO-423`, quyết chủ D6: kho config có sẵn, ⛔ bảng
+    mới)*. `bang` ⛔ phải một danh mục CỐ ĐỊNH (mỗi khuôn một `bang`) ⇒ nhận theo MẪU: tiền tố + sha256 hex thường 64 ký tự —
+    ⛔ tiền tố trần, ⛔ vân tay ngắn/hoa (một `bang` gõ nhầm là một nguồn lạ, ⛔ một bản ánh xạ)."""
+    tien = _TIEN_TO_ANH_XA
+    return bang.startswith(tien) and re.fullmatch(r"[0-9a-f]{64}", bang[len(tien):]) is not None
+
+
 def _soi_bang(bang: str) -> None:
-    if bang not in BANG_HOP_LE:
+    if bang not in BANG_HOP_LE and not _bang_anh_xa(bang):
         raise BangLa(
             "⛔ `bang=%r` ⛔ trong danh mục config %s — nguồn lạ, ⛔ phải "
             "*'chưa khai'*" % (bang, sorted(BANG_HOP_LE)))

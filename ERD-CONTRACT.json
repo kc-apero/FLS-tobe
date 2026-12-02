@@ -1500,6 +1500,194 @@
       "unique_keys": []
     },
     {
+      "table": "fls_lo",
+      "kind": "table",
+      "erd_entity": "LO",
+      "island_reason": "lo tep goc cua mot ky — ⛔ gan dong so nao (dau ra la TEP, T5 ghi so DA HOAN)",
+      "columns": [
+        {
+          "name": "lo_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ky",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "actor",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": []
+    },
+    {
+      "table": "fls_lo_su_kien",
+      "kind": "table",
+      "erd_entity": "LO_SU_KIEN",
+      "island_reason": "nhat ky su kien cua mot lo — noi FK ve `fls_lo`, ca cum ⛔ gan dong so nao",
+      "columns": [
+        {
+          "name": "sk_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "lo_id",
+          "type": "bigint",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": "fls_lo.lo_id"
+        },
+        {
+          "name": "loai",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "chi_tiet",
+          "type": "jsonb",
+          "null": true,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "actor",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": []
+    },
+    {
+      "table": "fls_lo_tep",
+      "kind": "table",
+      "erd_entity": "LO_TEP",
+      "island_reason": "tep cua mot lo — noi FK ve `fls_lo`, ca cum ⛔ gan dong so nao",
+      "columns": [
+        {
+          "name": "tep_id",
+          "type": "bigint",
+          "null": false,
+          "pk": true,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "lo_id",
+          "type": "bigint",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": "fls_lo.lo_id"
+        },
+        {
+          "name": "vai",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "ten",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "sha256",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "kich_thuoc",
+          "type": "bigint",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "noi_dung",
+          "type": "bytea",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "actor",
+          "type": "text",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        },
+        {
+          "name": "luc",
+          "type": "timestamptz",
+          "null": false,
+          "pk": false,
+          "unique": false,
+          "fk": null
+        }
+      ],
+      "pk_cols": [],
+      "unique_keys": [
+        [
+          "lo_id",
+          "vai",
+          "sha256"
+        ]
+      ]
+    },
+    {
       "table": "fls_mapping_master",
       "kind": "table",
       "erd_entity": "MAPPING_MASTER",
@@ -2571,6 +2759,16 @@
       "from": "fls_khai_cot",
       "to": "fls_source",
       "via": "source_id"
+    },
+    {
+      "from": "fls_lo_su_kien",
+      "to": "fls_lo",
+      "via": "lo_id"
+    },
+    {
+      "from": "fls_lo_tep",
+      "to": "fls_lo",
+      "via": "lo_id"
     },
     {
       "from": "fls_nguon_dai",

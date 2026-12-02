@@ -39,5 +39,9 @@ REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_agent_vong, fl
 --        `fls-staging-chuoi` chỉ INSERT (`fls.repo.ket_qua_chuoi.ghi_lan`); trigger `fls_chan_sua_chuoi` chặn thêm
 --        một lớp. Tên GÕ thẳng (⛔ biến psql): hai bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
 REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_chuoi_lan, fls_chuoi_cong FROM :"ghi";
+--   2c''' · … và ba sổ LÔ TỆP GỐC (`WO-423`, di trú `0030_lo`): CHỈ-THÊM như `fls_itl` — `fls_ghi` INSERT + SELECT (tuyến `POST /lo*` ·
+--        Job `fls-staging-lo`), `fls_doc` chỉ SELECT (đã có ở mục 1); trigger `fls_chan_sua_lo` chặn thêm một lớp. Tên GÕ thẳng
+--        (⛔ biến psql): ba bảng do di trú tạo, bước 02 chạy SAU `pg_migrate` ⇒ luôn có.
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE fls_lo, fls_lo_tep, fls_lo_su_kien FROM :"ghi";
 --   2d · sequence (cấp `itl_id`…): dùng được
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO :"ghi";

@@ -1059,6 +1059,9 @@ flowchart TB
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
     fls_chuoi_cong["fls_chuoi_cong"]
     fls_chuoi_lan["fls_chuoi_lan"]
+    fls_lo["fls_lo"]
+    fls_lo_su_kien["fls_lo_su_kien"]
+    fls_lo_tep["fls_lo_tep"]
     fls_migration["fls_migration"]
   end
 
@@ -1077,6 +1080,8 @@ flowchart TB
   fls_itl -->|le_payer| fls_le
   fls_journal -->|itl_id| fls_itl
   fls_khai_cot -->|source_id| fls_source
+  fls_lo_su_kien -->|lo_id| fls_lo
+  fls_lo_tep -->|lo_id| fls_lo
   fls_nguon_dai -->|source_id| fls_source
   fls_pm_line -->|run_id| fls_run
   fls_pm_link -->|itl_id| fls_itl
@@ -1164,6 +1169,9 @@ flowchart LR
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
     fls_chuoi_cong["fls_chuoi_cong"]
     fls_chuoi_lan["fls_chuoi_lan"]
+    fls_lo["fls_lo"]
+    fls_lo_su_kien["fls_lo_su_kien"]
+    fls_lo_tep["fls_lo_tep"]
     fls_migration["fls_migration"]
   end
 
@@ -1230,6 +1238,9 @@ flowchart LR
 | `fls_agent_goi` | một lời gọi mô hình | ⛔ FLS dựng mới | ⭐ `WO-383` — mô hình · token · giây · USD + nguồn; ⛔ nội dung |
 | `fls_chuoi_lan` | một lần chạy chuỗi báo cáo | ⛔ FLS dựng mới | ⭐ `WO-387` — HD2 11 gói + HD1, CHỈ-THÊM; F03 đọc lần mới nhất |
 | `fls_chuoi_cong` | kết quả một gói trong một lần chạy | ⛔ FLS dựng mới | ⭐ `WO-387` — khối `hd2_cong`/`voi_so_luong` + `dat`·`fx_chan` |
+| `fls_lo` | một lô tệp gốc của một kỳ | ⛔ FLS dựng mới | ⭐ `WO-423` — lô CHỈ-THÊM do kế toán tải lên trên web; trạng thái = sự kiện mới nhất |
+| `fls_lo_tep` | một tệp trong lô | ⛔ FLS dựng mới | ⭐ `WO-423` — vai `goc`·`ri`·`ra`; byte NGUYÊN VẸN + sha256; `UNIQUE(lo_id, vai, sha256)` |
+| `fls_lo_su_kien` | một sự kiện của lô | ⛔ FLS dựng mới | ⭐ `WO-423` — TAO · TAI_TEP · CHO_DE_XUAT · DE_XUAT_XONG · DUYET · CHO_CHAY · CHAY · XONG · LOI |
 | `fls_moi_noi` | mối nối đang hiệu lực | ⛔ FLS dựng mới | khung xem — `fls_pm_link` **trừ** `fls_pm_unlink` |
 | `fls_nguon_dai` | dải nhãn thô ↔ danh mục | `Range_Condition`/`Debit`/`Credit` ở danh mục | ⚠ bản khai **THỨ HAI** — script `Run` của trang tính đọc nó, FLS thì đọc dòng 1 *(`GAP-KHAI-01`)* |
 | `fls_pm_line` | dòng lệnh chi *(PM)* | `PM_Unpivot` | ẢNH CHỤP một lần nạp — `run_id` nằm **trong** khoá chính |
@@ -1281,6 +1292,9 @@ flowchart LR
 |  | `fls_cau_hinh_dong` | bảng | ⑦ HẠ TẦNG | 4 | `dong_id` |
 |  | `fls_chuoi_cong` | bảng | ⑦ HẠ TẦNG | 10 | `cong_id` |
 |  | `fls_chuoi_lan` | bảng | ⑦ HẠ TẦNG | 10 | `lan_id` |
+|  | `fls_lo` | bảng | ⑦ HẠ TẦNG | 4 | `lo_id` |
+|  | `fls_lo_su_kien` | bảng | ⑦ HẠ TẦNG | 6 | `sk_id` |
+|  | `fls_lo_tep` | bảng | ⑦ HẠ TẦNG | 9 | `tep_id` |
 |  | `fls_migration` | bảng | ⑦ HẠ TẦNG | 4 | `version` |
 
 ### Ma trận `tầng × khâu` — chỗ HAI TRỤC LỆCH nhau
@@ -1293,8 +1307,8 @@ flowchart LR
 | **④ GHÉP LỆNH CHI** | · | 4 | · | · | · | · | **4** |
 | **⑤ VIỆC CỦA NGƯỜI** | · | · | · | · | 4 | · | **4** |
 | **⑥ SỬA & VẾT** | · | · | 4 | · | · | · | **4** |
-| **⑦ HẠ TẦNG** | · | · | · | · | · | 7 | **7** |
-| **Σ** | **9** | **4** | **4** | **3** | **4** | **7** | **31** |
+| **⑦ HẠ TẦNG** | · | · | · | · | · | 10 | **10** |
+| **Σ** | **9** | **4** | **4** | **3** | **4** | **10** | **34** |
 
 ⭐⭐ **Ba ô đáng nhìn nhất, và cả ba là chỗ hai trục ⛔ không trùng:**
 
@@ -1507,6 +1521,31 @@ erDiagram
         text le_name
         boolean is_entity
     }
+    fls_lo {
+        bigint lo_id PK
+        text ky
+        text actor
+        timestamptz luc
+    }
+    fls_lo_su_kien {
+        bigint sk_id PK
+        bigint lo_id FK
+        text loai
+        jsonb chi_tiet
+        text actor
+        timestamptz luc
+    }
+    fls_lo_tep {
+        bigint tep_id PK
+        bigint lo_id FK
+        text vai
+        text ten
+        text sha256
+        bigint kich_thuoc
+        bytea noi_dung
+        text actor
+        timestamptz luc
+    }
     fls_mapping_master {
         text hd_code PK
         text need_cfa2
@@ -1655,6 +1694,8 @@ erDiagram
     fls_le ||--o{ fls_itl : "le_payer"
     fls_itl ||--o{ fls_journal : "itl_id"
     fls_source ||--o{ fls_khai_cot : "source_id"
+    fls_lo ||--o{ fls_lo_su_kien : "lo_id"
+    fls_lo ||--o{ fls_lo_tep : "lo_id"
     fls_source ||--o{ fls_nguon_dai : "source_id"
     fls_run ||--o{ fls_pm_line : "run_id"
     fls_itl ||--o{ fls_pm_link : "itl_id"
