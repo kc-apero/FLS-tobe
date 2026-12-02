@@ -732,7 +732,8 @@ def _dec(v: Any) -> Decimal:
 
 
 def _la_loi(x: Any) -> bool:
-    return isinstance(x, str) and (x.startswith("#") or x.strip() == "")
+    from fls.canon.o_loi import la_o_loi   # noqa: PLC0415 — MỘT bản khai luật ô lỗi (tests/canon/test_o_loi.py)
+    return isinstance(x, str) and (la_o_loi(x) or x.strip() == "")
 
 
 def chuan_bi_itl(itl: dict) -> list[dict]:
