@@ -47,7 +47,7 @@ def in_canh(*phan: Any) -> None:
 
 
 def _hook(tp, val, tb):                                       # traceback mang giá trị ô ⇒ chỉ in TÊN lớp lỗi
-    in_canh(f"[ĐỎ] {tp.__name__}")
+    in_canh(f"[ĐỎ] {tp.__name__}" + (f" {val}" if tp is RuntimeError and re.fullmatch(r"HTTP \d{3}", str(val)) else ""))   # chỉ mã HTTP do TA dựng
 
 
 sys.excepthook = _hook
@@ -62,8 +62,12 @@ def _phien():
     return AuthorizedSession(cr)
 
 
-def _doc(s, vung: str) -> list[list[Any]]:
-    u = f"https://sheets.googleapis.com/v4/spreadsheets/{SPREADSHEET_ID}/values/{urllib.parse.quote(vung)}"
+ID_H1000 = "1YEyGxBYXaa6n4dX9_rWXoFn6NgJStTP2DKJd64ZAoD4"        # sổ H1000 Ledger (KT3 §0) — SA đọc được; CHỈ 6 tab `1.3 Ledger …`
+TAB_H1000 = tuple((f"1.3 Ledger {k} {y}", loai) for k, loai in (("NIS/INT/COM", "NIS_INT_COM"), ("PIT", "PIT")) for y in (2024, 2025, 2026))
+
+
+def _doc(s, vung: str, sid: str = SPREADSHEET_ID) -> list[list[Any]]:
+    u = f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{urllib.parse.quote(vung, safe="")}"
     r = s.get(u, params={"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER",
                          "majorDimension": "ROWS"}, timeout=180)
     if r.status_code != 200:
@@ -121,8 +125,34 @@ def _bang(values: list[list[Any]], hang_tieu_de: int, cot_can: tuple[str, ...], 
     return rows, thieu
 
 
+def _doc_h1000(s) -> list[dict[str, str]]:
+    """6 tab `1.3 Ledger …` (hàng 4+) → RI `h1000`. Cột: A ngày · B Số CT · D tiền tệ · E Nợ · F Có · G Tài khoản · H Loại GD · S HD · T CDT1 ·
+    AG LE. ⛔ `Diễn giải` (C) bị CẮT ngay khi đọc (không giữ trong bộ nhớ). Chỉ dòng có NGÀY dạng số (khung nhập `ITL Source` bỏ)."""
+    ra: list[dict[str, str]] = []
+    for tab, loai in TAB_H1000:
+        v = _doc(s, f"'{tab}'!A4:AG", ID_H1000)
+        truoc = len(ra)
+        for h in v:
+            h = list(h) + [None] * (33 - len(h))
+            ng = _ngay(h[0])
+            if ng is None:
+                continue
+            ra.append({"Ngày chứng từ": ng, "Số chứng từ": _chu(h[1]) if _chu(h[1]) != "ERR" else "", "Diễn giải": "",
+                       "Đơn vị tiền tệ": _chu(h[3]) or "", "PS Nợ": _chu(h[4]) or "0", "PS Có": _chu(h[5]) or "0",
+                       "Tài khoản": _chu(h[6]) or "", "Loại giao dịch (Payment Type)": _chu(h[7]) or "",
+                       "Budget Code (HDCode)": _chu(h[18]) if _chu(h[18]) != "ERR" else "",
+                       "Chủ dự toán (CDT1)": _chu(h[19]) if _chu(h[19]) != "ERR" else "",
+                       "LE": _chu(h[32]) if _chu(h[32]) != "ERR" else "", "Loại sổ": loai, "Kỳ lương": ng[:7]})
+        for k in ("Số chứng từ", "Budget Code (HDCode)", "Chủ dự toán (CDT1)", "LE"):
+            for r in ra:
+                if r[k] is None:
+                    r[k] = ""
+        in_canh(f"[H1000] tab '{tab}': {len(ra) - truoc} dòng có ngày (luỹ kế {len(ra)})")
+    return ra
+
+
 # ───────────────────────────── đo ─────────────────────────────
-def do(ky: str) -> int:
+def do(ky: str, h1000: bool = False) -> int:
     from fls.agent import a2_itl_raw as a2
     from fls.agent import hop_dong_4a as hd
     from fls.canon.o_loi import la_o_loi
@@ -186,12 +216,15 @@ def do(ky: str) -> int:
             in_canh("[ĐỎ] L1 ⛔ xếp theo ngày — ⛔ so theo vị trí được")
             return 2
 
-        kq, khac = a2.dung_itl_raw_chi_tiet({"bank": bank, "p100": p100, "pe": pe, "pi": pi}, mm, ky)
+        ri_h = _doc_h1000(s) if h1000 else []
+        kq, khac = a2.dung_itl_raw_chi_tiet({"bank": bank, "p100": p100, "pe": pe, "pi": pi, "h1000": ri_h}, mm, ky)
         d = kq["dem"]
         in_canh(f"[A2] dòng L1 {d['so_dong_l1']} · hình(dòng bank) " + " ".join(f"{k}{v}" for k, v in d["dong_theo_hinh"].items())
                 + f" · không mã {d['khong_co_ma']} · không thấy PM {d['khong_thay_ma_pm']}")
         in_canh(f"[A2] luật ĐỎ: " + " · ".join(f"{k} {v}" for k, v in d["luat"].items()))
 
+        if h1000:
+            _tom_tat_h1000(kq, ri_h, a2)
         # — so từng ô —
         ly = defaultdict(set)
         for x in kq["hang_cho"]:
@@ -248,15 +281,33 @@ def do(ky: str) -> int:
         in_canh(f"[XOÁ] bản thô: {'còn' if tm.exists() else 'đã xoá'}")
 
 
+def _tom_tat_h1000(kq: dict, ri_h: list[dict[str, str]], a2) -> None:
+    """Số đếm A2-07 trên dữ liệu thật (⛔ giá trị). Mỗi số NÓI NÓ ĐẾM GÌ (Đ4)."""
+    d = kq["dem"]
+    tong = [r for r in ri_h if a2._la_dong_tong(r["Budget Code (HDCode)"] or None)]
+    so_ct_tong = {a2.canon_ref(r["Số chứng từ"]) for r in tong if a2.canon_ref(r["Số chứng từ"])}
+    hd_tong = Counter((r["Budget Code (HDCode)"].split("|")[0].strip() or "(rỗng)") for r in tong)
+    in_canh(f"[H1000] dòng RI {len(ri_h)} · dòng TỔNG theo tiền tố HD {len(tong)} ({', '.join(f'{k} {v}' for k, v in sorted(hd_tong.items()))}) "
+            f"· Số CT khác nhau có dòng tổng {len(so_ct_tong)}")
+    cho = Counter(x["ly_do"] for x in kq["hang_cho"] if x["ly_do"] in ("H1000_SIGMA", "CHO_NGUOI"))
+    gan = sum(1 for n in kq["l1_nguon"] if n["S"] == "H1000")
+    in_canh(f"[A2-07] Số CT có dòng tổng khớp Σ (đếm Số CT): {d['h1000_dong_tong_khop']}")
+    in_canh(f"[A2-07] dòng bank hàng chờ: H1000_SIGMA {cho['H1000_SIGMA']} · CHO_NGUOI {cho['CHO_NGUOI']} (đếm dòng bank)")
+    in_canh(f"[A2-07] dòng bank được gán HD từ H1000 {gan} · chi tiết phân bổ ra file 2/2: {len(kq['h1000'])} dòng H1000")
+    in_canh(f"[A2-07] H1000 ⛔ Số CT {d['h1000_khong_so_ct']} dòng · Số CT H1000 ⛔ có ở bank {d['h1000_khong_co_bank']} · xung đột với PM "
+            f"{d['h1000_xung_dot_pm']} dòng bank")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--liet-ke-tab", action="store_true")
     ap.add_argument("--ky", default="2026-09")
+    ap.add_argument("--h1000", action="store_true", help="đọc thêm 6 tab `1.3 Ledger` của sổ H1000 (A2-07)")
     a = ap.parse_args()
     if a.liet_ke_tab:
         liet_ke_tab(_phien())
         return 0
-    return do(a.ky)
+    return do(a.ky, a.h1000)
 
 
 if __name__ == "__main__":

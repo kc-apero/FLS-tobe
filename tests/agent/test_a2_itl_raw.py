@@ -385,6 +385,16 @@ def test_A2_07_sigma_lech_dung_1000_van_khop():
     assert kq["hang_cho"] == [] and kq["dem"]["h1000_dong_tong_khop"] == 1
 
 
+def test_A2_07_tien_te_H1000_rong_la_KHONG_BIET_khong_phai_khac():          # ĐO 02/12: 9/176 Số CT dòng tổng ⛔ ghi tiền tệ
+    kq = chay(g.ri(bank=[g.tien("FTH1", co=100)], h=[g.h1000("FTH1", "NIS", co=100, cur="")]))
+    assert kq["hang_cho"] == [] and kq["dem"]["h1000_dong_tong_khop"] == 1
+
+
+def test_A2_07_tien_te_H1000_khac_bank_hang_cho_du_Sigma_khop():
+    kq = chay(g.ri(bank=[g.tien("FTH1", co=100)], h=[g.h1000("FTH1", "NIS", co=100, cur="USD")]))
+    assert [x["ly_do"] for x in kq["hang_cho"]] == ["H1000_SIGMA"] and "tiền tệ" in kq["hang_cho"][0]["chi_tiet"]
+
+
 def test_A2_07_H1000_khong_So_CT_va_So_CT_khong_co_bank_duoc_bao():
     kq = chay(g.ri(bank=[g.tien("FTH1", co=5)],
                    h=[g.h1000("", "NIS", co=5), g.h1000("FTNONE", "NIS", co=5), g.h1000("FTH1", "NIS", co=5)]))

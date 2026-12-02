@@ -38,6 +38,7 @@ from fls.adapters.pm_join import (DUNG_SAI_MAC_DINH, DongBank, DongPM, canon_ref
 from fls.agent import hop_dong_4a as hd
 from fls.bao_cao.phan_bo import LoiPhanBo, chia_nen_tang
 from fls.canon.o_loi import la_o_loi
+from fls.canon.tien_te import ma_tien_te
 from fls.canon.spec import CANON_COLS
 from fls.canon.validate import parse_so
 from fls.cau_hinh.vendor import NHAN_RIENG, NHAN_THUONG, BangVen, DongVen
@@ -439,13 +440,16 @@ def _h1000(rows, dong, hang, nguon, dem, cho) -> list[dict[str, str]]:
             continue
         s_h = sum((_dec(r.get("PS Nợ"), "PS Nợ") + _dec(r.get("PS Có"), "PS Có") for r in tong), Decimal(0))
         s_b = sum((dong[k].tien for k in ks), Decimal(0))
-        cb = {dong[k].cur for k in ks}
-        ch = {_c(r.get("Đơn vị tiền tệ")) for r in tong}
-        ds = dung_sai_cua({c for c in cb if c}) if cb == ch else DUNG_SAI_MAC_DINH
-        if cb != ch or abs(s_h - s_b) > ds:
+        # Tiền tệ RỖNG = ⛔ biết (⛔ phải "khác") — như `pm_join._cur`. ĐO 02/12 sổ H1000: 9/176 Số CT dòng tổng ⛔ ghi tiền tệ
+        # mà Σ vẫn khớp bank; tính "rỗng ≠ VND" ⇒ 17 Số CT lệch, tính đúng ⇒ 8.
+        cb = {m for m in (ma_tien_te(dong[k].cur) for k in ks) if m}
+        ch = {m for m in (ma_tien_te(_c(r.get("Đơn vị tiền tệ"))) for r in tong) if m}
+        khac_tien = bool(cb and ch and not (cb & ch))
+        ds = DUNG_SAI_MAC_DINH if khac_tien else dung_sai_cua(cb | ch)
+        if khac_tien or abs(s_h - s_b) > ds:
             dem["luat"]["R-A2-H1000-SIGMA"] += len(ks)
             for k in ks:
-                cho(dong[k].khoa, "*", "H1000_SIGMA", f"Σ H1000 − tiền bank = {s_h - s_b}" if cb == ch else "tiền tệ H1000 ≠ bank")
+                cho(dong[k].khoa, "*", "H1000_SIGMA", "tiền tệ H1000 ≠ bank" if khac_tien else f"Σ H1000 − tiền bank = {s_h - s_b}")
             continue
         dem["h1000_dong_tong_khop"] += 1
         t0 = tong[0]
