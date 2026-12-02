@@ -14,8 +14,8 @@
   · `actor` ĐẾN TỪ NGƯỜI GỌI, ⛔ mặc định, ⛔ rỗng. Kể cả `ha` (A3-07 chạy bằng mã ⇒ `actor="a3.do_lai"`, vẫn có tên).
   · Nút Duyệt CHỈ cho rule ĐỦ ĐIỀU KIỆN (A3-06 · QC-1 · D3): `khop_hoc = ho_tro_hoc ≥ 5` VÀ `ho_tro_giu ≥ 1` VÀ `khop_giu = ho_tro_giu`.
     ⛔ tin nhãn `ket` của công cụ khai thác — kho TÍNH LẠI từ số đo. `ho_tro_giu = 0` ⇒ CHƯA KIỂM ĐƯỢC (Đ3), ⛔ coi là đạt.
-⭐ KHỐI: 7 khối của hợp đồng `hop_dong_4a.KHOI_4A` + `plt` + `h1000` (A3-09: rule nhóm/vendor của KT2 và rule bank⇒loại lương của KT3
-   cũng cần chỗ ở — GIẢ ĐỊNH 4A3, đã hỏi orchestrator; ⛔ sửa hợp đồng ở nhánh làn).
+⭐ KHỐI: 7 khối của hợp đồng `hop_dong_4a.KHOI_4A` + `KHOI_LUAT_THEM` (`plt` · `h1000`) — A3-09: rule nhóm/vendor của KT2 và rule
+   bank⇒loại lương của KT3 cũng cần chỗ ở. Quyết orchestrator 02/12: khai Ở HỢP ĐỒNG, một chỗ.
 ⛔ `psycopg` ⛔ import ở đây (`.importlinter` 1): `conn` truyền vào.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ from fls.agent import hop_dong_4a as H
 from fls.repo import cau_hinh_repo as chc
 
 TIEN_TO_BANG = H.TIEN_TO_BANG_LUAT
-KHOI_LUAT = tuple(H.KHOI_4A) + ("plt", "h1000")
+KHOI_LUAT = tuple(H.KHOI_4A) + tuple(H.KHOI_LUAT_THEM)
 KET_LUAT = ("DU_DIEU_KIEN", "CHUA_KIEM_DUOC", "TRUOT")
 #: Khoá phụ được phép đi kèm 16 khoá hợp đồng — `phu` = số đo/nhãn phụ của công cụ khai thác (`dich` · `nhan_bam` · …).
 KHOA_PHU = ("phu",)

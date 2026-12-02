@@ -131,7 +131,7 @@ def do_lai_luat(cas: Sequence[Mapping[str, Any]], luat: Sequence[Mapping[str, An
                 continue
             nhan = lu.r["nhan"]
             if c["khoi"] in A.KHOI_SVC:
-                du_doan = A.nhan_ky_dv(nhan, A._ngay(c["dong"].get("Ngày chứng từ")))
+                du_doan = A.nhan_ky_dv(nhan, A._ngay(A._cot(c["dong"], "ngay")))
             elif isinstance(nhan, str) and nhan.startswith("h:"):
                 du_doan = bam_nhan[c["khoi"]].get(nhan)
             else:

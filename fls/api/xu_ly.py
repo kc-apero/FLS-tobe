@@ -1768,7 +1768,9 @@ KICH_THUOC_TRANG_TOI_DA = 200
 QUYET_TOI_DA_MOT_LAN = 400                 # thân tuyến mặc định 64 KiB — 400 ô × ~150 byte còn dư
 _LOC_DE_XUAT = ("co_de_xuat", "trong", "tat_ca")
 _NGUON_DE_XUAT = ("RULE", "MODEL", "TRONG")
-_COT_NGU_CANH = {"ngay": "Ngày chứng từ", "dien_giai": "Diễn giải", "tien_te": "Đơn vị tiền tệ", "no": "PS Nợ", "co": "PS Có"}
+# Hàng tiêu đề CSV L1 = CHỮ CÁI canon (hợp đồng `hop_dong_4a` 02/12): A Ngày chứng từ · C Diễn giải · D Đơn vị tiền tệ · E PS Nợ · F PS Có.
+# Bài `test_chu_cai_cot_l1_khop_canon_spec` (tests/agent/test_a3_luat.py) ghim các chữ cái vào TÊN cột canon.
+_COT_NGU_CANH = {"ngay": "A", "dien_giai": "C", "tien_te": "D", "no": "E", "co": "F"}
 
 
 def _loai_dieu_kien(r: dict[str, Any]) -> list[dict[str, Any]]:

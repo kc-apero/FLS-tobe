@@ -38,9 +38,10 @@ def bam_dl(x, khoa=KHOA) -> str:
 # ═════════════════════════════ dựng dữ liệu bịa ═════════════════════════════
 def dong(kg="K1", ngay="2025-11-05", dg="THANH TOAN GOOGLE ADS", cur="VND", no="0", co="5000000", src="R | ZZ99_Bank Bia",
          so_ct="FTBIA00001", cls=None, **them):
-    d = {"khoa_ghep": kg, "Ngày chứng từ": ngay, "Số chứng từ": so_ct, "Diễn giải": dg, "Đơn vị tiền tệ": cur, "PS Nợ": no, "PS Có": co,
-         "Tài khoản": src, "Mã TK": "ZZ99", "Sổ": "112", "classifying": {k: CHUA for k in H.KHOI_4A}}
-    d["classifying"].update(cls or {})
+    d = {"khoa_ghep": kg, "A": ngay, "B": so_ct, "C": dg, "D": cur, "E": no, "F": co, "G": src, "Mã TK": "ZZ99", "Sổ": "112",
+         **{c: CHUA for c in H.COT_KHOI_L1.values()}}                       # hàng L1 khoá theo CHỮ CÁI canon (quyết orchestrator 02/12)
+    for k, v in (cls or {}).items():
+        d[H.COT_KHOI_L1[k]] = v
     d.update(them)
     return d
 
@@ -69,8 +70,13 @@ def luat(ma, khoi, dk, nhan, tt="DA_DUYET", ket="DU_DIEU_KIEN", nguon="KT1", hoc
     return r
 
 
-def pm_dong(line, slip=None, ref="", tien="5000000", cur="VND", ngay="2025-11-04", hd="HD-PM | Bia", cdt1="C1 | Bia"):
-    return {"line": line, "slip": slip or line.split("-")[0], "ref": ref, "tien": tien, "cur": cur, "ngay": ngay, "hd": hd, "cdt1": cdt1}
+def pm_dong(line, ref="", tien="5000000", cur="VND", ngay="2025-11-04", hd="HD-PM | Bia", cdt1="C1 | Bia", da_ghep=None, them=True):
+    """Một dòng của `kq_a2["pm"]` theo `hop_dong_4a.COT_PM_CHI_MUC`; `them=True` kèm 3 cột TÙY CHỌN cho R3.4 (Timestamp · HD · CDT1)."""
+    d = {"ID PMLine": line, "Reference number": ref, "Tổng số tiền thanh toán (Transaction Amount)": tien, "Đơn vị tiền tệ (Currency)": cur,
+         "Status_Final": "Approve", "da_ghep": bool(ref) if da_ghep is None else da_ghep}
+    if them:
+        d.update({"Timestamp": ngay + " 10:00:00", "Budget Code (HDCode)": hd, "Chủ dự toán (CDT1)": cdt1})
+    return d
 
 
 class Gian:
@@ -414,6 +420,14 @@ def test_buoc4_R34_khong_goi_y_khi(pm, vi_sao):
     assert doc(kqa, "K1", "hd")["nguon"] == "TRONG", vi_sao
 
 
+def test_buoc4_R34_chi_muc_pm_khong_mang_Timestamp_thi_bo_qua_va_dem_co():
+    pm = [pm_dong("PM00001-1", them=False)]
+    kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="HD-PM | Bia"), pm=pm), [], ncc=Gian())
+    assert doc(kqa, "K1", "hd")["nguon"] == "TRONG" and kqa["dem"]["b4_khong_co_cot_pm"] == 1
+    ok = chay(kq(dong(), dong_co_nhan("Kx", hd="HD-PM | Bia"), pm=[pm_dong("PM00001-1")]), [], ncc=Gian())
+    assert ok["dem"]["b4_khong_co_cot_pm"] == 0 and doc(ok, "K1", "hd")["nguon"] == "RULE:R3.4@1"
+
+
 def test_buoc4_R34_chi_cho_tien_RA_tien_VAO_khong_goi_y():
     kqa = chay(kq(dong(no="5000000", co="0"), dong_co_nhan("Kx", hd="HD-PM | Bia"), pm=[pm_dong("PM00001-1")]), [], ncc=Gian())
     assert doc(kqa, "K1", "hd")["nguon"] == "TRONG"
@@ -599,6 +613,29 @@ def test_buoc1_ma_ton_tai_nhung_PM_da_Ref_khac_la_hang_cho_xung_dot():
     assert "FTKHAC99999" not in json.dumps(kqa, ensure_ascii=False)       # Số CT/Ref khác ⛔ lọt ra
 
 
+def test_buoc1_PM_da_ghep_voi_dong_khac_ma_Ref_rong_van_la_xung_dot():
+    pm = [pm_dong("PM00147-1", ref="", da_ghep=True)]
+    kqa = chay(kq(dong(dg="TT PM00147-1"), dong_co_nhan("Kx", hd="H"), pm=pm), [], ncc=Gian())
+    assert [h["ly_do"] for h in kqa["hang_cho"] if h["khoi"] == "ghep_pm"] == ["MA_PM_XUNG_DOT"] and doc(kqa, "K1", "ghep_pm")["nguon"] == "TRONG"
+
+
+@pytest.mark.parametrize("v", [True, "1", "TRUE", "true", "yes"])
+def test_buoc1_da_ghep_nhan_dang_true(v):
+    kqa = chay(kq(dong(dg="TT PM00147-1"), dong_co_nhan("Kx", hd="H"), pm=[pm_dong("PM00147-1", da_ghep=v)]), [], ncc=Gian())
+    assert [h["ly_do"] for h in kqa["hang_cho"] if h["khoi"] == "ghep_pm"] == ["MA_PM_XUNG_DOT"]
+
+
+@pytest.mark.parametrize("v", [False, "0", "FALSE", "", None])
+def test_buoc1_da_ghep_false_thi_con_trong_de_xuat_ghep(v):
+    kqa = chay(kq(dong(dg="TT PM00147-1"), dong_co_nhan("Kx", hd="H"), pm=[pm_dong("PM00147-1", da_ghep=v)]), [], ncc=Gian())
+    assert doc(kqa, "K1", "ghep_pm")["gia_tri"] == "PM00147-1"
+
+
+def test_pm_thieu_cot_hop_dong_la_loi_co_ten():
+    with pytest.raises(A.LoiKqA2, match="COT_PM_CHI_MUC"):
+        chay(kq(dong(dg="TT PM00147-1"), pm=[{"ID PMLine": "PM00147-1"}]), [])
+
+
 def test_buoc1_PM_da_Ref_chinh_dong_nay_thi_khong_phai_xung_dot():
     pm = [pm_dong("PM00147-1", ref="FTBIA00001", tien="5000000")]
     kqa = chay(kq(dong(dg="TT PM00147-1"), dong_co_nhan("Kx", hd="H"), pm=pm), [], ncc=Gian())
@@ -691,13 +728,37 @@ def test_a3_09_rule_plt_h1000_khong_tran_sang_bay_khoi():
 
 
 # ═════════════════════════════ hình dòng KQ_A2 · đầu ra · riêng tư ═════════════════════════════
-def test_classifying_roi_ve_ten_cot_khi_dong_khong_co_khoa_classifying():
+def test_chu_cai_cot_l1_khop_canon_spec():
+    """Ghim chữ cái của `COT_L1` (a3_luat) và `COT_KHOI_L1` (hợp đồng) vào TÊN cột trong khuôn canon — đổi khuôn thì ĐỎ."""
+    from fls.canon.spec import CANON_COLS
+    ten = {c.letter: c.name for c in CANON_COLS}
+    assert [ten[A.COT_L1[k]] for k in ("ngay", "so_ct", "dien_giai", "tien_te", "no", "co", "tai_khoan")] == [
+        "Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản"]
+    assert {k: ten[c] for k, c in H.COT_KHOI_L1.items()}["hd"] == "Budget Code (HDCode)"
+    assert ten["H"] == "Loại giao dịch (Payment Type)" and ten["T"] == "Chủ dự toán (CDT1)" and ten["Y"] == "Mã đối tác (ID Payee)"
+    assert ten["AD"] == "File đính kèm: Hóa đơn" and ten["AB"] == ten["W"] == "Thời điểm bắt đầu sử dụng dịch vụ"   # W ≡ AB: lý do khoá theo CHỮ CÁI
+
+
+def test_classifying_doc_dung_cot_chu_cai_cua_khoi_va_o_vang_cot_thi_khong_phai_mo_coi():
     d = dong()
-    del d["classifying"]
-    d["Budget Code (HDCode)"] = CHUA
-    d["Loại giao dịch (Payment Type)"] = "P-DA-CO"
+    del d["AB"]                                                           # thiếu MỘT cột ⇒ ô ấy ⛔ mồ côi (giá trị không có, ⛔ đoán)
+    d["H"] = "P-DA-CO"                                                    # pay_type đã có nhãn
     kqa = chay(kq(d, dong_co_nhan("Kx", hd="H")), [], ncc=Gian())
-    assert doc(kqa, "K1", "pay_type") is None and doc(kqa, "K1", "hd") is not None
+    assert doc(kqa, "K1", "pay_type") is None and doc(kqa, "K1", "svc_start") is None
+    assert doc(kqa, "K1", "hd") is not None and kqa["dem"]["o_can"] == 5
+
+
+def test_dong_khong_co_cot_classifying_nao_la_loi_hop_dong_khong_im_lang():
+    d = {k: v for k, v in dong().items() if k not in H.COT_KHOI_L1.values()}
+    with pytest.raises(A.LoiKqA2, match="Classifying"):
+        chay(kq(d), [])
+
+
+def test_dong_theo_TEN_cot_cu_khong_con_duoc_nhan():
+    """Hợp đồng đổi sang chữ cái: một dòng khoá theo TÊN cũ ⇒ ⛔ đọc được cột Classifying nào ⇒ lỗi có tên (⛔ xanh trên tập rỗng)."""
+    d = {"khoa_ghep": "K1", "Ngày chứng từ": "2025-11-05", "Diễn giải": "GOOGLE", "Budget Code (HDCode)": CHUA}
+    with pytest.raises(A.LoiKqA2, match="chữ cái"):
+        chay(kq(d), [])
 
 
 def test_dong_thieu_khoa_ghep_la_loi_co_ten_khong_doan():
@@ -771,3 +832,53 @@ def test_tien_la_decimal_khong_float_so_sanh_dung_sai_chinh_xac():
     kqa = chay(kq(dong(dg="TT PM00147", cur="USD", co="0.3"), dong_co_nhan("Kx", hd="H"), pm=pm), [], ncc=Gian())
     assert doc(kqa, "K1", "ghep_pm") is not None and doc(kqa, "K1", "ghep_pm")["gia_tri"] == "PM00147"
     assert isinstance(A.so_tien("0.3"), Decimal)
+
+# ═════════════════════════════ Q4 · bảng đồng nghĩa phủ CẢ BA nguồn KT (447 rule thật) ═════════════════════════════
+def _dong_khop_rule(r):
+    """Dựng MỘT dòng bịa thoả điều kiện của rule thật `r` — chỉ rule mà mọi giá trị đều RÕ (enum · hạt giống); điều kiện băm (`h:…`) ⇒ None."""
+    amount, chieu, dang, cur, ngay, tokens = "1234", "CO", None, "XXX", "2025-11-15", []
+    for c in r["dieu_kien"]:
+        f = {"tok": "token", "tu": "token", "dang": "dang_so", "ngay_trong_thang": "ngay"}.get(c["dac_trung"], c["dac_trung"])
+        v = c["gia_tri"]
+        if v.startswith("h:"):
+            return None
+        if f == "chieu":
+            chieu = v.upper()
+        elif f == "tien_te":
+            cur = v.upper()
+        elif f == "dang_so":
+            dang = v.upper()
+        elif f == "ngay":
+            ngay = {"DAU": "2025-11-05", "GIUA": "2025-11-15", "CUOI": "2025-11-25"}[v.upper()]
+        elif f == "token":
+            tokens.append(v.upper())
+        else:
+            return None
+    amount = {"NGUYEN": "1234", "TRON_NGHIN": "5000", "TRON_TRIEU": "2000000", "LE": "12.5", None: amount}[dang]
+    return dong(kg="KR", no=amount if chieu == "NO" else "0", co=amount if chieu == "CO" else "0", cur=cur, ngay=ngay, dg=" ".join(tokens) or "x")
+
+
+def test_447_rule_that_deu_chuan_hoa_duoc_khong_rule_nao_co_dac_trung_la():
+    from tools import nap_luat_kt as N
+    ds = N.chuyen()
+    assert len(ds) == 447 and [r["ma"] for r in ds if A.chuan_dieu_kien(r) is None] == []
+    kqa = chay(kq(dong(), dong_co_nhan("Kx", hd="H")), ds, ncc=Gian())
+    assert kqa["dem"]["rule_dac_trung_la"] == 0
+
+
+@pytest.mark.parametrize("nguon", ["KT1", "KT2", "KT3"])
+def test_moi_nguon_KT_co_it_nhat_3_rule_that_khop_dong_dung_dieu_kien_va_khong_khop_khi_sai_tien_te(nguon):
+    from tools import nap_luat_kt as N
+    ds = [r for r in N.chuyen() if r["nguon"] == nguon]
+    xay = [(r, _dong_khop_rule(r)) for r in ds]
+    xay = [(r, d) for r, d in xay if d is not None]
+    assert len(xay) >= 3, f"{nguon}: chỉ dựng được {len(xay)} dòng khớp từ rule điều kiện RÕ — mẫu số quá nhỏ"
+    sai_tien_te = 0
+    for r, d in xay:
+        assert A.khop(r, A.dac_trung_khop(d, KHOA)), (nguon, r["ma"], r["dieu_kien"])
+        co_te = any(c["dac_trung"] == "tien_te" for c in r["dieu_kien"])
+        if co_te:
+            d2 = {**d, "D": "ZZZ"}
+            assert not A.khop(r, A.dac_trung_khop(d2, KHOA)), (nguon, r["ma"])
+            sai_tien_te += 1
+    assert nguon != "KT1" or sai_tien_te >= 1                        # KT1 có rule dùng `tien_te` ⇒ phép "sai tiền tệ" có mẫu số

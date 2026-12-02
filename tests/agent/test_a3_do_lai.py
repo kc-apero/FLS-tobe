@@ -18,8 +18,7 @@ KHOA = hashlib.sha256(b"FLS-KT-v1|" + b"khoa-bia-0001").digest()
 
 
 def dong(kg, dg="THANH TOAN GOOGLE ADS", cur="VND", no="0", co="5000000", ngay="2025-11-05"):
-    return {"khoa_ghep": kg, "Ngày chứng từ": ngay, "Số chứng từ": "FTBIA" + kg, "Diễn giải": dg, "Đơn vị tiền tệ": cur,
-            "PS Nợ": no, "PS Có": co, "Tài khoản": "R | ZZ99_Bank Bia", "Mã TK": "ZZ99"}
+    return {"khoa_ghep": kg, "A": ngay, "B": "FTBIA" + kg, "C": dg, "D": cur, "E": no, "F": co, "G": "R | ZZ99_Bank Bia", "Mã TK": "ZZ99"}
 
 
 def luat(ma, khoi, dk, nhan, tt="DA_DUYET", nguon="KT1", pb=1):

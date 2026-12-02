@@ -128,7 +128,7 @@ def _lo_co_de_xuat(c, rows, l1=True, ky=None):
     kd = f"{ky[:4]}-{ky[4:]}"
     L.them_tep(c, lo, "ra", H.TEP_RA["de_xuat"].format(ky=kd), _csv(H.COT_DE_XUAT, rows), actor="job-gia")
     if l1:
-        cot = ["khoa_ghep", "Ngày chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có"]
+        cot = ["khoa_ghep", "A", "C", "D", "E", "F"]                     # hàng tiêu đề CSV L1 = chữ cái canon (A ngày · C diễn giải · D tiền tệ · E Nợ · F Có)
         ds = sorted({r[0] for r in rows})
         L.them_tep(c, lo, "ra", H.TEP_RA["l1"].format(ky=kd),
                    _csv(cot, [[k, f"{ky[:4]}-{ky[4:]}-05", f"Diễn giải bịa của {k}", "VND", "0", "1000000"] for k in ds]), actor="job-gia")
@@ -330,10 +330,10 @@ def test_de_xuat_a3_doc_dung_dau_ra_THAT_cua_a3_luat_de_xuat_hai_nua_cua_A3_khop
     from fls.agent import a3_luat as A3
     khoa = hashlib.sha256(b"FLS-KT-v1|khoa-bia-0001").digest()
     cls = {k: "Need to manual input" for k in H.KHOI_4A}
-    dong_l1 = [{"khoa_ghep": f"kg{i}", "Ngày chứng từ": "3015-05-05", "Số chứng từ": f"FTBIA{i}", "Diễn giải": f"THANH TOAN GOOGLE ADS {i}",
-                "Đơn vị tiền tệ": "VND", "PS Nợ": "0", "PS Có": "1000000", "Tài khoản": "R | ZZ99_Bank Bia", "Mã TK": "ZZ99", "Sổ": "112",
-                "classifying": dict(cls)} for i in range(3)]
-    dong_l1.append({**dong_l1[0], "khoa_ghep": "kg-da-co", "classifying": {k: f"LBL-{k}" for k in H.KHOI_4A}, })
+    dong_l1 = [{"khoa_ghep": f"kg{i}", "A": "3015-05-05", "B": f"FTBIA{i}", "C": f"THANH TOAN GOOGLE ADS {i}", "D": "VND", "E": "0",
+                "F": "1000000", "G": "R | ZZ99_Bank Bia", "Mã TK": "ZZ99", "Sổ": "112", **{c: cls[k] for k, c in H.COT_KHOI_L1.items()}}
+               for i in range(3)]
+    dong_l1.append({**dong_l1[0], "khoa_ghep": "kg-da-co", **{c: f"LBL-{k}" for k, c in H.COT_KHOI_L1.items()}})
     rule = _luat(khoi="hd", dieu_kien=[{"dac_trung": "token", "gia_tri": "GOOGLE"}], nhan="LBL-hd", trang_thai="DA_DUYET")
     kq3 = A3.de_xuat({"l1": dong_l1, "l1_nguon": [], "hang_cho": [], "h1000": [], "plt": [], "dem": {}}, [rule], khoa)
     assert kq3["dem"]["ghi_final"] == 3 and kq3["de_xuat"]

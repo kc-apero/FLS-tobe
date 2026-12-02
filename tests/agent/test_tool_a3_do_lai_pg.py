@@ -63,7 +63,7 @@ def _csv(cot, dong) -> bytes:
     return f.getvalue().encode("utf-8")
 
 
-COT_L1 = ["khoa_ghep", "Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản", "Mã TK"]
+COT_L1 = ["khoa_ghep", "A", "B", "C", "D", "E", "F", "G", "Mã TK"]            # hàng tiêu đề CSV L1 = chữ cái canon rồi cột kỹ thuật
 
 
 def _l1(kg, dg="THANH TOAN GOOGLE ADS", ngay="05"):
@@ -117,7 +117,7 @@ def test_dung_ca_nhan_sua_bo_thanh_dung_va_sai(c):
     assert (by[kg[0]]["dung"], by[kg[0]]["sai"]) == ("HD-A | Bia", [])
     assert (by[kg[1]]["dung"], by[kg[1]]["sai"]) == ("HD-B | Bia", [])
     assert (by[kg[2]]["dung"], by[kg[2]]["sai"]) == (None, ["HD-A | Bia"])                 # Bỏ ⇒ nhãn đề xuất BIẾT là sai
-    assert by[kg[0]]["dong"]["Diễn giải"] == "THANH TOAN GOOGLE ADS" and by[kg[0]]["dong"]["Mã TK"] == "ZZ99"
+    assert by[kg[0]]["dong"]["C"] == "THANH TOAN GOOGLE ADS" and by[kg[0]]["dong"]["Mã TK"] == "ZZ99"
 
 
 def test_dung_ca_bo_qua_khoi_ngoai_7_va_dem_cac_ca_khong_dung_duoc(c):

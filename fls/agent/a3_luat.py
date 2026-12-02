@@ -49,8 +49,8 @@ BIEN_KHOA_BAM = H.BIEN_KHOA_BAM
 MAU_KIEM_BAM = "FLS-KIEM-BAM"
 DAC_TRUNG_HOP_LE = tuple(H.DAC_TRUNG)
 KHONG_TRA_LOI = "Need to manual input"
-#: Khối của rule: 7 khối hợp đồng + `plt` + `h1000` (A3-09, GIẢ ĐỊNH 4A3 — cùng `fls.repo.luat_repo.KHOI_LUAT`).
-KHOI_RULE = tuple(H.KHOI_4A) + ("plt", "h1000")
+#: Khối của rule: 7 khối hợp đồng + `KHOI_LUAT_THEM` (`plt` · `h1000`; A3-09 — quyết orchestrator 02/12, cùng `fls.repo.luat_repo.KHOI_LUAT`).
+KHOI_RULE = tuple(H.KHOI_4A) + tuple(H.KHOI_LUAT_THEM)
 #: Khối "ngoài 7" mà `de_xuat` ghi ra (cột `khoi` của `COT_DE_XUAT`): ghép PM (①) · nhóm/vendor PLT · loại lương H1000.
 KHOI_RA_THEM = ("ghep_pm", "plt_nhom", "plt_vendor", "h1000_loai")
 THU_TU_KHOI_RA = ("ghep_pm",) + tuple(H.KHOI_4A) + ("plt_nhom", "plt_vendor", "h1000_loai")
@@ -70,12 +70,12 @@ _HAT_THUAT_NGU = ("THU PHI DICH VU LAI CHUYEN KHOAN NOP RUT HOAN LUONG BHXH BHYT
                   "PAYMENT FEE CHARGE INTEREST TRANSFER REFUND SALARY TAX INVOICE ADVANCE QUY NGOAI TE").split() + ["TAM UNG"]
 _HAT_NEN_TANG = ("GOOGLE APPLE PAYONEER META FACEBOOK TIKTOK BYTEDANCE UNITY APPLOVIN IRONSOURCE MINTEGRAL AMAZON AWS MICROSOFT AZURE "
                  "CLOUDFLARE ADMOB APPSFLYER ADJUST MOLOCO PANGLE").split()
-#: Cột tên L1 → khối (rơi về khi dòng ⛔ có khoá `classifying`); tên svc trùng giữa W/AB ⇒ lấy ô cuối (AB = Classifying thật).
-_COT_L1_THEO_KHOI = {
-    "hd": "Budget Code (HDCode)", "pay_type": "Loại giao dịch (Payment Type)", "cdt1": "Chủ dự toán (CDT1)",
-    "svc_start": "Thời điểm bắt đầu sử dụng dịch vụ", "svc_end": "Thời điểm kết thúc sử dụng dịch vụ",
-    "id_payee": "Mã đối tác (ID Payee)", "invoice": "File đính kèm: Hóa đơn",
-}
+#: Hàng L1 của A2 khoá theo CHỮ CÁI canon `A…AL` (`fls.canon.spec.CANON_COLS[i].letter`; quyết orchestrator 02/12 — tên tiêu đề L1 trùng nhau
+#: ở W/X≡AB/AC · AH–AK nên ⛔ khoá theo tên). Classifying của khối = `dong[H.COT_KHOI_L1[khối]]` (A2-09). Bài `test_chu_cai_cot_l1_khop_canon_spec` ghim
+#: các chữ cái dưới đây vào TÊN cột canon — đổi khuôn canon thì ĐỎ.
+COT_L1 = {"ngay": "A", "so_ct": "B", "dien_giai": "C", "tien_te": "D", "no": "E", "co": "F", "tai_khoan": "G"}
+#: Cột TÙY CHỌN của chỉ mục PM cho R3.4 (tiền + NGÀY + HD/CDT1 của dòng PM) — `COT_PM_CHI_MUC` ⛔ mang chúng; vắng ⇒ ④ bỏ qua + đếm.
+COT_PM_THEM = {"ngay": "Timestamp", "hd": "Budget Code (HDCode)", "cdt1": "Chủ dự toán (CDT1)"}
 
 HE_THONG = (
     "Bạn là Agent 3 của FLS: đề xuất NHÃN cho các ô khối ITL Ledge còn trống của dòng giao dịch ngân hàng. "
@@ -246,11 +246,16 @@ def _truong(d: Mapping[str, Any], *ten: str) -> Any:
     return None
 
 
+def _cot(d: Mapping[str, Any], ten: str) -> Any:
+    """Ô của dòng L1 theo TÊN NGHĨA (`COT_L1`) ⇒ khoá chữ cái canon."""
+    return d.get(COT_L1[ten])
+
+
 def _tk(d: Mapping[str, Any]) -> str | None:
     v = _truong(d, "Mã TK", "ma_tk")
     if isinstance(v, str) and v.strip():
         return v.strip()
-    m = _MAU_MA_TK.search(str(_truong(d, "Tài khoản") or ""))
+    m = _MAU_MA_TK.search(str(_cot(d, "tai_khoan") or ""))
     return m.group(1) if m else None
 
 
@@ -270,21 +275,21 @@ def _dac_trung_co_ban(d: Mapping[str, Any], khoa: bytes) -> set[tuple[str, str]]
     tk = _tk(d)
     if tk:
         it.add(("tk", bam(tk, khoa)))
-    cur = str(_truong(d, "Đơn vị tiền tệ") or "").strip().upper()
+    cur = str(_cot(d, "tien_te") or "").strip().upper()
     if cur:
         it.add(("tien_te", cur))
-    no, co = so_tien(_truong(d, "PS Nợ")), so_tien(_truong(d, "PS Có"))
+    no, co = so_tien(_cot(d, "no")), so_tien(_cot(d, "co"))
     if co > 0 and no == 0:
         it.add(("chieu", "CO"))
     elif no > 0 and co == 0:
         it.add(("chieu", "NO"))
-    sl = source_loai(_truong(d, "Tài khoản"))
+    sl = source_loai(_cot(d, "tai_khoan"))
     if sl:
         it.add(("source_loai", bam(sl, khoa)))
     tien = co or no
     if tien:
         it.add(("dang_so", _dang_so(tien)))
-    ng = _ngay(_truong(d, "Ngày chứng từ"))
+    ng = _ngay(_cot(d, "ngay"))
     if ng:
         it.add(("ngay", _bucket_ngay(ng)))
     nhom, ven = _truong(d, "nhom_plt"), _truong(d, "vendor")
@@ -299,7 +304,7 @@ def dac_trung(d: Mapping[str, Any], khoa: bytes, hat: frozenset[str] | None = No
     """Đặc trưng IN ĐƯỢC của một dòng (`hop_dong_4a.DAC_TRUNG`): `tk` · `source_loai` BĂM; token hạt giống RÕ còn lại BĂM; ⛔ tiền · ⛔ Số CT."""
     hat = hat if hat is not None else hat_giong()
     it = _dac_trung_co_ban(d, khoa)
-    for t in _token_kt1(_truong(d, "Diễn giải")):
+    for t in _token_kt1(_cot(d, "dien_giai")):
         it.add(("token", t if _in_ro_duoc(t, hat) else bam(t, khoa)))
     return frozenset(it)
 
@@ -307,11 +312,11 @@ def dac_trung(d: Mapping[str, Any], khoa: bytes, hat: frozenset[str] | None = No
 def dac_trung_khop(d: Mapping[str, Any], khoa: bytes) -> DacTrungKhop:
     """Bộ DÙNG ĐỂ KHỚP — mỗi token có CẢ dạng rõ lẫn dạng băm (rule KT lưu hạt giống lúc rõ lúc băm). Chỉ ở bộ nhớ."""
     it = _dac_trung_co_ban(d, khoa)
-    for t in _token_kt1(_truong(d, "Diễn giải")):
+    for t in _token_kt1(_cot(d, "dien_giai")):
         it.add(("token", t))
         it.add(("token", bam(t, khoa)))
     k3: set[str] = set()
-    for t in _token_kt3(_truong(d, "Diễn giải")):
+    for t in _token_kt3(_cot(d, "dien_giai")):
         k3.add(t)
         k3.add(bam(t, khoa))
     return DacTrungKhop(frozenset(it), frozenset(k3))
@@ -427,15 +432,12 @@ class _Dong:
     plt_payee: str | None = None
 
 
-def _doc_classifying(d: Mapping[str, Any]) -> dict[str, str | None]:
-    c = d.get("classifying")
-    if isinstance(c, Mapping):
-        return {k: (None if c.get(k) is None else str(c.get(k)).strip()) for k in H.KHOI_4A}
-    ra: dict[str, str | None] = {}
-    for k, ten in _COT_L1_THEO_KHOI.items():
-        v = d.get(ten)
-        ra[k] = None if v is None else str(v).strip()
-    return ra
+def _doc_classifying(d: Mapping[str, Any], i: int) -> dict[str, str | None]:
+    """Classifying 7 khối = `dong[COT_KHOI_L1[khối]]` (A2-09). Dòng ⛔ có cột nào trong 7 cột ⇒ `LoiKqA2` (hợp đồng vỡ, ⛔ coi là "không mồ côi")."""
+    thieu = [x for x in H.COT_KHOI_L1.values() if x not in d]
+    if len(thieu) == len(H.COT_KHOI_L1):
+        raise LoiKqA2(f"l1[{i}] ⛔ có cột Classifying nào ({list(H.COT_KHOI_L1.values())}) — hàng L1 phải khoá theo chữ cái canon")
+    return {k: (None if d.get(c) is None else str(d[c]).strip()) for k, c in H.COT_KHOI_L1.items()}
 
 
 def _doc_kq_a2(kq: Any) -> list[_Dong]:
@@ -452,9 +454,9 @@ def _doc_kq_a2(kq: Any) -> list[_Dong]:
             raise LoiKqA2(f"khoa_ghep trùng ở l1[{i}] (A2-01: trùng khoá ⇒ A2 phải thêm thứ tự) — ⛔ ghi đè im lặng")
         thay.add(kg)
         lk = plt.get(kg)
-        ra.append(_Dong(i, d, kg, _doc_classifying(d), _ngay(_truong(d, "Ngày chứng từ")),
-                        str(_truong(d, "Đơn vị tiền tệ") or "").strip().upper(),
-                        so_tien(_truong(d, "PS Nợ")), so_tien(_truong(d, "PS Có")),
+        ra.append(_Dong(i, d, kg, _doc_classifying(d, i), _ngay(_cot(d, "ngay")),
+                        str(_cot(d, "tien_te") or "").strip().upper(),
+                        so_tien(_cot(d, "no")), so_tien(_cot(d, "co")),
                         (str(lk.get("Nhóm")).strip().upper() if lk and lk.get("Nhóm") else None),
                         (str(lk.get("Mã đối tác (ID Payee)")).strip().upper() if lk and lk.get("Mã đối tác (ID Payee)") else None)))
     return ra
@@ -463,17 +465,26 @@ def _doc_kq_a2(kq: Any) -> list[_Dong]:
 # ═════════════════════════════ PM (①④) ═════════════════════════════
 @dataclass(frozen=True)
 class _Pm:
-    line: str
-    slip: str
-    ref: str
+    line: str                 # `ID PMLine`
+    slip: str                 # phần đầu phiếu (trước `-n`) — suy từ `line`
+    ref: str                  # `Reference number` (rỗng ⇒ chưa gắn Ref)
+    da_ghep: bool             # A2 đã ghép dòng PM này với MỘT dòng bank
     tien: Decimal
     cur: str
-    ngay: datetime.date | None
-    hd: str
-    cdt1: str
+    ngay: datetime.date | None = None     # cột TÙY CHỌN `Timestamp` (R3.4)
+    hd: str = ""                          # cột TÙY CHỌN `Budget Code (HDCode)`
+    cdt1: str = ""                        # cột TÙY CHỌN `Chủ dự toán (CDT1)`
+
+
+_COT_PM = H.COT_PM_CHI_MUC
+
+
+def _la_dung(v: Any) -> bool:
+    return v is True or (isinstance(v, str) and v.strip().upper() in ("1", "TRUE", "YES", "CO"))
 
 
 def _doc_pm(kq: Mapping[str, Any]) -> list[_Pm] | None:
+    """`kq_a2["pm"]` theo `hop_dong_4a.COT_PM_CHI_MUC` (+ 3 cột tùy chọn `COT_PM_THEM` cho R3.4). Vắng khoá ⇒ None (bước ① bỏ qua + đếm)."""
     pm = kq.get("pm")
     if pm is None:
         return None
@@ -481,11 +492,15 @@ def _doc_pm(kq: Mapping[str, Any]) -> list[_Pm] | None:
         raise LoiKqA2("`pm` phải là danh sách dòng PM")
     ra = []
     for i, p in enumerate(pm):
-        if not isinstance(p, Mapping) or not p.get("line"):
-            raise LoiKqA2(f"pm[{i}] thiếu `line`")
-        ra.append(_Pm(str(p["line"]).strip().upper(), str(p.get("slip") or "").strip().upper(), str(p.get("ref") or "").strip(),
-                      so_tien(p.get("tien")), str(p.get("cur") or "").strip().upper(), _ngay(p.get("ngay")),
-                      str(p.get("hd") or "").strip(), str(p.get("cdt1") or "").strip()))
+        thieu = [c for c in _COT_PM if not isinstance(p, Mapping) or c not in p]
+        if thieu:
+            raise LoiKqA2(f"pm[{i}] thiếu cột {thieu} (hợp đồng COT_PM_CHI_MUC)")
+        line = str(p[_COT_PM[0]]).strip().upper()
+        if not line:
+            raise LoiKqA2(f"pm[{i}] `ID PMLine` rỗng")
+        ra.append(_Pm(line, line.split("-", 1)[0], str(p[_COT_PM[1]] or "").strip(), _la_dung(p[_COT_PM[5]]), so_tien(p[_COT_PM[2]]),
+                      str(p[_COT_PM[3]] or "").strip().upper(), _ngay(p.get(COT_PM_THEM["ngay"])),
+                      str(p.get(COT_PM_THEM["hd"]) or "").strip(), str(p.get(COT_PM_THEM["cdt1"]) or "").strip()))
     return ra
 
 
@@ -570,7 +585,7 @@ def _dem_moi() -> dict[str, Any]:
             "b1_de_xuat_ghep": 0, "b1_xung_dot": 0, "b1_khong_co": 0, "b1_cho_nguoi": 0, "b1_khong_co_pm": 0,
             "rule_ap_dung": 0, "rule_dac_trung_la": 0, "rule_nhan_khong_giai_duoc": 0, "bo_mac_dinh": 0,
             "mo_hinh_goi": 0, "mo_hinh_loi": 0, "mo_hinh_bo_nhan_la": 0, "mo_hinh_bo_ngoai_yeu_cau": 0, "mo_hinh_bo_do_tin_la": 0,
-            "plt_goi_y": 0, "h1000_goi_y": 0, "hang_cho_theo_ly_do": {}}
+            "plt_goi_y": 0, "h1000_goi_y": 0, "b4_khong_co_cot_pm": 0, "hang_cho_theo_ly_do": {}}
 
 
 # ═════════════════════════════ de_xuat ═════════════════════════════
@@ -584,6 +599,8 @@ def de_xuat(kq_a2: Mapping[str, Any], luat: Sequence[Mapping[str, Any]], khoa_ba
     hat = hat_giong(hat_them)
     pm = _doc_pm(kq_a2)
     tra_pm = _chi_muc_pm(pm) if pm is not None else None
+    if pm and not any(p.ngay is not None for p in pm):
+        dem["b4_khong_co_cot_pm"] = 1                    # cờ: chỉ mục PM ⛔ mang `Timestamp` ⇒ R3.4 (④) ⛔ chạy được
 
     ds_luat: list[_Luat] = []
     for r in luat:
@@ -641,7 +658,7 @@ def de_xuat(kq_a2: Mapping[str, Any], luat: Sequence[Mapping[str, Any]], khoa_ba
         dt = dac_trung_khop(ngu, khoa)
 
         # ── ① mã PM trong Diễn giải — kết quả của CẢ DÒNG ──
-        ma = ma_pm_trong_dien_giai(_truong(dg.d, "Diễn giải"))
+        ma = ma_pm_trong_dien_giai(_cot(dg.d, "dien_giai"))
         if ma and tra_pm is None:
             dem["b1_khong_co_pm"] += 1
         elif ma and tra_pm is not None:
@@ -743,17 +760,21 @@ def _buoc1(dg: _Dong, ma: Sequence[str], tra: dict[str, list[_Pm]]) -> tuple[str
     if not hop_le:
         return "MA_PM_KHONG_CO", f"{len(ma)} mã PM trong Diễn giải, ⛔ mã nào có ở chỉ mục PM"
     cur, tien = dg.cur, _tien_dong(dg)
-    ref_dong = canon_ref(_truong(dg.d, "Số chứng từ"))
+    ref_dong = canon_ref(_cot(dg.d, "so_ct"))
     khop_ds: list[str] = []
     xung_dot: list[str] = []
+
+    def la_cua_dong_khac(p: _Pm) -> bool:
+        """Đã gắn (có Ref · hoặc A2 đã ghép) mà ⛔ phải Ref CỦA CHÍNH dòng này."""
+        return (bool(p.ref) or p.da_ghep) and not (bool(p.ref) and canon_ref(p.ref) == ref_dong)
+
     for c in hop_le:
         dong_pm = tra[c]
-        co_ref_khac = any(p.ref and canon_ref(p.ref) != ref_dong for p in dong_pm)
-        if co_ref_khac:
+        if any(la_cua_dong_khac(p) for p in dong_pm):
             xung_dot.append(c)
             continue
-        if any(p.ref for p in dong_pm):
-            continue                                # Ref CHÍNH dòng này ⇒ ⛔ phải xung đột, ⛔ phải đề xuất
+        if any(p.ref or p.da_ghep for p in dong_pm):
+            continue                                # đã gắn CHÍNH dòng này ⇒ ⛔ phải xung đột, ⛔ phải đề xuất
         if {p.cur for p in dong_pm} == {cur} and abs(sum((p.tien for p in dong_pm), Decimal(0)) - tien) <= dung_sai_ghep_tay({cur}, tien):
             khop_ds.append(c)
     if len(khop_ds) == 1:
@@ -769,6 +790,8 @@ def _buoc1(dg: _Dong, ma: Sequence[str], tra: dict[str, list[_Pm]]) -> tuple[str
 def _buoc4(dg: _Dong, pm: Sequence[_Pm], nhan_hop_le: Mapping[str, Sequence[str]], o_can: Sequence[str]) -> dict[str, list[_GoiY]]:
     """R3.4: tiền RA (Có > 0, Nợ = 0) · cùng tiền tệ · số tiền khớp (dung sai ghép tay QĐ-ITL-63) · |ngày| ≤ 7 · ĐÚNG 1 ứng viên ⇒ gợi ý HD · CDT1 của PM."""
     if not (dg.co > 0 and dg.no == 0) or dg.ngay is None:
+        return {}
+    if not any(p.ngay is not None for p in pm):                # chỉ mục PM ⛔ mang `Timestamp` ⇒ ⛔ đo được ngày
         return {}
     tien = _tien_dong(dg)
     ds = dung_sai_ghep_tay({dg.cur}, tien)
@@ -805,7 +828,7 @@ def _a3_09(dg: _Dong, dt: DacTrungKhop, luat_khoi, plt_co_lien_ket: set[str], h1
             if lu is not None:
                 ghi(khoi, lu)
                 dem["plt_goi_y"] += 1
-    if chuan(_truong(dg.d, "Số chứng từ") or "") not in h1000_so_ct:
+    if chuan(_cot(dg.d, "so_ct") or "") not in h1000_so_ct:
         lu = tot_nhat("h1000", lambda x: str(x.r["nhan"]) in ("NIS", "INT", "COM", "PIT"))
         if lu is not None:
             ghi("h1000_loai", lu)
@@ -815,7 +838,7 @@ def _a3_09(dg: _Dong, dt: DacTrungKhop, luat_khoi, plt_co_lien_ket: set[str], h1
 # ── ⑤ ──
 def _payload_dong(idx: int, dg: _Dong, con_lai: Mapping[str, list[_GoiY]], dt_in: Sequence[tuple[str, str]], khoa: bytes) -> dict[str, Any]:
     chi = {f: v for f, v in dt_in if f in ("chieu", "tien_te", "dang_so", "ngay", "tk", "source_loai", "nhom_plt", "vendor")}
-    return {"id": f"r{idx}", "dien_giai": str(_truong(dg.d, "Diễn giải") or ""), **chi,
+    return {"id": f"r{idx}", "dien_giai": str(_cot(dg.d, "dien_giai") or ""), **chi,
             "token": sorted(v for f, v in dt_in if f == "token"),
             "can": {k: {"goi_y": [{"nhan": g.nhan, "nguon": g.ma, "do": g.ly_do} for g in gy]} for k, gy in con_lai.items()}}
 

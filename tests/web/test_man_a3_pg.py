@@ -286,7 +286,7 @@ def _lo_de_xuat(c, rows, ky=None):
     lo = L.tao_lo(c, ky, actor="job-gia")
     kd = f"{ky[:4]}-{ky[4:]}"
     L.them_tep(c, lo, "ra", H.TEP_RA["de_xuat"].format(ky=kd), _csv(H.COT_DE_XUAT, rows), actor="job-gia")
-    cot = ["khoa_ghep", "Ngày chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có"]
+    cot = ["khoa_ghep", "A", "C", "D", "E", "F"]                 # hàng tiêu đề CSV L1 = chữ cái canon
     L.them_tep(c, lo, "ra", H.TEP_RA["l1"].format(ky=kd),
                _csv(cot, [[k, f"{kd}-05", f"Diễn giải bịa của {k}", "VND", "0", "1000000"] for k in sorted({r[0] for r in rows})]), actor="job-gia")
     return lo, ky
