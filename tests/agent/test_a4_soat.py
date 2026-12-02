@@ -927,3 +927,9 @@ def test_R2_05_hinh_C_N_bank_mot_PM_khong_phai_hinh_A_moi_dieu_kien_tu_dung_duoc
     a, b = l1_a(1), l1_a(2)                                                          # đối chứng: cả hai hình A ⇒ 2
     kq = chay([a, b], k2=g.a2([a, b], nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"), ("PM2-1", "TEST-2"))), dap_an_hd1=da(1, 2), tu_ap=False)
     assert kq["dem"]["a4_12_as_is_truot_dong"] == 2
+
+
+def test_ten_cot_lay_tu_mot_ban_khai_khop_nguyen_van_cu():
+    from fls.adapters.sao_ke import SO_TRUONG
+    assert s4.COT_PM_REF == "Reference number" == SO_TRUONG["6"]
+    assert s4.NHAN_TIEN_TE == "Currency" and s4.CCR_NHAN[2] == "Currency"
