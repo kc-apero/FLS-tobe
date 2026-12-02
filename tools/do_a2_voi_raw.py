@@ -66,6 +66,11 @@ ID_H1000 = "1YEyGxBYXaa6n4dX9_rWXoFn6NgJStTP2DKJd64ZAoD4"        # sổ H1000 Le
 TAB_H1000 = tuple((f"1.3 Ledger {k} {y}", loai) for k, loai in (("NIS/INT/COM", "NIS_INT_COM"), ("PIT", "PIT")) for y in (2024, 2025, 2026))
 
 
+ID_PL = "19NNTbXJ6SmwA8AFnaUQlc0-WKjM_YPAkUaa2-shEU2g"           # `[COPY] Report I General Ledger | P&L Report` (KT2) — SA đọc được; CHỈ 4 tab MID 3
+NHOM_MID3 = ("GI", "OMC", "SC", "PS")                                # API ⛔ có tab MID 3 (KT2 §0)
+_RE_KHOA_B = re.compile(r"^.+-\d{6}-No\d+$")
+
+
 def _doc(s, vung: str, sid: str = SPREADSHEET_ID) -> list[list[Any]]:
     u = f"https://sheets.googleapis.com/v4/spreadsheets/{sid}/values/{urllib.parse.quote(vung, safe="")}"
     r = s.get(u, params={"valueRenderOption": "UNFORMATTED_VALUE", "dateTimeRenderOption": "SERIAL_NUMBER",
@@ -101,6 +106,13 @@ def _ngay(v: Any) -> str | None:
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         return (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(v))).isoformat()
     return None
+
+
+def _ngay_chu(v: str | None) -> str | None:
+    """`46000` (số seri ngày, đã `_chu`) ⇒ `YYYY-MM-DD` — dạng RI (A1-05c: ngày luôn `YYYY-MM-DD`). Chuỗi khác giữ nguyên."""
+    if v and re.fullmatch(r"\d{5}", v):
+        return _ngay(int(v))
+    return v
 
 
 def _cot(hang: list[Any], ten: list[str]) -> dict[str, int]:
@@ -151,8 +163,103 @@ def _doc_h1000(s) -> list[dict[str, str]]:
     return ra
 
 
+def _doc_plt(s) -> list[dict[str, str]]:
+    """4 tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger` (hàng 9+) → RI `plt`. Cột: B = Khoá B (`Diễn giải`) · F = tháng ·
+    H = Mã đối tác · L = No Transactions Per Vendor. ⛔ KHÔNG lấy cột khác (tên network/tài khoản). Tiền ⛔ đọc ⇒ `0`."""
+    ra: list[dict[str, str]] = []
+    for nhom in NHOM_MID3:
+        v = _doc(s, f"'CFA2 | MID 3 | {nhom} Platform Data Ledger'!A9:L2100", ID_PL)
+        truoc = len(ra)
+        for h in v:
+            h = list(h) + [None] * (12 - len(h))
+            kb = _chu(h[1])
+            if kb in (None, "ERR") or not _RE_KHOA_B.match(kb):
+                continue
+            ra.append({"Nhóm": nhom, "Khoá B": kb, "Mã đối tác (ID Payee)": (_chu(h[7]) if _chu(h[7]) != "ERR" else "") or "",
+                       "Thời điểm bắt đầu sử dụng dịch vụ": _chu(h[5]) or "", "No Transactions Per Vendor": _chu(h[11]) or "",
+                       "PE Amount": "0", "PM Amount": "0", "ITL ID": "", "PE Cash Date": "", "PM Cash Date": ""})
+        in_canh(f"[PLT] MID 3 {nhom}: {len(ra) - truoc} dòng có Khoá B dạng `<Payee>-<yyyymm>-No<n>`")
+    return ra
+
+
+def _tom_tat_plt(kq: dict, ri_p: list[dict[str, str]]) -> None:
+    """A2-08 trên MID 3 thật (⛔ giá trị). Mỗi số NÓI NÓ ĐẾM GÌ."""
+    nhom_ym: dict[tuple[str, str], int] = {}
+    for h in kq["l1"]:
+        y, ab = h.get("Y"), h.get("AB")
+        if y and ab and re.match(r"^\d{4}-\d{2}", str(ab)):
+            nhom_ym[(y, ab[:4] + ab[5:7])] = nhom_ym.get((y, ab[:4] + ab[5:7]), 0) + 1
+    in_canh(f"[A2-08] dòng L1 có Y và AB (dựng được khoá bank): {sum(nhom_ym.values())} dòng · {len(nhom_ym)} nhóm Payee-tháng")
+    co_nhom = khop = 0
+    theo = Counter()
+    lien_ket = {x["Khoá B"] for x in kq["plt"]}
+    for r in ri_p:
+        m = re.match(r"^(.+)-(\d{6})-No\d+$", r["Khoá B"])
+        c = (m.group(1), m.group(2)) in nhom_ym
+        co_nhom += c
+        khop += r["Khoá B"] in lien_ket
+        theo[(r["Nhóm"], c, r["Khoá B"] in lien_ket)] += 1
+    in_canh(f"[A2-08] dòng MID 3 {len(ri_p)} · có nhóm Payee-tháng ở L1: {co_nhom} · khoá Khoá B trùng khoá bank dựng: {khop}")
+    for nhom in NHOM_MID3:
+        t = sum(v for k, v in theo.items() if k[0] == nhom)
+        in_canh(f"  {nhom}: {t} dòng · có nhóm {sum(v for k, v in theo.items() if k[0] == nhom and k[1])} · khớp khoá "
+                f"{sum(v for k, v in theo.items() if k[0] == nhom and k[2])}")
+    in_canh(f"[A2-08] liên kết PLT ra: {len(kq['plt'])} · lệch Payee {sum(1 for x in kq['plt'] if x['co_lech_payee'] == 'TRUE')} · "
+            f"hàng chờ PLT_PAYEE_LECH {sum(1 for x in kq['hang_cho'] if x['ly_do'] == 'PLT_PAYEE_LECH')} · "
+            f"không có bank {kq['dem']['plt_khong_co_bank']}")
+
+
+ANH_ITL_LEDGE = pathlib.Path(__file__).resolve().parents[1] / "tests/fixture/itl_ledge_adjustment_song_20261123.json"
+
+
+def _y_ab_tu_anh(kq: dict) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """A3 LÝ TƯỞNG: Payee · tháng bắt đầu DV **Final** của ảnh `ITL Ledge` 23/11 (AS-IS ADJUSTED, đã commit), nối `khoa_ghep` — cặp thứ i của
+    khoá ↔ dòng thứ i của ảnh (như `kt3`). Bỏ ô `Need to manual input`. ⛔ đọc sổ ADJUSTED sống."""
+    img = json.loads(ANH_ITL_LEDGE.read_text(encoding="utf-8"))
+    cu = lambda v: v.get("chu") if isinstance(v, dict) else v          # noqa: E731
+    theo: dict[str, list[dict]] = defaultdict(list)
+    for r in img["dong"]:
+        theo[cu(r["khoa_ghep"])].append(r)
+    lan: Counter = Counter()
+    ra: dict[str, tuple[str, str]] = {}
+    hd_fin: dict[str, str] = {}
+    for h in kq["l1"]:
+        base = h["khoa_ghep"].split("#")[0]
+        j = lan[base]
+        lan[base] += 1
+        if base in theo and j < len(theo[base]):
+            hf = cu(theo[base][j]["hd_final"])
+            if hf and not str(hf).startswith("Need"):
+                hd_fin[h["khoa_ghep"]] = str(hf)
+            p, t = cu(theo[base][j]["id_payee_final"]), cu(theo[base][j]["svc_start_final"])
+            if p and t and not str(p).startswith("Need") and re.fullmatch(r"\d{6}", str(t)):
+                ra[h["khoa_ghep"]] = (str(p), str(t))
+    return ra, hd_fin
+
+
+def _tom_tat_plt_sau_a3(a2, kq: dict, ri_p: list[dict[str, str]]) -> None:
+    y_ab, hd_fin = _y_ab_tu_anh(kq)
+    in_canh(f"[A2-08·A3 LÝ TƯỞNG] dòng L1 nối được Payee+tháng Final từ ảnh ITL Ledge: {len(y_ab)} / {len(kq['l1'])} · có HD Final: {len(hd_fin)}")
+    nhom_ym: Counter = Counter(y_ab.values())
+    # ⚠ Số khoá khớp CHỈ phụ thuộc cỡ nhóm Payee-tháng (cùng tập `No1…No<c>`), ⛔ phụ thuộc hướng đếm hay cách phá hoà ngày — đã thử
+    # đếm ngược và hoà-theo-thứ-tự-dòng: cùng 1.459. Nên biến thể duy nhất còn đáng đo là lọc HD (AS-IS `COUNTIF` trên tab GL đã lọc).
+    for ten, hf, kq_x, y_x in (("n đếm MỌI dòng cùng Payee-tháng (A2-08)", None, kq, y_ab),
+                               ("n đếm RIÊNG từng nhóm (lọc HD Final)", hd_fin, kq, y_ab)):
+        sau = a2.noi_plt(kq_x, ri_p, y_x, hd_final=hf)
+        lk = {x["Khoá B"] for x in sau["plt"]}
+        ma = Counter()
+        for r in ri_p:
+            m = re.match(r"^(.+)-(\d{6})-No\d+$", r["Khoá B"])
+            co = (m.group(1), m.group(2)) in nhom_ym
+            ma[(r["Nhóm"], "khớp khoá" if r["Khoá B"] in lk else ("có nhóm, n ⛔ khớp" if co else "⛔ có nhóm Payee-tháng"))] += 1
+        in_canh(f"[A2-08·A3 LÝ TƯỞNG] {ten}: liên kết {len(sau['plt'])} / MID 3 {len(ri_p)} · lệch Payee "
+                f"{sum(1 for x in sau['plt'] if x['co_lech_payee'] == 'TRUE')}")
+        for nh in NHOM_MID3:
+            in_canh(f"  {nh}: " + " · ".join(f"{k[1]} {v}" for k, v in sorted(ma.items()) if k[0] == nh))
+
+
 # ───────────────────────────── đo ─────────────────────────────
-def do(ky: str, h1000: bool = False) -> int:
+def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
     from fls.agent import a2_itl_raw as a2
     from fls.agent import hop_dong_4a as hd
     from fls.canon.o_loi import la_o_loi
@@ -191,6 +298,9 @@ def do(ky: str, h1000: bool = False) -> int:
         p100, thieu_pm = _bang(pm_v, 1, hd.RI_P100, cam)
         pe, thieu_pe = _bang(pe_v, 1, hd.RI_PE)
         pi, thieu_pi = _bang(pi_v, 1, hd.RI_PI)
+        for r in pi:                                       # RI là ISO (A1-05c); Sheets trả số seri
+            for c in hd.RI_PI[3:5]:
+                r[c] = _ngay_chu(r[c]) or ""
         for ten, th in (("PM", thieu_pm), ("PE", thieu_pe), ("PI", thieu_pi)):
             in_canh(f"[CỘT] {ten} thiếu {len(th)} tên cột RI" + (": " + " · ".join(th) if th else ""))
         mm = {" ".join(str(r[0]).split()): _chu(r[1]) for r in mm_v if len(r) > 1 and _chu(r[0]) not in (None, "ERR") and _chu(r[1]) not in (None, "ERR")}
@@ -217,7 +327,8 @@ def do(ky: str, h1000: bool = False) -> int:
             return 2
 
         ri_h = _doc_h1000(s) if h1000 else []
-        kq, khac = a2.dung_itl_raw_chi_tiet({"bank": bank, "p100": p100, "pe": pe, "pi": pi, "h1000": ri_h}, mm, ky)
+        ri_p = _doc_plt(s) if plt else []
+        kq, khac = a2.dung_itl_raw_chi_tiet({"bank": bank, "p100": p100, "pe": pe, "pi": pi, "h1000": ri_h, "plt": ri_p}, mm, ky)
         d = kq["dem"]
         in_canh(f"[A2] dòng L1 {d['so_dong_l1']} · hình(dòng bank) " + " ".join(f"{k}{v}" for k, v in d["dong_theo_hinh"].items())
                 + f" · không mã {d['khong_co_ma']} · không thấy PM {d['khong_thay_ma_pm']}")
@@ -225,6 +336,9 @@ def do(ky: str, h1000: bool = False) -> int:
 
         if h1000:
             _tom_tat_h1000(kq, ri_h, a2)
+        if plt:
+            _tom_tat_plt(kq, ri_p)
+            _tom_tat_plt_sau_a3(a2, kq, ri_p)
         # — so từng ô —
         ly = defaultdict(set)
         for x in kq["hang_cho"]:
@@ -246,6 +360,8 @@ def do(ky: str, h1000: bool = False) -> int:
             kieu: Counter = Counter()
             for i in trong_ky:
                 a = _chu(hang_nguon[i][pos]) if pos < len(hang_nguon[i]) else None
+                if c in ("AB", "AC"):
+                    a = _ngay_chu(a)
                 m = kq["l1"][i][c]
                 if c == "AL":                                      # AL = ROW() − ROW(AG5) + 1 ⇒ ⛔ so giá trị (A2-01), chỉ so CÓ/KHÔNG
                     a = "x" if a not in (None, "ERR") else None
@@ -303,11 +419,12 @@ def main() -> int:
     ap.add_argument("--liet-ke-tab", action="store_true")
     ap.add_argument("--ky", default="2026-09")
     ap.add_argument("--h1000", action="store_true", help="đọc thêm 6 tab `1.3 Ledger` của sổ H1000 (A2-07)")
+    ap.add_argument("--plt", action="store_true", help="đọc thêm 4 tab MID 3 của sổ P&L (A2-08)")
     a = ap.parse_args()
     if a.liet_ke_tab:
         liet_ke_tab(_phien())
         return 0
-    return do(a.ky, a.h1000)
+    return do(a.ky, a.h1000, a.plt)
 
 
 if __name__ == "__main__":

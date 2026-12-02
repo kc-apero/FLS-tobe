@@ -498,6 +498,46 @@ def test_A2_08_RATE_loi_co_ten_khi_tong_PE_bang_0_khong_im():
     assert kq["dem"]["plt_rate"]["loi"] and "VD-1" in kq["dem"]["plt_rate"]["loi"][0]
 
 
+def test_A2_08_noi_plt_sau_A3_dung_Payee_thang_Final_khong_de_len_PM_PI():
+    rows = [g.plt("VD-1-202608-No1", "VD-1"), g.plt("VD-1-202608-No2", "VD-1")]
+    r = g.ri(bank=[g.tien("FTT0", co=100, ngay="2026-09-02"), g.tien("FTT1", co=100, ngay="2026-09-01")], p=rows)
+    kq = chay(r)
+    assert kq["plt"] == [] and kq["dem"]["plt_dong_cho_payee"] == 2             # A2 một mình ⛔ dựng được khoá bank
+    ks = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
+    y_ab = {ks["FTT0"]: ("VD-1", "202608"), ks["FTT1"]: ("VD-1", "2026-08-15")}
+    sau = a2.noi_plt(kq, rows, y_ab)
+    assert sorted((x["khoa_ghep"], x["Khoá B"]) for x in sau["plt"]) == sorted(
+        [(ks["FTT1"], "VD-1-202608-No1"), (ks["FTT0"], "VD-1-202608-No2")])      # ngày sớm hơn ⇒ No1
+    assert sau["dem"]["y_ab_dien"] == 2 and sau["dem"]["plt_khong_co_bank"] == 0
+    assert all(h["Y"] is None for h in kq["l1"])                                 # ⛔ sửa kq A2
+    # dòng đã có Y/AB từ PM/PI ⇒ ⛔ đè
+    r2 = _plt_ri(n_bank=1, plt_rows=[g.plt("VD-1-202608-No1", "VD-1")])
+    kq2 = chay(r2)
+    k0 = kq2["l1"][0]["khoa_ghep"]
+    sau2 = a2.noi_plt(kq2, r2["plt"], {k0: ("VD-KHAC", "202601")})
+    assert sau2["dem"]["y_ab_dien"] == 0 and [x["Khoá B"] for x in sau2["plt"]] == ["VD-1-202608-No1"]
+
+
+def test_A2_08_noi_plt_Payee_lech_hang_cho():
+    rows = [g.plt("VD-1-202608-No1", "VD-OTHER")]
+    kq = chay(g.ri(bank=[g.tien("FTT0", co=100)], p=rows))
+    k = kq["l1"][0]["khoa_ghep"]
+    sau = a2.noi_plt(kq, rows, {k: ("VD-1", "202608")})
+    assert [x["co_lech_payee"] for x in sau["plt"]] == ["TRUE"] and [x["ly_do"] for x in sau["hang_cho"]] == ["PLT_PAYEE_LECH"]
+
+
+def test_A2_08_noi_plt_hd_final_dem_RIENG_tung_nhom():
+    rows = [g.plt("VD-1-202608-No1", "VD-1", nhom="OMC"), g.plt("VD-1-202608-No2", "VD-1", nhom="OMC")]
+    kq = chay(g.ri(bank=[g.tien("FTT0", co=100, ngay="2026-09-01"), g.tien("FTT1", co=100, ngay="2026-09-02")], p=rows))
+    ks = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
+    y_ab = {ks["FTT0"]: ("VD-1", "202608"), ks["FTT1"]: ("VD-1", "202608")}
+    moi = a2.noi_plt(kq, rows, y_ab)
+    assert sorted(x["Khoá B"] for x in moi["plt"]) == ["VD-1-202608-No1", "VD-1-202608-No2"]          # n đếm MỌI dòng
+    hd_f = {ks["FTT0"]: "GI | Gross Inflow", ks["FTT1"]: "OMC | Online Marketing Cost"}                # chỉ FTT1 thuộc nhóm OMC
+    rieng = a2.noi_plt(kq, rows, y_ab, hd_final=hd_f)
+    assert [(x["khoa_ghep"], x["Khoá B"]) for x in rieng["plt"]] == [(ks["FTT1"], "VD-1-202608-No1")]
+
+
 # ───────────────────────────── tầng ─────────────────────────────
 def test_tang_a2_khong_import_db_repo_api_web():
     van = (GOC / "fls/agent/a2_itl_raw.py").read_text(encoding="utf-8")

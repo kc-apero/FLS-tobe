@@ -332,6 +332,53 @@ def _khac_theo_ma(dong, hang_cho, khac, plt_ra) -> dict[str, list[str]]:
     return {m: sorted(v) for m, v in ra.items()}
 
 
+class _Gia:
+    """Dòng giả cho `_plt` khi chạy lại sau A3 (chỉ cần `ngay` · `khoa` · `ho`)."""
+    __slots__ = ("ngay", "khoa", "ho")
+
+    def __init__(self, ngay: str | None, khoa: str, ho: str) -> None:
+        self.ngay, self.khoa, self.ho = ngay, khoa, ho
+
+
+def noi_plt(kq_a2: Mapping[str, Any], ri_plt: Sequence[Mapping[str, Any]], y_ab: Mapping[str, tuple[str, str]], *,
+            hd_final: Mapping[str, str] | None = None,
+            pe_cdt1: Mapping[tuple[str, str], Mapping[str, Decimal]] | None = None) -> dict[str, Any]:
+    """A2-08 CHẠY LẠI SAU A3 — "dòng chưa có Payee ⇒ chạy lại sau A3" (rules v2 §4).
+
+    ĐO 02/12 sổ RAW: chỉ 2/13.153 dòng L1 có CẢ `Y` (Payee) lẫn `AB` (kỳ DV) từ đường PM/PI ⇒ khoá bank `<Payee>-<yyyymm>-No<n>` ⛔ dựng
+    được ở A2; Payee/tháng cuối cùng (Final) đến từ A3. `y_ab` = `{khoa_ghep: (Payee, tháng)}` với tháng `YYYYMM` hoặc `YYYY-MM-DD`; chỉ
+    điền ô `Y`/`AB` còn TRỐNG của dòng `l1` (⛔ đè PM/PI). `hd_final` = `{khoa_ghep: HD Final}` (A3): có ⇒ `n` đếm RIÊNG từng nhóm
+    (dòng cùng Payee-tháng khác HD ⛔ chiếm số thứ tự). ⛔ sửa `kq_a2` — trả bản liên kết MỚI: `{plt, plt_phan_bo, hang_cho, dem}`.
+    """
+    hang = [dict(h) for h in kq_a2["l1"]]
+    nguon = [dict(n) for n in kq_a2["l1_nguon"]]
+    dong = [_Gia(h["A"], h["khoa_ghep"], "bank" if h["Sổ"] == "112" else "cash") for h in hang]
+    dem: dict[str, Any] = {}
+    hang_cho: list[dict[str, str]] = []
+
+    def cho(khoa: str, khoi: str, ly: str, chi_tiet: str) -> None:
+        assert ly in hd.LY_DO_HANG_CHO
+        hang_cho.append({"khoa_ghep": khoa, "khoi": khoi, "ly_do": ly, "chi_tiet": chi_tiet, "lam_boi": "A2"})
+
+    dien = 0
+    for k, h in enumerate(hang):
+        v = y_ab.get(h["khoa_ghep"])
+        if v is None:
+            continue
+        payee, th = _c(v[0]), _c(v[1])
+        if th and re.fullmatch(r"\d{6}", th):
+            th = f"{th[:4]}-{th[4:]}-01"
+        if payee and th and re.match(r"^\d{4}-\d{2}", th):
+            if h["Y"] is None and h["AB"] is None:
+                h["Y"], nguon[k]["Y"] = payee, "RULE"
+                h["AB"], nguon[k]["AB"] = th, "RULE"
+                dien += 1
+    hd_loc = None if hd_final is None else [_c(hd_final.get(h["khoa_ghep"])) or h["S"] for h in hang]
+    plt_ra, phan_bo = _plt(ri_plt, dong, hang, nguon, dem, cho, pe_cdt1, hd_loc)
+    dem["y_ab_dien"] = dien
+    return {"plt": plt_ra, "plt_phan_bo": phan_bo, "hang_cho": hang_cho, "dem": dem}
+
+
 def _so_trung(xs: Iterable[Any]) -> int:
     v = [c for c in (_c(x) for x in xs) if c is not None]
     return len(v) - len(set(v))
@@ -481,7 +528,8 @@ def _thang(ngay: str | None) -> str | None:
     return f"{ngay[:4]}{ngay[5:7]}" if ngay and re.match(r"^\d{4}-\d{2}", ngay) else None
 
 
-def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1, hd_loc: Sequence[str | None] | None = None
+         ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     dem.update(plt_so_dong=len(rows), plt_khong_co_bank=0, plt_dong_cho_payee=0,
                plt_rate={"vendor_thang": 0, "loi": []})
     if not rows:
@@ -489,22 +537,36 @@ def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1) -> tuple[list[dict[str, str
     thieu = [c for c in ("Nhóm", "Khoá B", "Mã đối tác (ID Payee)", "PE Amount", "PM Amount") if c not in rows[0]]
     if thieu:
         raise ValueError(f"RI 'plt' thiếu cột: {thieu}")
-    mid3: dict[str, Mapping[str, Any]] = {}
+    mid3_all: dict[str, Mapping[str, Any]] = {}
     for r in rows:
         k = _c(r.get("Khoá B"))
-        if k is not None and k not in mid3:
-            mid3[k] = r
-    # n CỐ ĐỊNH theo (ngày, khoa_ghep) trong nhóm Payee-tháng (AS-IS: theo thứ tự dòng GL ⇒ trôi)
-    nhom: dict[tuple[str, str], list[int]] = defaultdict(list)
-    chua_payee = 0
-    for k, h in enumerate(hang):
-        th = _thang(h["AB"])
-        if h["Y"] and th:
-            nhom[(h["Y"], th)].append(k)
-        elif dong[k].ho == "bank":
-            chua_payee += 1
+        if k is not None and k not in mid3_all:
+            mid3_all[k] = r
+    # `hd_loc` (HD Final từ A3) ⇒ n đếm RIÊNG từng nhóm: AS-IS `COUNTIF` chạy trên tab GL đã LỌC theo HD của nhóm (`Filter = OMC | …`),
+    # nên dòng cùng Payee-tháng nhưng khác HD ⛔ chiếm số thứ tự. ⛔ `hd_loc` ⇒ đếm mọi dòng cùng Payee-tháng.
+    luot: list[tuple[str | None, dict[str, Mapping[str, Any]]]] = [(None, mid3_all)]
+    if hd_loc is not None:
+        luot = []
+        for x in sorted({_c(r.get("Nhóm")) or "" for r in rows}):
+            luot.append((x, {k: r for k, r in mid3_all.items() if (_c(r.get("Nhóm")) or "") == x}))
+    chua_payee = sum(1 for k, h in enumerate(hang) if not (h["Y"] and _thang(h["AB"])) and dong[k].ho == "bank")
     ra, da_khop = [], set()
     linked: list[tuple[int, str, str, Mapping[str, Any]]] = []
+    for nhom_x, mid3 in luot:
+        # n CỐ ĐỊNH theo (ngày, khoa_ghep) trong nhóm Payee-tháng (AS-IS: theo thứ tự dòng GL ⇒ trôi)
+        nhom: dict[tuple[str, str], list[int]] = defaultdict(list)
+        for k, h in enumerate(hang):
+            th = _thang(h["AB"])
+            if h["Y"] and th and (nhom_x is None or hd_loc[k] == NHOM_PLT_HD.get(nhom_x)):
+                nhom[(h["Y"], th)].append(k)
+        _noi_nhom(nhom, mid3, dong, hang, nguon, cho, ra, da_khop, linked)
+    dem["plt_khong_co_bank"] = len({k for k in mid3_all} - da_khop)
+    dem["plt_dong_cho_payee"] = dem["plt_khong_co_bank"] if chua_payee else 0
+    phan_bo = _rate(linked, hang, nguon, dem, pe_cdt1) if pe_cdt1 is not None and linked else []
+    return ra, phan_bo
+
+
+def _noi_nhom(nhom, mid3, dong, hang, nguon, cho, ra, da_khop, linked) -> None:
     for (payee, th), ks in sorted(nhom.items()):
         ks.sort(key=lambda k: (dong[k].ngay or "", dong[k].khoa))
         for n, k in enumerate(ks, start=1):
@@ -522,10 +584,6 @@ def _plt(rows, dong, hang, nguon, dem, cho, pe_cdt1) -> tuple[list[dict[str, str
             hd_nhom = NHOM_PLT_HD.get(_c(r.get("Nhóm")) or "")
             if hd_nhom and hang[k]["S"] is None:
                 hang[k]["S"], nguon[k]["S"] = hd_nhom, "PLT"
-    dem["plt_khong_co_bank"] = len({k for k in mid3} - da_khop)
-    dem["plt_dong_cho_payee"] = dem["plt_khong_co_bank"] if chua_payee else 0
-    phan_bo = _rate(linked, hang, nguon, dem, pe_cdt1) if pe_cdt1 is not None and linked else []
-    return ra, phan_bo
 
 
 def _rate(linked, hang, nguon, dem, pe_cdt1) -> list[dict[str, str]]:
