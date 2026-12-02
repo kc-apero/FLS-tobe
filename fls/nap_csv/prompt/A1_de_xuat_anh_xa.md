@@ -17,7 +17,7 @@ Bạn ⛔ thấy số tiền, ⛔ thấy số tài khoản, ⛔ thấy tên ngư
 CHỈ MỘT đối tượng JSON, ⛔ chữ nào khác (⛔ khối mã):
 
 ```
-{"ho": "bank|p100|h1000|plt",
+{"ho": "bank|cash|p100|pe|pi|h1000|plt",
  "cot": [{"ri": <tên cột RI ∈ danh_muc.cot_ri[ho]>, "phep": <phép>, "goc": <tên cột gốc>, ...tham số}],
  "quy_tac_dau": "SD-1|SD-2|SD-3|SD-4|SD-5" | null,
  "cot_no": <tên cột gốc> | null, "cot_co": <tên cột gốc> | null, "cot_tien_co_dau": <tên cột gốc> | null,
@@ -33,8 +33,12 @@ CHỈ MỘT đối tượng JSON, ⛔ chữ nào khác (⛔ khối mã):
 - `HANG` — đặt một hằng cho cột RI mà tệp ⛔ có (thêm `gia_tri`); chỉ khi chắc chắn, ⛔ số tiền.
 - `TRA` — tra bảng người khai (thêm `bang_tra`); ⛔ tự đặt tên bảng.
 - `TRICH` — trích một phần của cột gốc bằng MẪU có tên sẵn (thêm `mau` ∈ `danh_muc.mau_trich`; ⛔ tự viết biểu thức).
-  `TK_TU_SOURCE`: lấy mã tài khoản nằm giữa `|` và `_` của cột `Source` → cột RI `Tài khoản` (họ bank). Chỉ chọn khi `mau_da_che` của cột `Source` có dạng `… | <SO>_…`.
+  `TK_TU_SOURCE`: lấy mã nằm giữa `|` và `_` của cột `Source` → cột RI `Mã TK` (họ bank · cash). Chỉ chọn khi `mau_da_che` của cột `Source` có dạng `… | <SO>_…`.
+  ⛔ Cột RI `Tài khoản` KHÔNG BAO GIỜ dùng `TRICH`: `Tài khoản` = NGUYÊN chuỗi cột `Source` (phép `CHON`); cột `Mã TK` mới là kết quả của `TRICH`.
 - `BO` — bỏ một cột gốc (hoặc liệt kê ở `bo`).
+
+Cột RI do MÃ tự đặt, bạn ⛔ cần và ⛔ được quyết: `Sổ` (112 cho bank, 111 cho cash) · `Kỳ lương` · `Loại sổ` · `Nhóm` · dạng số `dang_so` (MÃ suy từ cả cột; bạn ⛔ viết `dang_so`).
+Họ: `bank` = sổ 112 (`Bank Transactions`) · `cash` = sổ 111 (`Cash Ledger Transactions`; ngày luôn MM/dd/yyyy ⇒ `MD`) · `p100` = `PM_Unpivot` · `pe` = `PE_Unpivot` · `pi` = `PI_Unpivot` · `h1000` = sheet `1.3 Ledger` của file lương tháng · `plt` = bảng `MID 3`.
 
 PS Nợ và PS Có ⛔ khai bằng phép: dùng `quy_tac_dau` + `cot_no` + `cot_co` (hoặc `cot_tien_co_dau` cho SD-5).
 

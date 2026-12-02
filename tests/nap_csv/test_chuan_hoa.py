@@ -158,9 +158,10 @@ def test_phep_NGAY_YMD_tu_choi_dang_a_b_YYYY():
     assert d["ket"] == "DO" and d["o_ngoai_dang"] == {"Ngày": 1}
 
 
-def test_phep_NGAY_o_rong_giu_rong_khong_do():
+def test_phep_NGAY_o_rong_la_dong_bo_khong_vao_ri_khong_do():
+    """4A1 · A1-06: dòng ⛔ ngày ⇒ DÒNG BỎ (đếm + Σ ở `dong_bo`), ⛔ vào RI, ⛔ chặn (trước: dòng vào RI với ngày rỗng)."""
     hang, d = chay(mini(",a,b,1,,c"), ban_mini())
-    assert hang[0]["Ngày chứng từ"] == "" and d["ket"] == "XANH"
+    assert hang == [] and d["ket"] == "XANH" and d["dong_bo"] == {"so_dong": 1, "sigma": {"no": "1", "co": "0"}}
 
 
 @pytest.mark.parametrize("chu,dang,mong", [

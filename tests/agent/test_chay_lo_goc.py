@@ -485,7 +485,7 @@ def _ham_no(cho_no: str):
 
     def nhan_no(nd, ten, ban):
         raise RuntimeError(GIA_TRI_NHAY_CAM)
-    def chuan_hoa_no(nd, ban):
+    def chuan_hoa_no(nd, ban, ky=None):
         raise OSError(GIA_TRI_NHAY_CAM)
     return clg.HamLan(nhan=nhan_no if cho_no == "nhan" else gg.nhan, chuan_hoa=chuan_hoa_no if cho_no == "chuan_hoa" else gg.lam_chuan_hoa(),
                       de_xuat=gg.de_xuat)

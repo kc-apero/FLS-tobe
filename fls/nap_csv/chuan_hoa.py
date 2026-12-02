@@ -33,7 +33,7 @@ from decimal import Decimal
 
 from fls.agent.hop_dong_4a import DANG_SO, LOAI_SO_H1000, NHOM_PLT, SO_CUA_HO
 from fls.nap_csv._doc_ri import LUOC_DO, chuan_so_dang, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay
-from fls.nap_csv.doi_chieu_tep import doi_chieu
+from fls.nap_csv.doi_chieu_tep import HO_NGAY_BO, doi_chieu, mac_dinh_a1
 from fls.nap_csv.khuon_anh_xa import HANG_KY_LO, MAU_TRICH, PHEP, PHIEN_BAN_LUOC_DO, THU_TU_NGAY
 from fls.nap_csv.quy_tac_dau import LoiAnhXa, MA_QUY_TAC, ap_quy_tac_dau
 
@@ -52,7 +52,7 @@ _MAU = {k: re.compile(v) for k, v in MAU_TRICH.items()}
 def _hong(luat: list[str], **them) -> tuple[str, dict]:
     d = {"ket": "DO", "luat": sorted(set(luat)), "so_dong_goc": 0, "so_dong_ri": 0, "so_dong_rong": 0, "so_dong_co_tien_goc": 0,
          "so_dong_co_tien_ri": 0, "sigma": {}, "o_ngoai_dang": {}, "tra_thieu": {}, "trich_khong_khop": {}, "bo_cam": [],
-         "cot_thieu": [], "mo_ho_so": 0, "canh_bao": [], "dang_so": {}, "dang_so_xung": {}}
+         "cot_thieu": [], "mo_ho_so": 0, "dang_so": {}, "dang_so_xung": {}, "dong_goc_ri": [], **mac_dinh_a1()}
     d.update(them)
     return "", d
 
@@ -229,11 +229,13 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
     dang_so: dict[str, str] = {c["goc"]: c["dang_so"] for (c, _j) in plan.values() if c["phep"] == "SO"}
     for k in tien_vt:
         dang_so[ban[k]] = ban["dang_so_tien"][ban[k]]
-    for rec in du_lieu:
+    goc_cua_ri: list[int] = []                                   # số thứ tự BẢN GHI gốc của từng dòng RI (A1-13: cột `Dòng gốc` của màn Giao dịch)
+    for k_goc, rec in enumerate(du_lieu, hang + 1):
         if not any(c.strip() for c in rec):
             so_rong += 1
             continue
         dong = {t: "" for t in ten_ri}
+        bo_dong = False                                          # A1-06: dòng ⛔ ngày (ô ngày gốc rỗng) ⇒ DÒNG BỎ — ⛔ vào RI, ⛔ chặn
         for ri, (c, j) in plan.items():
             p = c["phep"]
             if p == "HANG":
@@ -249,6 +251,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
                         dem(o_loi, c["goc"])
                     else:
                         dong[ri] = iso
+                elif ri == "Ngày chứng từ" and ho in HO_NGAY_BO:
+                    bo_dong = True
             elif p == "SO":
                 v = _so(s, dang_so[c["goc"]])
                 if v is False:
@@ -289,7 +293,12 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
                     luat.append(e.luat)
             dong["PS Nợ"] = "" if ps_no is None else format(ps_no, "f")
             dong["PS Có"] = "" if ps_co is None else format(ps_co, "f")
+        if bo_dong:
+            continue
+        if ky_chuan is not None and ho in HO_NGAY_BO and dong.get("Ngày chứng từ") and dong["Ngày chứng từ"][:7] != ky_chuan:
+            continue                                             # A1-07: ngoài kỳ của lô ⇒ ⛔ vào RI kỳ (CHỈ báo ở `ngoai_ky`)
         ra.append([dong[t] for t in ten_ri])
+        goc_cua_ri.append(k_goc)
 
     b = io.StringIO()
     w = csv.writer(b, lineterminator="\n")
@@ -297,18 +306,24 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
     w.writerows(ra)
     csv_ri = b.getvalue()
 
-    d = doi_chieu(noi_dung, ban, csv_ri)                     # đường ĐỘC LẬP — kết quả được GẮN, ⛔ tự chấm
+    d = doi_chieu(noi_dung, ban, csv_ri, ky=ky_chuan)         # đường ĐỘC LẬP — kết quả được GẮN, ⛔ tự chấm
     if o_loi:
         luat.append("R-ANHXA-08")
     for k, n in d.get("o_ngoai_dang", {}).items():
         o_loi[k] = max(o_loi.get(k, 0), n)
     d["luat"] = sorted(set(d["luat"]) | set(luat))
     d["ket"] = "DO" if d["luat"] else "XANH"
+    doan: list[list[int]] = []                                   # nén thành các đoạn liền nhau `[đầu, cuối]` — ⛔ danh sách dài trong báo cáo
+    for g in goc_cua_ri:
+        if doan and doan[-1][1] == g - 1:
+            doan[-1][1] = g
+        else:
+            doan.append([g, g])
     canh_bao = [{"ma": "R-A1-TK", "cot": c["goc"], "so_o": trich_kk[c["goc"]]} for c in ban["cot"]
-                if c.get("phep") == "TRICH" and c.get("mau") == "TK_TU_SOURCE" and trich_kk.get(c["goc"])]
+                if c.get("phep") == "TRICH" and c.get("mau") == "TK_TU_SOURCE" and trich_kk.get(c["goc"])] + list(d.get("canh_bao") or [])
     d.update({"o_ngoai_dang": dict(sorted(o_loi.items())), "tra_thieu": dict(sorted(tra_thieu.items())),
               "trich_khong_khop": dict(sorted(trich_kk.items())), "bo_cam": sorted(bo_cam), "cot_thieu": sorted(thieu),
-              "mo_ho_so": 0, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": {},
+              "mo_ho_so": 0, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": {}, "dong_goc_ri": doan,
               # cờ KHÔNG đỏ (A1-04): Source ⛔ khớp mẫu `Mã TK` ⇒ ô rỗng + đếm — ⛔ chặn
               "canh_bao": canh_bao,
               "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest()})

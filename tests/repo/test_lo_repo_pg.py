@@ -27,7 +27,7 @@ def _vt(n: int = 1) -> str:
 
 
 def _ban(vt: str, **sua) -> dict:
-    b = {"phien_ban_luoc_do": 1, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt,
+    b = {"phien_ban_luoc_do": 2, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt, "dang_so_tien": {"Debit": "US", "Credit": "US"},
          "ten_cot_goc": ["Transaction date", "Debit", "Credit"],
          "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Transaction date", "thu_tu": "DM"}],
          "quy_tac_dau": "SD-1", "cot_no": "Debit", "cot_co": "Credit", "cot_tien_co_dau": None,

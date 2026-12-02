@@ -216,7 +216,8 @@ DONG_NGHIA: dict[str, dict[str, tuple[str, ...]]] = {
            "CDT1": ("chu du toan cdt1", "cdt1"),
            "Thời điểm bắt đầu sử dụng dịch vụ": (_KHOANG_DV[0],), "Thời điểm kết thúc sử dụng dịch vụ": (_KHOANG_DV[1],),
            "Số tiền cần thanh toán": ("so tien can thanh toan",),
-           "Currency": ("don vi tien te currency", "currency"), "Status_Final": ("status final",)},
+           # nháy ĐƠN ở khoá tiền tệ: `tests/adapters/test_sao_ke.py::CHI_MOT_BAN_KHAI` quét cặp chuỗi nháy KÉP (số tham chiếu + nhãn tiền tệ) trong cùng tệp
+           'Currency': ("don vi tien te currency", "currency"), "Status_Final": ("status final",)},
     "pi": {"ID PISlip": ("id pislip",), "ID PILine": ("id piline",), "ID PELine": ("id peline",),
            "Thời điểm bắt đầu sử dụng dịch vụ": (_KHOANG_DV[0],), "Thời điểm kết thúc sử dụng dịch vụ": (_KHOANG_DV[1],),
            "File đính kèm: Hóa đơn": ("file dinh kem hoa don",), "File đính kèm: Khác": ("file dinh kem khac",),

@@ -24,19 +24,18 @@ import json
 import re
 from typing import Any, Mapping, Sequence
 
-from fls.nap_csv import khai_ho
+from fls.agent import hop_dong_4a as H4
 from fls.nap_csv import khuon_anh_xa as K
 from fls.repo import cau_hinh_repo as chc
 
 _MA_KY = re.compile(r"(\d{4})(0[1-9]|1[0-2])")
 _MA_VAN_TAY = re.compile(r"[0-9a-f]{64}")
-#: Họ hợp lệ của bản ánh xạ: khoá THẬT của làn A (`khai_ho.HO` = `bank · p100 · h1000 · plt`) + bí danh `fps` của hợp đồng K1
-#: (`doi_chieu_tep` cũng đổi `fps → p100`). *(Chênh lệch đo 02/12 khi gộp A thật: bản đề xuất làn B ra `ho = "p100"`.)*
-HO = ("bank", "p100", "fps", "h1000", "plt")
+#: Họ hợp lệ của bản ánh xạ: 7 họ của `hop_dong_4a.HO_4A` (4A1 · A1-01) + bí danh `fps` của hợp đồng K1 (`doi_chieu_tep` cũng đổi `fps → p100`).
+HO = ("bank", "cash", "p100", "fps", "pe", "pi", "h1000", "plt")
 #: Họ mà RI có hai cột PS Nợ / PS Có ⇒ bắt buộc có quy tắc dấu (`chuan_hoa.HO_PS`).
-HO_CO_PS_NO_CO = ("bank", "h1000")
-#: Họ CHỦ CHỌN khi tải/đổi (`khai_ho.HO` = `bank · p100 · h1000 · plt`); `None` = "để máy đoán". ⛔ `fps` (bí danh chỉ ở bản ánh xạ).
-HO_GOI_Y = khai_ho.HO
+HO_CO_PS_NO_CO = ("bank", "cash", "h1000")
+#: Họ CHỦ CHỌN khi tải/đổi (`hop_dong_4a.HO_4A`, 7 họ); `None` = "để máy đoán". ⛔ `fps` (bí danh chỉ ở bản ánh xạ).
+HO_GOI_Y = H4.HO_4A
 #: Sự kiện KHÔNG đổi trạng thái lô (trạng thái = sự kiện MỚI NHẤT trừ các loại này): `DOI_HO` (WO-431) chỉ là ghi chú của người.
 SU_KIEN_KHONG_DOI_TRANG_THAI = ("DOI_HO",)
 #: Trần tên tệp (ký tự) — `fls_lo_tep.ten`. Tên dài hơn là rác hoặc tấn công, ⛔ cắt im lặng.
@@ -51,6 +50,14 @@ class LoLa(ValueError):
 
 class KhongCoLo(LookupError):
     """Lô (hoặc tệp của lô) ⛔ có — cửa dịch 404."""
+
+
+class KhongCoBan(LookupError):
+    """Vân tay ⛔ có bản ánh xạ nào để từ chối (cửa dịch 404 `FLS-LO-CHUA-CO-BAN`)."""
+
+
+class DaTuChoi(Exception):
+    """Phiên bản MỚI NHẤT của vân tay đã là `TU_CHOI` (cửa dịch 409 `FLS-LO-DA-TU-CHOI`) — ⛔ ghi thêm một bản `TU_CHOI` thừa."""
 
 
 class TepTrung(Exception):
@@ -137,6 +144,15 @@ def kiem_ban(ban: Any) -> list[str]:
                     loi.append(f"cot[{i}].ri rỗng")
                 if c.get("phep") == "NGAY" and c.get("thu_tu") not in K.THU_TU_NGAY:
                     loi.append(f"cot[{i}] phép NGAY mang thu_tu={c.get('thu_tu')!r} ⛔ thuộc {list(K.THU_TU_NGAY)}")
+    dt = ban.get("dang_so_tien")
+    if "dang_so_tien" in ban and not (isinstance(dt, Mapping) and all(v in H4.DANG_SO for v in dt.values())):
+        loi.append(f"dang_so_tien phải là {{cột gốc: {list(H4.DANG_SO)}}} (A1-05a)")
+    if isinstance(cot, list):
+        for i, c in enumerate(cot):
+            if isinstance(c, Mapping) and "dang_so" in c and c["dang_so"] not in H4.DANG_SO:
+                loi.append(f"cot[{i}].dang_so={c['dang_so']!r} ⛔ thuộc {list(H4.DANG_SO)} (A1-05a)")
+    if ban.get("phien_ban_luoc_do") not in (None, K.PHIEN_BAN_LUOC_DO):
+        loi.append(f"phien_ban_luoc_do={ban.get('phien_ban_luoc_do')!r} ⛔ phải {K.PHIEN_BAN_LUOC_DO} (bản lược đồ cũ phải được duyệt lại)")
     ly = ban.get("ly_do")
     if "ly_do" in ban and not (isinstance(ly, Mapping) and all(isinstance(v, str) for v in ly.values())):
         loi.append("ly_do phải là {cột RI: MỘT CÂU chuỗi} — ⛔ số (tiền ⛔ đi qua đây)")
@@ -326,6 +342,22 @@ def luu_ban_anh_xa(conn, ban: Mapping[str, Any], *, actor: str) -> int:
     b = chc.nap(conn, K.TIEN_TO_BANG_CAU_HINH + vt, [("ban", dict(ban))],
                 nguon=f"lo_repo.luu_ban_anh_xa:{ban['trang_thai']}", actor=actor)
     return b.phien_ban
+
+
+def tu_choi_ban(conn, van_tay: str, *, actor: str) -> int:
+    """WO-431 · TỪ CHỐI bản MỚI NHẤT của `van_tay` ⇒ ghi phiên bản MỚI mang `trang_thai = "TU_CHOI"` (chỉ-thêm, ⛔ xoá) ⇒ `phien_ban`.
+    Nội dung = bản cũ NGUYÊN VĂN (⛔ qua `kiem_ban` — từ chối một bản lược đồ cũ vẫn phải được). `nhan` thấy `KHUON_MOI`; duyệt lại = bản mới.
+    Chưa có bản ⇒ `KhongCoBan`; bản mới nhất đã là `TU_CHOI` ⇒ `DaTuChoi`."""
+    actor = _actor(actor)
+    if not isinstance(van_tay, str) or not _MA_VAN_TAY.fullmatch(van_tay):
+        raise LoLa("van_tay ⛔ phải sha256 hex thường 64 ký tự")
+    cu = _doc_moi_nhat(conn, [van_tay]).get(van_tay)
+    if cu is None:
+        raise KhongCoBan(f"⛔ vân tay {van_tay[:12]}… chưa có bản ánh xạ nào")
+    if cu["ban"].get("trang_thai") == "TU_CHOI":
+        raise DaTuChoi(f"bản mới nhất của vân tay {van_tay[:12]}… đã là TU_CHOI")
+    moi = {**cu["ban"], "trang_thai": "TU_CHOI"}
+    return chc.nap(conn, K.TIEN_TO_BANG_CAU_HINH + van_tay, [("ban", moi)], nguon="lo_repo.tu_choi_ban:TU_CHOI", actor=actor).phien_ban
 
 
 def _doc_moi_nhat(conn, van_tay: Sequence[str] | None) -> dict[str, dict[str, Any]]:

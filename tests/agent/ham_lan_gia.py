@@ -8,7 +8,7 @@
 Tệp "gốc" của fixture = tệp bank mà MỌI tên cột RI bị thêm tiền tố `G:` (⛔ nhận họ bằng vân tay RI ⇒ `KHUON_MOI`/`DA_DUYET`).
 Chữ ký giả (khớp bảng luật chung):
   nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict
-  chuan_hoa(noi_dung: bytes, ban: dict) -> tuple[str, dict]
+  chuan_hoa(noi_dung: bytes, ban: dict, ky: str | None = None) -> tuple[str, dict]        (4A1: `ky` thêm, tuỳ chọn)
   de_xuat(noi_dung: bytes, ten: str, ky: str, ncc) -> dict
 """
 from __future__ import annotations
@@ -53,10 +53,11 @@ def ban_cho(van_tay: str, ho: str = "bank", hang_tieu_de: int = 3) -> dict:
     """Bản K1 (khoá = `khuon_anh_xa.KHOA_BAN`) ánh xạ `G:<tên RI>` → `<tên RI>` bằng phép CHON — để bài `--anh-xa`."""
     cot = [{"ri": c, "phep": "CHON", "goc": TIEN_TO + c, "thu_tu": None, "gia_tri": None, "bang_tra": None}
            for c in rt.LUOC_DO[ho]]
-    return {"phien_ban_luoc_do": 1, "ho": HO_K1.get(ho, ho), "hang_tieu_de": hang_tieu_de, "van_tay_khuon": van_tay,
+    return {"phien_ban_luoc_do": 2, "ho": HO_K1.get(ho, ho), "hang_tieu_de": hang_tieu_de, "van_tay_khuon": van_tay,
             "ten_cot_goc": [TIEN_TO + c for c in rt.LUOC_DO[ho]], "cot": cot, "quy_tac_dau": "SD-1",
             "cot_no": TIEN_TO + "PS Nợ", "cot_co": TIEN_TO + "PS Có", "cot_tien_co_dau": None, "bo": [],
-            "ly_do": {c: "bản thử (GIẢ)" for c in rt.LUOC_DO[ho]}, "do_tin": 1.0, "nguon_de_xuat": "GIA"}
+            "ly_do": {c: "bản thử (GIẢ)" for c in rt.LUOC_DO[ho]}, "do_tin": 1.0, "nguon_de_xuat": "GIA",
+            "dang_so_tien": {TIEN_TO + "PS Nợ": "US", TIEN_TO + "PS Có": "US"}}
 
 
 def van_tay_goc(noi_dung: bytes) -> str | None:
@@ -84,7 +85,7 @@ def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
 
 def lam_chuan_hoa(ket: str = "XANH", luat: tuple[str, ...] = ()):
     """Dựng hàm `chuan_hoa` giả. `ket="DO"` ⇒ trả đối chiếu ĐỎ mang `luat` (để bài canh nhánh ĐỎ)."""
-    def chuan_hoa(noi_dung: bytes, ban: dict) -> tuple[str, dict]:
+    def chuan_hoa(noi_dung: bytes, ban: dict, ky: str | None = None) -> tuple[str, dict]:
         rows = _hang_dau(noi_dung)
         i = ban["hang_tieu_de"] - 1
         td = [c.strip() for c in rows[i]]

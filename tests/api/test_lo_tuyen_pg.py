@@ -127,7 +127,8 @@ def _tep_moi_moi_bai():
 
 def ban_cho(nd: bytes, **sua):
     vt = _van_tay(nd)
-    b = {"phien_ban_luoc_do": 1, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt, "ten_cot_goc": ["Ngay", "No", "Co"],
+    b = {"phien_ban_luoc_do": 2, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt, "ten_cot_goc": ["Ngay", "No", "Co"],
+         "dang_so_tien": {"No": "US", "Co": "US"},
          "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Ngay", "thu_tu": "DM"}], "quy_tac_dau": "SD-1",
          "cot_no": "No", "cot_co": "Co", "cot_tien_co_dau": None, "bo": [], "ly_do": {"Ngày chứng từ": "một câu"},
          "do_tin": {"Ngày chứng từ": 0.9}, "nguon_de_xuat": "thu", "trang_thai": "DE_XUAT"}

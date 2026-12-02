@@ -50,7 +50,7 @@ sys.path.insert(0, str(GOC / "tools"))
 import chay_ri_thang as crt  # noqa: E402
 import ri_thang as rt  # noqa: E402
 from fls.nap_csv import khuon_anh_xa as k  # noqa: E402
-from fls.nap_csv.khai_ho import HO as HO_HOP_LE  # noqa: E402   # (bank, p100, h1000, plt) — họ của `ho_goi_y` (≠ `lo_repo.HO` dùng `fps`)
+from fls.agent.hop_dong_4a import HO_4A as HO_HOP_LE  # noqa: E402   # 7 họ (bank · cash · p100 · pe · pi · h1000 · plt) — họ của `ho_goi_y` (≠ `lo_repo.HO` dùng `fps`)
 
 THU_MUC_RI = "ri_chuan_hoa"
 HO_CHO_THIEU_CLI = "h1000,plt"          # quyết chủ D3 — CHỈ do CLI này bật (mặc định của `chay_ri_thang` giữ R0)
@@ -66,7 +66,7 @@ class LoiLo(RuntimeError):
 class HamLan:
     """Ba hàm làn A/B — chữ ký theo bảng luật chung `LAT-0212-luat-chung.md`:
        nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict
-       chuan_hoa(noi_dung: bytes, ban: dict) -> tuple[str, dict]
+       chuan_hoa(noi_dung: bytes, ban: dict, ky: str | None = None) -> tuple[str, dict]      (4A1: `ky` thêm, tuỳ chọn)
        de_xuat(noi_dung: bytes, ten: str, ky: str, ncc) -> dict"""
     nhan: Callable[..., dict]
     chuan_hoa: Callable[..., tuple[str, dict]]
@@ -157,7 +157,7 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
     `chuan_hoa_ca=False` (bước `de_xuat` của Job) ⇒ chỉ nhận + đề xuất; ⛔ chép RI · ⛔ chuẩn hoá.
     `goi_de_xuat=False` (bước `chay` của Job) ⇒ tệp KHUON_MOI chỉ được GHI TÊN (`khuon_moi`) — ⛔ gọi `de_xuat` (tốn tiền khi THẬT, vô ích
     vì bước `chay` dừng ở «chờ duyệt»).
-    `ho_goi_y` (WO-431) = `{tên tệp: họ chủ chọn | None}`, họ theo `khai_ho.HO` (bank · p100 · h1000 · plt):
+    `ho_goi_y` (WO-431) = `{tên tệp: họ chủ chọn | None}`, họ theo `hop_dong_4a.HO_4A` (7 họ):
       · gợi ý ⛔ thuộc `HO` ⇒ tệp ĐỎ `R-HO-02`;
       · tệp nhận `RI_KHOP` mà họ KHÁC gợi ý ⇒ tệp ĐỎ `R-HO-01: chủ chọn <họ> · tiêu đề khớp RI <họ>` (⛔ đi tiếp như RI);
       · tệp `KHUON_MOI` có gợi ý ⇒ `de_xuat(…, ho=<gợi ý>)` (CHỈ truyền `ho` khi CÓ gợi ý — `None` ⇒ hành vi cũ)."""
@@ -196,7 +196,7 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
             if ban is None:
                 kq.do.append(f"`{ten}`: DA_DUYET nhưng ⛔ có bản ánh xạ cho vân tay `{n.get('van_tay_khuon')}` (R-ANHXA-03)")
                 continue
-            csv_ri, dc = ham.chuan_hoa(nd, ban)
+            csv_ri, dc = ham.chuan_hoa(nd, ban, ky=ky)          # 4A1: `ky` chỉ để thay `{KY}` ở cột `Kỳ lương` (H1000, A1-10)
             kq.doi_chieu[ten] = dc
             if (dc or {}).get("ket") != "XANH":
                 luat = (dc or {}).get("luat") or ["⛔ nêu luật"]
