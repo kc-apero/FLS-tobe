@@ -268,13 +268,26 @@ def test_A2_05_PILine_khong_co_thi_AB_den_AF_trong():
 
 # ───────────────────────────── A2-06 LE + AK · A2-10 R-A2-LE ─────────────────────────────
 def test_A2_06_LE_tach_phap_nhan_AK_true_khi_trung():
-    r = g.ri(bank=[g.tien("FTL1", co=10)], p100=[g.pm("PML-1", "FTL1", 10, pn="LE-TEST - Ten ngan - Y")])
+    r = g.ri(bank=[g.tien("FTL1", co=10)], p100=[g.pm("PML-1", "FTL1", 10, pn="LETEST - Ten ngan - Y")])
     h = hang(chay(r))
-    assert (h["AG"], h["AH"], h["AI"], h["AJ"], h["AK"]) == ("LE-TEST", "LE-TEST", "Ten ngan", "Y", "TRUE")
+    assert (h["AG"], h["AH"], h["AI"], h["AJ"], h["AK"]) == ("LETEST", "LETEST", "Ten", "ngan", "TRUE")      # SPLIT mặc định: MỖI ký tự của " - " là dấu tách
+
+
+def test_A2_06_SPLIT_Sheets_tach_theo_TUNG_ky_tu_dau_tach_gach_noi_cung_tach():     # ĐO 02/12: 26 ô AI/AJ lệch nếu tách đúng chuỗi " - "
+    assert a2._split_sheets("LE1 - Foo-Bar - Z", " - ") == ["LE1", "Foo", "Bar", "Z"]
+    assert a2._split_sheets("  A -- B ", " - ") == ["A", "B"]                          # dấu liền nhau gộp một · rỗng bỏ
+    r = g.ri(bank=[g.tien("FTL4", co=10)], p100=[g.pm("PML-4", "FTL4", 10, pn="LETEST - Foo-Bar - Z")])
+    h = hang(chay(r))
+    assert (h["AH"], h["AI"], h["AJ"]) == ("LETEST", "Foo", "Bar")                  # AH:AJ = 3 mảnh đầu, ⛔ dồn phần dư
+
+
+def test_A2_06_AK_chi_co_khi_dong_da_co_phap_nhan_tra_AS_IS_do_02_12():
+    kq = chay(g.ri(bank=[g.tien("FTL5", co=10)]))                                   # không PM ⇒ AH rỗng ⇒ AK ⛔ FALSE
+    assert hang(kq)["AG"] == g.LE and hang(kq)["AH"] is None and hang(kq)["AK"] is None
 
 
 def test_A2_06_AK_false_khi_LE_theo_TK_khac_phap_nhan_tra():
-    r = g.ri(bank=[g.tien("FTL2", co=10)], p100=[g.pm("PML-2", "FTL2", 10, pn="LE-KHAC - Z - W")])
+    r = g.ri(bank=[g.tien("FTL2", co=10)], p100=[g.pm("PML-2", "FTL2", 10, pn="LEKHAC - Z - W")])
     assert hang(chay(r))["AK"] == "FALSE"
 
 
@@ -346,7 +359,7 @@ def test_A2_07_dong_bank_la_dong_ITL_nhan_tu_H1000_theo_So_CT():
     kq = chay(_h_ri(extra=alloc))
     assert len(kq["l1"]) == 1                                            # ⛔ đếm hai lần: H1000 KHÔNG thành thêm dòng L1
     h = hang(kq)
-    assert (h["S"], h["T"], h["AG"]) == ("NIS", "C-TONG", g.LE.replace("LE-TEST", "LE-TEST"))
+    assert (h["S"], h["T"], h["AG"]) == ("NIS", "C-TONG", "LETEST")
     assert kq["l1_nguon"][0]["S"] == "H1000" and kq["l1_nguon"][0]["T"] == "H1000"
     assert kq["hang_cho"] == [] and kq["dem"]["luat"].get("R-A2-H1000-SIGMA", 0) == 0
     assert kq["dem"]["h1000_dong_tong_khop"] == 1

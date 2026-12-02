@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Dựng RI GIẢ cho bài `a2_itl_raw` — ĐÚNG hợp đồng `fls.agent.hop_dong_4a.RI_*` (làn 4A1 đang dựng RI thật).
 
-⛔ Dữ liệu BỊA rõ ràng (`FAKE`, `HD-TEST`, `LE-TEST`): ⛔ giá trị thật · số TK · tên người · Số CT thật (WO-449 §6 · C-04).
+⛔ Dữ liệu BỊA rõ ràng (`FAKE`, `HD-TEST`, `LETEST`): ⛔ giá trị thật · số TK · tên người · Số CT thật (WO-449 §6 · C-04).
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from fls.agent import hop_dong_4a as hd
 
 SRC = "R | FAKE1_VND"
 SRC2 = "R | FAKE2_USD"
-LE = "LE-TEST"
+LE = "LETEST"
 PHAP_NHAN = f"{LE} - FAKE - X"
 
 

@@ -118,4 +118,4 @@ def test_parity_cot_ngoai_S_T_khai_KHONG_DO_DUOC_ro_rang(tu_anh):
 def test_parity_AK_AL_cua_L1_dung_cong_thuc_AS_IS(tu_anh):
     _l1, _pm, kq = tu_anh
     assert [h["AL"] for h in kq["l1"][:3]] == ["1", "2", "3"]                  # `AL` = ROW()−ROW(AG5)+1 khi AG ≠ rỗng
-    assert len(kq["l1"]) == MONG_SO_DONG and all(h["AG"] == "LE-TEST" for h in kq["l1"])
+    assert len(kq["l1"]) == MONG_SO_DONG and all(h["AG"] == g.LE for h in kq["l1"])

@@ -371,16 +371,21 @@ def _payee_va_pi(h, ng, p, pe_payee, pi_hang, khoa, khac) -> None:
             h[c], ng[c] = _c(pi_hang[pi_line].get(cot)), "RI"
 
 
+def _split_sheets(van: str, delim: str) -> list[str]:
+    """`SPLIT(van, delim)` của Google Sheets với mặc định `split_by_each = TRUE` · `remove_empty_text = TRUE`: MỖI KÝ TỰ của `delim` là một
+    dấu tách (`" - "` ⇒ tách ở mọi khoảng trắng VÀ mọi gạch nối, dấu liền nhau gộp một). ⚠ ĐO 02/12 trên sổ RAW kỳ 2026-09: tách đúng
+    chuỗi `" - "` lệch AS-IS ở 26 ô `AI`/`AJ`; tách theo từng ký tự thì 0 (xem `tools/do_a2_voi_raw.py`)."""
+    return [t for t in re.split("[" + re.escape(delim) + "]+", van) if t]
+
+
 def _le_phan_nhan(h, ng) -> None:
     """A2-06 `AH:AJ` = tách `Pháp nhân thanh toán` theo `" - "` · `AK` = (AG = AH)."""
     le, pn = h["AG"], h["L"]
     if pn is not None:
-        mang = pn.split(" - ")
-        mang = mang[:2] + [" - ".join(mang[2:])] if len(mang) > 3 else mang
-        for c, v in zip(("AH", "AI", "AJ"), mang):
-            h[c], ng[c] = v.strip() or None, "ENGINE"
-    if le is not None:                                      # AG ⛔ tra được ⇒ AK ⛔ xác định (AS-IS `#N/A`)
-        h["AK"], ng["AK"] = "TRUE" if le == (h["AH"] or "") else "FALSE", "ENGINE"
+        for c, v in zip(("AH", "AI", "AJ"), _split_sheets(pn, " - ")):       # mảnh thứ i ⇒ ô thứ i (⛔ dồn phần dư vào AJ)
+            h[c], ng[c] = v, "ENGINE"
+    if le is not None and h["AH"] is not None:             # AS-IS đo 02/12: AK chỉ có giá trị ở dòng ĐÃ có pháp nhân trả (AH); ⛔ FALSE cho dòng ⛔ PM
+        h["AK"], ng["AK"] = "TRUE" if le == h["AH"] else "FALSE", "ENGINE"
 
 
 def classifying_khoi(l1_hang: Mapping[str, Any], nguon_hang: Mapping[str, str]) -> dict[str, str | None]:
