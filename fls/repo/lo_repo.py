@@ -24,6 +24,7 @@ import json
 import re
 from typing import Any, Mapping, Sequence
 
+from fls.nap_csv import khai_ho
 from fls.nap_csv import khuon_anh_xa as K
 from fls.repo import cau_hinh_repo as chc
 
@@ -34,6 +35,10 @@ _MA_VAN_TAY = re.compile(r"[0-9a-f]{64}")
 HO = ("bank", "p100", "fps", "h1000", "plt")
 #: Họ mà RI có hai cột PS Nợ / PS Có ⇒ bắt buộc có quy tắc dấu (`chuan_hoa.HO_PS`).
 HO_CO_PS_NO_CO = ("bank", "h1000")
+#: Họ CHỦ CHỌN khi tải/đổi (`khai_ho.HO` = `bank · p100 · h1000 · plt`); `None` = "để máy đoán". ⛔ `fps` (bí danh chỉ ở bản ánh xạ).
+HO_GOI_Y = khai_ho.HO
+#: Sự kiện KHÔNG đổi trạng thái lô (trạng thái = sự kiện MỚI NHẤT trừ các loại này): `DOI_HO` (WO-431) chỉ là ghi chú của người.
+SU_KIEN_KHONG_DOI_TRANG_THAI = ("DOI_HO",)
 #: Trần tên tệp (ký tự) — `fls_lo_tep.ten`. Tên dài hơn là rác hoặc tấn công, ⛔ cắt im lặng.
 TEN_TOI_DA = 255
 #: Số lô tối đa một lần liệt kê (mới → cũ). Màn chỉ cần các lô gần đây.
@@ -69,6 +74,14 @@ def _ky(ky: Any) -> str:
     if not isinstance(ky, str) or not _MA_KY.fullmatch(ky):
         raise LoLa(f"ky={ky!r} ⛔ phải yyyymm (tháng 01–12), chuỗi 6 chữ số")
     return ky
+
+
+def _ho_goi_y(ho: Any) -> str | None:
+    if ho is None:
+        return None
+    if not isinstance(ho, str) or ho not in HO_GOI_Y:
+        raise LoLa(f"ho_goi_y={ho!r} ⛔ thuộc {list(HO_GOI_Y)} (hoặc None = để máy đoán)")
+    return ho
 
 
 def _ten(ten: Any) -> str:
@@ -154,18 +167,19 @@ def tao_lo(conn, ky: str, *, actor: str) -> int:
     return lo_id
 
 
-def them_tep(conn, lo_id: int, vai: str, ten: str, noi_dung: bytes, *, actor: str) -> int:
+def them_tep(conn, lo_id: int, vai: str, ten: str, noi_dung: bytes, *, actor: str, ho_goi_y: str | None = None) -> int:
     """Thêm MỘT tệp vào lô ⇒ `tep_id` *(chữ ký CHỐT với orchestrator/làn D — ⛔ đổi)*. `sha256` + `kich_thuoc` tính TRONG hàm
     (đọc lại bằng `doc_lo`). `vai = goc` ⇒ GHI KÈM sự kiện `TAI_TEP` (CÙNG giao dịch); vai `ri`/`ra` do Job ghi — sự kiện của Job
     do Job tự thêm (`them_su_kien`). Cùng nội dung đã có trong cùng vai của lô ⇒ `TepTrung` (mang `tep_id` đã có)."""
-    return them_tep_ct(conn, lo_id, vai, ten, noi_dung, actor=actor)["tep_id"]
+    return them_tep_ct(conn, lo_id, vai, ten, noi_dung, actor=actor, ho_goi_y=ho_goi_y)["tep_id"]
 
 
-def them_tep_ct(conn, lo_id: int, vai: str, ten: str, noi_dung: bytes, *, actor: str) -> dict[str, Any]:
+def them_tep_ct(conn, lo_id: int, vai: str, ten: str, noi_dung: bytes, *, actor: str,
+                ho_goi_y: str | None = None) -> dict[str, Any]:
     """Như `them_tep` nhưng trả `{tep_id, sha256, kich_thuoc, ten, vai}` — cho cửa API (cần sha/cỡ để trả người tải)."""
     if vai not in K.VAI_TEP:
         raise LoLa(f"vai={vai!r} ⛔ thuộc {list(K.VAI_TEP)}")
-    ten, actor = _ten(ten), _actor(actor)
+    ten, actor, ho_goi_y = _ten(ten), _actor(actor), _ho_goi_y(ho_goi_y)
     if not isinstance(noi_dung, (bytes, bytearray, memoryview)) or len(noi_dung) == 0:
         raise LoLa("noi_dung phải là bytes KHÔNG rỗng (tệp 0 byte ⛔ phải một tệp)")
     nd = bytes(noi_dung)
@@ -183,7 +197,7 @@ def them_tep_ct(conn, lo_id: int, vai: str, ten: str, noi_dung: bytes, *, actor:
             (lo_id, vai, ten, sha, len(nd), nd, actor))
         tep_id = int(cur.fetchone()[0])
         if vai == "goc":
-            _sk(cur, lo_id, "TAI_TEP", actor, {"tep_id": tep_id, "ten": ten, "sha256": sha, "kich_thuoc": len(nd)})
+            _sk(cur, lo_id, "TAI_TEP", actor, {"tep_id": tep_id, "ten": ten, "sha256": sha, "kich_thuoc": len(nd), "ho_goi_y": ho_goi_y})
     return {"tep_id": tep_id, "sha256": sha, "kich_thuoc": len(nd), "ten": ten, "vai": vai}
 
 
@@ -207,11 +221,23 @@ def them_su_kien(conn, lo_id: int, loai: str, chi_tiet: Mapping[str, Any] | None
 
 def _trang_thai(su_kien: Sequence[Mapping[str, Any]]) -> tuple[str | None, str | None]:
     """`(trang_thai, buoc_loi)` — dòng MỚI NHẤT. `buoc_loi` chỉ khi trạng thái là `LOI`."""
+    # ⭐ WO-431: `DOI_HO` ⛔ phải trạng thái (đổi họ SAU `XONG` mà lô thành "DOI_HO" thì mất nút/hết hạn sai).
+    su_kien = [x for x in su_kien if x["loai"] not in SU_KIEN_KHONG_DOI_TRANG_THAI]
     if not su_kien:
         return None, None
     cuoi = su_kien[-1]
     buoc = (cuoi.get("chi_tiet") or {}).get("buoc") if cuoi["loai"] == "LOI" else None
     return cuoi["loai"], buoc
+
+
+def _ho_goi_y_tu_su_kien(sk: Sequence[Mapping[str, Any]]) -> dict[int, str | None]:
+    """Gợi ý họ HIỆN HÀNH theo tệp: `TAI_TEP.ho_goi_y` rồi `DOI_HO` (theo `sk_id` — sự kiện đến SAU thắng)."""
+    ho: dict[int, str | None] = {}
+    for x in sorted(sk, key=lambda e: e["sk_id"]):
+        ct = x["chi_tiet"] or {}
+        if x["loai"] in ("TAI_TEP", "DOI_HO") and isinstance(ct.get("tep_id"), int):
+            ho[ct["tep_id"]] = ct.get("ho_goi_y")
+    return ho
 
 
 def doc_lo(conn, lo_id: int) -> dict[str, Any]:
@@ -228,6 +254,10 @@ def doc_lo(conn, lo_id: int) -> dict[str, Any]:
         cur.execute("SELECT sk_id, loai, chi_tiet, actor, luc FROM fls_lo_su_kien WHERE lo_id = %s ORDER BY sk_id", (lo_id,))
         sk = [{"sk_id": int(a), "loai": b, "chi_tiet": c, "actor": d, "luc": e} for a, b, c, d, e in cur.fetchall()]
     tt, buoc = _trang_thai(sk)
+    ho = _ho_goi_y_tu_su_kien(sk)
+    for t in tep:
+        if t["vai"] == "goc":
+            t["ho_goi_y"] = ho.get(t["tep_id"])
     # ⭐ `ban_de_xuat` *(chữ ký CHỐT)*: bản MỚI NHẤT còn ở trạng thái `DE_XUAT` của mọi vân tay mà sự kiện của lô NÊU
     #   (`chi_tiet.van_tay` | `chi_tiet.van_tay_khuon` | `chi_tiet.van_tay_s[]` — Job `de_xuat` ghi `DE_XUAT_XONG` kèm vân tay).
     vts: list[str] = []
@@ -252,8 +282,8 @@ def ds_lo(conn, gioi_han: int = GIOI_HAN_DS) -> list[dict[str, Any]]:
         cur.execute(
             "SELECT l.lo_id, l.ky, l.actor, l.luc, "
             "  (SELECT count(*) FROM fls_lo_tep t WHERE t.lo_id = l.lo_id AND t.vai = 'goc'), "
-            "  (SELECT s.loai FROM fls_lo_su_kien s WHERE s.lo_id = l.lo_id ORDER BY s.sk_id DESC LIMIT 1) "
-            "FROM fls_lo l ORDER BY l.luc DESC, l.lo_id DESC LIMIT %s", (gioi_han,))
+            "  (SELECT s.loai FROM fls_lo_su_kien s WHERE s.lo_id = l.lo_id AND s.loai <> ALL(%s) ORDER BY s.sk_id DESC LIMIT 1) "
+            "FROM fls_lo l ORDER BY l.luc DESC, l.lo_id DESC LIMIT %s", (list(SU_KIEN_KHONG_DOI_TRANG_THAI), gioi_han))
         return [{"lo_id": int(a), "ky": b, "actor": c, "luc": d, "so_tep": int(e), "trang_thai": f}
                 for a, b, c, d, e, f in cur.fetchall()]
 
@@ -325,3 +355,28 @@ def ban_moi_nhat(conn, van_tay: Sequence[str]) -> dict[str, dict[str, Any]]:
 def ban_da_duyet(conn) -> dict[str, dict[str, Any]]:
     """`{van_tay: ban}` — chỉ vân tay mà phiên bản MỚI NHẤT là `DA_DUYET` (đầu vào `nhan_khuon.nhan(…, ban_da_duyet)`)."""
     return {vt: x["ban"] for vt, x in _doc_moi_nhat(conn, None).items() if x["ban"].get("trang_thai") == "DA_DUYET"}
+
+
+# ══ WO-431 · chọn HỌ khi tải · đổi họ ══════════════════════════════════════════════════════════════════════════════
+def ho_goi_y_cua_lo(conn, lo_id: int) -> dict[int, str | None]:
+    """`{tep_id: họ|None}` cho MỌI tệp `vai = goc` của lô *(chữ ký CHỐT WO-431 — làn D đọc để gọi `de_xuat(..., ho=)`)*.
+    `None` = để máy đoán. Gợi ý hiện hành = `TAI_TEP` rồi `DOI_HO` mới nhất theo `sk_id`. Lô ⛔ có ⇒ `KhongCoLo`."""
+    with conn.cursor() as cur:
+        _co_lo(cur, lo_id)
+        cur.execute("SELECT tep_id FROM fls_lo_tep WHERE lo_id = %s AND vai = 'goc' ORDER BY tep_id", (lo_id,))
+        goc = [int(r[0]) for r in cur.fetchall()]
+        cur.execute("SELECT sk_id, loai, chi_tiet FROM fls_lo_su_kien WHERE lo_id = %s AND loai IN ('TAI_TEP','DOI_HO') "
+                    "ORDER BY sk_id", (lo_id,))
+        ho = _ho_goi_y_tu_su_kien([{"sk_id": a, "loai": b, "chi_tiet": c} for a, b, c in cur.fetchall()])
+    return {t: ho.get(t) for t in goc}
+
+
+def doi_ho(conn, lo_id: int, tep_id: int, ho_goi_y: str | None, *, actor: str) -> int:
+    """Đổi gợi ý họ của MỘT tệp gốc ⇒ `sk_id` của sự kiện `DOI_HO {tep_id, ho_goi_y}` (chỉ-thêm; ⛔ đổi trạng thái lô)."""
+    ho_goi_y, actor = _ho_goi_y(ho_goi_y), _actor(actor)
+    with conn.transaction(), conn.cursor() as cur:
+        _co_lo(cur, lo_id)
+        cur.execute("SELECT 1 FROM fls_lo_tep WHERE tep_id = %s AND lo_id = %s AND vai = 'goc'", (tep_id, lo_id))
+        if cur.fetchone() is None:
+            raise KhongCoLo(f"⛔ không có tệp GỐC tep_id={tep_id} trong lô lo_id={lo_id}")
+        return _sk(cur, lo_id, "DOI_HO", actor, {"tep_id": tep_id, "ho_goi_y": ho_goi_y})

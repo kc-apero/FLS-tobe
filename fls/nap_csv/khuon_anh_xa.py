@@ -51,8 +51,9 @@ KET_NHAN = ("RI_KHOP", "DA_DUYET", "KHUON_MOI", "DO")
 # ───────────────────────────── K4 · lô ─────────────────────────────
 #: Vai của một tệp trong `fls_lo_tep`: tệp người tải · RI do mã chuẩn hoá · đầu ra của lượt chạy.
 VAI_TEP = ("goc", "ri", "ra")
-#: Sự kiện lô (chỉ-thêm, theo thứ tự thời gian). `LOI` mang `buoc` + `luat`.
-SU_KIEN_LO = ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI")
+#: Sự kiện lô (chỉ-thêm, theo thứ tự thời gian). `LOI` mang `buoc` + `luat`. `DOI_HO` (WO-431, làn C thêm 02/12) mang `{tep_id, ho_goi_y}`
+#: và ⛔ phải TRẠNG THÁI của lô — trạng thái = sự kiện MỚI NHẤT ⛔ phải `DOI_HO` (`lo_repo.SU_KIEN_KHONG_DOI_TRANG_THAI`).
+SU_KIEN_LO = ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI", "DOI_HO")
 #: Chế độ của Cloud Run Job `fls-staging-lo`.
 BUOC_JOB = ("de_xuat", "chay")
 #: Trần thân yêu cầu của tuyến tải tệp (byte) — CẢ cổng `/login` lẫn cửa (mặc định 1 MiB · 64 KiB giữ nguyên ở tuyến khác).

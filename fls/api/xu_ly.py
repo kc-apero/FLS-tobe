@@ -1420,9 +1420,10 @@ def _bay_gio():
 
 def _het_han(d: dict[str, Any]) -> tuple[bool, int | None]:
     """`(quá hạn?, tuổi phút)` của dòng sự kiện CUỐI khi trạng thái là `CHO_*`/`CHAY`; trạng thái khác ⇒ `(False, None)`."""
-    if d["trang_thai"] not in _DANG_CHO or not d["su_kien"]:
+    sk = [x for x in d["su_kien"] if x["loai"] not in lor.SU_KIEN_KHONG_DOI_TRANG_THAI]      # WO-431: `DOI_HO` ⛔ làm mới tuổi
+    if d["trang_thai"] not in _DANG_CHO or not sk:
         return False, None
-    tuoi = (_bay_gio() - d["su_kien"][-1]["luc"]).total_seconds() / 60
+    tuoi = (_bay_gio() - sk[-1]["luc"]).total_seconds() / 60
     return tuoi > HAN_JOB_PHUT, int(tuoi)
 
 
