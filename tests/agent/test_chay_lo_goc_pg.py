@@ -74,7 +74,7 @@ def _lo_hai_tep(c) -> int:
     duyệt khuôn ⇒ bài sau thấy `DA_DUYET` (rò trạng thái giữa các bài — đo khi viết bài)."""
     goc, fps = _goc_va_fps(SO_BANK, "Ghi chú " + uuid.uuid4().hex[:12])
     lo = L.tao_lo(c, "202609", actor="thu")
-    L.them_tep(c, lo, "goc", "bank_goc.csv", goc, actor="thu")
+    L.them_tep(c, lo, "goc", "bank_goc.csv", goc, actor="thu", ho_goi_y="bank")   # 4A1: bank ≡ cash trùng tiêu đề ⇒ máy ⛔ chắc (R-HO-02) — người CHỌN họ khi tải
     L.them_tep(c, lo, "goc", "fps.csv", fps, actor="thu")
     return lo
 
@@ -201,13 +201,13 @@ def test_de_xuat_that_tep_giua_h1000_quy_tac_dau_None_2_ban_luu_1_do(moi_truong,
     lo = L.tao_lo(c, "202609", actor="thu")
     for ten in ("a_bank.csv", "b_hr.csv", "c_cash.csv"):
         goc, _ = _goc_va_fps(SO_BANK, "Ghi chú " + uuid.uuid4().hex[:12])
-        L.them_tep(c, lo, "goc", ten, goc, actor="thu")
+        L.them_tep(c, lo, "goc", ten, goc, actor="thu", ho_goi_y="bank")           # 4A1: bank ≡ cash ⇒ người chọn họ khi tải (⛔ máy đoán)
     from fls.nap_csv.chuan_hoa import chuan_hoa
     from fls.nap_csv.de_xuat_anh_xa import de_xuat
     from fls.nap_csv.nhan_khuon import nhan
 
-    def de_xuat_hr(nd, ten, ky, ncc):
-        b = de_xuat(nd, ten, ky, ncc)
+    def de_xuat_hr(nd, ten, ky, ncc, **kw):
+        b = de_xuat(nd, ten, ky, ncc, **kw)
         if ten == "b_hr.csv":
             b["quy_tac_dau"] = None
         return b
@@ -297,10 +297,14 @@ def test_WO431_R_HO_01_tren_kho_that_RI_p100_chu_chon_bank(moi_truong, monkeypat
     assert goi == [] and d["ban_de_xuat"] == []                       # ⛔ đi tiếp như RI, ⛔ đề xuất
 
 
-def test_WO431_khong_goi_y_giu_hanh_vi_cu_khong_truyen_ho(moi_truong, monkeypatch, capsys):
+def test_WO431_khong_goi_y_khong_truyen_ho_va_bank_hoa_cash_thi_R_HO_02_do_khong_luu_ban_doan(moi_truong, monkeypatch, capsys):
+    """4A1 (A1-01): ⛔ gợi ý ⇒ `de_xuat` KHÔNG nhận `ho` (máy chấm điểm). Tiêu đề bank ≡ tiêu đề cash (đo SA 02/12) ⇒ hoà ⇒ tệp ĐỎ `R-HO-02`
+    (⛔ MẶC ĐỊNH bank, ⛔ lưu bản đoán) — trước 4A1 (chưa có họ cash) bài này kỳ vọng exit 0."""
     c = moi_truong
     lo = _lo_mot_tep_bank(c)
     goi: list = []
     _ham_that(monkeypatch, goi)
-    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0
+    assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 2
     assert goi == [("so-chi-pm.csv", {})]
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "LOI" and "R-HO-02" in d["su_kien"][-1]["chi_tiet"]["luat"] and d["ban_de_xuat"] == []
