@@ -802,10 +802,9 @@ def _phep_ma(b: BatThuong) -> str:
     return PHEP_MAC_DINH.get(b.ma) or b.phep_goi_y or "DUA_HANG_CHO"
 
 
-def _hoi_mo_hinh(ctx: Ctx, ncc, ma_mo_hinh: str, ds: list[BatThuong], che_do: str | None) -> tuple[dict[int, dict], bool]:
-    """→ ({chỉ số: {phep, ly_do}}, ok). Lỗi nhà cung cấp/che/JSON ⇒ ok=False (mã dùng phép mặc định; `ket` ĐỎ — Đ5)."""
+def _hoi_mo_hinh(ctx: Ctx, ncc, ma_mo_hinh: str, ds: list[BatThuong], che_do: str | None) -> dict[int, dict]:
+    """→ {chỉ số: {phep, ly_do}}. Lỗi nhà cung cấp/che/JSON ⇒ lô ấy KHÔNG có phép của mô hình (mã dùng phép mặc định) + `ctx.chua_do` ⇒ `ket` ĐỎ (Đ5)."""
     ra: dict[int, dict] = {}
-    ok = True
     for j in range(0, len(ds), LO_MO_HINH):
         lo = list(enumerate(ds[j:j + LO_MO_HINH], j))
         nd = {"bat_thuong": [{"id": f"x{i + 1}", "ma": b.ma, "khoi": b.khoi, "nguon": b.nguon_o, "goi_y_ma": _phep_ma(b)} for i, b in lo]}
@@ -821,13 +820,12 @@ def _hoi_mo_hinh(ctx: Ctx, ncc, ma_mo_hinh: str, ds: list[BatThuong], che_do: st
             kq = doc_json_tra_loi(van, "end_turn")
         except Exception as e:  # noqa: BLE001 — mọi lỗi nhà cung cấp/che/JSON ⇒ phép mặc định của MÃ + ĐỎ có tên
             ctx.chua_do.append(f"A4-11: lô mô hình {j // LO_MO_HINH + 1} lỗi `{type(e).__name__}` — dùng phép mặc định của mã")
-            ok = False
             continue
         for i, _b in lo:
             x = kq.get(f"x{i + 1}")
             if isinstance(x, dict):
                 ra[i] = {"phep": _s(x.get("phep")), "ly_do": _s(x.get("ly_do"))[:200]}
-    return ra, ok
+    return ra
 
 
 # ───────────────────────────── chạy các phép ─────────────────────────────
@@ -895,9 +893,9 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
     sua_duoc = [b for b in bt if b.ma in MA_SUA_DUOC and b.kg]
     ctx.dem["vong_toi_da"] = SO_VONG_TOI_DA
     ctx.dem["a4_goi_mo_hinh"] += 0
-    phep_mh, mh_ok = ({}, True)
+    phep_mh: dict[int, dict] = {}
     if ncc is not None and sua_duoc and tu_ap:
-        phep_mh, mh_ok = _hoi_mo_hinh(ctx, ncc, mo_hinh_a4, sua_duoc, che_do)
+        phep_mh = _hoi_mo_hinh(ctx, ncc, mo_hinh_a4, sua_duoc, che_do)
     da_ap: set[tuple] = set()
     chon: dict[tuple, dict] = {}
     for i, b in enumerate(sua_duoc):

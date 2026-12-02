@@ -161,6 +161,41 @@ def test_A4_01_doi_chieu_A1_rong_la_DO_mau_so_0_D3():
     assert kq["ket"] == "DO" and any("A4-01" in c for c in kq["chua_do"]) and kq["itl_adjust"]["hang"] == []
 
 
+def test_A4_01_chi_lech_SO_DONG_Sigma_van_khop_do():
+    """L1 có thêm một dòng 0đ: Σ khớp RI, chỉ số dòng lệch — vế `số dòng` phải tự đứng được (đột biến M01)."""
+    rows = sach()
+    them = g.dong_l1(3, no="0", co="0")
+    kq = chay(rows + [them], dc=g.a1(rows))
+    d = [b[kq["bat_thuong"]["cot"].index("chi_tiet")] for b in ma_cua(kq, "A4-01")]
+    assert d and all("số dòng L1 ≠ RI" in x for x in d), d
+
+
+def test_A4_01_chi_lech_SIGMA_CO_L1_RI_con_gốc_khop_RI_do():
+    """Gốc = RI (cùng khai Σ Có = 1) nhưng L1 có 3.500.000: chỉ vế `L1 ≠ RI` bắt (đột biến M02)."""
+    rows = sach()
+    dc = g.a1(rows)
+    dc["bank"]["sigma"].update(co_ri="1", co_mong="1")
+    kq = chay(rows, dc=dc)
+    d = [b[kq["bat_thuong"]["cot"].index("chi_tiet")] for b in ma_cua(kq, "A4-01")]
+    assert d == ["Σ Có L1 ≠ RI (lệch khác 0)"], d
+
+
+def test_A4_01_ITL_lech_L1_do_khi_builder_sai_vi_phep_doc_lai_doc_lap_M03(monkeypatch):
+    """Bộ dựng ITL (giả lập hỏng) đổi một ô `PS Có` ⇒ A4-01 phải bắt bằng phép ĐỌC LẠI lưới ITL, ⛔ tin builder."""
+    goc = s4.dung_itl
+
+    def hong(ctx, view):
+        gia, ngu = goc(ctx, view)
+        gia = [list(h) for h in gia]
+        gia[0][s4.COT_ITL.index("PS Có")] = "999"
+        return gia, ngu
+    monkeypatch.setattr(s4, "dung_itl", hong)
+    kq = chay(sach())
+    d = [b[kq["bat_thuong"]["cot"].index("chi_tiet")] for b in ma_cua(kq, "A4-01")]
+    assert d and any("L1 ≠ ITL_ADJUST" in x for x in d), d
+    assert kq["itl_adjust"]["hang"] == []
+
+
 def test_A4_01_theo_nhom_RI_lech_L1_do_co_ten_nhom():
     rows = sach()
     nhom = {f"R | TESTACC_1|VND|2026-09-01": {"n": 1, "no": "0", "co": "1000000"},
@@ -570,7 +605,7 @@ def test_bat_thuong_va_bao_cao_khong_chep_dien_giai_so_CT_Source():
     rows[0]["Diễn giải"] = "DG-bia-1 PM00099"
     kq = chay(rows, tu_ap=False)
     van = json.dumps(kq["bat_thuong"], ensure_ascii=False) + kq["bao_cao"]
-    for cam in ("DG-bia", "TEST-1", "TESTACC", "R | "):
+    for cam in ("DG-bia", "TEST", "R | "):                                   # `TEST` bắt cả dạng chuẩn hoá của Số CT (`canon_ref`)
         assert cam not in van, cam
 
 
