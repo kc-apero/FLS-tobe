@@ -791,8 +791,6 @@ def _buoc4(dg: _Dong, pm: Sequence[_Pm], nhan_hop_le: Mapping[str, Sequence[str]
     """R3.4: tiền RA (Có > 0, Nợ = 0) · cùng tiền tệ · số tiền khớp (dung sai ghép tay QĐ-ITL-63) · |ngày| ≤ 7 · ĐÚNG 1 ứng viên ⇒ gợi ý HD · CDT1 của PM."""
     if not (dg.co > 0 and dg.no == 0) or dg.ngay is None:
         return {}
-    if not any(p.ngay is not None for p in pm):                # chỉ mục PM ⛔ mang `Timestamp` ⇒ ⛔ đo được ngày
-        return {}
     tien = _tien_dong(dg)
     ds = dung_sai_ghep_tay({dg.cur}, tien)
     ung = [p for p in pm if p.cur == dg.cur and p.ngay is not None and abs(p.tien - tien) <= ds
