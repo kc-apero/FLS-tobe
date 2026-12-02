@@ -182,3 +182,5 @@ Cổng: `256 passed in 42.82s` (6 tệp làn + PG) + `3 tệp còn lại xanh` �
 
 GIẢ ĐỊNH 10 (chữ ký `doc_luat`) — **ĐÃ ĐO**: `fls/repo/luat_repo.py` ở `isp/4A3` khai `doc_luat(conn, khoi=None, trang_thai=None)`. `trang_thai=` gọi bằng từ khoá vẫn đúng ⇒ mã gọi giữ nguyên; thông báo lỗi chữ ký cập nhật theo chữ ký đo.
 Quét "làn chưa gộp" còn lại: `LAN_CHUA_GOP` ở `tools/chay_4a.py:207,218` (A2/A3 — bài đã được sửa) · `tools/chay_lo_goc.py:93,104,257` (làn A/B/C của WO-428, ngoài phạm vi 4A4).
+
+Bổ sung I.4: sau đổi `importlib`, bài `…dung_hai_tep_700…` vẫn ĐỎ trên nhánh THỬ vì nó không tiêm `luat_repo` mà trước đây dựa vào việc mô-đun VẮNG — nay `luat_repo` thật chạy với con trỏ giả (`ValueError: not enough values to unpack (expected 5, got 3)`). Sửa: bài tự khoá `sys.modules["fls.repo.luat_repo"] = None`. Nhánh THỬ cũng gộp `4A1` thử: XUNG ĐỘT ở `tests/web/test_luat_ky_hieu_man_hinh.py` ⇒ bỏ, ⛔ đo 4A1.
