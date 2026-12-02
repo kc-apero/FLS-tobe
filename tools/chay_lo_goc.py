@@ -308,17 +308,29 @@ def actor_job() -> str:
     return "job-lo:" + re.sub(r"[^A-Za-z0-9._-]", "_", os.environ.get("CLOUD_RUN_EXECUTION", "local"))[:60]
 
 
+def xoa_pgpass() -> None:
+    """`lo_job.sh` đặt `FLS_XOA_PGPASSFILE=1`: HAI kết nối đã mở ⇒ XOÁ tệp mật khẩu (cả hai vai) TRƯỚC khi chạy chuỗi agent —
+    tiến trình con/đọc tệp ⛔ tra được mật khẩu `fls_ghi` (bài học `CHUOI-R1-01`). Mặc định TẮT (chạy tay · bài thử)."""
+    if os.environ.get("FLS_XOA_PGPASSFILE") != "1":
+        return
+    p = os.environ.pop("PGPASSFILE", "")
+    if p:
+        with contextlib.suppress(OSError):
+            os.unlink(p)
+
+
 def chay_kho(a: argparse.Namespace) -> int:
     dsn_doc, dsn_ghi = os.environ.get("PG_DSN"), os.environ.get("PG_DSN_GHI")
     if not dsn_doc or not dsn_ghi:
         raise LoiLo("thiếu `PG_DSN` (vai đọc) hoặc `PG_DSN_GHI` (vai ghi) — ⛔ chạy gì trước khi biết ghi được (Đ5)")
     ham, repo = nap_ham(), nap_lo_repo()
     cn_doc, cn_ghi = mo_ket_noi(dsn_doc), mo_ket_noi(dsn_ghi)
+    xoa_pgpass()
     actor = actor_job()
     lo = repo.doc_lo(cn_doc, a.lo_id)
     if not lo:
         raise LoiLo(f"lô {a.lo_id} ⛔ tồn tại")
-    ky = lo["ky"]
+    ky = a.ky = lo["ky"]          # chế độ kho: kỳ là của LÔ (⛔ `--ky`)
     tep = []
     for t in lo.get("tep", []):
         if t["vai"] == "goc":

@@ -225,3 +225,168 @@ def test_khoa_openrouter_khong_lot_ra_dau_ra(lo_goc, tmp_path):
     # cờ mang khoá ⛔ tồn tại
     assert "--khoa" not in subprocess.run([sys.executable, str(GOC / "tools" / "chay_lo_goc.py"), "--help"],
                                           capture_output=True, text=True).stdout
+
+
+# ═════════════════════════ CHẾ ĐỘ KHO (`--lo-id N --buoc …`) — `lo_repo` GIẢ đúng chữ ký đã duyệt ═════════════════════════
+class LoRepoGia:
+    """Chữ ký do orchestrator DUYỆT 01/12 (làn C làm đúng): `fn(conn, …, *, actor)`; `doc_lo` trả `{"lo_id","ky","tep","su_kien",
+    "ban_de_xuat"}`. Bộ nhớ, ghi lại mọi lệnh gọi theo thứ tự."""
+
+    def __init__(self, ky=KY, tep_goc=(), ban_duyet=None, tra_pgpass=None):
+        self.ky, self.goc, self.ban = ky, list(tep_goc), dict(ban_duyet or {})
+        self.su_kien: list[tuple] = []
+        self.tep_ra: list[tuple] = []
+        self.ban_luu: list[dict] = []
+        self.pgpass_khi_doc = None
+        self.tra_pgpass = tra_pgpass
+
+    def doc_lo(self, conn, lo_id):
+        if self.tra_pgpass:
+            self.pgpass_khi_doc = os.path.exists(self.tra_pgpass)
+        if lo_id != 1:
+            return None
+        return {"lo_id": 1, "ky": self.ky, "ban_de_xuat": [], "su_kien": [],
+                "tep": [{"tep_id": i, "vai": "goc", "ten": t, "sha256": "x"} for i, (t, _) in enumerate(self.goc, 10)]}
+
+    def doc_tep(self, conn, tep_id):
+        t, nd = self.goc[tep_id - 10]
+        return {"tep_id": tep_id, "lo_id": 1, "vai": "goc", "ten": t, "noi_dung": nd}
+
+    def ban_da_duyet(self, conn):
+        return dict(self.ban)
+
+    def luu_ban_anh_xa(self, conn, ban, *, actor):
+        self.ban_luu.append(ban)
+        return len(self.ban_luu)
+
+    def them_su_kien(self, conn, lo_id, loai, chi_tiet, *, actor):
+        assert loai in clg.k.SU_KIEN_LO and actor.startswith("job-lo:") and "@" not in actor
+        self.su_kien.append((loai, chi_tiet))
+        return len(self.su_kien)
+
+    def them_tep(self, conn, lo_id, vai, ten, noi_dung, *, actor):
+        assert vai in clg.k.VAI_TEP and isinstance(noi_dung, bytes)
+        self.tep_ra.append((vai, ten, noi_dung))
+        return len(self.tep_ra)
+
+
+class KetNoiGia:
+    dem = 0
+
+    def close(self):
+        pass
+
+
+@pytest.fixture()
+def kho_cli(monkeypatch, tmp_path):
+    monkeypatch.setenv("PG_DSN", "postgresql://fls_doc@127.0.0.1:1/x")
+    monkeypatch.setenv("PG_DSN_GHI", "postgresql://fls_ghi@127.0.0.1:1/x")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setattr(clg, "KET_NOI", lambda dsn: KetNoiGia())
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=g.nhan, chuan_hoa=g.lam_chuan_hoa(), de_xuat=g.de_xuat))
+
+    def dat(repo):
+        monkeypatch.setattr(clg, "LO_REPO", repo)
+        return repo
+    return dat
+
+
+@pytest.fixture()
+def tep_lo(cac_ho):
+    return [("ngan_hang_goc.csv", g.goc_tu_ri_bank(cac_ho["bank"])),
+            ("fps.csv", "".join(",".join(f'"{c}"' if "," in c else c for c in r) + "\n" for r in cac_ho["p100"]).encode("utf-8"))]
+
+
+def test_kho_de_xuat_luu_ban_trang_thai_de_xuat_va_su_kien(kho_cli, tep_lo, capsys):
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    ma = clg.main(["--lo-id", "1", "--buoc", "de_xuat"])
+    assert ma == 0, capsys.readouterr().out
+    assert len(repo.ban_luu) == 1 and repo.ban_luu[0]["trang_thai"] == "DE_XUAT"          # chỉ tệp gốc lạ; FPS là RI_KHOP
+    assert [s[0] for s in repo.su_kien] == ["DE_XUAT_XONG"]
+    assert repo.su_kien[0][1]["so_khuon_moi"] == 1 and repo.su_kien[0][1]["so_tep"] == 2
+    assert repo.tep_ra == []                                                              # bước đề xuất ⛔ ghi tệp RI/ra
+
+
+def test_kho_chay_dat_ghi_ri_ra_va_su_kien_chay_xong(kho_cli, tep_lo, capsys):
+    from tests.agent import ham_lan_gia as gg
+    vt = gg.van_tay_goc(tep_lo[0][1])
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo, ban_duyet={vt: gg.ban_cho(vt)}))
+    ma = clg.main(["--lo-id", "1", "--buoc", "chay"])
+    out = capsys.readouterr().out
+    assert ma == 0, out[-2500:]
+    assert [s[0] for s in repo.su_kien] == ["CHAY", "XONG"]
+    vai = [(v, t) for v, t, _ in repo.tep_ra]
+    assert sorted(t for v, t in vai if v == "ri") == ["fps.csv", "ngan_hang_goc.ri.csv"]
+    ra = sorted(t for v, t in vai if v == "ra")
+    assert ra == [f"BAO_CAO_{KY}.md", f"CCR_{KY}.csv", f"ITL_ADJUST_{KY}.csv", f"ITL_ADJUST_{KY}_NGUON.csv"], ra
+    itl = next(nd for v, t, nd in repo.tep_ra if t == f"ITL_ADJUST_{KY}.csv")
+    assert itl.decode("utf-8").count("\n") == 41                                          # tiêu đề + 40 giao dịch (Đ3: mẫu số)
+    assert "KẾT: ĐẠT" in out
+
+
+def test_kho_chay_con_khuon_moi_cho_duyet_exit_3_va_loi(kho_cli, tep_lo, capsys):
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    ma = clg.main(["--lo-id", "1", "--buoc", "chay"])
+    assert ma == 3 and "KẾT: CHỜ DUYỆT" in capsys.readouterr().out
+    assert [s[0] for s in repo.su_kien] == ["CHAY", "LOI"] and repo.su_kien[1][1]["luat"] == ["R-ANHXA-02"]
+    assert repo.tep_ra == []
+
+
+def test_kho_chay_doi_chieu_do_exit_2_su_kien_loi_neu_luat(kho_cli, tep_lo, monkeypatch, capsys):
+    from tests.agent import ham_lan_gia as gg
+    vt = gg.van_tay_goc(tep_lo[0][1])
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo, ban_duyet={vt: gg.ban_cho(vt)}))
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa("DO", ("R-ANHXA-06",)), de_xuat=gg.de_xuat))
+    ma = clg.main(["--lo-id", "1", "--buoc", "chay"])
+    assert ma == 2
+    assert [s[0] for s in repo.su_kien] == ["LOI"] and "R-ANHXA-06" in json.dumps(repo.su_kien[0][1], ensure_ascii=False)
+    assert repo.tep_ra == []
+
+
+def test_kho_lo_khong_co_tep_goc_do_va_ghi_loi(kho_cli, capsys):
+    repo = kho_cli(LoRepoGia(tep_goc=[]))
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 2
+    assert [s[0] for s in repo.su_kien] == ["LOI"]
+
+
+def test_kho_lo_khong_ton_tai_do_ten_ly_do(kho_cli, capsys):
+    kho_cli(LoRepoGia())
+    assert clg.main(["--lo-id", "99", "--buoc", "chay"]) == 2 and "⛔ tồn tại" in capsys.readouterr().out
+
+
+def test_kho_thieu_dsn_ghi_exit_2_truoc_khi_noi(kho_cli, monkeypatch, capsys):
+    repo = kho_cli(LoRepoGia())
+    monkeypatch.delenv("PG_DSN_GHI")
+    nối = []
+    monkeypatch.setattr(clg, "KET_NOI", lambda d: nối.append(d))
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 2 and nối == [] and "PG_DSN_GHI" in capsys.readouterr().out
+    assert repo.su_kien == []
+
+
+def test_kho_xoa_pgpass_truoc_khi_doc_lo_khi_bat_co(kho_cli, tmp_path, monkeypatch):
+    """`lo_job.sh` bật `FLS_XOA_PGPASSFILE=1`: tệp mật khẩu BIẾN MẤT trước khi chuỗi chạy; mặc định TẮT ⇒ tệp còn."""
+    tep = tmp_path / "pgpass"
+    tep.write_text("127.0.0.1:5432:fls:fls_ghi:MKGIA\n")
+    monkeypatch.setenv("PGPASSFILE", str(tep))
+    repo = kho_cli(LoRepoGia(tep_goc=[], tra_pgpass=str(tep)))
+    clg.main(["--lo-id", "1", "--buoc", "de_xuat"])
+    assert repo.pgpass_khi_doc is True and tep.exists()                 # mặc định TẮT
+    monkeypatch.setenv("FLS_XOA_PGPASSFILE", "1")
+    repo2 = kho_cli(LoRepoGia(tep_goc=[], tra_pgpass=str(tep)))
+    clg.main(["--lo-id", "1", "--buoc", "de_xuat"])
+    assert repo2.pgpass_khi_doc is False and not tep.exists() and "PGPASSFILE" not in os.environ
+
+
+def test_kho_thieu_ham_lan_ten_ro(monkeypatch, capsys, kho_cli):
+    kho_cli(LoRepoGia(tep_goc=[("a.csv", b"x")]))
+    monkeypatch.setattr(clg, "HAM", None)
+    import builtins
+    thuc = builtins.__import__
+
+    def chan(ten, *a, **k):
+        if ten.startswith("fls.nap_csv.") and ten.split(".")[-1] in ("chuan_hoa", "nhan_khuon", "de_xuat_anh_xa"):
+            raise ImportError("gia", name=ten)
+        return thuc(ten, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", chan)
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 2
+    assert "LAN_CHUA_GOP" in capsys.readouterr().out
