@@ -194,3 +194,23 @@ def test_M17_cot_No_US_va_cot_Co_VN_cung_tep_moi_cot_doc_theo_dang_rieng():
     b2 = copy.deepcopy(b)
     b2["dang_so_tien"] = {"Debit": "US", "Credit": "US"}                                          # đảo: Có US ⇒ `2.000,50` NGOÀI dạng ⇒ ĐỎ (chứng minh dạng cột Có được dùng)
     assert ch.chuan_hoa(nd, b2)[1]["ket"] == "DO"
+
+
+def test_R1_04_ri_p100_ten_ri_csv_cung_doc_nghiem_con_ten_thuong_giu_cach_cu(tmp_path):
+    """RI p100 do `chuan_hoa` sinh KHÔNG có `Mã TK`/`Sổ` ⇒ chỉ hậu tố `.ri.csv` báo nguồn: `2.500` = 2,5; tên thường ⇒ cách cũ (nghìn + mơ hồ)."""
+    from tools import ri_thang as rt
+    cot = list(hd.RI_P100)
+    dong = [""] * len(cot)
+    dong[cot.index("Timestamp")], dong[cot.index("ID PELine")], dong[cot.index("Reference number")] = "2026-09-01 10:00:00", "PE1-1", "FAKE-1"
+    dong[cot.index("Đơn vị tiền tệ (Currency)")], dong[cot.index("Tổng số tiền thanh toán (Transaction Amount)")] = "VND", "2.500"
+    i = rt.ten_cot("p100").index("Tổng số tiền thanh toán (Transaction Amount)")
+    for ten, mong, md in (("pm.ri.csv", "2.500", 0), ("pm.csv", "2500", 1)):
+        p = tmp_path / ten
+        p.write_text(",".join(cot) + "\n" + ",".join(dong) + "\n", encoding="utf-8")
+        t = rt.doc_tep(p)
+        assert t.loi == [] and t.ho == "p100", t.loi
+        assert (t.hang[0][1][i], t.mo_ho_so) == (mong, md), (ten, t.hang[0][1][i], t.mo_ho_so)
+
+
+def test_6a_p100_ngay_ngoai_dang_khong_duoc_mem_nhu_pe_pi_va_chi_pe_pi_co_NGAY_MEM():
+    assert set(ch.NGAY_MEM) == {"pe", "pi"} and all("Timestamp" not in v and "Ngày chứng từ" not in v for v in ch.NGAY_MEM.values())
