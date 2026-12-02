@@ -67,7 +67,7 @@ Mã lỗi: `FLS-LO-KHONG-CO` 404 · `-TEP-TRUNG` 409 · `-KHUON-LA` 404 · `-ANH
 ## F · Tập đỏ của `pytest` toàn bộ (27 mục) — phân loại
 
 - **1 do bước gộp, ⛔ sửa ở đây:** `test_dung_moi_truong_isp.py::test_S0_R3_02_hang_mau_so…` — sàn `MONG_PYTEST_TOAN_BO=6041 · WEB=699` ≠ thu thập thật **6150 · web 713** (⛔ động tới sàn — việc orchestrator khi gộp: đặt **6150 / 713** hoặc số đo lại sau gộp làn khác).
-- **26 do kho dev RỖNG** (`fls_itl` = 0 dòng; bài đòi "SỐ THẬT" ≥ 1): `test_mui_thu_luoi.py` (11 ERROR) · `test_g_mod_3_phan_hoach_truong_pm.py` (3 ERROR) · 3×`*_SO_THAT_chi_doc_*` ở `tests/api` · 3×`tests/nghiem_thu/*SO_THAT*` · 3×`test_wo051_*so_that*` · 3×`tests/web/*SO_THAT*|AC5_KHU_HOI|AC11_chuoi`. Không bài nào chạm lô/`man_lo`/tuyến mới; ⛔ đã chạy lại trên nền sạch để so (còn lại 5 giờ không đủ) — **[Inference]** cùng đỏ ở NEN vì thông báo đều nói "kho không có dòng…".
+- **26 do kho dev RỖNG** (`fls_itl` = 0 dòng; bài đòi "SỐ THẬT" ≥ 1): `test_mui_thu_luoi.py` (11 ERROR) · `test_g_mod_3_phan_hoach_truong_pm.py` (3 ERROR) · 3×`*_SO_THAT_chi_doc_*` ở `tests/api` · 3×`tests/nghiem_thu/*SO_THAT*` · 3×`test_wo051_*so_that*` · 3×`tests/web/*SO_THAT*|AC5_KHU_HOI|AC11_chuoi`. Không bài nào chạm lô/`man_lo`/tuyến mới; CHƯA chạy riêng 26 bài ấy trên NEN không có làn C để so — **[Inference]** cùng đỏ ở NEN vì thông báo đều nói "kho không có dòng…".
 
 ## G · GIẢ ĐỊNH (mỗi mục: nếu sai, sửa ở đâu)
 
