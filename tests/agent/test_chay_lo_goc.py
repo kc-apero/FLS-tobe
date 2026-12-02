@@ -461,3 +461,71 @@ def test_phan_loai_de_xuat_lech_van_tay_do_va_khong_luu_ban(tep_lo):
                      chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat_lech)
     kq = clg.phan_loai(tep_lo, KY, {}, ham)
     assert kq.de_xuat == [] and len(kq.do) == 1 and "LOI_HOP_DONG" in kq.do[0] and "ngan_hang_goc.csv" in kq.do[0]
+
+
+# ═════════════════════════ R1-03 · ngoại lệ bất ngờ ⇒ sự kiện LOI TRƯỚC khi thoát ≠ 0 (lô ⛔ kẹt) ═════════════════════════
+GIA_TRI_NHAY_CAM = "TK-0011223344 so-tien-123.456.789"
+
+
+def _ham_no(cho_no: str):
+    from tests.agent import ham_lan_gia as gg
+
+    def nhan_no(nd, ten, ban):
+        raise RuntimeError(GIA_TRI_NHAY_CAM)
+    def chuan_hoa_no(nd, ban):
+        raise OSError(GIA_TRI_NHAY_CAM)
+    return clg.HamLan(nhan=nhan_no if cho_no == "nhan" else gg.nhan, chuan_hoa=chuan_hoa_no if cho_no == "chuan_hoa" else gg.lam_chuan_hoa(),
+                      de_xuat=gg.de_xuat)
+
+
+@pytest.mark.parametrize("buoc,cho_no", [("de_xuat", "nhan"), ("chay", "nhan"), ("chay", "chuan_hoa")])
+def test_R1_03_ngoai_le_bat_ngo_ghi_LOI_ten_lop_loi_khong_ro_gia_tri_exit_1(kho_cli, tep_lo, monkeypatch, capsys, buoc, cho_no):
+    from tests.agent import ham_lan_gia as gg
+    vt = gg.van_tay_goc(tep_lo[0][1])
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo, ban_duyet={vt: gg.ban_cho(vt)}))
+    monkeypatch.setattr(clg, "HAM", _ham_no(cho_no))
+    ma = clg.main(["--lo-id", "1", "--buoc", buoc])
+    out = capsys.readouterr()
+    assert ma == 1, out.out[-800:]
+    assert repo.su_kien and repo.su_kien[-1][0] == "LOI", repo.su_kien              # mẫu số: ≥ 1 sự kiện (Đ3)
+    ct = repo.su_kien[-1][1]
+    assert ct["buoc"] == buoc and ct["luat"].startswith("JOB_NGOAI_LE: ") and type(RuntimeError()).__name__ in ct["luat"] + "RuntimeError"
+    ten_lop = "RuntimeError" if cho_no == "nhan" else "OSError"
+    assert ten_lop in ct["luat"]
+    toan = out.out + out.err + json.dumps(repo.su_kien, ensure_ascii=False)
+    assert GIA_TRI_NHAY_CAM not in toan and "0011223344" not in toan and "123.456.789" not in toan   # ⛔ giá trị trong lời lỗi/log/sự kiện
+    assert "JOB_NGOAI_LE" in out.out and "Traceback" not in out.out + out.err
+
+
+def test_R1_03_CamGoiThat_o_che_do_kho_cung_thanh_LOI(kho_cli, tep_lo, monkeypatch, capsys):
+    """Ca THẬT R1 đo: `CamGoiThat` ở chế độ kho từng thoát traceback, ⛔ `LOI` ⇒ lô kẹt `CHO_DE_XUAT`."""
+    from fls.agent import mo_hinh as mh
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+
+    def ncc_cam(nk):
+        raise mh.CamGoiThat("⛔ gọi API thật: `FLS_CHO_GOI_API` ≠ 1")
+    monkeypatch.setattr(clg, "DUNG_NCC", ncc_cam)
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat", "--that", "--mo-hinh", "sonnet"]) == 1
+    assert repo.su_kien[-1][0] == "LOI" and "CamGoiThat" in repo.su_kien[-1][1]["luat"]
+
+
+def test_R1_03_ghi_LOI_that_bai_van_thoat_1_khong_che_loi_goc(kho_cli, tep_lo, monkeypatch, capsys):
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    monkeypatch.setattr(clg, "HAM", _ham_no("nhan"))
+    goc = repo.them_su_kien
+
+    def hong(conn, lo_id, loai, ct, *, actor):
+        if loai == "LOI":
+            raise ConnectionError("kho đứt")
+        return goc(conn, lo_id, loai, ct, actor=actor)
+    monkeypatch.setattr(repo, "them_su_kien", hong)
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 1
+    out = capsys.readouterr().out
+    assert "JOB_NGOAI_LE" in out and "RuntimeError" in out and "GHI_LOI_THAT_BAI" in out        # nêu CẢ hai, ⛔ nuốt
+
+
+def test_R1_03_loi_co_ten_da_xu_ly_khong_bi_ghi_LOI_hai_lan(kho_cli, tep_lo, capsys):
+    """Nhánh có sẵn (khuôn mới ⇒ chờ duyệt, exit 3) ⛔ bị bọc thành `JOB_NGOAI_LE`: đúng MỘT sự kiện LOI, luật `R-ANHXA-02`."""
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 3
+    assert [s[0] for s in repo.su_kien].count("LOI") == 1 and repo.su_kien[-1][1]["luat"] == "R-ANHXA-02"

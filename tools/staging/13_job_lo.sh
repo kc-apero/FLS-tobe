@@ -18,7 +18,8 @@
 #   ② ẢNH = ảnh service web `--service` (⛔ có service ⇒ DỪNG — chạy 07 trước; job dùng CÙNG ảnh với web)
 #   ③ SA `fls-staging-app` có `cloudsql.client` mức project (`--condition=None`, thử lại khi API chưa lan truyền) — như 12
 #   ④ `gcloud run jobs deploy` (GA) — `--command=bash --args=/app/tools/staging/app/lo_job.sh` · `--max-retries=0` · `--tasks=1` ·
-#      `--task-timeout=1800s` · `--memory=2Gi`; biến: project · conn · ngọn mã · FLS_LO_THAT (· FLS_LO_MO_HINH). ⛔ mật khẩu/khoá trong biến.
+#      `--task-timeout=1800s` · `--memory=2Gi`; biến: project · conn · ngọn mã · FLS_LO_THAT (· FLS_LO_MO_HINH + BA biến chốt THẬT khi `--that`:
+#      FLS_CHO_GOI_API · FLS_NHA_CUNG_CAP=openrouter · FLS_OPENROUTER_DU_LIEU_XAC_NHAN — lời xác nhận của CHỦ). ⛔ mật khẩu/khoá trong biến.
 #   ⑤ IAM HẸP: SA web được CHẠY-CÓ-GHI-ĐÈ (`roles/run.jobsExecutorWithOverrides`) trên ĐÚNG job này (`run jobs add-iam-policy-binding`,
 #      ⛔ mức project/service). Bước này ⛔ động tới vai nào khác.
 #   ⑥ SA job đọc được khoá OpenRouter (`secretAccessor` trên ĐÚNG `fls-staging-openrouter-key`; bí mật CHƯA có ⇒ báo, chạy 09)
@@ -64,6 +65,7 @@ DIEM_VAO="/app/tools/staging/app/lo_job.sh"
 VAI_GHI_DE="roles/run.jobsExecutorWithOverrides"
 QUYEN_GHI_DE="run.jobs.runWithOverrides"
 BI_MAT_OR="fls-staging-openrouter-key"
+CHOT_THAT="FLS_CHO_GOI_API=1,FLS_NHA_CUNG_CAP=openrouter,FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1"
 CHO_GIAY="${FLS_STG_CHO_GIAY:-15}"
 G=(gcloud --project="$PROJECT" --quiet)
 APIS_13=(run.googleapis.com secretmanager.googleapis.com cloudresourcemanager.googleapis.com)
@@ -107,7 +109,9 @@ if [ "$KIEM" -eq 0 ]; then
 
   buoc "④ Cloud Run Job $JOB ($REGION) — tạo/cập nhật"
   ENV_JOB="FLS_STG_PROJECT=$PROJECT,FLS_STG_CONN=$CONN,FLS_NGON_MA=$NGON_MA,FLS_LO_THAT=$THAT"
-  [ "$THAT" -eq 0 ] || ENV_JOB="$ENV_JOB,FLS_LO_MO_HINH=$MO_HINH"
+  # ⭐ `D0212-R1-01`: Job THẬT cần BA biến chốt của `mo_hinh.kiem_chot_that` (cho phép gọi API · đường OpenRouter · lời xác nhận của
+#    NGƯỜI VẬN HÀNH rằng dữ liệu sổ đi qua OpenRouter — tiền lệ BG-376). Cờ `--that` do CHỦ bật khi deploy = lời xác nhận ấy; ⛔ cờ ⇒ ⛔ ba biến.
+[ "$THAT" -eq 0 ] || ENV_JOB="$ENV_JOB,FLS_LO_MO_HINH=$MO_HINH,$CHOT_THAT"
   R_DEPLOY_RC=0
   "${G[@]}" run jobs deploy "$JOB" --region="$REGION" --image="$IMAGE" --service-account="$SA_EMAIL" \
       --command=bash --args="$DIEM_VAO" --set-env-vars="$ENV_JOB" \
@@ -137,7 +141,7 @@ fi
 
 # ══════════════════════════════ BÁO CÁO — gửi lại phần này ══════════════════════════════
 buoc "BÁO CÁO (KHÔNG chứa mật khẩu/khoá/email) — chép từ dòng này tới hết, gửi lại"
-export PROJECT REGION JOB SVC SA_EMAIL DIEM_VAO KIEM THAT MO_HINH IMAGE NGON_MA VAI_GHI_DE QUYEN_GHI_DE BI_MAT_OR
+export PROJECT REGION JOB SVC SA_EMAIL DIEM_VAO KIEM THAT MO_HINH IMAGE NGON_MA VAI_GHI_DE QUYEN_GHI_DE BI_MAT_OR CHOT_THAT
 export R_DEPLOY_RC="${R_DEPLOY_RC:-}" R_IAM_JOB_RC="${R_IAM_JOB_RC:-}" R_SM_RC="${R_SM_RC:-}"
 export R_APIS="$("${G[@]}" services list --enabled --format='value(config.name)' 2>/dev/null | tr '\n' ' ' || true)"
 export R_JOB="$("${G[@]}" run jobs describe "$JOB" --region="$REGION" --format=json 2>/dev/null || echo '')"
@@ -188,6 +192,7 @@ def so(v):
     try: return int(v)
     except (TypeError, ValueError): return None
 that = e["THAT"] == "1"
+chot = dict(x.split("=", 1) for x in e["CHOT_THAT"].split(","))
 hang = [
   ("project · vùng · job", f'{e["PROJECT"]} · {e["REGION"]} · {e["JOB"]}', None),
   ("ảnh của web (nguồn ảnh job)", e["IMAGE"] or "— (⛔ đọc được service web)", None),
@@ -201,6 +206,8 @@ hang = [
   ("job · ngọn mã (FLS_NGON_MA) = tag ảnh web", env.get("FLS_NGON_MA"), e["NGON_MA"] or "(tag ảnh web)"),
   ("job · FLS_LO_THAT (1 = mô hình THẬT · 0 = GIẢ)", env.get("FLS_LO_THAT"), "1" if that else "0"),
   ("job · FLS_LO_MO_HINH", (env.get("FLS_LO_MO_HINH") or "—") if job else None, e["MO_HINH"] if that else "—"),
+  ("job · env chốt THẬT (cho phép gọi API · đường OpenRouter · xác nhận dữ liệu)",
+   {k: env[k] for k in chot if k in env} if job else None, chot if that else {}),
   ("job ⛔ mang sẵn FLS_LO_ID · FLS_BUOC (web ghi đè lúc kích)", sorted(k for k in env if k in ("FLS_LO_ID", "FLS_BUOC")) if job else None, []),
   ("job ⛔ mang khoá/mật khẩu trong biến (tên chứa KEY · PASS · SECRET · DSN · TOKEN)",
    sorted(k for k in env if re.search(r"(?i)key|pass|secret|dsn|token", k or "")) if job else None, []),
@@ -217,6 +224,8 @@ if e["KIEM"] != "1":
     hang[2:2] = [("gcloud run jobs deploy (exit)", so(e["R_DEPLOY_RC"]), 0),
                  ("gcloud run jobs add-iam-policy-binding trên job (exit)", so(e["R_IAM_JOB_RC"]), 0),
                  ("gcloud secrets add-iam-policy-binding khoá OpenRouter (exit)", so(e["R_SM_RC"]), 0)]
+_cd = "(job chưa có)" if not job else ("THẬT (" + (env.get("FLS_LO_MO_HINH") or "?") + ")" if env.get("FLS_LO_THAT") == "1" else "GIẢ")
+print(f"   chế độ job: {_cd}   (GIẢ = 0 USD, mô hình giả · THẬT = gọi OpenRouter; chốt ở mục 'env chốt THẬT')\n")
 do = 0
 for ten, gt, mong in hang:
     if mong is None:

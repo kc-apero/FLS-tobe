@@ -29,6 +29,11 @@ THAT="${FLS_LO_THAT:-0}"; MO_HINH="${FLS_LO_MO_HINH:-}"
 case "$THAT" in 0|1) ;; *) echo "⛔ FLS_LO_THAT chỉ 0 | 1" >&2; exit 2 ;; esac
 if [ "$THAT" = 1 ]; then
   case "$MO_HINH" in sonnet|opus) ;; *) echo "⛔ FLS_LO_THAT=1 đòi FLS_LO_MO_HINH = sonnet | opus" >&2; exit 2 ;; esac
+  # ⭐ `D0212-R1-01`: BA biến chốt của `mo_hinh.kiem_chot_that` (13 `--that` đặt trên job) — thiếu ⇒ DỪNG TRƯỚC khi đọc bí mật/mở proxy,
+  #    ⛔ đợi `CamGoiThat` ở lần bấm đầu. Chúng KHÔNG phải bí mật (cho phép · đường · xác nhận của người vận hành).
+  [ "${FLS_CHO_GOI_API:-}" = 1 ] || { echo "⛔ FLS_LO_THAT=1 đòi FLS_CHO_GOI_API=1 (13 --that đặt)" >&2; exit 2; }
+  [ "${FLS_NHA_CUNG_CAP:-}" = openrouter ] || { echo "⛔ FLS_LO_THAT=1 đòi FLS_NHA_CUNG_CAP=openrouter (13 --that đặt)" >&2; exit 2; }
+  [ "${FLS_OPENROUTER_DU_LIEU_XAC_NHAN:-}" = 1 ] || { echo "⛔ FLS_LO_THAT=1 đòi FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1 (lời xác nhận của người vận hành; 13 --that đặt)" >&2; exit 2; }
 fi
 CONG_PROXY="${FLS_STG_CONG_PROXY:-5432}"; KHO="${FLS_STG_KHO:-fls}"; PY="${FLS_STG_PYTHON:-python}"
 PROXY="${FLS_STG_PROXY:-cloud-sql-proxy}"

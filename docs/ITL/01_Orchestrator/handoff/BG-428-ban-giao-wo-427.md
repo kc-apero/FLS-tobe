@@ -41,11 +41,11 @@ web kích Job bằng `fls.agent.goi_job`.
 
 | Tệp bài | Số | ĐỎ trước |
 |---|---|---|
-| `tests/agent/test_chay_lo_goc.py` | 28 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
-| `tests/agent/test_chay_lo_goc_pg.py` | 4 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
+| `tests/agent/test_chay_lo_goc.py` | 34 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
+| `tests/agent/test_chay_lo_goc_pg.py` | 5 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
 | `tests/agent/test_goi_job.py` | 18 | viết cùng mã (⛔ có lượt ĐỎ riêng); ĐỎ chứng minh bằng 5 đột biến |
-| `tests/staging/test_13_job_lo.py` | 40 | viết cùng mã; số mục `mong` sai ở lần chạy đầu (đoán 23, đo 20) ⇒ sửa bản khai; ĐỎ chứng minh bằng đột biến |
-| Tổng mới | **90** | |
+| `tests/staging/test_13_job_lo.py` | 49 | viết cùng mã; số mục `mong` sai ở lần chạy đầu (đoán 23, đo 20) ⇒ sửa bản khai; ĐỎ chứng minh bằng đột biến |
+| Tổng mới | **106** (sau vòng sửa R1; bàn giao đầu là 90) | |
 
 ## D · Đột biến chứng minh ĐỎ (phá nguồn, chạy, xem cắn, trả nguyên)
 
@@ -93,9 +93,10 @@ bash tools/staging/13_job_lo.sh --project <P> --kiem
 #          "vai roles/run.jobsExecutorWithOverrides có quyền run.jobs.runWithOverrides" phải [ĐẠT]; nếu nó [ĐỎ] ⇒ TÊN VAI SAI,
 #          DỪNG, gửi lại BÁO CÁO, ⛔ chạy bước 4
 
-# 4) dựng Job + IAM hẹp, mô hình THẬT (Sonnet)
+# 4) dựng Job + IAM hẹp, mô hình THẬT (Sonnet). Cờ --that LÀ lời xác nhận của chủ rằng dữ liệu sổ đi qua OpenRouter (bên thứ ba):
+#    13 đặt trên Job FLS_CHO_GOI_API=1 · FLS_NHA_CUNG_CAP=openrouter · FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1; ⛔ cờ ⇒ ⛔ ba biến, Job chạy GIẢ
 bash tools/staging/13_job_lo.sh --project <P> --that --mo-hinh sonnet
-#    mong: "KẾT: ĐẠT — 0 mục khác mong"; 21 dòng [ĐẠT], 0 dòng [ĐỎ] (GIẢ, không --that: 20 dòng [ĐẠT])
+#    mong: "KẾT: ĐẠT — 0 mục khác mong"; 22 dòng [ĐẠT], 0 dòng [ĐỎ] (GIẢ, không --that: 21 dòng [ĐẠT]); dòng "chế độ job: THẬT (sonnet)"
 #    nếu "SA đọc được khoá OpenRouter" [ĐỎ] ⇒ chạy 09 trước (nạp khoá), rồi chạy lại bước 4
 
 # 5) kiểm tra bằng web: màn Lô → tải tệp gốc + tệp RI FPS → "Đề xuất" → "Duyệt" → "Chạy"
@@ -118,12 +119,12 @@ bash tools/staging/13_job_lo.sh --project <P> --that --mo-hinh sonnet --sa-tu-ac
 | G4 | `--mo-hinh` chỉ chọn mô hình của CHUỖI `chay_ri_thang`; bước ĐỀ XUẤT dùng mô hình do làn B ghim (`de_xuat_anh_xa.dung_ncc_that`: Sonnet 5.5, trần 0,20 USD mỗi tệp) | — |
 | G5 | Chữ ký `lo_repo` do orchestrator duyệt 01/12 (phương án 1); bản THẬT của làn C khớp, ghi nhận bằng bài PG | bài `test_chay_lo_goc_pg.py` ĐỎ |
 | G6 | Web phải ở `--che-do ghi` vì tuyến tải tệp ghi vào kho — [Inference] | tải tệp báo lỗi quyền ở bước 5 |
-| G7 | Job mặc định GIẢ (`FLS_LO_THAT=0`, 0 USD); THẬT chỉ khi `13 --that` | báo cáo 13 in `FLS_LO_THAT` |
+| G7 | Job mặc định GIẢ (`FLS_LO_THAT=0`, 0 USD); THẬT chỉ khi `13 --that` | báo cáo 13 in `chế độ job` |
 
 ## H · Chỗ yếu
 
 - **Chuỗi agent cần lô có ≥ 1 ca ghép theo nội dung.** Fixture bank 24 dòng của làn A (`tests/fixture/csv_goc/`) cho ra: cổng `luat_ghep` ĐỎ `0 ca trong công cụ ⇒ ⛔ đo được (Đ3)`; khi tự dựng 1 ca thì A4 ĐỎ `KHONG_DO_DUOC` ở `voi:bank_tong.dong_theo_hinh.*`. Bài THẬT vì vậy dùng 40 dòng bank của `sinh_lo_gia` đổi sang tiêu đề kiểu làn A (dòng `Reference number` khớp FPS). Đây là ràng buộc CÓ SẴN của `chay_ri_thang`, ⛔ của D; nhưng dữ liệu thật ngày 02/12 có thể dính — nếu Job báo `chuỗi DỪNG` ở `A2_PR_MAP/04_ghep_noi_dung` hay `A4 TRƯỢT`, đó là nguyên nhân.
-- **Lỗi kho giữa chừng** (ví dụ `them_tep` ném lỗi khác `TepTrung`) ⇒ ngoại lệ thoát tiến trình (Cloud Run ghi lần chạy FAILED) nhưng **KHÔNG có sự kiện `LOI`** trong kho. Chưa bọc.
+- ~~Lỗi kho giữa chừng ⇒ ⛔ sự kiện `LOI`~~ — ĐÃ SỬA ở vòng R1 (mục K, `D0212-R1-03`).
 - Kho chỉ-thêm: chạy lại `chay` cho ra `BAO_CAO` khác (có giờ) ⇒ được thêm thêm một tệp mới mỗi lần; các tệp giống hệt bị `TepTrung` bỏ qua.
 - `FLS_XOA_PGPASSFILE` xoá tệp mật khẩu sau khi mở 2 kết nối: kết nối rớt giữa lượt (Cloud SQL Proxy) ⇒ không nối lại được. Chấp nhận (lượt ≤ vài phút).
 - Hai cổng giấy/thuyết minh ĐỎ ở trên thuộc làn C; đường nền và pytest toàn bộ chưa có (mục E).
@@ -144,3 +145,17 @@ bash tools/staging/13_job_lo.sh --project <P> --that --mo-hinh sonnet --sa-tu-ac
 2. R1 (`fls-test`) quét toàn diff làn D → `docs/ITL/04_Test/review/R1_LAT0212_D0212.md`.
 3. Chủ chạy khối lệnh mục F; gửi lại BÁO CÁO của `13` — đặc biệt hai mục G1 (tên vai) và G2 (`actAs`).
 4. Bọc lỗi kho giữa chừng thành sự kiện `LOI` (mục H, dòng 2) nếu R1 yêu cầu.
+
+## K · Vòng sửa sau R1 (`KQ-429` TRƯỢT P0 2 · P1 1 · P2 5 @ `8efc16e`)
+
+| Mã | Việc | Bài (ĐỎ trước → xanh) | Đột biến ĐỎ |
+|---|---|---|---|
+| `D0212-R1-01` P0 | `13 --that` đặt trên Job BA biến chốt `FLS_CHO_GOI_API=1` · `FLS_NHA_CUNG_CAP=openrouter` · `FLS_OPENROUTER_DU_LIEU_XAC_NHAN=1` (lời xác nhận của chủ khi bật cờ — tiền lệ BG-376); ⛔ cờ ⇒ ⛔ ba biến. BÁO CÁO thêm mục "job · env chốt THẬT" (mong: ba cặp khi THẬT, rỗng khi GIẢ) và in dòng `chế độ job: GIẢ` hoặc `THẬT (mô hình)`. `lo_job.sh` ở `FLS_LO_THAT=1` kiểm đủ ba biến TRƯỚC khi đọc bí mật/mở proxy, nêu TÊN biến thiếu (exit 2) | `test_13_job_lo.py`: `test_R1_01_*` (GIẢ ⛔ chốt · chế độ GIẢ · job GIẢ mang sẵn chốt ⇒ ĐỎ · THẬT thiếu một chốt ×3 · chốt sai giá trị) + 1 ca phá `that_thieu_mot_chot`; số mục `mong` 20/21 ⇒ 21/22 | ⛔ đặt chốt khi `--that` ⇒ 2 ĐỎ · GIẢ cũng đặt ⇒ 2 ĐỎ · `lo_job.sh` bỏ kiểm ⇒ 1 ĐỎ |
+| `D0212-R1-02` P0 | `Dockerfile` tầng gói cài thêm `requests` từ `requirements.txt` (cùng cơ chế grep, MỘT nguồn phiên bản): `grep -iE "^(psycopg\|requests)" … \| sed 's/[[:space:]]*#.*$//' \| xargs pip install`. **Phát hiện thêm khi viết bài:** dòng `requests` trong `requirements.txt` mang chú thích cuối dòng `# AG2-R1-01 …` — chỉ thêm `requests` vào `grep` thì `xargs` đưa `#` · `AG2-R1-01:` … cho pip như TÊN GÓI ⇒ build lỗi; nên thêm `sed` bỏ chú thích. ⛔ cài anthropic/google-auth | `test_R1_02_*`: (a) chạy ĐÚNG đường ống của Dockerfile (thay `xargs pip install` bằng in đối số) ⇒ đúng 2 yêu cầu hợp lệ, có đối chứng bản không `sed` ⇒ `#` lọt (Đ5); (b) import: chặn `anthropic` · `google*` · `pytest` · `import_linter` như trong ảnh ⇒ dựng `OpenRouterChat` + nạp `chay_lo_goc` · `chay_ri_thang` · `de_xuat_anh_xa` vẫn qua (đối chứng: chặn thêm `requests` ⇒ ĐỎ); bài BuildKit có sẵn `test_03_dung_app.py` xanh | bỏ `requests` khỏi `grep` ⇒ 1 ĐỎ · bỏ `sed` ⇒ 1 ĐỎ |
+| `D0212-R1-03` P1 | `chay_kho` bọc mọi `Exception` sau khi mở kho: ghi sự kiện `LOI` với `buoc` + `luat = JOB_NGOAI_LE: <tên lớp> @ <tệp:dòng>` (⛔ lời lỗi · ⛔ traceback ở đầu ra/kho) rồi exit 1. Ghi `LOI` hỏng ⇒ in thêm `GHI_LOI_THAT_BAI`, ⛔ che lỗi gốc. `CamGoiThat` ở chế độ kho (ca R1 đo) cũng thành `LOI` | `test_chay_lo_goc.py`: `test_R1_03_*` (3 điểm nổ × giá trị nhạy cảm ⛔ lọt · `CamGoiThat` · ghi `LOI` hỏng · lỗi có tên không ghi hai lần); PG: `test_R1_03_ngoai_le_giua_chung_lo_ve_trang_thai_LOI…` — lô đang `CHO_CHAY` ⇒ sau lỗi `doc_lo.trang_thai = LOI`, `buoc_loi = chay` | bỏ `except` ⇒ 6 ĐỎ · in lời lỗi ⇒ 4 ĐỎ · không ghi `LOI` ⇒ 6 ĐỎ |
+| P2 chuỗi ĐỎ khi 0 ca A2.04 | **GIỮ ĐỎ** (khuyến nghị R1 phương án A; theo orchestrator) | — | — |
+
+**Backlog (P2, ⛔ làm ở vòng này):** `R1-05` bài canh cách ly `CanhDoc` đi qua `chay_lo_goc` (R1 đã đo E3: vi phạm 1 ⇒ `KẾT: ĐỎ`) · `R1-06` exit 3 "chờ duyệt" ⇒ Cloud Run đánh FAILED (cân nhắc ánh xạ exit 3 ⇒ 0 ở `lo_job.sh`) · `R1-07` SA riêng cho Job (hiện chung `fls-staging-app` với web) và xác minh tên vai · trap ghi `LOI` khi python bị giết (OOM/timeout) — `ngoai_le` chỉ phủ ngoại lệ Python.
+
+**Cổng sau sửa:** `pytest` 4 tệp bài của D + `test_iam_dieu_kien.py` + `test_03_dung_app.py` = `158 passed in 69.41s`; `lint-imports` = `Contracts: 11 kept, 0 broken.`.
+⚠ **Đường nền `--duong-nen` bị nhiễu:** nó chạy `pytest` toàn bộ trên cụm 5437 SONG SONG với các lượt pytest của vòng sửa; mỗi phiên pytest dựng lại `fls_test` ở đầu phiên (`tests/conftest.py`) ⇒ lượt đường nền có thể đỏ oan ở bài PG. Orchestrator nên chạy lại đường nền MỘT mình trên cụm không bị chạm.

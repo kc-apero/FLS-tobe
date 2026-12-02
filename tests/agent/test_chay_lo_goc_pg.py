@@ -149,3 +149,23 @@ def test_lo_rong_do_va_ghi_su_kien_loi(moi_truong, capsys):
     assert clg.main(["--lo-id", str(lo), "--buoc", "chay"]) == 2
     sk = L.doc_lo(moi_truong, lo)["su_kien"]
     assert [s["loai"] for s in sk] == ["TAO", "LOI"] and sk[-1]["chi_tiet"]["buoc"] == "chay"
+
+
+def test_R1_03_ngoai_le_giua_chung_lo_ve_trang_thai_LOI_khong_ket_CHO_CHAY(moi_truong, monkeypatch, capsys):
+    """Ca R1 đo: Job nổ giữa chừng ⇒ lô kẹt `CHO_CHAY` vĩnh viễn (API 409). Nay: sự kiện cuối là `LOI` (buoc + luat có tên lớp lỗi),
+    kho THẬT (`doc_lo.trang_thai`) báo `LOI` ⇒ người dùng chạy lại được."""
+    c = moi_truong
+    lo = _lo_hai_tep(c)
+    L.them_su_kien(c, lo, "CHO_CHAY", {}, actor="web")                   # API ghi TRƯỚC khi kích Job
+    assert L.doc_lo(c, lo)["trang_thai"] == "CHO_CHAY"                  # mẫu số: đang ở trạng thái kẹt
+
+    def nhan_no(nd, ten, ban):
+        raise RuntimeError("giá trị nhạy cảm 0011223344")
+    from fls.nap_csv.chuan_hoa import chuan_hoa
+    from fls.nap_csv.de_xuat_anh_xa import de_xuat
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=nhan_no, chuan_hoa=chuan_hoa, de_xuat=de_xuat))
+    assert clg.main(["--lo-id", str(lo), "--buoc", "chay"]) == 1
+    d = L.doc_lo(c, lo)
+    assert d["trang_thai"] == "LOI" and d["buoc_loi"] == "chay", (d["trang_thai"], d["su_kien"][-2:])
+    luat = d["su_kien"][-1]["chi_tiet"]["luat"]
+    assert luat.startswith("JOB_NGOAI_LE: RuntimeError") and "0011223344" not in luat

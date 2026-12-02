@@ -358,6 +358,24 @@ def xoa_pgpass() -> None:
             os.unlink(p)
 
 
+def ngoai_le(e: Exception, buoc: str, sk: Callable[..., None]) -> int:
+    """⭐ `D0212-R1-03` (KQ-429): lỗi chưa lường (tệp gốc hỏng · `CamGoiThat` · kho đứt · hết bộ nhớ…) từng thoát traceback và ⛔ để lại
+    sự kiện `LOI` ⇒ lô kẹt `CHO_CHAY`/`CHO_DE_XUAT`, API trả 409 mãi. Nay: ghi `LOI` với `luat = JOB_NGOAI_LE: <TÊN LỚP> @ <tệp:dòng>` —
+    ⛔ lời lỗi (có thể mang giá trị ô/số TK) ⛔ traceback ở đầu ra/kho. Ghi `LOI` hỏng ⇒ nêu CẢ hai (⛔ che lỗi gốc). Exit 1."""
+    tb = e.__traceback__
+    while tb is not None and tb.tb_next is not None:
+        tb = tb.tb_next
+    vi_tri = f"{Path(tb.tb_frame.f_code.co_filename).name}:{tb.tb_lineno}" if tb is not None else "?"
+    luat = f"JOB_NGOAI_LE: {type(e).__name__} @ {vi_tri}"
+    print(f"ĐỎ: {luat} (⛔ in lời lỗi — có thể mang giá trị ô)")
+    try:
+        sk("LOI", buoc=buoc, luat=luat)
+    except Exception as e2:                                   # kho đứt: lô có thể kẹt — nói thẳng
+        print(f"ĐỎ: GHI_LOI_THAT_BAI: {type(e2).__name__} — sự kiện LOI ⛔ ghi được, lô có thể kẹt")
+    print("KẾT: ĐỎ")
+    return KET_THOAT["DO_CHAY"]
+
+
 def chay_kho(a: argparse.Namespace) -> int:
     dsn_doc, dsn_ghi = os.environ.get("PG_DSN"), os.environ.get("PG_DSN_GHI")
     if not dsn_doc or not dsn_ghi:
@@ -445,6 +463,8 @@ def chay_kho(a: argparse.Namespace) -> int:
             them_tep("ra", p.name, p.read_bytes())
         sk("XONG", so_tep_ri=len(kq.ri), tep_ra=[p.name for p in dau_ra])
         return KET_THOAT["DAT"]
+    except Exception as e:                                    # `D0212-R1-03`: ngoại lệ BẤT NGỜ ⇒ ghi `LOI` TRƯỚC khi thoát ≠ 0 (lô ⛔ kẹt)
+        return ngoai_le(e, a.buoc, sk)
     finally:
         shutil.rmtree(tam, ignore_errors=True)
         for c in (cn_doc, cn_ghi):
