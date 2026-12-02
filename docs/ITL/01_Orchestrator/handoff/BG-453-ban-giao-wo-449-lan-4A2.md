@@ -91,7 +91,7 @@ Lệch có tên theo MÃ hợp đồng (`MA_KHAC_AS_IS`): `A2-02_HANG_CHO_DEF` 1
 1. `AI`/`AJ` lệch 26 ô: `SPLIT(L, " - ")` của Google Sheets tách theo **từng ký tự** của chuỗi (`split_by_each` mặc định) — mỗi khoảng trắng và gạch nối là dấu tách. Tách đúng chuỗi `" - "` ⇒ 26 ô lệch; tách từng ký tự ⇒ 0. (`_split_sheets`, bài `test_A2_06_SPLIT_Sheets…`.) Hệ quả: `AK = (AG = AH)` so LE với **mảnh đầu**.
 2. `AK` lệch 616 ô: AS-IS chỉ có `AK` ở dòng đã có pháp nhân trả (86); FLS cũ ghi `FALSE` cho dòng ⛔ PM (702). Sửa: `AK` chỉ khi `AH` ≠ rỗng (bài `test_A2_06_AK_chi_co_khi…`).
 
-**Kỳ khác (cùng công cụ, đo thêm):** 2026-08: 22.444 ô = khớp 22.023 + có tên 421 + **chưa giải thích 0** (`HANG_CHO_DEF` 283 · `MA_DUNG_LAI` 42 · `PAYEE_PI` 96). 2026-10: 32.178 ô = khớp 32.021 + có tên 143 (`HANG_CHO_DEF` 118 · `MA_DUNG_LAI` 15 · `PAYEE_PI` 10) + **chưa giải thích 14** — đều là MỘT dòng L1 (14 ô) mà FLS ghép PM còn AS-IS L1 `#N/A`; cùng kiểu với 5 dòng trong ảnh (§G). [Inference] AS-IS chưa tính lại sau khi PM thêm dòng; ⛔ kiểm chứng được.
+**Kỳ khác (cùng công cụ, đo thêm):** 2026-08: 22.444 ô = khớp 22.023 + có tên 421 + **chưa giải thích 0** (`HANG_CHO_DEF` 283 · `MA_DUNG_LAI` 42 · `PAYEE_PI` 96). 2026-10: 32.178 ô = khớp 32.021 + có tên 143 (`HANG_CHO_DEF` 118 · `MA_DUNG_LAI` 15 · `PAYEE_PI` 10) + **chưa giải thích 14** — đều là MỘT dòng L1 (14 ô) mà FLS ghép PM còn AS-IS L1 `#N/A`; cùng kiểu với 5 dòng trong ảnh (§G). Đo nguyên nhân (lượt sau, §E4): đây là 1 trong **6** dòng toàn tập — FLS ghép được, AS-IS `#N/A` ở **cả 15/15 cột H…V**.
 
 ## F · Phép đo SA — H1000 (A2-07) — sổ H1000, 6 tab `1.3 Ledger`
 
@@ -112,6 +112,14 @@ Lệch có tên theo MÃ hợp đồng (`MA_KHAC_AS_IS`): `A2-02_HANG_CHO_DEF` 1
 
 **Lỗi đo bắt:** 9/176 Số CT dòng tổng ⛔ ghi `Đơn vị tiền tệ` mà Σ vẫn khớp bank; coi "rỗng ≠ VND" ⇒ 17 Số CT lệch; coi rỗng = không biết (như `pm_join._cur`) ⇒ 8. Sửa + 2 bài (`test_A2_07_tien_te_H1000_*`).
 **Việc dở A2-07:** 19 dòng xung đột HD/CDT1 giữa PM và H1000 ⇒ cần chủ/BA quyết bên nào thắng (hiện PM thắng, đếm).
+
+## E4 · 14 ô chưa giải thích ở kỳ 10 = 1 trong 6 dòng "FLS ghép, AS-IS `#N/A`" toàn tập (đo SA, đếm — ⛔ giá trị)
+
+Toàn tập 13.153 dòng L1: **6** dòng mà FLS ghép PM (hình A: 1 bank × 1 PM) còn AS-IS cột H = lỗi — khớp 5 dòng ở ảnh repo + 1 dòng kỳ 10.
+- AS-IS lỗi **15/15** cột H…V (và 10 cột W…AL): `VLOOKUP` trượt hẳn, ⛔ phải một cột lẻ.
+- Mã tham chiếu: `str` ở cả L1 `B` lẫn `PM_Unpivot!Z` (⛔ kiểu số/chữ lệch — 2.591 dòng khớp cũng `str`/`str`); ⛔ ký tự ngoài ASCII; mỗi mã đúng 1 dòng PM; chuỗi y hệt (⛔ chuẩn hoá mới khớp).
+- 5 dòng PM `Status_Final = Approve` ở vị trí PM < 3.800; dòng thứ 6 (kỳ 10) `Status_Final` rỗng, PM dòng ≥ 3.800 (gần cuối: PM có 3.909 dòng, dòng ghép khớp lớn nhất 3.902).
+- ⇒ ⛔ giải thích được từ dữ liệu; [Unverified] nguyên nhân nằm ở trạng thái tính của L1/`IMPORTRANGE` lúc AS-IS chạy. FLS ghép đúng theo mã; 6 dòng thuộc "khác AS-IS" nhưng `MA_KHAC_AS_IS` ⛔ có mã (đề xuất `A2-02_AS_IS_TRUOT`) — hiện tính vào `ANH-LECH-CHUA-GIAI-THICH`.
 
 ## E3 · Phép đo SA — PLT (A2-08) — sổ P&L, 4 tab `CFA2 | MID 3 | {GI,OMC,SC,PS} Platform Data Ledger`
 
@@ -170,7 +178,7 @@ M01 Cash ⛔ `#n` · M02 nối `PMSlip` · M03 bỏ B nhiều HD · M04 lọc `S
 2. **Ảnh PM/PE/PI đủ cột + L1 đủ 38 cột** vẫn chưa đóng băng trong repo (phép đo SA thay; bài offline chỉ S·T). Xin lượt sau.
 3. ~~19 dòng PM ≠ H1000~~ — đã duyệt PM thắng + cờ (§D-3). 4. ~~`MA_KHAC_AS_IS` thiếu mã~~ — đã thêm (§D-6, §D-7).
 5. `R-A2-LE`: `LY_DO_HANG_CHO` ⛔ có mã LE ⇒ ĐỎ chỉ ở `dem["luat"]` + `source_thieu_le`.
-6. 14 ô kỳ 10 + 5 dòng ảnh "AS-IS `#N/A` mà FLS ghép được" chưa giải thích được nguồn.
+6. 14 ô kỳ 10 + 5 dòng ảnh = **6 dòng** "AS-IS `#N/A` mà FLS ghép được": đã đo đặc điểm (§E4), nguyên nhân vẫn [Unverified].
 7. `tests/test_dung_moi_truong_isp.py::test_S0_R3_02…` ĐỎ vì sàn `MONG_PYTEST_TOAN_BO = 6528` ≠ thu thập **6607** (làn này thêm **83** bài — số thu thập nay **6611**; 6607 là lúc đo, trước khi thêm 4 bài). ⛔ sửa sàn (WO-449 §6) ⇒ orchestrator đặt khi gộp (cộng bài các làn khác).
 8. Hiệu năng: 13.153 × 3.909 + H1000 12.074 chạy ≈ vài giây; chưa thử ≥ 10⁵ dòng.
 
