@@ -680,7 +680,7 @@ def plt_dong(tho: Mapping[str, Any]) -> tuple[dict[str, list[dict[str, Any]]], d
             rows.append({
                 "tab": t, "hang": i, "thang": thang_cua(f), "vendor": h, "no": l, "hd": str(_cell(r, "D")), "cdt1": str(_cell(r, "E")),
                 "itl_id": m if la_itl_id(m) else None, "itl_loai": "itl" if la_itl_id(m) else ("rong" if str(m).strip() == "" else "khong_tim_thay"),
-                "ccy": str(_cell(r, "N")), "pe": _cell(r, "O"), "pm": _cell(r, "P"), "pm_date": _num(_cell(r, "R")), "khoa_ok": khoa_ok, "du_khoa": du_khoa,
+                "ccy": str(_cell(r, "N")), "pe": _cell(r, "O"), "pm": _cell(r, "P"), "pm_date": _num(_cell(r, "R")), "khoa_ok": khoa_ok, "du_khoa": du_khoa, "khoa_b": str(_cell(r, "B")),
             })
         out[t] = rows
     return out, totals
@@ -807,6 +807,19 @@ def dung_ket_qua(tho: Mapping[str, Any], bam: Callable[[Any], str], wl: frozense
                                     "thieu_o_mid3": sum(1 for g in glr if nhom_cua(g["hd"]) == t and g["itl"] not in id_mid3[t])} for t in TAB}
     ids_nhieu_tab = Counter(r["itl_id"] for r in allp if r["itl_id"])
     kq["r215_id_lap_giua_tab"] = sum(1 for k, v in ids_nhieu_tab.items() if v > 1)
+    # VLOOKUP lấy dòng ĐẦU ⇒ khoá lặp có thể trỏ nhầm: (1) khoá `B` lặp ở MID3 (2) Diễn giải lặp ở GL *(orchestrator hỏi 02/12)*
+    kt = {}
+    for t in TAB:
+        c = Counter(r["khoa_b"] for r in plt[t] if r["du_khoa"])
+        lap = {k for k, v in c.items() if v > 1}
+        kt[t] = {"khoa_phan_biet": len(c), "khoa_lap_gt1_dong": len(lap), "dong_trong_khoa_lap": sum(c[k] for k in lap),
+                 "dong_co_itl_trong_khoa_lap": sum(1 for r in plt[t] if r["du_khoa"] and r["khoa_b"] in lap and r["itl_id"])}
+    kq["khoa_trung_mid3"] = kt
+    dg = Counter(g["dien_giai"].strip() for g in glr if g["dien_giai"].strip())
+    nhom_dg = {k for k, v in dg.items() if v > 1}
+    kq["dien_giai_gl_trung"] = {
+        "dong_co_dien_giai": sum(dg.values()), "nhom_trung": len(nhom_dg), "dong_trong_nhom_trung": sum(dg[k] for k in nhom_dg),
+        "mid3_dong_noi_vao_nhom_trung": {t: sum(1 for r in plt[t] if r["itl_id"] in gl_by and gl_by[r["itl_id"]]["dien_giai"].strip() in nhom_dg) for t in TAB}}
     # cặp tiền / ngày
     pair = {t: {"cung_tien_te": 0, "khac_tien_te": 0, "tien_bang": 0, "tien_lech": 0, "ngay": Counter()} for t in TAB}
     for r, g in lk:
@@ -1108,7 +1121,8 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
            [["GI", "GI", "`Budget Code (HDCode)` của MID3 GI = 1 giá trị `GI | Gross Inflow`; GL: Final HD = đó ⇔ `Method` = `GI Ledger` (%d/%d)" % (g["final_hd_x_method"]["GI"].get("GI", 0), g["final_hd"]["GI"]), "ĐÃ ĐO"],
             ["OMC", "OMC", "MID3 OMC: HD = `OMC | Online Marketing Cost`; Final HD ⇔ `OMC Ledger` (%d/%d)" % (g["final_hd_x_method"]["OMC"].get("OMC", 0), g["final_hd"]["OMC"]), "ĐÃ ĐO"],
             ["Server", "SC", "MID3 SC: HD = `SC | Server Cost`; Final HD ⇔ `SC Ledger` (%d/%d); từ `SERVER` có ở %d ô CỘT D của MID3 SC (cả lưới A1:AH2100: %d ô)" % (g["final_hd_x_method"]["SC"].get("SC", 0), g["final_hd"]["SC"], kq["sc_server_cot_D"], kq["quet_tu"]["MID3 SC (A1:AH2100)"]["SERVER"]), "ĐÃ ĐO"],
-            ["Platform", "PS ? (chưa rõ)", "MID3 PS: HD = `PS | Profit Share` — ⛔ có chữ `Platform` trong HD. Chữ `Platform` chỉ có ở hậu tố TÊN TAB `… Platform Data Ledger` (cả 4 tab) và ở tên sổ nguồn ở GL hàng 8 (%d ô vùng CB:DD)" % kq["quet_tu"]["GL hàng 2 · 7 · 8 vùng CB:DD"]["PLATFORM"], "**CHƯA ĐO ĐƯỢC — hỏi chủ**"],
+            ["Profit Share", "PS", "**Chủ xác nhận 02/12 (QC-5): \"PS là profit share\"** — khớp HD `PS | Profit Share` ở MID3 PS và Final HD ⇔ `PS Ledger` (%d/%d)" % (g["final_hd_x_method"]["PS"].get("PS", 0), g["final_hd"]["PS"]), "CHỦ CHỐT + ĐÃ ĐO"],
+            ["Platform", "(⛔ có HD/tab tên Platform)", "⛔ có chữ `Platform` trong HD nào của 4 tab *(PS đã được chủ gọi Profit Share ⇒ Platform ⛔ phải PS)*. Chữ `Platform` chỉ có ở hậu tố TÊN TAB `… Platform Data Ledger` (cả 4 tab) và ở tên sổ nguồn ở GL hàng 8 (%d ô vùng CB:DD)" % kq["quet_tu"]["GL hàng 2 · 7 · 8 vùng CB:DD"]["PLATFORM"], "**CHƯA ĐO ĐƯỢC — hỏi chủ**"],
             ["API", "(không có tab MID3)", "GL có khối `API` ở vùng ALLOCATED STATUS (hàng 2 · hàng 7) và HD `API | API` có trong fixture; Final HD = `API | API` ở **%d** dòng GL; `Method` = `API Ledger` ở **%d** dòng; ⛔ tab `… API Platform Data Ledger` · ⛔ sổ nguồn `API …` trong Drive của SA" % (g["final_hd"]["API"], g["method"]["API Ledger"]), "API = NHÓM CÓ KHAI nhưng chưa có sổ PLT (nguồn thứ 5 **chưa có** ở bản `[COPY]`)"]]))
     A("")
     A("Sổ P&L khai **6 nhóm** ở vùng ALLOCATED STATUS của tab `Report I General Ledger`: " + " · ".join("`%s`" % x for x in g["vung_allocated_hang2"]) + " *(hàng 2, CH:CM)* — gồm `HR` (H1000) và `API`; 4 nhóm còn lại = bốn tab MID3.")
@@ -1210,6 +1224,14 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     A("")
     A(bang(["Tab", "Nối được", "ID Payee Final (GL AP) = `H`", "Final svc_start (GL AH) = `F`", "Final HD (GL V) = HD của tab", "`Method` = `<tab> Ledger`"],
            [[t, kq["khoa_noi"][t]["noi"], kq["khoa_noi"][t]["payee_bang_vendor"], kq["khoa_noi"][t]["svc_bang_F"], kq["khoa_noi"][t]["hd_bang_D"], kq["khoa_noi"][t]["method_dung_tab"]] for t in TAB]))
+    A("")
+    A("**Khoá lặp ⇒ `VLOOKUP` lấy dòng ĐẦU ⇒ có thể trỏ nhầm** *(orchestrator hỏi 02/12 theo giả thuyết khoá = Diễn giải; khoá thật đo ở §1.3 là `B` = `<Payee>-<yyyymm>-No<n>`, nên đo CẢ HAI)*:")
+    A("")
+    A(bang(["Tab", "Khoá `B` phân biệt", "Khoá `B` lặp > 1 dòng MID3", "Dòng MID3 nằm trong khoá lặp", "…trong đó có ITL ID"],
+           [[t, v["khoa_phan_biet"], v["khoa_lap_gt1_dong"], v["dong_trong_khoa_lap"], v["dong_co_itl_trong_khoa_lap"]] for t, v in kq["khoa_trung_mid3"].items()]))
+    A("")
+    d_ = kq["dien_giai_gl_trung"]
+    A(f"Diễn giải ở GL *(đếm theo chuỗi, ⛔ in)*: {d_['dong_co_dien_giai']} dòng có Diễn giải · **{d_['nhom_trung']}** nhóm Diễn giải xuất hiện > 1 dòng · {d_['dong_trong_nhom_trung']} dòng GL nằm trong nhóm trùng · dòng MID3 có ITL ID nối vào dòng GL thuộc nhóm trùng: " + " · ".join(f"{t} **{v}**" for t, v in d_["mid3_dong_noi_vao_nhom_trung"].items()) + ".")
     A("")
     A("Chiều ngược lại — dòng GL thuộc nhóm *(Final HD)* mà MID3 của nhóm **có** / **⛔ có** dòng mang ITL ID đó *(độ phủ của PLT trên phía ngân hàng; đếm DÒNG GL)*:")
     A("")
@@ -1351,7 +1373,7 @@ def ve_md(kq: Mapping[str, Any], rules: Sequence[Mapping[str, Any]], bam_kiem: s
     A("## 13 · Câu hỏi cho chủ")
     A("")
     A("1. **\"Bộ thống kê để mapping\"** là `Source (Looker)` *(số liệu BI)* hay `Vendor & Network Mapping` *(bảng tra)*? — khuyến nghị: bảng tra, vì nó là nơi quyết vendor/HD/CDT1 *(R3.8)*; nhưng ⛔ tự quyết.")
-    A("2. **\"Platform\"** trong `GI · OMC · Platform · Server · API` là gì? Trong sổ, `Platform` chỉ là hậu tố tên tab. Nếu là `PS` thì chủ gọi `PS | Profit Share` là \"Platform\"?")
+    A("2. **\"Platform\"** trong `GI · OMC · Platform · Server · API` là gì? *(PS = Profit Share đã chốt 02/12; trong sổ `Platform` chỉ là hậu tố tên tab.)*")
     A("3. **`API`** có sổ nguồn riêng không? *(GL khai khối `API` + HD `API | API` 20 dòng; ⛔ sổ nguồn trong Drive của SA)* — nếu có, cấp quyền SA để đo như 4 nhóm kia.")
     A("4. Duyệt **từng từ** hạt giống ở §9 và các từ ngoài hạt giống *(dạng băm)* dùng trong rule.")
     A("5. Có chấp nhận **ITL ID = khoá chữ do kế toán điền** *(§1.3)* làm khoá ghép PLT↔ngân hàng của A2/A3 không? *(khuyến nghị: có, kèm cờ khi `ID Payee Final ≠ H`)*")

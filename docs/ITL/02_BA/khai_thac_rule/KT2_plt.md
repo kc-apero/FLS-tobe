@@ -1,7 +1,7 @@
 # KT2 · PLT — khai thác rule bằng SA (`WO-443` M2 · `BG-445`)
 
 > **Dòng băm chéo** `bam("FLS-KIEM-BAM")` = `h:d810bc3415` *(WO-443 §2 — ba phiên PHẢI cùng giá trị; orchestrator so)*.
-> **Đọc lúc** 2026-12-02 06:16 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
+> **Đọc lúc** 2026-12-02 06:25 UTC · khoá SA chỉ-đọc · ⛔ giá trị ô / Σ tiền / Số CT / nguyên văn Diễn giải / số TK / tên người / email trong báo cáo này — chỉ tên cột · tên tab · chữ công thức · số đếm · mã cấu hình có trong fixture · từ hạt giống · giá trị băm.
 > Báo cáo do `python tools/khai_thac_rule/kt2_plt.py` sinh; `--kiem` đọc lại và so với tệp này *(khác ⇒ mã thoát ≠ 0)*. Rule ứng viên máy đọc: `docs/ITL/02_BA/khai_thac_rule/ung_vien_kt2.json`.
 > ⛔ Đây là phép ĐO — ⛔ bật rule nào, ⛔ sửa `fls/`, ⛔ ghi kho. Chủ duyệt từng rule sau.
 
@@ -18,7 +18,8 @@
 | GI | GI | `Budget Code (HDCode)` của MID3 GI = 1 giá trị `GI \| Gross Inflow`; GL: Final HD = đó ⇔ `Method` = `GI Ledger` (378/378) | ĐÃ ĐO |
 | OMC | OMC | MID3 OMC: HD = `OMC \| Online Marketing Cost`; Final HD ⇔ `OMC Ledger` (637/637) | ĐÃ ĐO |
 | Server | SC | MID3 SC: HD = `SC \| Server Cost`; Final HD ⇔ `SC Ledger` (367/367); từ `SERVER` có ở 750 ô CỘT D của MID3 SC (cả lưới A1:AH2100: 750 ô) | ĐÃ ĐO |
-| Platform | PS ? (chưa rõ) | MID3 PS: HD = `PS \| Profit Share` — ⛔ có chữ `Platform` trong HD. Chữ `Platform` chỉ có ở hậu tố TÊN TAB `… Platform Data Ledger` (cả 4 tab) và ở tên sổ nguồn ở GL hàng 8 (8 ô vùng CB:DD) | **CHƯA ĐO ĐƯỢC — hỏi chủ** |
+| Profit Share | PS | **Chủ xác nhận 02/12 (QC-5): "PS là profit share"** — khớp HD `PS \| Profit Share` ở MID3 PS và Final HD ⇔ `PS Ledger` (297/297) | CHỦ CHỐT + ĐÃ ĐO |
+| Platform | (⛔ có HD/tab tên Platform) | ⛔ có chữ `Platform` trong HD nào của 4 tab *(PS đã được chủ gọi Profit Share ⇒ Platform ⛔ phải PS)*. Chữ `Platform` chỉ có ở hậu tố TÊN TAB `… Platform Data Ledger` (cả 4 tab) và ở tên sổ nguồn ở GL hàng 8 (8 ô vùng CB:DD) | **CHƯA ĐO ĐƯỢC — hỏi chủ** |
 | API | (không có tab MID3) | GL có khối `API` ở vùng ALLOCATED STATUS (hàng 2 · hàng 7) và HD `API \| API` có trong fixture; Final HD = `API \| API` ở **20** dòng GL; `Method` = `API Ledger` ở **0** dòng; ⛔ tab `… API Platform Data Ledger` · ⛔ sổ nguồn `API …` trong Drive của SA | API = NHÓM CÓ KHAI nhưng chưa có sổ PLT (nguồn thứ 5 **chưa có** ở bản `[COPY]`) |
 
 Sổ P&L khai **6 nhóm** ở vùng ALLOCATED STATUS của tab `Report I General Ledger`: `HR` · `GI` · `OMC` · `PS` · `API` · `SC` *(hàng 2, CH:CM)* — gồm `HR` (H1000) và `API`; 4 nhóm còn lại = bốn tab MID3.
@@ -227,6 +228,17 @@ Khớp khoá nối *(trên dòng PLT nối được GL)* — đếm DÒNG:
 | OMC | 331 | 327 | 330 | 331 | 331 |
 | SC | 131 | 115 | 129 | 131 | 131 |
 | PS | 146 | 135 | 144 | 143 | 143 |
+
+**Khoá lặp ⇒ `VLOOKUP` lấy dòng ĐẦU ⇒ có thể trỏ nhầm** *(orchestrator hỏi 02/12 theo giả thuyết khoá = Diễn giải; khoá thật đo ở §1.3 là `B` = `<Payee>-<yyyymm>-No<n>`, nên đo CẢ HAI)*:
+
+| Tab | Khoá `B` phân biệt | Khoá `B` lặp > 1 dòng MID3 | Dòng MID3 nằm trong khoá lặp | …trong đó có ITL ID |
+|---|---|---|---|---|
+| GI | 408 | 0 | 0 | 0 |
+| OMC | 890 | 0 | 0 | 0 |
+| SC | 740 | 0 | 0 | 0 |
+| PS | 1215 | 0 | 0 | 0 |
+
+Diễn giải ở GL *(đếm theo chuỗi, ⛔ in)*: 7883 dòng có Diễn giải · **484** nhóm Diễn giải xuất hiện > 1 dòng · 3302 dòng GL nằm trong nhóm trùng · dòng MID3 có ITL ID nối vào dòng GL thuộc nhóm trùng: GI **131** · OMC **216** · SC **35** · PS **109**.
 
 Chiều ngược lại — dòng GL thuộc nhóm *(Final HD)* mà MID3 của nhóm **có** / **⛔ có** dòng mang ITL ID đó *(độ phủ của PLT trên phía ngân hàng; đếm DÒNG GL)*:
 
@@ -703,7 +715,7 @@ Hạt giống = WO §3 + token trong tên vendor/network `IX.VEN`: **71** từ. 
 ## 13 · Câu hỏi cho chủ
 
 1. **"Bộ thống kê để mapping"** là `Source (Looker)` *(số liệu BI)* hay `Vendor & Network Mapping` *(bảng tra)*? — khuyến nghị: bảng tra, vì nó là nơi quyết vendor/HD/CDT1 *(R3.8)*; nhưng ⛔ tự quyết.
-2. **"Platform"** trong `GI · OMC · Platform · Server · API` là gì? Trong sổ, `Platform` chỉ là hậu tố tên tab. Nếu là `PS` thì chủ gọi `PS | Profit Share` là "Platform"?
+2. **"Platform"** trong `GI · OMC · Platform · Server · API` là gì? *(PS = Profit Share đã chốt 02/12; trong sổ `Platform` chỉ là hậu tố tên tab.)*
 3. **`API`** có sổ nguồn riêng không? *(GL khai khối `API` + HD `API | API` 20 dòng; ⛔ sổ nguồn trong Drive của SA)* — nếu có, cấp quyền SA để đo như 4 nhóm kia.
 4. Duyệt **từng từ** hạt giống ở §9 và các từ ngoài hạt giống *(dạng băm)* dùng trong rule.
 5. Có chấp nhận **ITL ID = khoá chữ do kế toán điền** *(§1.3)* làm khoá ghép PLT↔ngân hàng của A2/A3 không? *(khuyến nghị: có, kèm cờ khi `ID Payee Final ≠ H`)*

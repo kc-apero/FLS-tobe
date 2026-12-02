@@ -54,7 +54,8 @@ def _tho():
     def mid3(tab, ven, hd, ids, tong=True):
         V = [[] for _ in range(8)]
         for j, itl in enumerate(ids):
-            V.append([f"S{j}", f"{ven}-202503-No1", "TK", hd, "SHQ2 | Headquarters2", 202503, 202503, ven, "", "", "LE", 1, itl, "USD", 5.0, 5.0, S_2025_03, S_2025_03 + j])
+            no = 1 + j if tab == "OMC" else 1                 # OMC: khoá B khác nhau từng dòng; tab khác: cùng khoá
+            V.append([f"S{j}", f"{ven}-202503-No{no}", "TK", hd, "SHQ2 | Headquarters2", 202503, 202503, ven, "", "", "LE", no, itl, "USD", 5.0, 5.0, S_2025_03, S_2025_03 + j])
         if tong:
             V.append(["TOTAL 202503", "", "", "", "", "", "", "", "", "", "", "", "", "", 1, 1])
         return {"V": V, "F": [[] for _ in range(14)], "F_full": [[], ["=A1+1"]] + [[] for _ in range(6)] + [["x", "=1+1", "=IMPORTRANGE(a,b)"] + [""] * 40] + [["", "=5"]]}
@@ -171,3 +172,13 @@ def test_bao_cao_noi_api_co_khai_nhung_khong_co_ledger(ket_qua):
     kq, bam = ket_qua
     md = K.ve_md(kq, [], bam("x"), "t")
     assert "**2** dòng GL" in md and "`Method` = `API Ledger` ở **0** dòng" in md
+
+
+def test_khoa_lap_va_dien_giai_lap_dem_dung(ket_qua):
+    kq, _ = ket_qua
+    gi = kq["khoa_trung_mid3"]["GI"]                      # 5 dòng MID3 GI cùng khoá B `VD1-202503-No1` ⇒ 1 khoá lặp, 5 dòng, 4 dòng có ITL#
+    assert gi == {"khoa_phan_biet": 1, "khoa_lap_gt1_dong": 1, "dong_trong_khoa_lap": 5, "dong_co_itl_trong_khoa_lap": 4}
+    assert kq["khoa_trung_mid3"]["OMC"] == {"khoa_phan_biet": 2, "khoa_lap_gt1_dong": 0, "dong_trong_khoa_lap": 0, "dong_co_itl_trong_khoa_lap": 0} and kq["khoa_trung_mid3"]["PS"] == {"khoa_phan_biet": 0, "khoa_lap_gt1_dong": 0, "dong_trong_khoa_lap": 0, "dong_co_itl_trong_khoa_lap": 0}
+    d = kq["dien_giai_gl_trung"]                          # 8 dòng GI cùng Diễn giải + 6 OMC cùng + 6 SC cùng + 2 API khác nhau ⇒ nhóm trùng ≥ 3
+    assert (d["nhom_trung"], d["dong_trong_nhom_trung"]) == (4, 22)      # 8 GI + 6 OMC + 6 SC + 2 API; dòng `khac` (1 dòng) ⇒ ⛔ nhóm trùng
+    assert d["mid3_dong_noi_vao_nhom_trung"]["GI"] == 3
