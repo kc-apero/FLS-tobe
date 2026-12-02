@@ -25,3 +25,4 @@ la_cot_cam = _rt.la_cot_cam
 nhan_ho = _rt.nhan_ho
 phan_cach = _rt._phan_cach          # dò dấu phân cách y như `ri_thang.doc_tep`
 phan_tich_ngay = _rt.phan_tich_ngay
+suy_dang_so = _rt.suy_dang_so       # dạng số US/VN THEO CỘT (lỗi đo thật #3, 02/12)

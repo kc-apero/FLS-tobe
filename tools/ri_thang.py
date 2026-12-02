@@ -305,16 +305,63 @@ _SO_NGHIN_CHAM = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$")       # 1.234.
 _SO_THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d{1,2}$")                      # 12,5 · 12,50
 
 
-def chuan_so(s: str) -> tuple[str, bool]:
+_SO_VN_NGHIN_NHIEU = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3}){2,}(,\d+)?$")    # 1.234.567 · 2.500.000,5 (chấm nghìn ≥ 2 nhóm)
+_SO_VN_NGHIN_THAP = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+,\d+$")           # 1.234,5 (chấm nghìn + phẩy thập phân)
+_SO_CHAM_THAP = re.compile(r"^-?(\d+)\.(\d+)$")                                # 1206.35 · 0.500 · 1.234
+_SO_PHAY_THAP = re.compile(r"^-?(\d+),(\d+)$")                                  # 12,5 · 0,500 · 1,234
+
+
+def _chuan_bang_chung(s: str) -> str:
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    if t.startswith("(") and t.endswith(")"):
+        t = "-" + t[1:-1]
+    return t
+
+
+def suy_dang_so(gia_tri: list[str]) -> tuple[str | None, int, int]:
+    """Mọi ô tiền của MỘT CỘT ⇒ (dạng `"US"` | `"VN"` | `"XUNG"` | None, số ô bằng chứng US, số ô bằng chứng VN) — cạnh `suy_thu_tu_ngay`.
+    Bằng chứng US = phẩy nghìn ĐÚNG nhóm 3 (`1,234,567` · `1,234` · `1,234.5`; chuỗi nghìn ⛔ bắt đầu bằng 0) HOẶC chấm thập phân mà
+    phần lẻ ≠ 3 chữ số hoặc phần nguyên bắt đầu bằng 0 (`1206.35` · `0.500`). Bằng chứng VN = chấm nghìn ≥ 2 nhóm (`1.234.567`) ·
+    chấm nghìn + phẩy thập phân (`1.234,5`) · phẩy thập phân mà phần lẻ ≠ 3 chữ số hoặc phần nguyên bắt đầu bằng 0 (`12,5` · `0,500`).
+    `1.234` (MỘT chấm + đúng 3 số) KHÔNG là bằng chứng (mơ hồ đúng nghĩa). Có CẢ HAI ⇒ `"XUNG"` (cột trộn); ⛔ bằng chứng ⇒ None."""
+    us = vn = 0
+    for g in gia_tri:
+        t = _chuan_bang_chung(g)
+        if not t:
+            continue
+        if _SO_NGHIN_PHAY.match(t):
+            us += 1
+        elif (m := _SO_CHAM_THAP.match(t)) and not _SO_VN_NGHIN_NHIEU.match(t):
+            if len(m.group(2)) != 3 or m.group(1).startswith("0"):
+                us += 1
+        elif _SO_VN_NGHIN_NHIEU.match(t) or _SO_VN_NGHIN_THAP.match(t):
+            vn += 1
+        elif m := _SO_PHAY_THAP.match(t):
+            if len(m.group(2)) != 3 or m.group(1).startswith("0"):
+                vn += 1
+    dang = "XUNG" if us and vn else ("US" if us else ("VN" if vn else None))
+    return dang, us, vn
+
+
+def chuan_so(s: str, dang: str | None = None) -> tuple[str, bool]:
     """Chữ tiền (dạng hiển thị của bảng tính) → (chuỗi số CHUẨN `-?\\d+(\\.\\d+)?`, mơ hồ). ⛔ đoán lặng:
-    · `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm = NGHÌN, phẩy = thập phân · `12,5` ⇒ thập phân.
-    · `1.234` · `1,234` (MỘT dấu + đúng 3 số) ⇒ coi là NGHÌN và ĐÁNH DẤU mơ hồ (đối xứng; chuỗi nghìn hợp lệ ⛔ bắt đầu bằng 0);
-      `0,500` · `01,234` ⇒ THẬP PHÂN kiểu VN + mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán)."""
+    · `dang=None` (HÀNH VI CŨ): `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm nghìn, phẩy thập phân · `12,5` ⇒ thập phân.
+      `1.234` · `1,234` (MỘT dấu + đúng 3 số) ⇒ coi là NGHÌN và ĐÁNH DẤU mơ hồ (đối xứng; chuỗi nghìn hợp lệ ⛔ bắt đầu bằng 0);
+      `0,500` · `01,234` ⇒ THẬP PHÂN kiểu VN + mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán).
+    · `dang="US"` (cả cột đã có bằng chứng — `suy_dang_so`): phẩy = nghìn, CHẤM = thập phân ⇒ `1.234` = 1,234 · `1,234` = 1234; ⛔ mơ hồ.
+    · `dang="VN"`: chấm = nghìn, PHẨY = thập phân ⇒ `1.234` = 1234 · `1,234` = 1,234; ⛔ mơ hồ.
+    Ô ⛔ khớp dạng đã chọn ⇒ GIỮ NGUYÊN (⇒ người gọi coi là ngoài dạng)."""
     t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
     if not t:
         return "", False
     if t.startswith("(") and t.endswith(")"):
         t = "-" + t[1:-1]
+    if dang == "US":
+        return (t.replace(",", ""), False) if _SO_NGHIN_PHAY.match(t) else (t, False)
+    if dang == "VN":
+        if _SO_NGHIN_CHAM.match(t):
+            return t.replace(".", "").replace(",", "."), False
+        return (t.replace(",", "."), False) if _SO_PHAY_THAP.match(t) else (t, False)
     if _SO_THAP_PHAN_PHAY_0.match(t):
         return t.replace(",", "."), len(t.split(",")[1]) == 3          # `0,5` · `0,50` chắc là thập phân; `0,500` mơ hồ (nghìn?)
     if _SO_NGHIN_PHAY.match(t):

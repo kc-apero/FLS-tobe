@@ -149,9 +149,9 @@ def test_phep_NGAY_o_rong_giu_rong_khong_do():
     ("1,234,567.89", "1234567.89", 0),         # SO-1: phẩy nghìn · chấm thập phân
     ("1.234.567,89", "1234567.89", 0),         # SO-2: chấm nghìn · phẩy thập phân
     ("12,5", "12.5", 0),                       # SO-3: phẩy thập phân
-    ("(1,500)", "-1500", 1),                   # ÂM KẾ TOÁN `(…)` ⇒ số âm; `1,500` một dấu + 3 số ⇒ MƠ HỒ (coi là nghìn)
+    ("(1,500)", "-1500", 0),                   # ÂM KẾ TOÁN `(…)` ⇒ số âm; `1,500` (phẩy + đúng nhóm 3) = bằng chứng US của CỘT ⇒ ⛔ mơ hồ (lỗi đo thật #3)
     ("(1.234)", "-1234", 1),                   # ÂM KẾ TOÁN + `1.234` mơ hồ (coi là nghìn) — ghi `mo_ho_so`, ⛔ đoán lặng
-    ("1,234", "1234", 1), ("1.234", "1234", 1),
+    ("1,234", "1234", 0), ("1.234", "1234", 1),   # `1,234` ⇒ cột US (⛔ mơ hồ) · `1.234` một mình ⇒ ⛔ bằng chứng ⇒ coi là nghìn + mơ hồ
     ("-2,500.5", "-2500.5", 0), ("500", "500", 0),
     ("0.500", "0.500", 0), ("0.123", "0.123", 0),        # A0212-R1-01: ⛔ ×1000 (chuỗi nghìn ⛔ bắt đầu bằng 0 ⇒ 0,5 · 0,123)
 ])
@@ -365,21 +365,25 @@ def test_R1_01_o_tien_0_500_khong_bi_nhan_1000_ca_hai_duong_cung_ra_0_5():
     assert d["sigma"] == {"no_mong": "0.500", "no_ri": "0.500", "co_mong": "0.123", "co_ri": "0.123"}
 
 
-def test_R1_01_canh_bao_W_SO_MO_HO_theo_cot_khi_co_o_mo_ho_ma_ket_van_XANH():
-    nd = mini("01/09/2026,1.234,b,100,1,c", "01/09/2026,5,b,2,,c", "01/09/2026,1,234,b,,,c".replace("1,234", '"1,234"'))
+def test_R1_01_canh_bao_W_SO_MO_HO_theo_cot_khi_cot_khong_co_bang_chung_dang_ma_ket_van_XANH():
+    nd = mini("01/09/2026,1.234,b,100,1,c", "01/09/2026,5,b,2,,c", "01/09/2026,2.345,b,,,c")
     b = ban_mini(cot=[{"ri": "Số chứng từ", "phep": "SO", "goc": "Số"}])
     _, d = ch.chuan_hoa(nd, b)
     assert d["ket"] == "XANH" and d["luat"] == []                                # ⛔ đổi `ket` (hợp đồng R1-01)
     assert d["mo_ho_so"] == 2
-    assert d["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Số", "so_o": 2}]         # Đ4: số Ô mơ hồ theo cột gốc
-    tien = mini('01/09/2026,a,b,"500,000",,c')
+    assert d["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Số", "so_o": 2}]         # Đ4: số Ô mơ hồ theo cột gốc (cột ⛔ bằng chứng US/VN)
+    tien = mini('01/09/2026,a,b,"1.234",,c')
     _, d2 = ch.chuan_hoa(tien, ban_mini())
     assert d2["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 1}] and d2["ket"] == "XANH"   # cột tiền cũng được kể tên
+    us = mini('01/09/2026,a,b,"500,000",,c')                                      # `500,000` = bằng chứng US ⇒ HẾT mơ hồ
+    _, d3 = ch.chuan_hoa(us, ban_mini())
+    assert d3["canh_bao"] == [] and d3["dang_so"]["Nợ"] == "US"
 
 
 def test_R1_01_khong_o_mo_ho_thi_canh_bao_rong():
     _, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"))
-    assert d["mo_ho_so"] > 0 and d["canh_bao"], d["mo_ho_so"]                     # fixture (a) có `100,000` … ⇒ có cảnh báo
+    assert d["mo_ho_so"] == 0 and d["canh_bao"] == []                             # fixture (a): cả hai cột tiền có bằng chứng US ⇒ ⛔ mơ hồ
+    assert d["dang_so"] == {"Credit": "US", "Debit": "US"}                         # khoá = TÊN CỘT GỐC
     _, d0 = ch.chuan_hoa(mini("01/09/2026,SO-1,b,1234567.89,,c"), ban_mini())
     assert d0["mo_ho_so"] == 0 and d0["canh_bao"] == []                           # Đ3: nhánh rỗng có bài
 
@@ -555,3 +559,73 @@ def test_AX1_7_khong_float_va_khong_cham_tang_kho(duong):
     assert "float(" not in nguon                                                   # mong: 0
     imp = goc_import(duong)
     assert not [i for i in imp if i.startswith(("fls.db", "fls.repo", "psycopg", "sqlalchemy"))], imp
+
+
+# ───────────────────────────── lỗi đo thật #3: dạng số THEO CỘT (US / VN) ─────────────────────────────
+def hang_so(*cell: str) -> bytes:
+    return mini(*[f'01/09/2026,a,b,"{c}",,x' for c in cell])
+
+
+def test_dang3_cot_US_1_234_la_thap_phan_khong_phai_nghin_va_khong_canh_bao():
+    nd = hang_so("50,000,000", "1.234", "1206.35")
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini())
+    _, hang = doc_ri(csv_ri)
+    assert [h["PS Nợ"] for h in hang] == ["50000000", "1.234", "1206.35"]           # ⛔ 1234
+    assert d["dang_so"] == {"Có": None, "Nợ": "US"} and d["canh_bao"] == [] and d["mo_ho_so"] == 0
+    assert d["ket"] == "XANH" and d["sigma"]["no_mong"] == d["sigma"]["no_ri"] == "50001207.584"
+
+
+def test_dang3_cot_VN_1_234_la_nghin():
+    nd = hang_so("1.234.567", "1.234", "12,5")
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini())
+    _, hang = doc_ri(csv_ri)
+    assert [h["PS Nợ"] for h in hang] == ["1234567", "1234", "12.5"]
+    assert d["dang_so"] == {"Có": None, "Nợ": "VN"} and d["canh_bao"] == [] and d["ket"] == "XANH"
+
+
+def test_dang3_cot_tron_US_va_VN_do_R_ANHXA_08_nem_cot():
+    csv_ri, d = ch.chuan_hoa(hang_so("1,234,567", "1.234.567"), ban_mini())
+    assert d["ket"] == "DO" and "R-ANHXA-08" in d["luat"]
+    assert d["dang_so_xung"] == {"Nợ": {"US": 1, "VN": 1}}                           # nêu CỘT + số ô bằng chứng, ⛔ giá trị
+    assert "1,234,567" not in json.dumps(d, ensure_ascii=False)
+
+
+def test_dang3_cot_khong_bang_chung_giu_hanh_vi_cu_va_canh_bao_nhu_cu():
+    csv_ri, d = ch.chuan_hoa(hang_so("1.234", "5"), ban_mini())
+    _, hang = doc_ri(csv_ri)
+    assert hang[0]["PS Nợ"] == "1234"                                                # cũ: coi là nghìn
+    assert d["dang_so"] == {"Có": None, "Nợ": None} and d["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 1}]
+
+
+def test_dang3_moi_cot_tien_suy_rieng_Co_US_No_VN_khong_lan_nhau():
+    nd = mini('01/09/2026,a,b,"1.234.567","1,234.5",x', '01/09/2026,a,b,"1.234","1.234",x')
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini())
+    _, hang = doc_ri(csv_ri)
+    assert d["dang_so"] == {"Có": "US", "Nợ": "VN"}
+    assert [(h["PS Nợ"], h["PS Có"]) for h in hang] == [("1234567", "1234.5"), ("1234", "1.234")]
+
+
+def test_dang3_SD5_cot_tien_co_dau_cung_suy_theo_cot():
+    b = ban_mini(quy_tac_dau="SD-5", cot_no=None, cot_co=None, cot_tien_co_dau="Nợ")
+    csv_ri, d = ch.chuan_hoa(hang_so("1,250,000", "-1.234"), b)
+    _, hang = doc_ri(csv_ri)
+    assert (hang[0]["PS Nợ"], hang[1]["PS Có"]) == ("1250000", "1.234") and d["dang_so"] == {"Nợ": "US"}
+
+
+def test_dang3_doi_chieu_doc_lap_cung_suy_theo_cot_bat_RI_doc_sai_1000_lan():
+    nd = hang_so("50,000,000", "1.234")
+    csv_ri, _ = ch.chuan_hoa(nd, ban_mini())
+    r = dc.doi_chieu(nd, ban_mini(), csv_ri)
+    assert r["ket"] == "XANH" and r["sigma"]["no_mong"] == "50000001.234"
+    sai = csv_ri.replace(",1.234,", ",1234,")                                         # RI đọc sai ×1000
+    assert sai != csv_ri
+    r2 = dc.doi_chieu(nd, ban_mini(), sai)
+    assert r2["ket"] == "DO" and "R-ANHXA-05" in r2["luat"]
+
+
+def test_dang3_dot_bien_bo_suy_dang_o_chuan_hoa_thi_doi_chieu_do_R_ANHXA_05(monkeypatch):
+    """Đột biến: `chuan_hoa` ⛔ suy dạng (như trước sửa) ⇒ `1.234` bị đọc 1234; đường ĐỘC LẬP vẫn suy US ⇒ Σ lệch ⇒ ĐỎ."""
+    monkeypatch.setattr(ch, "suy_dang_so", lambda g: (None, 0, 0))
+    nd = hang_so("50,000,000", "1.234")
+    csv_ri, d = ch.chuan_hoa(nd, ban_mini())
+    assert d["ket"] == "DO" and "R-ANHXA-05" in d["luat"]

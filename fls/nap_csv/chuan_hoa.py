@@ -27,7 +27,7 @@ import io
 import re
 from decimal import Decimal
 
-from fls.nap_csv._doc_ri import LUOC_DO, chuan_so, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay
+from fls.nap_csv._doc_ri import LUOC_DO, chuan_so, chuan_ten, la_cot_cam, phan_cach, phan_tich_ngay, suy_dang_so
 from fls.nap_csv.doi_chieu_tep import doi_chieu
 from fls.nap_csv.khuon_anh_xa import MAU_TRICH, PHEP, THU_TU_NGAY
 from fls.nap_csv.quy_tac_dau import LoiAnhXa, MA_QUY_TAC, ap_quy_tac_dau
@@ -43,7 +43,7 @@ _MAU = {k: re.compile(v) for k, v in MAU_TRICH.items()}
 def _hong(luat: list[str], **them) -> tuple[str, dict]:
     d = {"ket": "DO", "luat": sorted(set(luat)), "so_dong_goc": 0, "so_dong_ri": 0, "so_dong_rong": 0, "so_dong_co_tien_goc": 0,
          "so_dong_co_tien_ri": 0, "sigma": {}, "o_ngoai_dang": {}, "tra_thieu": {}, "trich_khong_khop": {}, "bo_cam": [],
-         "cot_thieu": [], "mo_ho_so": 0, "canh_bao": []}
+         "cot_thieu": [], "mo_ho_so": 0, "canh_bao": [], "dang_so": {}, "dang_so_xung": {}}
     d.update(them)
     return "", d
 
@@ -103,11 +103,11 @@ def _ngay(s: str, tt: str) -> str | None:
     return phan_tich_ngay(s, tt)[0]
 
 
-def _so(s: str):
-    """Chữ số ⇒ (Decimal | None rỗng | False ngoài dạng, mơ hồ)."""
+def _so(s: str, dang: str | None = None):
+    """Chữ số ⇒ (Decimal | None rỗng | False ngoài dạng, mơ hồ). `dang` = dạng CẢ CỘT (`suy_dang_so`): `US`/`VN` ⇒ ⛔ mơ hồ."""
     if not s:
         return None, False
-    t, mo_ho = chuan_so(s)
+    t, mo_ho = chuan_so(s, dang)
     return (Decimal(t), mo_ho) if _SO_CHUAN.match(t) else (False, False)
 
 
@@ -182,6 +182,19 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
     ra: list[list[str]] = []
     so_rong = 0
     du_lieu = bg[hang:]
+    # ── dạng số THEO CỘT (lỗi đo thật #3): MỖI cột số/tiền suy `US`/`VN` trên TOÀN tệp rồi đọc MỌI ô cột ấy theo dạng ấy ──
+    cot_so_vt: dict[str, int | None] = {c["goc"]: j for (c, j) in plan.values() if c["phep"] == "SO"}
+    for k, j in tien_vt.items():
+        cot_so_vt[ban[k]] = j
+    dang_so: dict[str, str | None] = {}
+    dang_xung: dict[str, dict[str, int]] = {}
+    for goc, j in sorted(cot_so_vt.items()):
+        d_, n_us, n_vn = suy_dang_so([o(r_, j) for r_ in du_lieu if any(c_.strip() for c_ in r_)])
+        if d_ == "XUNG":
+            dang_xung[goc] = {"US": n_us, "VN": n_vn}
+            luat.append("R-ANHXA-08")
+            d_ = None
+        dang_so[goc] = d_
     for rec in du_lieu:
         if not any(c.strip() for c in rec):
             so_rong += 1
@@ -203,11 +216,11 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
                     else:
                         dong[ri] = iso
             elif p == "SO":
-                v, mh = _so(s)
+                v, mh = _so(s, dang_so.get(c["goc"]))
                 if v is False:
                     dem(o_loi, c["goc"])
                 elif v is not None:
-                    dong[ri] = chuan_so(s)[0]
+                    dong[ri] = chuan_so(s, dang_so.get(c["goc"]))[0]
                     mo_ho_so += int(mh)
                     if mh:
                         dem(mo_ho_cot, c["goc"])
@@ -228,7 +241,7 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
         if ho in HO_PS:
             gt: dict[str, Decimal | None] = {}
             for k, j in tien_vt.items():
-                v, mh = _so(o(rec, j))
+                v, mh = _so(o(rec, j), dang_so.get(ban[k]))
                 if v is False:
                     dem(o_loi, ban[k])
                     v = None
@@ -266,7 +279,7 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None) -> tuple
     d["ket"] = "DO" if d["luat"] else "XANH"
     d.update({"o_ngoai_dang": dict(sorted(o_loi.items())), "tra_thieu": dict(sorted(tra_thieu.items())),
               "trich_khong_khop": dict(sorted(trich_kk.items())), "bo_cam": sorted(bo_cam), "cot_thieu": sorted(thieu),
-              "mo_ho_so": mo_ho_so,
+              "mo_ho_so": mo_ho_so, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": dict(sorted(dang_xung.items())),
               # cảnh báo KHÔNG đỏ (A0212-R1-01 B): ô số mơ hồ `1.234`/`1,234`/`100,000` coi là NGHÌN — người duyệt (làn C) thấy trước khi chạy
               "canh_bao": [{"ma": "W-SO-MO-HO", "cot": k, "so_o": n} for k, n in sorted(mo_ho_cot.items())],
               "sha256_ri": hashlib.sha256(csv_ri.encode("utf-8")).hexdigest()})
