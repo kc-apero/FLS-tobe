@@ -24,6 +24,7 @@ from dataclasses import dataclass
 #   Luật ĐƯỜNG nguồn tĩnh *(vòng sửa R1 · `C1-R1-02`)* ở `fls.cau_hinh.nguon_tinh`
 #   — một chỗ, chung với `soi_bang_tuyen` và `fx.doc_tep`.
 from fls.cau_hinh import nguon_tinh
+from fls.nap_csv import khuon_anh_xa as _khuon
 
 TIEN_TO = "/api/fls/v1"
 
@@ -51,8 +52,10 @@ SO = "fls_itl"
 # ⭐ `fls_cau_hinh_ban` (`C7`, `WO-212`) — vet THAT: `actor` NOT NULL + `luc` do MAY dat,
 #   CHI-THEM (trigger `0027`, `INV-I08`) ⇒ doc lai duoc *ai ky/nap config nao, luc nao*.
 #   Ban KY thang di qua dung bang nay. (⛔ them `fls_cau_hinh_dong`: no khong co actor.)
+# ⭐ `WO-423`: ba so LO (`0030`) — MANG VET THAT: `actor` NOT NULL + `luc` do MAY dat, CHI-THEM (trigger `0030`, `INV-I08`).
 BANG_CO_VET: frozenset[str] = frozenset({
-    "fls_journal", "fls_queue_event", "fls_khai_cot", "fls_cau_hinh_ban"})
+    "fls_journal", "fls_queue_event", "fls_khai_cot", "fls_cau_hinh_ban",
+    "fls_lo", "fls_lo_tep", "fls_lo_su_kien"})
 
 # Bang duoc phep xuat hien trong bang tuyen. ⛔ Ten la = NO, de mot duong doc
 # `fps_*` hay P100 khong the lot vao trong im lang (`QĐ-ITL-45`: FLS chi doc
@@ -103,6 +106,11 @@ BANG_CHO_PHEP: frozenset[str] = frozenset({
     #    (cong HD1/HD2) thay tep dong bang trong anh. Kho rieng FLS — ⛔ bang ngoai.
     "fls_chuoi_lan",
     "fls_chuoi_cong",
+    # ⭐⭐ LAT 02/12 · `WO-423` — LO TEP GOC chi-THEM (migration `0030`): tuyen `/lo*` doc/ghi bang vai `fls_ghi`; ban anh xa
+    #    cua lo nam o `fls_cau_hinh_*` (da co o tren, `IX.ANHXA:<van tay>`).
+    "fls_lo",
+    "fls_lo_tep",
+    "fls_lo_su_kien",
 })
 
 
@@ -212,6 +220,10 @@ class Tuyen:
     #    kho, ⛔ cả hai)*. Phép canh SỰ THẬT *(hàm có mang chuỗi đường · có chạm kho)*
     #    ở `soi_bang_tuyen` ⓔ — cổng này chỉ đọc BẢN KHAI.
     nguon_tinh: tuple[str, ...] = ()
+    # ⭐⭐ LAT 02/12 · `WO-423`: TRAN THAN RIENG cua MOT tuyen (byte). `None` = ⛔ rieng ⇒ `cua.THAN_TOI_DA` (64 KiB). CHI tuyen tai
+    #    tep goc (`POST /lo/{lo_id}/tep`) khai `THAN_TOI_DA_TAI_TEP` (8 MiB); `kiem_bang_tuyen` chan: chi `POST` doc than, ⛔ vuot
+    #    hang so hop dong, ⛔ duoc nho hon 64 KiB (mot "tran rieng" nho hon tran chung la mot cai bay).
+    than_toi_da: int | None = None
 
     def khop(self, duong: str) -> dict[str, str] | None:
         m = _mau(self.duong).match(duong)
@@ -765,6 +777,35 @@ BANG_TUYEN: tuple[Tuyen, ...] = (
     Tuyen("GET", f"{TIEN_TO}/agent/vong/{{vong_id}}", "agent_vong_ct", ("fls_agent_vong", "fls_agent_goi"),
           mo_ta="mot vong: ly do DO · bang chi so (chi so dem) + tung loi goi + tong theo mo hinh/agent/skill; "
                 "vong_id ⛔ so ⇒ 400; ⛔ co ⇒ 404"),
+
+    # ── ⭐⭐ LAT 02/12 · `WO-423` — LO TEP GOC (tam tuyen). `actor` TU THE/phien (Q1); than JSON; ⛔ gui `actor` (cua tra 400).
+    #    Ban anh xa di qua kho config chi-them `fls_cau_hinh_*` (`IX.ANHXA:<van tay>`, quyet chu D6). Job goi qua `goi_job` TIEM.
+    Tuyen("GET", f"{TIEN_TO}/lo", "ds_lo", ("fls_lo", "fls_lo_tep", "fls_lo_su_kien"),
+          mo_ta="cac lo moi → cu: ky · nguoi tai · so tep goc · trang thai (su kien moi nhat)"),
+    Tuyen("POST", f"{TIEN_TO}/lo", "tao_lo", ("fls_lo", "fls_lo_su_kien"),
+          bang_ghi=("fls_lo", "fls_lo_su_kien"), ghi=True, http_ok=201,
+          mo_ta="tao lo cho ky yyyymm (nguoi tai = nguoi trong THE/phien); ky hong ⇒ 400"),
+    Tuyen("POST", f"{TIEN_TO}/lo/{{lo_id}}/tep", "tai_tep", ("fls_lo", "fls_lo_tep", "fls_lo_su_kien"),
+          bang_ghi=("fls_lo_tep", "fls_lo_su_kien"), ghi=True, http_ok=201,
+          than_toi_da=_khuon.THAN_TOI_DA_TAI_TEP,
+          mo_ta="tai MOT tep goc {ten, noi_dung_b64} (than toi da 8 MiB — CHI tuyen nay); lo la ⇒ 404; cung noi dung ⇒ 409"),
+    Tuyen("GET", f"{TIEN_TO}/lo/{{lo_id}}", "mot_lo",
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          mo_ta="mot lo: tep + ket cuc NHAN tung tep + su kien + ban de xuat + doi chieu thu (?nhe=1 bo nhan/doi chieu)"),
+    Tuyen("POST", f"{TIEN_TO}/lo/{{lo_id}}/de-xuat", "de_xuat",
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          bang_ghi=("fls_lo_su_kien",), ghi=True, http_ok=202,
+          mo_ta="goi Job `de_xuat` cho tep KHUON_MOI (A1 de xuat ban anh xa); ⛔ tep moi ⇒ 409; Job ⛔ cau hinh ⇒ 503"),
+    Tuyen("POST", f"{TIEN_TO}/lo/{{lo_id}}/anh-xa/{{van_tay}}/duyet", "duyet_anh_xa",
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          bang_ghi=("fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"), ghi=True, http_ok=201,
+          mo_ta="duyet ban anh xa {ban} cua mot khuon: doi chieu thu ĐỎ ⇒ 409 + luat (⛔ ghi); XANH ⇒ DA_DUYET (nguoi duyet = THE)"),
+    Tuyen("POST", f"{TIEN_TO}/lo/{{lo_id}}/chay", "chay_lo",
+          ("fls_lo", "fls_lo_tep", "fls_lo_su_kien", "fls_cau_hinh_ban", "fls_cau_hinh_dong"),
+          bang_ghi=("fls_lo_su_kien",), ghi=True, http_ok=202,
+          mo_ta="goi Job `chay`; con tep KHUON_MOI/DO ⇒ 409; lo rong ⇒ 409; dang chay ⇒ 409; Job ⛔ cau hinh ⇒ 503"),
+    Tuyen("GET", f"{TIEN_TO}/lo/{{lo_id}}/tep/{{tep_id}}", "tai_tep_ve", ("fls_lo_tep",),
+          mo_ta="TAI VE mot tep cua lo (byte nguyen, text/csv | text/markdown, Content-Disposition); tep cua lo khac ⇒ 404"),
 )
 
 
@@ -863,6 +904,13 @@ def kiem_bang_tuyen(bang: tuple[Tuyen, ...] = BANG_TUYEN) -> list[str]:
         if khoa in thay:
             loi.append(f"trung tuyen: {t.phuong_thuc} {t.duong}")
         thay.add(khoa)
+        # ⓖ `than_toi_da` (LAT 02/12 · `WO-423`): chi tuyen DOC THAN, ⛔ vuot hop dong, ⛔ nho hon tran chung
+        if t.than_toi_da is not None:
+            if not t.can_than:
+                loi.append(f"{t.phuong_thuc} {t.duong}: khai `than_toi_da` ma ⛔ doc than")
+            if type(t.than_toi_da) is not int or not (64 * 1024 <= t.than_toi_da <= _khuon.THAN_TOI_DA_TAI_TEP):
+                loi.append(f"{t.phuong_thuc} {t.duong}: `than_toi_da`={t.than_toi_da!r} ⛔ nam trong [64 KiB, "
+                           f"THAN_TOI_DA_TAI_TEP={_khuon.THAN_TOI_DA_TAI_TEP}]")
         # ⓕ phuong thuc biet
         if t.phuong_thuc not in {"GET", "POST", "PUT", "DELETE", "PATCH"}:
             loi.append(f"phuong thuc la: {t.phuong_thuc!r}")

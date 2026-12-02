@@ -30,6 +30,8 @@ KHAI_BINDING_DU_AN = {
     "03_dung_app.sh": "người test (--cap-quyen): roles/iap.tunnelResourceAccessor cho đường hầm SSH",
     "06_vertex_agent.sh": "AG3 · WO-359 (KQ-361/362): SA + người chạy roles/aiplatform.user hoặc roles/claude.user mức project",
     "12_chay_chuoi.sh": "WO-387: SA fls-staging-app roles/cloudsql.client (gán LẠI, idempotent — job Cloud Run dùng Auth Proxy)",
+    "13_job_lo.sh": "WO-427: SA fls-staging-app roles/cloudsql.client (gán LẠI, idempotent — job `fls-staging-lo` dùng Auth Proxy). "
+                    "Vai chạy-có-ghi-đè ⛔ ở mức dự án: gán theo JOB (`run jobs add-iam-policy-binding`) — bài `test_13_job_lo` đếm",
 }
 
 

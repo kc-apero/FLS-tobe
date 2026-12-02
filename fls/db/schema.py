@@ -1,4 +1,4 @@
-"""Khai bao 24 bang + 7 view cua FLS. Chi khai bao, khong ham.
+"""Khai bao 27 bang + 7 view cua FLS. Chi khai bao, khong ham.
 
 ⛔⛔ Hai con so tren co CONG canh (`tests/test_ban_do_tang.py`): dong dau tep
    nay tung ghi **"10 bang + 2 view"** va no sai suot nhieu thang — mot CAU
@@ -1051,6 +1051,49 @@ _FLS_CHUOI_CONG = Table(
     ),
     unique_keys=(("lan_id", "goi"),))
 
+# ⭐⭐⭐ LÁT 02/12 · làn C · `WO-423` (di trú `0030_lo`) — LÔ TỆP GỐC, CHỈ-THÊM.
+#
+# ⭐ Cầu giữa web (người kế toán tải tệp gốc, duyệt ánh xạ, bấm chạy) và Cloud Run Job (đọc `vai = goc`, ghi `vai = ri`/`ra`):
+#    tệp NẰM TRONG KHO (`bytea`), ⛔ qua đĩa. Bản ánh xạ ⛔ ở đây — nó vào kho config `fls_cau_hinh_*` (`IX.ANHXA:<vân tay>`).
+#    Trigger chặn UPDATE/DELETE/TRUNCATE ở di trú; `fls_ghi` bị thu UPDATE/DELETE ở bước 02 (mục 2c ba).
+_FLS_LO = Table(
+    name="fls_lo", erd_entity="LO", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="lo tep goc cua mot ky — ⛔ gan dong so nao (dau ra la TEP, T5 ghi so DA HOAN)",
+    columns=(
+        C("lo_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("ky", "text", null=False, comment="ky yyyymm cua lo — kiem o tang ghi, ⛔ CHECK"),
+        C("actor", "text", null=False, comment="nguoi tai lo — lay TU THE/tai khoan phien, ⛔ tu than yeu cau"),
+        C("luc", "timestamptz", null=False, default="now()", comment="moc do MAY dat"),
+    ))
+
+_FLS_LO_TEP = Table(
+    name="fls_lo_tep", erd_entity="LO_TEP", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="tep cua mot lo — noi FK ve `fls_lo`, ca cum ⛔ gan dong so nao",
+    columns=(
+        C("tep_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("lo_id", "bigint", null=False, fk="fls_lo.lo_id", comment="thuoc lo nao"),
+        C("vai", "text", null=False, comment="goc | ri | ra (VAI_TEP) — chan o tang ghi"),
+        C("ten", "text", null=False, comment="ten tep (chi ten cuoi, ⛔ duong dan)"),
+        C("sha256", "text", null=False, comment="sha256 hex cua noi_dung — van tay tep"),
+        C("kich_thuoc", "bigint", null=False, comment="so BYTE cua noi_dung"),
+        C("noi_dung", "bytea", null=False, comment="byte NGUYEN VEN — so that, ⛔ vao repo/log/mo hinh"),
+        C("actor", "text", null=False),
+        C("luc", "timestamptz", null=False, default="now()", comment="moc do MAY dat"),
+    ),
+    unique_keys=(("lo_id", "vai", "sha256"),))
+
+_FLS_LO_SU_KIEN = Table(
+    name="fls_lo_su_kien", erd_entity="LO_SU_KIEN", tang="7-ha-tang", khau="H-ha-tang",
+    island_reason="nhat ky su kien cua mot lo — noi FK ve `fls_lo`, ca cum ⛔ gan dong so nao",
+    columns=(
+        C("sk_id", "bigint", null=False, pk=True, default="nextval('seq_itl_id')"),
+        C("lo_id", "bigint", null=False, fk="fls_lo.lo_id", comment="thuoc lo nao"),
+        C("loai", "text", null=False, comment="SU_KIEN_LO — chan o tang ghi; trang thai lo = dong MOI NHAT"),
+        C("chi_tiet", "jsonb", comment="TAI_TEP · DUYET · LOI(buoc, luat) — ⛔ gia tri o tien"),
+        C("actor", "text", null=False),
+        C("luc", "timestamptz", null=False, default="now()", comment="moc do MAY dat"),
+    ))
+
 _FLS_MIGRATION = Table(
     name="fls_migration", erd_entity="MIGRATION", tang="7-ha-tang", khau="H-ha-tang",
     island_reason="so ghi cac lan di tru — ha tang, khong gan dong so nao",
@@ -1075,6 +1118,7 @@ TABLES: dict[str, Table] = {t.name: t for t in (
     _FLS_CAU_HINH_BAN, _FLS_CAU_HINH_DONG,
     _FLS_AGENT_VONG, _FLS_AGENT_GOI,
     _FLS_CHUOI_LAN, _FLS_CHUOI_CONG,
+    _FLS_LO, _FLS_LO_TEP, _FLS_LO_SU_KIEN,
     _FLS_MIGRATION,
 )}
 
@@ -1104,6 +1148,8 @@ CREATE_ORDER: tuple[str, ...] = (
     "fls_agent_vong", "fls_agent_goi",
     # ⭐ `WO-387` — ket qua chuoi (BANG): `fls_chuoi_lan` la cha FK cua `fls_chuoi_cong`.
     "fls_chuoi_lan", "fls_chuoi_cong",
+    # ⭐ `WO-423` — lô tệp gốc (BẢNG): `fls_lo` là cha FK của `fls_lo_tep` · `fls_lo_su_kien`.
+    "fls_lo", "fls_lo_tep", "fls_lo_su_kien",
     "fls_queue_state", "fls_queue_reason_weekly", "fls_sua_tay",
     "fls_may_goi_y", "fls_dien_giai", "fls_moi_noi",
     "fls_da_xong",

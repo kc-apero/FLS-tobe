@@ -49,6 +49,9 @@ flowchart TB
     fls_cau_hinh_dong["fls_cau_hinh_dong"]
     fls_chuoi_cong["fls_chuoi_cong"]
     fls_chuoi_lan["fls_chuoi_lan"]
+    fls_lo["fls_lo"]
+    fls_lo_su_kien["fls_lo_su_kien"]
+    fls_lo_tep["fls_lo_tep"]
     fls_migration["fls_migration"]
   end
 
@@ -67,6 +70,8 @@ flowchart TB
   fls_itl -->|le_payer| fls_le
   fls_journal -->|itl_id| fls_itl
   fls_khai_cot -->|source_id| fls_source
+  fls_lo_su_kien -->|lo_id| fls_lo
+  fls_lo_tep -->|lo_id| fls_lo
   fls_nguon_dai -->|source_id| fls_source
   fls_pm_line -->|run_id| fls_run
   fls_pm_link -->|itl_id| fls_itl

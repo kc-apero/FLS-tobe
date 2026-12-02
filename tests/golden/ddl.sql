@@ -313,6 +313,35 @@ CREATE TABLE IF NOT EXISTS fls_chuoi_cong (
   CONSTRAINT fls_chuoi_cong_lan_id_goi_uq UNIQUE (lan_id, goi)
 );
 
+CREATE TABLE IF NOT EXISTS fls_lo (
+  lo_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  ky text NOT NULL,
+  actor text NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS fls_lo_tep (
+  tep_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  lo_id bigint NOT NULL REFERENCES fls_lo(lo_id),
+  vai text NOT NULL,
+  ten text NOT NULL,
+  sha256 text NOT NULL,
+  kich_thuoc bigint NOT NULL,
+  noi_dung bytea NOT NULL,
+  actor text NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT fls_lo_tep_lo_id_vai_sha256_uq UNIQUE (lo_id, vai, sha256)
+);
+
+CREATE TABLE IF NOT EXISTS fls_lo_su_kien (
+  sk_id bigint NOT NULL DEFAULT nextval('seq_itl_id') PRIMARY KEY,
+  lo_id bigint NOT NULL REFERENCES fls_lo(lo_id),
+  loai text NOT NULL,
+  chi_tiet jsonb,
+  actor text NOT NULL,
+  luc timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE OR REPLACE VIEW fls_queue_state AS SELECT itl_id,
        (ARRAY_AGG(reason ORDER BY at DESC)
           FILTER (WHERE evt_type = 'reason'))[1]            AS reason,

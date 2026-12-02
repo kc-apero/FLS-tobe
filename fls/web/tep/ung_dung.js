@@ -88,7 +88,9 @@
     'man-f04': { than: '#nap-chon', ve: () => F04.ve() },
     'man-f08': { than: '#than-f08', ve: () => F08.ve(TP.$('#than-f08')) },
     // ⭐ `WO-383` — kết quả chạy agent (CHỈ ĐỌC).
-    'man-agent': { than: '#than-agent', ve: () => KQA.ve(TP.$('#than-agent')) }
+    'man-agent': { than: '#than-agent', ve: () => KQA.ve(TP.$('#than-agent')) },
+    // ⭐ LÁT 02/12 · `WO-423` — lô tệp gốc (GHI qua `POST /lo*`).
+    'man-lo': { than: '#than-lo', ve: () => LO.ve(TP.$('#than-lo')) }
   };
 
   /* ⭐ Mo mot man **tu ma khac** — `F04` bam *"Mo hang cho"* thi phai sang

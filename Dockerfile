@@ -30,10 +30,13 @@ FROM ${PROXY_IMAGE} AS proxy
 FROM ${PYTHON_IMAGE} AS goi
 ARG PIP_CA_PEM=""
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-# Chỉ gói chạy cần: `psycopg` (⛔ pytest/import-linter — chúng thuộc CI). Lấy dòng từ `requirements.txt` để MỘT nguồn phiên bản.
+# Chỉ gói chạy cần: `psycopg` + `requests` (đường THẬT OpenRouter của Job `fls-staging-lo` nhập muộn `requests` — `D0212-R1-02`; ⛔ anthropic ·
+# google-auth: đường openrouter không cần, bài `test_13_job_lo` chặn import chứng minh) (⛔ pytest/import-linter — chúng thuộc CI).
+# Lấy dòng từ `requirements.txt` để MỘT nguồn phiên bản; `sed` BỎ chú thích cuối dòng (dòng `requests` mang `# AG2-R1-01 …` — `xargs` sẽ đưa
+# `#` · `AG2-R1-01:` … cho pip như TÊN GÓI ⇒ build lỗi).
 COPY requirements.txt /tmp/requirements.txt
 RUN if [ -n "$PIP_CA_PEM" ]; then printf '%s\n' "$PIP_CA_PEM" > /tmp/pipca.pem; export PIP_CERT=/tmp/pipca.pem; fi; \
-    grep -i "^psycopg" /tmp/requirements.txt | xargs pip install --prefix=/goi
+    grep -iE "^(psycopg|requests)" /tmp/requirements.txt | sed 's/[[:space:]]*#.*$//' | xargs pip install --prefix=/goi
 
 # ── tầng CHẠY ─────────────────────────────────────────────────────────────────────────────────────────
 FROM ${PYTHON_IMAGE}

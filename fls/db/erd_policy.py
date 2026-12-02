@@ -55,6 +55,10 @@ ERD_ISLANDS: frozenset[str] = frozenset({
     # ⭐ `WO-387`: so ket qua chay chuoi bao cao — so dem + khoi cong, ⛔ gan dong so nao.
     "fls_chuoi_lan",
     "fls_chuoi_cong",
+    # ⭐ `WO-423`: lô tệp gốc — tệp + sự kiện của lô, ⛔ gắn dòng sổ nào (đầu ra là TỆP; ghi sổ T5 đã HOÃN).
+    "fls_lo",
+    "fls_lo_tep",
+    "fls_lo_su_kien",
 })
 
 

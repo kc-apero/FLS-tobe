@@ -42,13 +42,14 @@
 # ══════════════════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
-PROJECT="" ; REGION="asia-southeast1" ; SVC="fls-staging-web" ; INSTANCE="fls-staging"
+PROJECT="" ; REGION="asia-southeast1" ; SVC="fls-staging-web" ; INSTANCE="fls-staging" ; JOB_LO="fls-staging-lo"
 CHE_DO="doc" ; TAG="" ; KIEM=0 ; CHO_VAO="" ; NGUOI_KY="" ; DAT_OAUTH=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --project)   PROJECT="$2"; shift 2 ;;
     --region)    REGION="$2"; shift 2 ;;
     --service)   SVC="$2"; shift 2 ;;
+    --job-lo)    JOB_LO="$2"; shift 2 ;;
     --instance)  INSTANCE="$2"; shift 2 ;;
     --che-do)    CHE_DO="$2"; shift 2 ;;
     --tag)       TAG="$2"; shift 2 ;;
@@ -179,7 +180,7 @@ if [ "$KIEM" -eq 0 ] && [ "$DAT_OAUTH" -eq 0 ] && [ "${R_BUILD_RC:-0}" -eq 0 ]; 
          --no-allow-unauthenticated --iap --ingress=all --port="$CONG_RUN"
          --cpu=1 --memory=1Gi --min-instances=0 --max-instances=1 --cpu-boost --timeout=300
          --command=bash --args="$DIEM_VAO"
-         --set-env-vars="FLS_STG_PROJECT=$PROJECT,FLS_STG_CONN=$CONN,FLS_STG_CHE_DO=$CHE_DO,FLS_STG_ACTOR=$NGUOI_KY,FLS_IAP_AUD=$AUD_MONG")
+         --set-env-vars="FLS_STG_PROJECT=$PROJECT,FLS_STG_CONN=$CONN,FLS_STG_CHE_DO=$CHE_DO,FLS_STG_ACTOR=$NGUOI_KY,FLS_STG_REGION=$REGION,FLS_JOB_LO=$JOB_LO,FLS_IAP_AUD=$AUD_MONG")
   DLOG="$(mktemp)"
   R_DEPLOY_RC=0
   "${G[@]}" "${TRIEN[@]}" 2>&1 | tee "$DLOG" || R_DEPLOY_RC=$?
