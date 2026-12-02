@@ -136,3 +136,71 @@ Chạy ở cụm `5434`, mã đã merge `85f767c` *(commit BG chỉ thêm tài l
 5. `H1000`: đọc nguyên sổ `1.3 Ledger` của từng file lương tháng *(đã có họ)* — chưa đo file THÁNG *(chỉ đo sổ gộp)*: khối "No-sheet" NIS/INT/COM ↔ PIT ở `Payroll A8–A9 · C1–C3` ⛔ đọc.
 
 Commit ① mã + bài · ② BG. Trailer = hai dòng của CHÍNH phiên.
+
+---
+
+# Vòng sửa sau R1 (`KQ-451` TRƯỢT P0 1 · P1 4 · P2 5) — 4A1 · 02/12
+
+> Nhánh `isp/4A1` → `claude/bold-galileo-zukpaf-isp/4A1`. Mã sửa đã đẩy `40ed778` (nền R1 `925d3ab`); đã gộp hợp đồng `1a8e958` (mã `R-A1-PMLINE-TRUNG` cấp chính thức). Phiên `session_015KvjqPHybaxNiVNKSNqPQH`.
+> Đo trên cụm PG `5434`; dữ liệu 100% bịa. Nhãn: **[Đo]** = chạy trong phiên này · **[Suy luận]** = đọc mã, chưa chạy.
+
+## V1 · Từng mục R1 → commit sửa → bài chứng minh ĐỎ → XANH
+
+*"ĐỎ trước" = chạy CHÍNH các tệp bài mới trên cây `925d3ab` (trước sửa, `tests/` chép từ HEAD).*
+
+| Mục | Sửa ở | Commit | Bài | ĐỎ trước → XANH |
+|---|---|---|---|---|
+| **P0 R1-01** khuôn bank ≡ cash | `khuon_anh_xa.py` (`ho_cua_ban` · `khoa_ban` · `ho_theo_ten_tep`) · `nhan_khuon.py` · `de_xuat_anh_xa.py` · `tools/chay_lo_goc.py` · `lo_repo.py` · `cau_hinh_repo.py` · `xu_ly.py` · `man_lo.js` | `2be7124` · `40ed778` | `tests/nap_csv/test_4a1_r1_khoa_ho.py` · `tests/api/test_r1_01_ho_pg.py` · `tests/repo/test_lo_repo_pg.py -k R1_01` | **20/20** · **4/4** · **3/3** đỏ → xanh |
+| **P1 R1-02** A1-04 ở đường lưu/duyệt | `khuon_anh_xa.loi_tai_khoan_ma_tk` · `lo_repo.kiem_ban` · `chuan_hoa._kiem_ban` · fixture `ban_c` | `2be7124` | `test_4a1_r1_sua.py::test_R1_02…` (6 ca tham số) | 6/6 đỏ → xanh |
+| **P1 R1-03** `ID PMLine` trùng | `doi_chieu_tep.py` (khoá `id_trung`) → `chuan_hoa` gắn luật | `2be7124` | `test_R1_03…` (2 bài; cả `chuan_hoa` và `doi_chieu` độc lập) | 2/2 đỏ → xanh |
+| **P1 R1-04** ×1000 đường cũ | `tools/ri_thang.py` (`chuan_so_ri`, `nghiem`) | `2be7124` · `40ed778` | `test_R1_04…` (5 bài, gồm RI p100 `.ri.csv` và ca RI chủ tải thẳng giữ cách cũ) | 3/4 đỏ → xanh *(bài ghim phạm vi xanh cả trước)* |
+| **P1 R1-05** Σ lưới theo họ | `luoi_giao_dich.py` (`tong_theo_ho`) · `man_giao_dich.js` | `2be7124` | `test_4a1_luoi_giao_dich.py` (2 bài ĐỎ→XANH + 1 bài sửa) | 3 đỏ → xanh |
+| Quyết định (5) tie-break theo tên tệp | `de_xuat_anh_xa.ho_tie_break` · `nhan_khuon` | `2be7124` | `test_4a1_r1_khoa_ho.py` (hoà bank/cash theo tên; tên không khớp giữ `R-HO-02`; chủ chọn thắng tên; hoà họ khác ⇒ máy thắng) | nằm trong 20/20 |
+| Quyết định (6a) ô lạ `pe`/`pi` | `chuan_hoa.NGAY_MEM` | `2be7124` | `test_6a_…` (2 bài) | 1/2 đỏ → xanh *(bài thứ hai ghim phạm vi, xanh trước)* |
+| Quyết định (1) `theo_nhom` theo `Tài khoản` | giữ nguyên | — | bài `theo_nhom` cũ | — |
+| P2 R1-06 ba đột biến sống | bài thêm: **M17** `test_M17…` · **N6** `test_N6_…` (`test_giao_dich_pg.py`) · **N10** phủ bởi bài Σ theo họ | `2be7124` | — | xanh cả trước lẫn sau *(bịt đột biến, ⛔ bắt lỗi mã)* |
+| P2 R1-07 câu `R-ANHXA-09` | `man_lo.js` | `2be7124` · `23fd055` | bài luật ký hiệu (≤160 ký tự/mảnh) | đỏ ở lần đầu (câu dài) ⇒ rút ⇒ xanh |
+| P2 R1-08 · R1-09 · R1-10 | — | — | — | **backlog** (§V5) |
+
+## V2 · Đột biến vòng này — 25 lượt, 0 sống (**[Đo]**)
+
+`M50`–`M74`: lọc theo họ ở `nhan` · phân xử tên tệp · bản duy nhất tự áp · tie-break `de_xuat` · phân biệt hoa/thường · `R-HO-01` nhánh `DA_DUYET` · tra bản theo vân tay trần · `luu_ban` theo vân tay trần · `tu_choi` bỏ `ho` · ba phép kiểm `loi_tai_khoan_ma_tk` · `kiem_ban`/`_kiem_ban` bỏ A1-04 · ĐỎ ID trùng · ID rỗng tính trùng · đọc RI vẫn đoán · bỏ nhận `.ri.csv` · Σ gộp mọi họ · `NGAY_MEM` thêm `p100` · không báo cờ · `_mau_thuan` · tra bản theo họ ở `giao_dich` · truyền họ chọn ở `mot_lo` · mẫu `bang` ở `cau_hinh_repo`.
+Lần đầu 5 lượt SỐNG (`.ri.csv`, `NGAY_MEM`, duyệt/`giao_dich`/`mot_lo` theo họ — chỉ bài API có hàm làn A THẬT bắt được; bản giả `gia_nhan` bỏ qua `ho`) ⇒ thêm `tests/api/test_r1_01_ho_pg.py` (4 bài) + 2 bài ở `test_4a1_r1_sua.py` ⇒ chạy lại: **25/25 chết**. Mọi lượt trả nguyên: `git status --short` rỗng.
+
+## V3 · Cổng — dòng KẾT nguyên văn (**[Đo]**, mã gộp hợp đồng `1a8e958` chỉ khác ở `hop_dong_4a.py` +8 dòng)
+
+| Cổng | Dòng KẾT |
+|---|---|
+| `bash tools/dung_moi_truong_isp.sh --cong 5434 --duong-nen` *(16:11 UTC, mã `40ed778`)* | toàn bộ: `13 failed, 6762 passed, 2 xfailed, 14 errors in 2577.06s (0:42:57)` · `[ĐỎ]  đường nền toàn bộ mong: tập đỏ + XFAIL = 28 node id (XFAIL 2) … — đo: 29 (XFAIL 2) · thêm 1 · bớt 0 · chạy 6791` · `+ THÊM  tests/test_dung_moi_truong_isp.py::test_S0_R3_02_hang_mau_so_bang_so_bai_THU_THAP` · web: `[ĐẠT] đường nền tests/web  tập đỏ + XFAIL = đường nền: 3 = 3 node id … chạy 727 bài (mong ≥ 714)` · **`══ KẾT: ĐỎ — 1 phép kiểm khác mong hoặc ⛔ đo được`** |
+| lint-imports | `Contracts: 11 kept, 0 broken.` |
+| soi_bang_tuyen | `✅ ban khai KHOP SQL that o ca 62 tuyen` |
+| kiem_tai_lieu | `✅ cong tai lieu DAT — va no da do duoc that (635 file, 3589 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| kiem_thuyet_minh | `✅ CONG THUYET MINH DAT — 45/45 nut co mat trong CA 2 ban` |
+| sau gộp hợp đồng: `pytest tests/nap_csv tests/contract tests/agent/test_chay_lo_goc.py tests/agent/test_ri_thang.py` | `619 passed in 9.99s` |
+
+**Một cổng ĐỎ duy nhất = sàn `MONG_PYTEST_*`** (`6528 / 714` < thu thập `6791 / 727`): ⛔ làn sửa sàn (luật WO) ⇒ orchestrator nâng khi gộp *(6791 = số `chạy` ở dòng trên, [Đo])*. Phần còn lại của tập đỏ = đúng đường nền (13 `failed` + 14 `errors`: nhóm `SO_THAT` kho thật · `test_mui_thu_luoi` · `test_g_mod_3_*`; web 3 = 3).
+⚠ Dòng `--duong-nen` đo TRƯỚC khi gộp `1a8e958` (chỉ thêm một mã vào `LUAT_4A`); phép gộp ấy chỉ được kiểm bằng dòng `619 passed` ở trên, ⛔ chạy lại toàn bộ.
+
+## V4 · Khoá `tong_theo_tien_te` đã BỎ — mọi nơi từng đọc/ghi (**[Đo]** `git grep` trước = `12adc38`, sau = HEAD)
+
+| Nơi | Vai | Trước | Sau |
+|---|---|---|---|
+| `fls/nap_csv/luoi_giao_dich.py` | **tạo** khoá (+ docstring) | 2 | 0 (thay `tong_theo_ho`) |
+| `fls/web/tep/man_giao_dich.js` | **đọc** (duy nhất ở `fls/web/tep/`) | 3 | 0 |
+| `tools/` | — | 0 | 0 |
+| `docs/ITL/02_BA/07_API_CONTRACT.md` | hợp đồng tuyến `giao-dich` | 1 | 0 |
+| `tests/api/test_giao_dich_pg.py` | đọc | 2 | 0 |
+| `tests/nap_csv/test_4a1_luoi_giao_dich.py` | đọc | 4 | 1 *(bài khẳng định khoá cũ KHÔNG còn: `"tong_theo_tien_te" not in r`)* |
+| **Cộng (mã · bài · hợp đồng)** | | **12 chỗ / 5 tệp** | **1 chỗ / 1 tệp** *(chủ ý)* |
+| `docs/ITL/04_Test/review/R1_4A_4A1.md` | báo cáo R1 (lịch sử) | 2 | 2 *(⛔ sửa — biên bản)* |
+
+Khoá thay thế: `tong_theo_ho` = `{họ: {tiền tệ: {no, co}}}` (chuỗi `Decimal`); nơi dùng mới (`git grep -c`, bỏ BG): `man_giao_dich.js` 2 · `test_4a1_luoi_giao_dich.py` 7 · `test_giao_dich_pg.py` 2 · `luoi_giao_dich.py` 2 · hợp đồng 07 1. ⚠ Đổi khoá = đổi hợp đồng tuyến: **ai ngoài 4A1 đọc `tong_theo_tien_te` sẽ vỡ** — `grep` toàn repo (`fls tools tests docs`) chỉ ra các nơi trên; các nhánh làn khác (4A2/3/4) chưa được kiểm tra [Suy luận: chưa gộp].
+
+## V5 · Backlog / việc dở sau R1
+
+* **R1-07** ô điền `Loại sổ` (H1000) / `Nhóm` (PLT) và thứ tự ngày / `dang_so` trên màn duyệt: chưa làm (qua API đã được).
+* **R1-08** A1-10 (báo thiếu sheet `1.3 Ledger` có tên) · A1-11 (`> 1` Budget Code/tab ⇒ ĐỎ; `RI_PLT` ⛔ có cột `Budget Code` — cần hợp đồng) · A1-12 (còn ở `lap_lo` cũ).
+* **R1-09** khoá nút "Chạy lô" khi lô có họ `cash`/`pe`/`pi`/`h1000` tới khi `chay_4a` (4A4) gộp.
+* **R1-10** `test_K1_…` skip khi thiếu ref `NEN`: để orchestrator (cổng gộp).
+* Hợp đồng API 07: đã ghi `tu-choi.ho` · `anh_xa[].ho` · `ban_de_xuat[].ho` · `doi_chieu.id_trung` (§ dòng `GET /lo/{lo_id}` và `…/tu-choi`).
+* **Thay đổi hành vi cần các làn khác biết:** (a) `ban_da_duyet` khoá `"<họ>:<vân tay>"` (bản cũ khoá chỉ-vân-tay vẫn đọc được); (b) `nhan(…, ho=None)` thêm tham số tuỳ chọn; (c) tệp bank/cash tải không chọn họ và tên không phải `Cash Ledger`/`Bank Transactions` ⇒ không áp bản đã duyệt ⇒ `R-HO-02`; (d) bản giả `tests/agent/ham_lan_gia.py` · `tests/nap_csv_gia.py` nhận khoá `<họ>:<vân tay>`.

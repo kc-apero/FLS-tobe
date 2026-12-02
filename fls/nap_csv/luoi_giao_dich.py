@@ -83,7 +83,7 @@ def _mo_rong_doan(doan: list[list[int]] | None, n: int) -> list[int]:
 
 
 def dung_luoi(tep_ri: list[dict], gioi_han: int = GIOI_HAN_DONG) -> dict:
-    """`tep_ri` = `[{ten, csv_ri, ho?, dong_goc?}]`. Trả `{cot, dong, so_dong, so_dong_tong, bi_cat, dem_theo_ho, dem_theo_trang_thai, tong_theo_tien_te,
+    """`tep_ri` = `[{ten, csv_ri, ho?, dong_goc?}]`. Trả `{cot, dong, so_dong, so_dong_tong, bi_cat, dem_theo_ho, dem_theo_trang_thai, tong_theo_ho,
     tep_do}`; `dong` = danh sách hàng, mỗi hàng là list đủ `COT_LUOI` (chuỗi). Tệp có tiêu đề ⛔ nhận ra ⇒ vào `tep_do` (tên tệp, ⛔ giá trị)."""
     dong: list[list[str]] = []
     dem_ho: dict[str, int] = {}
