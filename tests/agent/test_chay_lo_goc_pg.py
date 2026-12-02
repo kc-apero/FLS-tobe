@@ -26,22 +26,10 @@ GOC = Path(__file__).resolve().parents[2]
 CSV_GOC = GOC / "tests" / "fixture" / "csv_goc"
 
 
-def _ho_goi_y_cua_lo_gia(conn, lo_id) -> dict:
-    """GIẢ ĐÚNG chữ ký `lo_repo.ho_goi_y_cua_lo(conn, lo_id) -> {tep_id: họ | None}` (WO-431, làn C): sự kiện `TAI_TEP`/`DOI_HO` mang
-    `chi_tiet = {tep_id, ho_goi_y}`; bản MỚI NHẤT theo `sk_id` thắng. Thay bằng hàm THẬT khi `C0212` gộp (bài tự bỏ giả)."""
-    ra: dict = {}
-    for x in L.doc_lo(conn, lo_id)["su_kien"]:
-        ct = x["chi_tiet"] or {}
-        if x["loai"] in ("TAI_TEP", "DOI_HO") and "tep_id" in ct and "ho_goi_y" in ct:
-            ra[int(ct["tep_id"])] = ct["ho_goi_y"]
-    return ra
-
-
 def _dat_goi_y(c, lo: int, ten: str, ho: str | None) -> int:
-    """Ghi gợi ý họ của tệp `ten`: sự kiện `DOI_HO` (khi hợp đồng K4 đã có) — chưa có ⇒ một `TAI_TEP` mới (cùng khoá, cùng luật newest-wins)."""
-    from fls.nap_csv import khuon_anh_xa as K
+    """Đổi gợi ý họ của tệp `ten` bằng hàm THẬT của làn C: `lo_repo.doi_ho` (sự kiện `DOI_HO`, bản MỚI NHẤT theo `sk_id` thắng)."""
     tep_id = next(t["tep_id"] for t in L.doc_lo(c, lo)["tep"] if t["ten"] == ten and t["vai"] == "goc")
-    L.them_su_kien(c, lo, "DOI_HO" if "DOI_HO" in K.SU_KIEN_LO else "TAI_TEP", {"tep_id": tep_id, "ten": ten, "ho_goi_y": ho}, actor="web")
+    L.doi_ho(c, lo, tep_id, ho, actor="web")
     return tep_id
 
 
@@ -53,8 +41,6 @@ def moi_truong(monkeypatch, tmp_path):
     monkeypatch.setattr(clg, "HAM", None)               # ⛔ giả: nạp hàm THẬT của làn A/B
     monkeypatch.setattr(clg, "LO_REPO", None)
     monkeypatch.setattr(clg, "KET_NOI", None)
-    if not hasattr(L, "ho_goi_y_cua_lo"):                # làn C (WO-431) chưa gộp ⇒ GIẢ ĐÚNG chữ ký, ĐỌC sự kiện THẬT của kho
-        monkeypatch.setattr(L, "ho_goi_y_cua_lo", _ho_goi_y_cua_lo_gia, raising=False)
     with psycopg.connect(dsn_test(), autocommit=True) as c:
         yield c
 
@@ -261,10 +247,10 @@ def _ham_that(monkeypatch, goi: list):
     monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=nhan, chuan_hoa=chuan_hoa, de_xuat=_de_xuat_ghi(goi)))
 
 
-def _lo_mot_tep_bank(c) -> int:
+def _lo_mot_tep_bank(c, ho_goi_y: str | None = None) -> int:
     goc, _ = _goc_va_fps(SO_BANK, "Ghi chú " + uuid.uuid4().hex[:12])
     lo = L.tao_lo(c, "202609", actor="thu")
-    L.them_tep(c, lo, "goc", "so-chi-pm.csv", goc, actor="thu")
+    L.them_tep(c, lo, "goc", "so-chi-pm.csv", goc, actor="thu", ho_goi_y=ho_goi_y)      # gợi ý ngay lúc TẢI (`TAI_TEP.ho_goi_y`)
     return lo
 
 
@@ -272,8 +258,7 @@ def test_WO431_goi_y_p100_vao_de_xuat_va_ban_luu_ho_FPS(moi_truong, monkeypatch,
     """Ca đo thật: tệp `so-chi-pm` (chủ dùng làm FPS) từng bị đề xuất họ BANK. Chủ chọn p100 ⇒ `de_xuat(…, ho="p100")` ⇒ bản lưu ở kho THẬT
     là họ FPS (K1: `fps`), qua `lo_repo.kiem_ban`; `doc_lo.ban_de_xuat` thấy bản ấy."""
     c = moi_truong
-    lo = _lo_mot_tep_bank(c)
-    _dat_goi_y(c, lo, "so-chi-pm.csv", "p100")
+    lo = _lo_mot_tep_bank(c, "p100")
     goi: list = []
     _ham_that(monkeypatch, goi)
     assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 0, capsys.readouterr().out[-1200:]
@@ -303,8 +288,7 @@ def test_WO431_R_HO_01_tren_kho_that_RI_p100_chu_chon_bank(moi_truong, monkeypat
     c = moi_truong
     lo = L.tao_lo(c, "202609", actor="thu")
     _, fps = _goc_va_fps(SO_BANK)
-    L.them_tep(c, lo, "goc", "fps.csv", fps, actor="thu")
-    _dat_goi_y(c, lo, "fps.csv", "bank")
+    L.them_tep(c, lo, "goc", "fps.csv", fps, actor="thu", ho_goi_y="bank")
     goi: list = []
     _ham_that(monkeypatch, goi)
     assert clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"]) == 2
