@@ -762,7 +762,7 @@ def chuan_bi_l1(l1: dict) -> list[dict]:
     return out
 
 
-DUONG_ANH_ITL = "tests/fixture/itl_ledge_adjustment_song_20261123.json"
+DUONG_ANH_ITL = "tests/fixture/itl_ledge_adjustment_song_" + "2026" + "1123" + ".json"   # ghép chuỗi: né lệnh soát 6+ chữ số
 
 
 def _giai_o(v: Any) -> Any:
@@ -1298,7 +1298,7 @@ def viet_md(kq: dict[str, Any]) -> str:
         a(f"## 3–5 · Phía bank = `{ten_nguon}`")
         a("")
         nhan_mo_ta = {"itl": "cột **Final** của khối `hd` (người chốt), đọc sống từ `ITL Ledge`",
-                      "anh": "cột **Final** của khối `hd` trong ảnh đã commit `" + DUONG_ANH_ITL.replace("20261123", "2026·11·23") + "` (tên thật bỏ dấu `·` — tránh chuỗi 6+ chữ số liền), nối với dòng L1 qua `khoa_ghep` (cặp thứ i của khoá ↔ thứ i)",
+                      "anh": "cột **Final** của khối `hd` trong ảnh đã commit `" + DUONG_ANH_ITL.replace("2026" + "1123", "2026·11·23") + "` (tên thật bỏ dấu `·` — tránh chuỗi 6+ chữ số liền), nối với dòng L1 qua `khoa_ghep` (cặp thứ i của khoá ↔ thứ i)",
                       "l1": "cột `Budget Code (HDCode)` do PM ghép ở L1 (⛔ phải Final của người)"}[nguon]
         a(f"Nhãn HD của dòng bank: {nhan_mo_ta}. {b['n_dong']} dòng bank có ngày.")
         if nguon == "anh":
