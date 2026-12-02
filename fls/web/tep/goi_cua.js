@@ -191,6 +191,52 @@ const FLS = (function () {
       lam_gi: 'Báo người dựng hệ kèm mã yêu cầu ở dưới.'
     },
 
+    /* ⭐⭐ LÁT 02/12 · `WO-423` — LÔ TỆP GỐC. Mỗi mã MỘT đường sửa khác nhau, ⛔ gộp. */
+    'FLS-LO-KHONG-CO': {
+      cau: 'Không có lô hay tệp đó.',
+      lam_gi: 'Chọn lại lô trong danh sách lô gần đây.'
+    },
+    'FLS-LO-TEP-TRUNG': {
+      cau: 'Tệp có đúng nội dung này đã nằm trong lô rồi.',
+      lam_gi: 'Không cần tải lại. Muốn tải bản khác thì sửa tệp rồi chọn lại.'
+    },
+    'FLS-LO-KHUON-LA': {
+      cau: 'Không tệp nào của lô mang khuôn cột này.',
+      lam_gi: 'Tải lại trang để lấy danh sách khuôn đang có trong lô.'
+    },
+    'FLS-LO-ANH-XA-DO': {
+      cau: 'Đối chiếu thử bản ánh xạ đang ĐỎ — chưa duyệt được.',
+      lam_gi: 'Đọc luật nêu bên dưới: tổng Nợ, tổng Có hay số dòng sau chuẩn hoá khác tệp gốc. Sửa ánh xạ rồi thử lại.'
+    },
+    'FLS-LO-CON-KHUON-MOI': {
+      cau: 'Còn tệp chưa được nhận diện nên chưa chạy được.',
+      lam_gi: 'Duyệt ánh xạ cho các tệp khuôn mới ở khối ③, rồi chạy lại.'
+    },
+    'FLS-LO-KHONG-CAN-DE-XUAT': {
+      cau: 'Lô không có tệp khuôn mới nào để đề xuất.',
+      lam_gi: 'Có thể chạy lô ngay nếu mọi tệp đã nhận diện.'
+    },
+    'FLS-LO-RONG': {
+      cau: 'Lô chưa có tệp gốc nào.',
+      lam_gi: 'Tải tệp ở khối ① rồi chạy.'
+    },
+    'FLS-LO-DANG-CHAY': {
+      cau: 'Lô đang chờ hoặc đang chạy.',
+      lam_gi: 'Chờ lô xong hoặc báo lỗi rồi mới chạy lại.'
+    },
+    'FLS-JOB-CHUA-CAU-HINH': {
+      cau: 'Máy chủ chưa nối với tiến trình chạy agent.',
+      lam_gi: 'Báo người dựng hệ — chưa bật Job của lô trên máy chủ này.'
+    },
+    'FLS-JOB-LOI': {
+      cau: 'Gọi tiến trình chạy agent bị lỗi — lô đã ghi sự kiện lỗi.',
+      lam_gi: 'Báo người dựng hệ kèm mã yêu cầu bên dưới.'
+    },
+    'FLS-NAP-CSV-CHUA-NOI': {
+      cau: 'Máy chủ chưa có bộ nhận diện tệp.',
+      lam_gi: 'Báo người dựng hệ — bản triển khai thiếu phần đọc tệp gốc.'
+    },
+
     /* — ⭐ hai ma SINH O MAN HINH, ⛔ khong den tu cua. Khai o day de man
          hinh ⛔ khong bao gio phai hien mot cau vo danh. — */
     'FLS-MAT-KET-NOI': {
@@ -227,7 +273,7 @@ const FLS = (function () {
   const HAN_CHO = { ghi_ms: 30000 };
 
   class LoiCua extends Error {
-    constructor(ma, http, chi_tiet, khac, request_id) {
+    constructor(ma, http, chi_tiet, khac, request_id, luat) {
       const c = CAU[ma];
       super(c ? c.cau : ma);
       if (!c) {
@@ -243,6 +289,7 @@ const FLS = (function () {
       this.chi_tiet = chi_tiet || '';
       this.khac = khac || null;          // `409` cho biet nguon dang la gi
       this.request_id = request_id || '';
+      this.luat = luat || [];            // `409 FLS-LO-ANH-XA-DO`: danh sách mã luật ĐỎ
     }
   }
 
@@ -313,7 +360,7 @@ const FLS = (function () {
     const meta = j.meta || {};
     if (j.error) {
       throw new LoiCua(j.error.code, r.status, j.error.detail,
-                       j.error.khac, meta.request_id);
+                       j.error.khac, meta.request_id, j.error.luat);
     }
     if (!r.ok) {
       // ⛔ HTTP hong ma than ⛔ khong khai loi ⇒ ⛔ khong coi la thanh cong.
@@ -323,9 +370,32 @@ const FLS = (function () {
     return { data: j.data, meta: meta };
   }
 
+  /* ⭐ `WO-423` — TẢI VỀ một tệp (byte, ⛔ JSON): `fetch` có thẻ ⇒ `{blob, ten}`. Liên kết trần ⛔ mang được thẻ Bearer.
+     Lỗi: thân JSON `{error}` ⇒ NÉM `LoiCua` y như `goi` (⛔ lưu một tệp lỗi thành tệp tải). */
+  async function tai(duong, q) {
+    let r;
+    try {
+      r = await fetch(dia_chi(duong, q), { headers: { 'Authorization': 'Bearer ' + the() }, cache: 'no-store' });
+    } catch (e) {
+      throw new LoiCua('FLS-MAT-KET-NOI', 0, String(e && e.message || e));
+    }
+    if (!r.ok) {
+      let j = null;
+      try { j = await r.json(); } catch (e) { j = null; }
+      if (j && j.error) throw new LoiCua(j.error.code, r.status, j.error.detail, j.error.khac,
+                                        (j.meta || {}).request_id, j.error.luat);
+      throw new LoiCua('FLS-TRA-LOI-LA', r.status, 'mã HTTP ' + r.status + ' mà thân không khai lỗi');
+    }
+    const cd = r.headers.get('Content-Disposition') || '';
+    const m = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+    let ten = 'tep';
+    if (m) { try { ten = decodeURIComponent(m[1]); } catch (e) { ten = m[1]; } }
+    return { blob: await r.blob(), ten: ten };
+  }
+
   const doc = (duong, q) => goi(duong, { q: q });
   const ghi = (duong, than, q) =>
     goi(duong, { phuong_thuc: 'POST', than: than, q: q });
 
-  return { GOC, CAU, MA_TU_MAN_HINH, HAN_CHO, LoiCua, goi, doc, ghi, the };
+  return { GOC, CAU, MA_TU_MAN_HINH, HAN_CHO, LoiCua, goi, doc, ghi, tai, the };
 })();

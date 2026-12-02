@@ -49,6 +49,18 @@ MA_LOI: dict[str, tuple[int, str]] = {
     "FLS-CHE-DO-DOC": (403, "cua dang o che do CHI DOC — tuyen ghi ⛔ duoc phep"),
     "FLS-TOO-LARGE": (413, "than yeu cau qua to"),
     "FLS-INTERNAL": (500, "loi trong may"),
+    # ⭐⭐ LAT 02/12 · `WO-423` — LO TEP GOC. Moi ma mot DUONG SUA khac nhau, ⛔ gop:
+    "FLS-LO-KHONG-CO": (404, "⛔ co lo (hay tep cua lo) ay"),
+    "FLS-LO-TEP-TRUNG": (409, "tep CUNG noi dung da co trong lo — ⛔ nhan doi"),
+    "FLS-LO-KHUON-LA": (404, "⛔ tep nao cua lo mang khuon (van tay) ay"),
+    "FLS-LO-ANH-XA-DO": (409, "doi chieu thu ban anh xa DO — ⛔ duyet; kem danh sach luat"),
+    "FLS-LO-CON-KHUON-MOI": (409, "con tep chua duoc nhan (KHUON_MOI / DO) — duyet anh xa truoc khi chay"),
+    "FLS-LO-KHONG-CAN-DE-XUAT": (409, "lo ⛔ co tep nao la KHUON_MOI — ⛔ co gi de de xuat"),
+    "FLS-LO-RONG": (409, "lo chua co tep goc — ⛔ co gi de chay"),
+    "FLS-LO-DANG-CHAY": (409, "lo dang CHO_CHAY/CHAY — cho XONG hay LOI roi chay lai"),
+    "FLS-JOB-CHUA-CAU-HINH": (503, "cua ⛔ duoc cap ham goi Job (`goi_job`) — Job CHUA noi"),
+    "FLS-JOB-LOI": (502, "goi Job no — da ghi su kien LOI cua lo"),
+    "FLS-NAP-CSV-CHUA-NOI": (503, "ham nhan/chuan hoa/doi chieu (lan A) CHUA co trong ban nay"),
     # ⭐ `CR#11` §4b ⓺ — nhom NAP.
     #
     # ⚠ `FLS-KHAI-KHONG-CO` la **409 ⛔ KHONG phai 404**: nguon **co ton
@@ -169,7 +181,8 @@ def dong_goi(data: Any, m: Meta) -> bytes:
 #    ra khi `S10` (`GAP-KHAI-01`) them mot luat `CHAN` co the do tren kho
 #    TRONG. ⇒ Bai hoc: mot nhanh loi ⛔ chua ai di qua la mot nhanh **chua
 #    biet co chay**, du no da nam trong ma nhieu ngay.
-KHOA_THEM: frozenset[str] = frozenset({"khac", "gia_tri_go", "bien_ban"})
+# ⭐ `luat` (`WO-423`): `409 FLS-LO-ANH-XA-DO` mang DANH SÁCH mã luật ĐỎ (`R-ANHXA-05`…) — màn hiện từng luật, ⛔ một câu chung.
+KHOA_THEM: frozenset[str] = frozenset({"khac", "gia_tri_go", "bien_ban", "luat"})
 
 
 def dong_goi_loi(ma: str, m: Meta, chi_tiet: str = "",

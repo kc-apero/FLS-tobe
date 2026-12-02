@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+"""Bản GIẢ ĐÚNG CHỮ KÝ của hàm làn A (`nhan` · `chuan_hoa` · `doi_chieu`) và `goi_job` làn D — dùng chung bài API + bài web `WO-423`.
+⛔ Không phải bài (tên tệp không `test_`). Tệp là chuỗi GIẢ: ⛔ tiền thật, ⛔ tên người."""
+from __future__ import annotations
+
+import hashlib
+
+def _van_tay(noi_dung: bytes) -> str:
+    return hashlib.sha256(noi_dung.split(b"\n")[0]).hexdigest()
+
+
+def gia_nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict) -> dict:
+    if noi_dung.startswith(b"RI"):
+        return {"ket": "RI_KHOP", "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": None, "ten_cot_goc": [], "luat": [], "cot_khac": []}
+    if noi_dung.startswith(b"LOI"):
+        return {"ket": "DO", "ho": None, "hang_tieu_de": None, "van_tay_khuon": None, "ten_cot_goc": [],
+                "luat": ["R-ANHXA-01"], "cot_khac": []}
+    vt = _van_tay(noi_dung)
+    ket = "DA_DUYET" if vt in ban_da_duyet else "KHUON_MOI"
+    return {"ket": ket, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": vt,
+            "ten_cot_goc": noi_dung.split(b"\n")[0].decode().split(","), "luat": ["R-ANHXA-02"] if ket == "KHUON_MOI" else [],
+            "cot_khac": []}
+
+
+def gia_chuan_hoa(noi_dung: bytes, ban: dict):
+    do = "EP_DO" in (ban.get("ly_do") or {})
+    return "csv-ri-gia", {"ket": "DO" if do else "XANH", "luat": ["R-ANHXA-05"] if do else [], "so_dong_goc": 3, "so_dong_ri": 3,
+                          "so_dong_rong": 0, "sigma": {"no": {"goc": "10.00", "ri": "10.00"}}}
+
+
+def gia_doi_chieu(noi_dung: bytes, ban: dict, csv_ri: str) -> dict:
+    return {"ket": "XANH", "luat": [], "so_dong_goc": 3, "so_dong_ri": 3, "so_dong_rong": 0, "sigma": {}}
+
+
+class JobGia:
+    def __init__(self):
+        self.goi: list[tuple[int, str]] = []
+        self.loi: Exception | None = None
+
+    def __call__(self, lo_id: int, buoc: str):
+        if self.loi:
+            raise self.loi
+        self.goi.append((lo_id, buoc))
+        return f"exec-{lo_id}-{buoc}"
+
+
