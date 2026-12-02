@@ -73,7 +73,7 @@ const LO = (function () {
     'R-ANHXA-07': 'Số dòng sau chuẩn hoá cộng dòng rỗng khác số dòng gốc, hoặc có dòng mang tiền bị loại.',
     'R-ANHXA-08': 'Có ô ngày hoặc ô số ngoài dạng đã duyệt, hoặc cột một dấu gặp giá trị 0.',
     'R-A1-PMLINE-TRUNG': 'Có mã dòng lệnh chi (ID PMLine) trùng nhau trong tệp: nguồn đánh số lại có thể gắn nhầm trạng thái duyệt.',
-    'R-ANHXA-09': 'Quy tắc dấu hoặc phép ngoài danh mục cho phép; hoặc bản ánh xạ của họ H1000 chưa chọn Loại sổ, họ PLT chưa chọn Nhóm; hoặc Tài khoản và Mã TK khai sai cách (Tài khoản phải lấy nguyên chuỗi cột Source, Mã TK trích mã từ cột Source).'
+    'R-ANHXA-09': 'Quy tắc dấu hoặc phép ngoài danh mục; hoặc chưa chọn Loại sổ (H1000) hay Nhóm (PLT); hoặc Tài khoản, Mã TK khai sai cách.'
   };
 
   /* Cờ KHÔNG đỏ của agent 1 (A1-04 · A1-14…17): máy báo số ô, người duyệt xem trước khi chạy. */
