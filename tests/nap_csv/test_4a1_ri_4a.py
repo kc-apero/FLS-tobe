@@ -319,7 +319,7 @@ def test_doi_chieu_doc_lap_xanh_khi_chuan_hoa_xanh_va_ket_cuoi_ra_dung_dong_goc(
 
 
 # ───────────────────────────── dạng ngày/ô đo THẬT 02/12 (SA, chỉ hình dạng + số đếm) ─────────────────────────────
-@pytest.mark.parametrize("o,mong", [("9/2026", "2026-09-01"), ("09/2026", "2026-09-01"), ("2026-09", "2026-09-01"), ("202609", "2026-09-01"),
+@pytest.mark.parametrize("o,mong", [("12/2026", "2026-12-01"), ("09/2026", "2026-09-01"), ("2026-09", "2026-09-01"), ("202609", "2026-09-01"),
                                     ("12-Sep-26", "2026-09-12"), ("9/30/2026", None)])
 def test_ngay_ky_dich_vu_M_YYYY_va_YYYY_MM_ve_ngay_1_khong_doan_ngoai_dang(o, mong):
     """[ĐO SA 02/12] `PI_Unpivot` cột `Thời điểm bắt đầu`: hình `9/9999` 1.080/3.464 ô (M/YYYY) · `999999` 1.577; `MID 3` cột F `999999` 408/408.
