@@ -232,11 +232,13 @@ _DMON = re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4}|\d{2})(?!\d)")      # 4 s�
 _YMD8 = re.compile(r"^(\d{4})(\d{2})(\d{2})$")
 _YM6 = re.compile(r"^(\d{4})(\d{2})$")
 _SERI = re.compile(r"^(\d{5})(\.\d+)?$")           # số seri ngày của Sheets (20000–63800 ≈ 1954–2074)
+_M_NAM = re.compile(r"^(\d{1,2})/(\d{4})$")                 # 9/2026 · 09/2026 (4A1)
+_NAM_THANG = re.compile(r"^(\d{4})-(\d{1,2})$")           # 2026-09 (4A1)
 
 
 def phan_tich_ngay(s: str, thu_tu: str | None = None) -> tuple[str | None, bool]:
     """Chữ ngày → (ISO `YYYY-MM-DD` | None, mơ hồ). Nhận: ISO · `YYYY/M/D` · `a/b/YYYY` · `D-Mon-YY|YYYY` · `YYYYMMDD` · `YYYYMM`
-    (⇒ ngày 1) · số seri Sheets. ⛔ giờ phút (cắt).
+    (⇒ ngày 1) · `M/YYYY` · `YYYY-MM` (⇒ ngày 1; 4A1) · số seri Sheets. ⛔ giờ phút (cắt).
     `a/b/YYYY`: `thu_tu` = `"DM"` | `"MD"` (thứ tự của CẢ TỆP — `suy_thu_tu_ngay`) ⇒ đọc đúng thứ tự ấy, ⛔ mơ hồ. `thu_tu=None` (chỉ
     bài thử/gọi lẻ): `a > 12` ⇒ D/M · `b > 12` ⇒ M/D · cả hai ≤ 12 ⇒ D/M và ĐÁNH DẤU mơ hồ (⛔ dùng trong đường chạy — R0-R1-01)."""
     s = (s or "").strip()
@@ -269,6 +271,10 @@ def phan_tich_ngay(s: str, thu_tu: str | None = None) -> tuple[str | None, bool]
         elif m := _YMD8.match(s):
             y, mo, d = map(int, m.groups())
         elif m := _YM6.match(s):
+            y, mo, d = int(m.group(1)), int(m.group(2)), 1
+        elif m := _M_NAM.match(s):                          # ⭐ 4A1 [ĐO SA 02/12 `PI_Unpivot` cột H: `9/9999` 1.080/3.464 ô] kỳ dịch vụ `M/YYYY` ⇒ ngày 1
+            mo, y, d = int(m.group(1)), int(m.group(2)), 1
+        elif m := _NAM_THANG.match(s):                      # `YYYY-MM` ⇒ ngày 1
             y, mo, d = int(m.group(1)), int(m.group(2)), 1
         elif (m := _SERI.match(s)) and 20000 <= int(m.group(1)) <= 63800:
             return (dt.date(1899, 12, 30) + dt.timedelta(days=int(m.group(1)))).isoformat(), False
@@ -485,6 +491,10 @@ def doc_tep(p: Path | str) -> TepDoc:
                 if c:
                     vt[c.casefold()] = i                        # TRÙNG ⇒ lần CUỐI; khoá casefold (cùng phép với vân tay)
             td_.bo_cam = sorted({c for c in tieu if c and la_cot_cam(c)})
+            if ho == "bank" and "mã tk" in vt and "sổ" in vt:
+                # ⭐ 4A1 (A1-04): RI 4A đổi nghĩa `Tài khoản` = NGUYÊN chuỗi Source; `Mã TK` = REGEX. ĐƯỜNG CŨ (`chay_ri_thang`, 4 họ) cần MÃ ở `Tài khoản`
+                #   ⇒ đọc `Mã TK` thay chỗ `Tài khoản` (CHỈ khi tệp mang cả `Mã TK` lẫn `Sổ`, tức RI của A1). Gỡ khi `chay_4a` (A4) thay đường cũ.
+                vt["tài khoản"] = vt["mã tk"]
             ten = ten_cot(ho)
             chieu = [vt.get(chuan_ten(t).casefold()) for t in ten]
             td_.cot_vang = [t for t, j in zip(ten, chieu) if j is None]

@@ -36,7 +36,7 @@ def tep(dong: list[list[str]], td: list[str] = TD) -> bytes:
     return b.getvalue().encode("utf-8")
 
 
-def d_(no: str, co: str = "", ngay: str = "01/09/2026") -> list[str]:
+def d_(no: str, co: str = "", ngay: str = "09/01/2026") -> list[str]:
     return [ngay, "giả", "VND", no, co, "FAKE", "R | SYN1_x", "1"]
 
 

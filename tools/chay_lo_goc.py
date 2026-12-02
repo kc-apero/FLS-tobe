@@ -182,6 +182,11 @@ def phan_loai(tep: list[tuple[str, bytes]], ky: str, ban_da_duyet: dict[str, dic
             if not goi_de_xuat:
                 continue
             b = ham.de_xuat(nd, ten, ky, ncc, **({"ho": h} if h is not None else {}))
+            canh = b.get("canh") if isinstance(b, dict) else None
+            if h is None and isinstance(canh, dict) and canh.get("ho_chac") is False:
+                # A1-01: ⛔ chọn ⇒ máy chấm độ phủ cột bắt buộc, ⛔ MẶC ĐỊNH bank; hoà/thấp ⇒ R-HO-02 (⛔ lưu bản đoán — người chọn họ rồi đề xuất lại)
+                kq.do.append(f"`{ten}`: R-HO-02: máy ⛔ chắc họ (điểm hoà hoặc thấp) — chọn họ ở ô Họ rồi Đề xuất lại")
+                continue
             thieu = kiem_ban_de_xuat(b) or kiem_hop_dong_de_xuat(b, n.get("van_tay_khuon"))
             if thieu:
                 kq.do.append(f"`{ten}`: đề xuất ánh xạ ⛔ hợp lệ — {'; '.join(thieu)}")

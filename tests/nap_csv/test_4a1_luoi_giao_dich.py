@@ -34,9 +34,9 @@ def ri_cua(nd: bytes, ho: str, ky: str | None = None, **chon):
     return csv_ri, d
 
 
-BANK = tep([["01/09/2026", "giả A", "VND", "1,000", "", "FT26244AAA111", "R | SYNA_a", "1"],
-            ["02/09/2026", "giả B", "VND", "", "2,500.50", "FAKE-2", "R | SYNA_b", "2"],
-            ["03/09/2026", "giả C", "USD", "30.25", "", "FAKE-3", "Sheet lạ", "3"]])
+BANK = tep([["09/01/2026", "giả A", "VND", "1,000", "", "FT26244AAA111", "R | SYNA_a", "1"],
+            ["09/02/2026", "giả B", "VND", "", "2,500.50", "FAKE-2", "R | SYNA_b", "2"],
+            ["09/03/2026", "giả C", "USD", "30.25", "", "FAKE-3", "Sheet lạ", "3"]])
 
 
 def test_co_mot_luoi_11_cot_co_dinh_dung_thu_tu():
@@ -57,8 +57,8 @@ def test_bank_dong_dung_gia_tri_ho_tep_va_dong_goc_theo_doan():
 
 
 def test_dong_goc_nhay_coc_khi_co_dong_bo_va_ngoai_ky():
-    nd = tep([["01/09/2026", "x", "VND", "1", "", "A", "R | S1_a", "1"], ["", "bỏ", "VND", "2", "", "B", "R | S1_a", "2"],
-              ["31/08/2026", "ngoài", "VND", "3", "", "C", "R | S1_a", "3"], ["02/09/2026", "y", "VND", "4", "", "D", "R | S1_a", "4"]])
+    nd = tep([["09/01/2026", "x", "VND", "1", "", "A", "R | S1_a", "1"], ["", "bỏ", "VND", "2", "", "B", "R | S1_a", "2"],
+              ["08/31/2026", "ngoài", "VND", "3", "", "C", "R | S1_a", "3"], ["09/02/2026", "y", "VND", "4", "", "D", "R | S1_a", "4"]])
     csv_ri, d = ri_cua(nd, "bank", ky="2026-09")
     assert d["dong_goc_ri"] == [[2, 2], [5, 5]]
     r = lg.dung_luoi([{"ten": "a.csv", "csv_ri": csv_ri, "dong_goc": d["dong_goc_ri"]}])
@@ -68,10 +68,10 @@ def test_dong_goc_nhay_coc_khi_co_dong_bo_va_ngoai_ky():
 
 
 def test_trang_thai_tu_chinh_dong_ri_ma_tk_rong_ft_lech_va_cham():
-    nd = tep([["01/09/2026", "a", "VND", "100", "", "FT26244AAA111", "R | SYNA_a", "1"],       # 244 = 01/09/2026 ⇒ khớp ⇒ OK
-              ["02/09/2026", "b", "VND", "100", "", "FT26244BBB222", "R | SYNA_a", "2"],       # lệch
-              ["03/09/2026", "c", "VND", "7", "", "FAKE-3", "Sheet lạ", "3"],                    # Mã TK rỗng
-              ["04/09/2026", "d", "VND", "9", "", "FAKE-4", "R | SYNA_a", "4"], ["04/09/2026", "d", "VND", "9", "", "FAKE-4", "R | SYNB_b", "5"]])
+    nd = tep([["09/01/2026", "a", "VND", "100", "", "FT26244AAA111", "R | SYNA_a", "1"],       # 244 = 09/01/2026 ⇒ khớp ⇒ OK
+              ["09/02/2026", "b", "VND", "100", "", "FT26244BBB222", "R | SYNA_a", "2"],       # lệch
+              ["09/03/2026", "c", "VND", "7", "", "FAKE-3", "Sheet lạ", "3"],                    # Mã TK rỗng
+              ["09/04/2026", "d", "VND", "9", "", "FAKE-4", "R | SYNA_a", "4"], ["09/04/2026", "d", "VND", "9", "", "FAKE-4", "R | SYNB_b", "5"]])
     csv_ri, d = ri_cua(nd, "bank")
     r = lg.dung_luoi([{"ten": "a.csv", "csv_ri": csv_ri}])
     assert [x[10] for x in r["dong"]] == ["OK", "FT_LECH", "MA_TK_RONG", "VA_CHAM", "VA_CHAM"]
@@ -80,18 +80,18 @@ def test_trang_thai_tu_chinh_dong_ri_ma_tk_rong_ft_lech_va_cham():
 
 
 def test_trang_thai_ghep_nhieu_co_bang_dau_cham_giua():
-    nd = tep([["02/09/2026", "b", "VND", "100", "", "FT26244BBB222", "Sheet lạ", "1"]])
+    nd = tep([["09/02/2026", "b", "VND", "100", "", "FT26244BBB222", "Sheet lạ", "1"]])
     r = lg.dung_luoi([{"ten": "a.csv", "csv_ri": ri_cua(nd, "bank")[0]}])
     assert r["dong"][0][10] == "MA_TK_RONG · FT_LECH"
     assert r["dem_theo_trang_thai"] == {"FT_LECH": 1, "MA_TK_RONG": 1}
 
 
 def test_cash_tien_am_va_p100_ref_rong():
-    cash = tep([["01/09/2026", "chi", "VND", "", "1,500", "PC1", "R | SYNC_c", "1"], ["02/09/2026", "x", "VND", "-5", "", "PC2", "R | SYNC_c", "2"]], TD + ["a", "b", "Month"])
+    cash = tep([["09/01/2026", "chi", "VND", "", "1,500", "PC1", "R | SYNC_c", "1"], ["09/02/2026", "x", "VND", "-5", "", "PC2", "R | SYNC_c", "2"]], TD + ["a", "b", "Month"])
     r = lg.dung_luoi([{"ten": "c.csv", "csv_ri": ri_cua(cash, "cash")[0]}])
     assert [x[7] for x in r["dong"]] == ["cash", "cash"] and [x[10] for x in r["dong"]] == ["OK", "TIEN_AM"]
     td_pm = ["Timestamp", "Reference number", "ID PMSlip", "ID PMLine", "Status_Final", "Đơn vị tiền tệ (Currency)", "Tổng số tiền thanh toán (Transaction Amount)"]
-    pm = tep([["01/09/2026", "FAKE-1", "PM1", "PM1-1", "Approve", "VND", "1,000"], ["01/09/2026", "", "PM2", "PM2-1", "Approve", "VND", "250.5"]], td_pm)
+    pm = tep([["09/01/2026", "FAKE-1", "PM1", "PM1-1", "Approve", "VND", "1,000"], ["09/01/2026", "", "PM2", "PM2-1", "Approve", "VND", "250.5"]], td_pm)
     r2 = lg.dung_luoi([{"ten": "p.csv", "csv_ri": ri_cua(pm, "p100")[0]}])
     assert [x[10] for x in r2["dong"]] == ["OK", "REF_RONG"] and r2["dong"][0][1] == "FAKE-1" and r2["dong"][0][4] == "1000"
     assert r2["dong"][0][5] == "" and r2["dong"][0][6] == "" and r2["dong"][0][2] == "PM1-1"         # p100: PS Có · Tài khoản ⛔ nguồn ⇒ rỗng
@@ -113,14 +113,14 @@ def _csv(td, dong):
 _PE = _csv(["Timestamp", "Email Address", "Loại giao dịch (Payment Type)", "Mã đối tác (ID Payee)", "Chủ dự toán (CDT1)", "Budget Code (HDCode)",
             "Đơn vị tiền tệ (Currency)", "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "ID PESlip", "ID PELine",
             "Số tiền cần thanh toán", "Status_Final"],
-           [["x", "a@example.invalid", "Thanh toán", "SYNP1", "C1", "H1", "VND", "01/09/2026", "30/09/2026", "PE1", "PE1-1", "5,000,000", "Approve"]])
+           [["x", "a@example.invalid", "Thanh toán", "SYNP1", "C1", "H1", "VND", "202609", "202609", "PE1", "PE1-1", "5,000,000", "Approve"]])
 _PI = _csv(["Timestamp", "Email Address", "Email cấp quản lý/ liên quan PI", "Ghi chú (nếu có)", "ID PISlip", "ID PELine", "ID PILine",
             "Thời điểm bắt đầu sử dụng dịch vụ", "Thời điểm kết thúc sử dụng dịch vụ", "Budget Code (HDCode)_PI", "Chủ dự toán (CDT1)",
             "Số tiền cần thanh toán", "Status_Final"],
-           [["x", "a@example.invalid", "b@example.invalid", "ghi chú", "PI1", "PE1-1", "PI1-1", "02/09/2026", "29/09/2026", "H1", "C1", "700,000", "Approve"]])
+           [["x", "a@example.invalid", "b@example.invalid", "ghi chú", "PI1", "PE1-1", "PI1-1", "9/2026", "202609", "H1", "C1", "700,000", "Approve"]])
 _PLT = _csv(["Số chứng từ", "Diễn giải", "Tài khoản", "Thời điểm bắt đầu sử dụng dịch vụ", "Mã đối tác (ID Payee)", "No Transactions Per Vendor", "ITL ID",
              "PE Amount", "PM Amount", "PE Cash Date", "PM Cash Date"],
-            [["FT26244AAA111", "SYNP1-202609-No1", "SYN1", "01/09/2026", "SYNP1", "1", "SYNITL-1", "1,000,000", "900,000", "15/09/2026", "16/09/2026"]])
+            [["FT26244AAA111", "SYNP1-202609-No1", "SYN1", "202609", "SYNP1", "1", "SYNITL-1", "1,000,000", "900,000", "09/15/2026", "09/16/2026"]])
 
 
 def test_tong_theo_tien_te_chi_o_ho_co_cap_no_co_va_la_chuoi_decimal():
@@ -137,7 +137,7 @@ def test_tep_tieu_de_la_vao_tep_do_khong_vao_luoi_va_khong_noi_ten_gia_tri():
 
 
 def test_tran_gioi_han_cat_va_noi_ro_khong_im_lang():
-    nd = tep([[f"0{1 + i % 9}/09/2026", "x", "VND", str(i + 1), "", f"R{i}", "R | S1_a", str(i)] for i in range(12)])
+    nd = tep([[f"09/0{1 + i % 9}/2026", "x", "VND", str(i + 1), "", f"R{i}", "R | S1_a", str(i)] for i in range(12)])
     csv_ri, _ = ri_cua(nd, "bank")
     r = lg.dung_luoi([{"ten": "a.csv", "csv_ri": csv_ri}], gioi_han=5)
     assert r["so_dong"] == 5 and r["so_dong_tong"] == 12 and r["bi_cat"] is True

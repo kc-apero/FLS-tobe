@@ -42,7 +42,10 @@ COT_PS = ("PS Nợ", "PS Có")
 _SO_CHUAN = re.compile(r"^-?\d+(\.\d+)?$")
 #: Cột HANG do NGƯỜI chọn (một khuôn dùng chung nhiều tab ⇒ ⛔ suy): họ → (cột RI, tập giá trị hợp lệ). Thiếu / ngoài tập ⇒ R-ANHXA-09.
 HANG_NGUOI_CHON = {"h1000": ("Loại sổ", LOAI_SO_H1000), "plt": ("Nhóm", NHOM_PLT)}
-KY_LO_RI = ("Kỳ lương",)                                   # cột RI duy nhất nhận `{KY}`
+KY_LO_RI = ("Kỳ lương",)
+#: ô KHÔNG có chữ số (chữ giữ chỗ) ở các cột này ⇒ RỖNG + cờ `W-O-CHU` (đếm), ⛔ đỏ. [ĐO SA 02/12 `MID 3`: `PM Amount` 176/421 ô chữ giữ chỗ · `PE/PM Cash Date`
+#: 90/421 chữ + 160 ô `0`] — nếu ĐỎ 08 thì MỌI lô PLT bị chặn. Ô CÓ chữ số mà sai dạng ĐÃ DUYỆT vẫn ĐỎ 08 (A1-05b). Chỉ họ `plt`.
+CHO_PHEP_CHU = {"plt": frozenset({"PE Amount", "PM Amount", "PE Cash Date", "PM Cash Date"})}                                   # cột RI duy nhất nhận `{KY}`
 _KY_LO = re.compile(r"^(\d{4})-?(0[1-9]|1[0-2])$")
 _NAM_SAU = re.compile(r"^\d{1,2}/\d{1,2}/\d{4}")           # `a/b/YYYY` — ⛔ nhận ở thứ tự YMD
 _GOC_CAN = ("CHON", "NGAY", "SO", "TRA", "TRICH", "BO")       # phép bắt buộc có `goc`
@@ -230,6 +233,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
     for k in tien_vt:
         dang_so[ban[k]] = ban["dang_so_tien"][ban[k]]
     goc_cua_ri: list[int] = []                                   # số thứ tự BẢN GHI gốc của từng dòng RI (A1-13: cột `Dòng gốc` của màn Giao dịch)
+    o_chu: dict[str, int] = {}                                   # ô chữ giữ chỗ ⇒ rỗng (CHO_PHEP_CHU)
+    cho_chu = CHO_PHEP_CHU.get(ho, frozenset())
     for k_goc, rec in enumerate(du_lieu, hang + 1):
         if not any(c.strip() for c in rec):
             so_rong += 1
@@ -248,14 +253,19 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
                 if s:
                     iso = _ngay(s, c["thu_tu"])
                     if iso is None:
-                        dem(o_loi, c["goc"])
+                        if ri in cho_chu and (not any(x.isdigit() for x in s) or len(s) <= 1):
+                            dem(o_chu, c["goc"])
+                        else:
+                            dem(o_loi, c["goc"])
                     else:
                         dong[ri] = iso
                 elif ri == "Ngày chứng từ" and ho in HO_NGAY_BO:
                     bo_dong = True
             elif p == "SO":
                 v = _so(s, dang_so[c["goc"]])
-                if v is False:
+                if v is False and ri in cho_chu and not any(x.isdigit() for x in s):
+                    dem(o_chu, c["goc"])
+                elif v is False:
                     dem(o_loi, c["goc"])
                 elif v is not None:
                     dong[ri] = format(v, "f")
@@ -320,7 +330,8 @@ def chuan_hoa(noi_dung: bytes, ban: dict, bang_tra: dict | None = None, ky: str 
         else:
             doan.append([g, g])
     canh_bao = [{"ma": "R-A1-TK", "cot": c["goc"], "so_o": trich_kk[c["goc"]]} for c in ban["cot"]
-                if c.get("phep") == "TRICH" and c.get("mau") == "TK_TU_SOURCE" and trich_kk.get(c["goc"])] + list(d.get("canh_bao") or [])
+                if c.get("phep") == "TRICH" and c.get("mau") == "TK_TU_SOURCE" and trich_kk.get(c["goc"])]
+    canh_bao += [{"ma": "W-O-CHU", "cot": k_, "so_o": n_} for k_, n_ in sorted(o_chu.items())] + list(d.get("canh_bao") or [])
     d.update({"o_ngoai_dang": dict(sorted(o_loi.items())), "tra_thieu": dict(sorted(tra_thieu.items())),
               "trich_khong_khop": dict(sorted(trich_kk.items())), "bo_cam": sorted(bo_cam), "cot_thieu": sorted(thieu),
               "mo_ho_so": 0, "dang_so": dict(sorted(dang_so.items())), "dang_so_xung": {}, "dong_goc_ri": doan,

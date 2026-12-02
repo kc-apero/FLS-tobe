@@ -728,3 +728,17 @@ def test_chuan_so_theo_dang_cot(chu, dang, mong, mo_ho):
 
 def test_chuan_so_khong_doi_chu_ky_cu_va_dang_la_tuy_chon():
     assert rt.chuan_so("500,000") == ("500000", True)                       # gọi KHÔNG tham số ⇒ như cũ (R0)
+
+
+def test_4A1_ri_bank_moi_doc_Ma_TK_thay_cho_Tai_khoan_o_duong_cu(tmp_path):
+    """A1-04 đổi nghĩa `Tài khoản` (= nguyên Source) — đường CŨ phải vẫn đọc MÃ TK ở `Tài khoản` (⛔ sổ cũ gãy khi A1 chưa nối A4)."""
+    ten = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản", "Mã TK", "Sổ", "Num")
+    p = tmp_path / "ri_bank.csv"
+    p.write_text(",".join(ten) + "\n2026-09-01,FAKE-1,giả,VND,100,,R | SYNA_alpha,SYNA,112,1\n", encoding="utf-8")
+    t = rt.doc_tep(p)
+    assert t.ho == "bank" and t.loi == [] and len(t.hang) == 1
+    cot = rt.ten_cot("bank")
+    assert t.hang[0][1][cot.index("Tài khoản")] == "SYNA"                                      # ⛔ "R | SYNA_alpha"
+    cu = tmp_path / "ri_bank_cu.csv"                                                           # RI CŨ (⛔ Mã TK/Sổ) ⇒ ⛔ đổi hành vi
+    cu.write_text(",".join(ten[:7]) + "\n2026-09-01,FAKE-1,giả,VND,100,,1121.01\n", encoding="utf-8")
+    assert rt.doc_tep(cu).hang[0][1][cot.index("Tài khoản")] == "1121.01"

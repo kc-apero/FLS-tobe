@@ -201,7 +201,7 @@ TD_PE = ["Timestamp", "Email Address", "Loại giao dịch (Transaction Type)", 
 def dong_pe(i: int, tien: str) -> list[str]:
     d = [""] * len(TD_PE)
     d[1], d[3], d[4], d[6], d[8], d[10] = f"nguoi{i}@example.invalid", "Thanh toán (Regular)", f"SYNPAYEE{i}", "SYN-CDT1", "SYN-HD1", "VND"
-    d[12], d[13] = "01/09/2026", "30/09/2026"
+    d[12], d[13] = "202609", "202609"
     d[17], d[18], d[19], d[21] = f"PE0000{i}", f"PE0000{i}-1", tien, "Approve"
     return d
 
@@ -229,7 +229,7 @@ TD_PI = ["Timestamp", "Email Address", "Email cấp quản lý/ liên quan PI", 
 
 def dong_pi(i: int, tien: str) -> list[str]:
     d = [""] * len(TD_PI)
-    d[1], d[2], d[7], d[8] = f"a{i}@example.invalid", f"b{i}@example.invalid", "02/09/2026", "29/09/2026"
+    d[1], d[2], d[7], d[8] = f"a{i}@example.invalid", f"b{i}@example.invalid", "9/2026", "202609"
     d[9], d[11], d[12], d[15] = f"hoadon{i}.pdf", "ghi chú giả", "SYN-CDT1", "SYN-HD1"
     d[17], d[18], d[19], d[20], d[22] = f"PE0000{i}-1", f"PI0000{i}", f"PI0000{i}-1", tien, "Approve"
     return d
@@ -285,8 +285,8 @@ def test_h1000_loai_so_nguoi_chon_de_trong_hoac_ngoai_tap_la_09():
 TD_PLT = ["Số chứng từ", "Diễn giải", "Tài khoản", "Budget Code (HDCode)", "Chủ dự toán CFA1 (CDT1)", "Thời điểm bắt đầu sử dụng dịch vụ",
           "Thời điểm kết thúc sử dụng dịch vụ", "Mã đối tác (ID Payee)", "File đính kèm: Hóa đơn", "File đính kèm: Khác", "LE",
           "No Transactions Per Vendor", "ITL ID", "Đơn vị tiền tệ", "PE Amount", "PM Amount", "PE Cash Date", "PM Cash Date"]
-PLT = csv_bytes(TD_PLT, [["FT26273AAA111", "SYNPAYEE1-202609-No1", "SYN1", "SYN-HD1", "SYN-CDT1", "01/09/2026", "30/09/2026", "SYNPAYEE1", "", "", "SYN-LE",
-                          "1", "SYNITL-1", "VND", "1,000,000", "1,000,000", "15/09/2026", "15/09/2026"]])
+PLT = csv_bytes(TD_PLT, [["FT26273AAA111", "SYNPAYEE1-202609-No1", "SYN1", "SYN-HD1", "SYN-CDT1", "202609", "202609", "SYNPAYEE1", "", "", "SYN-LE",
+                          "1", "SYNITL-1", "VND", "1,000,000", "1,000,000", "09/15/2026", "09/15/2026"]])
 
 
 def test_plt_ra_dung_RI_PLT_khoa_b_la_cot_dien_giai_cot_B():
@@ -316,3 +316,70 @@ def test_doi_chieu_doc_lap_xanh_khi_chuan_hoa_xanh_va_ket_cuoi_ra_dung_dong_goc(
     d2 = dc.doi_chieu(nd, b, csv_ri)
     assert d2["ket"] == "XANH" and d2["so_dong_goc"] == d2["so_dong_ri"] + d2["so_dong_rong"] and d2["so_dong_ri"] >= 2
     assert d["sigma"] == d2["sigma"]
+
+
+# ───────────────────────────── dạng ngày/ô đo THẬT 02/12 (SA, chỉ hình dạng + số đếm) ─────────────────────────────
+@pytest.mark.parametrize("o,mong", [("9/2026", "2026-09-01"), ("09/2026", "2026-09-01"), ("2026-09", "2026-09-01"), ("202609", "2026-09-01"),
+                                    ("12-Sep-26", "2026-09-12"), ("9/30/2026", None)])
+def test_ngay_ky_dich_vu_M_YYYY_va_YYYY_MM_ve_ngay_1_khong_doan_ngoai_dang(o, mong):
+    """[ĐO SA 02/12] `PI_Unpivot` cột `Thời điểm bắt đầu`: hình `9/9999` 1.080/3.464 ô (M/YYYY) · `999999` 1.577; `MID 3` cột F `999999` 408/408.
+    `a/b/YYYY` ở cột thứ tự `YMD` KHÔNG nhận (⇒ 08)."""
+    nd = csv_bytes(TD_PI, [dong_pi(1, "700,000")])
+    b = duyet(nd, "pi")
+    next(c for c in b["cot"] if c["ri"] == "Thời điểm bắt đầu sử dụng dịch vụ")["thu_tu"] = "YMD"
+    cot_goc = next(c for c in b["cot"] if c["ri"] == "Thời điểm bắt đầu sử dụng dịch vụ")["goc"]
+    van = nd.decode("utf-8").replace(",9/2026,", f",{o},", 1)
+    assert van != nd.decode("utf-8")                                                              # Đ3: phép thay phải CHẠM (⛔ xanh trên không đổi)
+    csv_ri, d = ch.chuan_hoa(van.encode("utf-8"), b)
+    if mong is None:
+        assert d["ket"] == "DO" and d["o_ngoai_dang"] == {cot_goc: 1}
+    else:
+        assert d["ket"] == "XANH", d
+        assert doc_ri(csv_ri)[1][0]["Thời điểm bắt đầu sử dụng dịch vụ"] == mong
+
+
+def test_mac_dinh_thu_tu_ngay_theo_ho_do_SA_bank_cash_p100_la_MD_pe_pi_la_YMD():
+    """[ĐO SA 02/12] `Bank Transactions` A: 6.244 ô chắc MD · 0 DM · 4.732 mơ hồ; `Cash Ledger` A: 1.349 MD · 0 DM; `PM_Unpivot` A: 2.185 MD · 0 DM ⇒ ô mơ hồ
+    ⇒ MD (⛔ DM). `PE`/`PI` kỳ dịch vụ `YYYYMM` ⇒ YMD."""
+    mơ_hồ = tep_ngay("05/09/2026")
+    for ho, nd in (("bank", mơ_hồ), ("cash", mơ_hồ)):
+        ng = next(c for c in dx.de_xuat(nd, "x.csv", KY, None, ho=ho)["cot"] if c["ri"] == "Ngày chứng từ")
+        assert ng["thu_tu"] == "MD", ho
+    for ho, nd, ri in (("pe", PE, "Thời điểm bắt đầu sử dụng dịch vụ"), ("pi", PI, "Thời điểm bắt đầu sử dụng dịch vụ")):
+        assert next(c for c in dx.de_xuat(nd, "x.csv", KY, None, ho=ho)["cot"] if c["ri"] == ri)["thu_tu"] == "YMD", ho
+    pm = dx.de_xuat(csv_bytes(TD_PM, [dong_pm(1, "1,000", "FAKE-1")]), "x.csv", KY, None, ho="p100")
+    assert next(c for c in pm["cot"] if c["ri"] == "Timestamp")["thu_tu"] == "MD"
+
+
+def tep_ngay(ngay: str) -> bytes:
+    return csv_bytes(TD_BANK, [[ngay, "giả", "VND", "1,000", "", "FAKE-1", "R | SYNA_alpha", "1", ""]])
+
+
+PLT_LA = csv_bytes(TD_PLT, [
+    ["FT26273AAA111", "SYNPAYEE1-202609-No1", "SYN1", "SYN-HD1", "SYN-CDT1", "202609", "202609", "SYNPAYEE1", "", "", "SYN-LE",
+     "1", "SYNITL-1", "VND", "1,000,000", "Chưa có lệnh chi", "15/09/2026", "0"],
+    ["FT26273AAA112", "SYNPAYEE2-202609-No1", "SYN2", "SYN-HD1", "SYN-CDT1", "202609", "202609", "SYNPAYEE2", "", "", "SYN-LE",
+     "1", "SYNITL-2", "VND", "2,500.5", "900000.5", "12-Sep-26", "Chưa có lệnh chi"]])
+
+
+def test_plt_o_tien_va_ngay_la_khong_co_chu_so_thanh_rong_kem_co_dem_khong_do():
+    """[ĐO SA 02/12] `MID 3` cột `PM Amount`: 176/421 ô là chữ giữ chỗ; `PE/PM Cash Date`: 90/421 chữ + 160 ô `0` ⇒ ĐỎ 08 sẽ chặn MỌI lô PLT ⇒ ô
+    KHÔNG có chữ số (hoặc ngày dài ≤ 1 ký tự) ⇒ RỖNG + cờ `W-O-CHU` (đếm), ⛔ đỏ. Ô CÓ chữ số mà sai dạng vẫn ĐỎ 08."""
+    b = duyet(PLT_LA, "plt", Nhóm="GI")
+    csv_ri, d = ch.chuan_hoa(PLT_LA, b)
+    assert d["ket"] == "XANH", d
+    _, hang = doc_ri(csv_ri)
+    assert [x["PM Amount"] for x in hang] == ["", "900000.5"] and [x["PE Amount"] for x in hang] == ["1000000", "2500.5"]
+    assert [x["PE Cash Date"] for x in hang] == ["2026-09-15", "2026-09-12"] and [x["PM Cash Date"] for x in hang] == ["", ""]
+    assert {"ma": "W-O-CHU", "cot": "PM Amount", "so_o": 1} in d["canh_bao"] and {"ma": "W-O-CHU", "cot": "PM Cash Date", "so_o": 2} in d["canh_bao"]
+    assert "Chưa có lệnh chi" not in csv_ri and "Chưa có lệnh chi" not in str(d)                     # ⛔ giá trị ô trong báo cáo
+    xau = PLT_LA.replace(b"900000.5", b"9.0.0")                                                       # CÓ chữ số mà sai dạng ⇒ ĐỎ 08
+    d2 = ch.chuan_hoa(xau, b)[1]
+    assert d2["ket"] == "DO" and d2["o_ngoai_dang"] == {"PM Amount": 1}
+
+
+def test_ho_khac_plt_o_chu_van_do_08_khong_noi_long():
+    td = ["Timestamp", "Reference number", "ID PMSlip", "ID PMLine", "Status_Final", "Đơn vị tiền tệ (Currency)", "Tổng số tiền thanh toán (Transaction Amount)"]
+    nd = csv_bytes(td, [["01/09/2026", "FAKE-1", "PM1", "PM1-1", "Approve", "VND", "chưa có"]])
+    d = ch.chuan_hoa(nd, duyet(nd, "p100"))[1]
+    assert d["ket"] == "DO" and d["o_ngoai_dang"] == {"Tổng số tiền thanh toán (Transaction Amount)": 1}

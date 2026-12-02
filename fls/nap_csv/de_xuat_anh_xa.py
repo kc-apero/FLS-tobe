@@ -385,6 +385,12 @@ COT_SO = {"p100": ("Tổng số tiền thanh toán (Transaction Amount)",), "pe"
           "plt": ("PE Amount", "PM Amount")}
 #: Dạng số khi tệp ⛔ có bằng chứng nào: cả 2 sổ gốc (Bank · Cash) locale `en_US` (đo SA 02/12 — `#,##0.00` · `#,##0`) ⇒ `US`.
 DANG_SO_MAC_DINH = "US"
+#: THỨ TỰ NGÀY MẶC ĐỊNH khi tệp ⛔ có bằng chứng (ô `a/b/YYYY` mơ hồ HOẶC cột ⛔ phải ngày đầy đủ). [ĐO SA 02/12 — CHỈ hình dạng + số đếm]
+#:   `Bank Transactions` A: 6.244 ô chắc MD · 0 DM · 4.732 mơ hồ · `Cash Ledger` A: 1.349 MD · 0 DM · 829 mơ hồ · `PM_Unpivot` A: 2.185 MD · 0 DM ·
+#:   1.724 mơ hồ ⇒ MD (locale en_US) · `PE`/`PI` kỳ dịch vụ `YYYYMM`/`M/YYYY` ⇒ YMD · `MID 3` kỳ `YYYYMM` ⇒ YMD, `PE/PM Cash Date` `M/dd/yyyy` ⇒ MD ·
+#:   `1.3 Ledger` `dd-Mon-yy` ⇒ (YMD đọc được `D-Mon-YY`).
+THU_TU_NGAY_MAC_DINH: dict = {"bank": "MD", "cash": "MD", "p100": "MD", "pe": "YMD", "pi": "YMD", "h1000": "YMD",
+                              ("plt", "Thời điểm bắt đầu sử dụng dịch vụ"): "YMD", ("plt", "PE Cash Date"): "MD", ("plt", "PM Cash Date"): "MD"}
 #: Cash luôn ngày `MM/dd/yyyy` (script 203 ghi `setNumberFormat("MM/dd/yyyy")`) ⇒ thứ tự `MD` cố định, ⛔ suy.
 THU_TU_NGAY_CO_DINH = {"cash": "MD"}
 #: `Loại sổ` · `Nhóm` do NGƯỜI chọn (một khuôn dùng chung nhiều tab ⇒ ⛔ suy từ nội dung); đề xuất để TRỐNG ⇒ `chuan_hoa` đòi điền (R-ANHXA-09).
@@ -500,13 +506,16 @@ def _anh_xa_theo_ho(ho: str, rows: list[list[str]], h: int, ten_cot: list[str], 
         tin[ri] = SO_TIN["cao"]
         if ri in cot_ngay:
             uv = (c.get("dang_ngay") or {}).get("thu_tu_ung_vien") or []
-            tt = uv[0] if len(uv) == 1 else "DM"
+            mac = THU_TU_NGAY_MAC_DINH.get((ho, ri), THU_TU_NGAY_MAC_DINH.get(ho, "DM"))
+            tt = uv[0] if len(uv) == 1 else mac
             if ho in THU_TU_NGAY_CO_DINH:                           # thứ tự do `ap_cot_co_dinh` ghi (MỘT chỗ — cả đường mô hình lẫn heuristic)
                 ly[ri] += f"; {ho} luôn ngày MM/dd/yyyy (script ghi) — thứ tự cố định MD"
-            elif len(uv) != 1:
+            elif len(uv) > 1:
                 mo_ho.append("thứ tự ngày mơ hồ")
-                ly[ri] += "; thứ tự ngày DM/MD mơ hồ — người duyệt chốt"
+                ly[ri] += f"; thứ tự ngày DM/MD mơ hồ — mặc định {mac} theo đo 2 sổ gốc en_US, người duyệt chốt"
                 tin[ri] = SO_TIN["thấp"]
+            elif len(uv) == 0:
+                ly[ri] += f"; ⛔ bằng chứng thứ tự trong cột — mặc định {mac} (đo SA 02/12)"
             cot.append({"ri": ri, "phep": "NGAY", "goc": ten_cot[i], "thu_tu": tt})
         elif ri in cot_so:
             cot.append({"ri": ri, "phep": "SO", "goc": ten_cot[i]})

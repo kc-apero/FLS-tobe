@@ -802,3 +802,22 @@ def test_ho_goi_y_hai_tep_cung_ten_gom_goi_y_cua_tep_sau(kho_cli, cac_ho, monkey
     monkeypatch.setattr(clg, "HAM", _ham_ghi(ghi))
     clg.main(["--lo-id", "1", "--buoc", "de_xuat"])
     assert [kw for _, kw in ghi.goi] == [{"ho": "h1000"}, {"ho": "h1000"}]
+
+
+def test_R_HO_02_ho_hoa_hoac_thap_va_khong_co_goi_y_la_do_khong_luu_ban_doan(kho_cli, tep_lo, cac_ho, monkeypatch, capsys):
+    """4A1 · A1-01: `de_xuat` ⛔ chắc họ (`canh.ho_chac = False`) và chủ ⛔ chọn họ ⇒ tệp ĐỎ `R-HO-02`, ⛔ lưu bản đoán; tệp CÓ gợi ý (ép họ ⇒ chắc) vẫn lưu."""
+    from tests.agent import ham_lan_gia as gg
+    tep = _lo_ba_tep(cac_ho)
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    repo.ho_goi_y = {10: "bank", 11: None}                                 # a_bank có gợi ý · b_hr ⛔ · c_cash ⛔ có trong dict
+
+    def de_xuat(nd, ten, ky, ncc, **kw):
+        b = gg.de_xuat(nd, ten, ky, ncc, **kw)
+        b["canh"] = {"ho_chac": "ho" in kw, "ho_bat_buoc": kw.get("ho")}  # có `ho` ⇒ chắc; vắng ⇒ máy ⛔ chắc
+        return b
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    ct = repo.su_kien[-1][1]
+    assert len(repo.ban_luu) == 1 and ct["so_tep_do"] == 2, (len(repo.ban_luu), ct)              # mẫu số 3 tệp: 1 lưu · 2 ĐỎ
+    assert sorted(x.split(": ")[1] for x in ct["tep_do"]) == ["R-HO-02", "R-HO-02"]
+    assert all("chọn họ ở ô Họ" in x for x in ct["tep_do"])
