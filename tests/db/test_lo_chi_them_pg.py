@@ -108,6 +108,6 @@ def test_mien_gia_tri_vai_va_loai_khop_hop_dong_K4_o_tang_ghi_khong_CHECK(conn):
     """Cả repo ⛔ có `CHECK` enum (tiền lệ `0027`) ⇒ miền `vai`/`loai` chặn ở `lo_repo`, ⛔ ở kho: kho NHẬN chuỗi lạ.
     Bài ghim ĐÚNG điều đó (nếu ai thêm `CHECK` thì bài đỏ ⇒ quyết định có người ký) và ghim hằng K4 không đổi lặng lẽ."""
     assert K.VAI_TEP == ("goc", "ri", "ra")
-    assert K.SU_KIEN_LO == ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI")
+    assert K.SU_KIEN_LO == ("TAO", "TAI_TEP", "CHO_DE_XUAT", "DE_XUAT_XONG", "DUYET", "CHO_CHAY", "CHAY", "XONG", "LOI", "DOI_HO")
     lo, _, _ = _mot_lo(conn)
     conn.execute("INSERT INTO fls_lo_su_kien (lo_id, loai, actor) VALUES (%s,'LOAI-LA','thu')", (lo,))

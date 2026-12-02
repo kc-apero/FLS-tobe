@@ -128,3 +128,20 @@ Mỗi mục ĐỎ trước, rồi sửa. Bài mới (số thu thập): **+12** �
 | Cổng | `.venv/bin/python -m pytest tests/nap_csv tests/agent/test_chay_lo_goc*.py` ⇒ `324 passed` · `tests/nap_csv` ⇒ `277 passed` · `lint-imports` ⇒ `Contracts: 11 kept, 0 broken.` · `kiem_tai_lieu` ĐẠT · `quet_pii_repo` `[ĐẠT] 0 chỗ số TK cá nhân · 0 tệp` · `soi_bang_tuyen` `✅ ban khai KHOP SQL that o ca 59 tuyen` |
 
 ⚠ Hệ quả đã biết: luật CŨ của `nhan` (đòi hàng sau có số/ngày) bỏ ⇒ tệp toàn chữ (tiêu đề + dữ liệu chữ) nay nhận `KHUON_MOI` thay vì `DO`. ⚠ `de_xuat`/`nhan` vẫn lệch ở Payroll nếu nguyên nhân KHÔNG phải hàng tiêu đề (chưa tái hiện tệp thật — tệp thật ⛔ vào repo): bài ghim chỉ phủ 14 tệp tổng hợp.
+
+## I · Sửa lỗi đo thật #3 (02/12, tệp Cash Ledger xuất Sheets định dạng MỸ): dạng số THEO CỘT
+
+**Lỗi:** `chuan_so` quyết TỪNG Ô ⇒ `1.234` trong tệp Mỹ (chấm = thập phân) bị đọc 1234 (×1000); `doi_chieu` dùng cùng hàm ⇒ Σ XANH. Màn báo W-SO-MO-HO (Credit 16 ô · Debit 9 ô). **Không đổi hợp đồng K1.**
+
+| Việc | Chi tiết |
+|---|---|
+| `tools/ri_thang.py` | `suy_dang_so(gia_tri) -> ("US"\|"VN"\|"XUNG"\|None, so_o_US, so_o_VN)` cạnh `suy_thu_tu_ngay`. Bằng chứng US = phẩy nghìn ĐÚNG nhóm 3 (`1,234,567` · `1,234` · `1,234.5`) hoặc chấm thập phân có phần lẻ ≠ 3 chữ số / phần nguyên bắt đầu bằng 0 (`1206.35` · `0.500`). Bằng chứng VN = chấm nghìn ≥ 2 nhóm · chấm nghìn + phẩy thập phân · phẩy thập phân phần lẻ ≠ 3 chữ số / bắt đầu bằng 0. `1.234` MỘT mình ⇒ ⛔ bằng chứng. `chuan_so(s, dang=None)`: `US` ⇒ `1.234` = 1,234 · `1,234` = 1234; `VN` ⇒ `1.234` = 1234 · `1,234` = 1,234; `None` ⇒ hành vi CŨ + đếm mơ hồ (chữ ký cũ giữ nguyên) |
+| `chuan_hoa` | MỖI cột số/tiền (`cot_no` · `cot_co` · `cot_tien_co_dau` + cột phép `SO`) suy dạng trên TOÀN tệp rồi đọc mọi ô cột ấy theo dạng ấy; kết quả mang `dang_so: {<tên cột gốc>: "US"\|"VN"\|None}`. Cột TRỘN US+VN ⇒ `R-ANHXA-08` + `dang_so_xung: {<cột>: {"US": n, "VN": m}}` (⛔ giá trị), cột ấy đọc như `None`. `canh_bao` W-SO-MO-HO CHỈ còn cho cột dạng `None` |
+| `doi_chieu_tep` | suy dạng ĐỘC LẬP theo cột từ tệp gốc (cùng hàm của R0) rồi đọc ô tiền theo dạng ấy; cột trộn ⇒ `R-ANHXA-08` |
+
+**Bài (ĐỎ trước: `29 failed` trên cây trước sửa, đo ở lượt chạy đầu của bài):** R0 `test_ri_thang.py` +22 ca (`suy_dang_so` 9 · `chuan_so(dang)` 12 · chữ ký cũ 1); `test_chuan_hoa.py` +7 `test_dang3_*` (cột US `1.234`=1.234 ⛔ cảnh báo · cột VN ⇒ 1234 · trộn ⇒ ĐỎ nêu cột · ⛔ bằng chứng ⇒ cảnh báo như cũ · mỗi cột tiền suy riêng · SD-5 · đường độc lập bắt RI đọc sai ×1000 · đột biến). **Đột biến:** (a) `monkeypatch ch.suy_dang_so → (None,0,0)` ⇒ `doi_chieu` ĐỎ `R-ANHXA-05` (đường độc lập vẫn suy US); (b) trên TỆP: `suy_dang_so` luôn trả `(None,0,0)` ⇒ ĐỎ, trả nguyên. Dòng KẾT (b): `19 failed, 188 passed`; trả nguyên ⇒ `207 passed` (test_chuan_hoa + test_ri_thang).
+
+**Bài cũ đổi (hành vi MỚI, có chủ ý):** `(1,500)` · `1,234` · `500,000` là BẰNG CHỨNG US của cột ⇒ `mo_ho_so` 0 (trước: 1); fixture (a) ⇒ `mo_ho_so == 0`, `canh_bao == []`, `dang_so == {Credit: US, Debit: US}`; bài `canh_bao` viết lại dùng ô `1.234`/`2.345` (cột ⛔ bằng chứng).
+
+**Cổng:** `.venv/bin/python -m pytest tests/agent tests/nap_csv tests/adapters` ⇒ `1040 passed` (+ 6 error là PG 5434 TẮT giữa chừng, dựng lại bằng `dung_moi_truong_isp.sh --cong 5434` ⇒ `tests/agent/test_chay_lo_goc_pg.py` + `test_chay_lo_goc.py` + `tests/nap_csv` ⇒ `332 passed`) · `lint-imports` ⇒ `Contracts: 11 kept, 0 broken.`
+⚠ Giới hạn: cột có CẢ `1,234` (US) lẫn `12,5` (VN) ⇒ XUNG ⇒ ĐỎ (cố ý); `1,234` MỘT nhóm luôn là bằng chứng US (theo lời orchestrator) — tệp VN có `1,234` = 1,234 thập phân sẽ bị đọc 1234 nếu cột không có bằng chứng VN nào khác. ⚠ `tools/ri_thang.py` bị chạm ở khối `chuan_so`/`suy_dang_so` (làn D cũng sửa tệp này).

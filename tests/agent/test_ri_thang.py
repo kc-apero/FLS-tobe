@@ -698,3 +698,56 @@ def test_P1_canh_bao_nhieu_hon_12_in_du_stdout_va_report(tmp_path):      # R0-R2
     bc = (tmp_path / "ra" / f"BAO_CAO_{KY}.md").read_text(encoding="utf-8")
     muc = bc.split(f"Cảnh báo ({n}):")[1].split("\n## ")[0]
     assert n >= 14 and sum(1 for l in muc.splitlines() if l.startswith("- ")) == n, (n, cp.stdout[-300:])
+
+
+# ───────────────────────────── lỗi đo thật #3 (02/12): dạng số THEO CỘT — suy_dang_so + chuan_so(dang) ─────────────────────────────
+@pytest.mark.parametrize("cot,mong", [
+    (["1,234,567", "50,000,000", "12"], ("US", 2, 0)),                    # phẩy nghìn đúng nhóm 3
+    (["1,234.5", "1206.35", "0.5"], ("US", 3, 0)),                         # phẩy nghìn + chấm thập phân · chấm thập phân ≠ 3 chữ số · 0.ddd
+    (["0.500", "1.234"], ("US", 1, 0)),                                    # `0.500` bằng chứng US; `1.234` KHÔNG là bằng chứng
+    (["1.234.567", "2.500.000,5"], ("VN", 0, 2)),                          # chấm nghìn ≥ 2 nhóm · chấm nghìn + phẩy thập phân
+    (["12,5", "0,500", "3,14159"], ("VN", 0, 3)),                          # phẩy thập phân (≠ 3 chữ số hoặc bắt đầu bằng 0)
+    (["1.234", "1,234", "100", ""], ("US", 1, 0)),                         # `1,234` (phẩy + đúng nhóm 3) = bằng chứng US; `1.234` ⛔ là bằng chứng
+    (["1.234", "5", "", "abc"], (None, 0, 0)),                             # ⛔ bằng chứng nào
+    (["1,234,567", "1.234.567"], ("XUNG", 1, 1)),                          # trộn ⇒ XUNG
+    (["(1,234,567)", "-1.234.567"], ("XUNG", 1, 1)),                       # âm kế toán · dấu trừ không đổi bằng chứng
+])
+def test_suy_dang_so_bang_chung_US_VN_theo_ca_cot(cot, mong):
+    assert rt.suy_dang_so(cot) == mong
+
+
+@pytest.mark.parametrize("chu,dang,mong,mo_ho", [
+    ("1.234", "US", "1.234", False), ("1,234", "US", "1234", False), ("50,000,000", "US", "50000000", False), ("1206.35", "US", "1206.35", False),
+    ("(1,500)", "US", "-1500", False), ("0.500", "US", "0.500", False),
+    ("1.234", "VN", "1234", False), ("1,234", "VN", "1.234", False), ("1.234.567,89", "VN", "1234567.89", False), ("12,5", "VN", "12.5", False),
+    ("1.234", None, "1234", True), ("1,234", None, "1234", True),         # None ⇒ hành vi CŨ (coi là nghìn) + mơ hồ
+])
+def test_chuan_so_theo_dang_cot(chu, dang, mong, mo_ho):
+    assert rt.chuan_so(chu, dang) == (mong, mo_ho)
+
+
+def test_chuan_so_khong_doi_chu_ky_cu_va_dang_la_tuy_chon():
+    assert rt.chuan_so("500,000") == ("500000", True)                       # gọi KHÔNG tham số ⇒ như cũ (R0)
+
+
+def test_4A1_ri_bank_moi_doc_Ma_TK_thay_cho_Tai_khoan_o_duong_cu(tmp_path):
+    """A1-04 đổi nghĩa `Tài khoản` (= nguyên Source) — đường CŨ phải vẫn đọc MÃ TK ở `Tài khoản` (⛔ sổ cũ gãy khi A1 chưa nối A4)."""
+    ten = ("Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản", "Mã TK", "Sổ", "Num")
+    p = tmp_path / "ri_bank.csv"
+    p.write_text(",".join(ten) + "\n2026-09-01,FAKE-1,giả,VND,100,,R | SYNA_alpha,SYNA,112,1\n", encoding="utf-8")
+    t = rt.doc_tep(p)
+    assert t.ho == "bank" and t.loi == [] and len(t.hang) == 1
+    cot = rt.ten_cot("bank")
+    assert t.hang[0][1][cot.index("Tài khoản")] == "SYNA"                                      # ⛔ "R | SYNA_alpha"
+    cu = tmp_path / "ri_bank_cu.csv"                                                           # RI CŨ (⛔ Mã TK/Sổ) ⇒ ⛔ đổi hành vi
+    cu.write_text(",".join(ten[:7]) + "\n2026-09-01,FAKE-1,giả,VND,100,,1121.01\n", encoding="utf-8")
+    assert rt.doc_tep(cu).hang[0][1][cot.index("Tài khoản")] == "1121.01"
+
+
+@pytest.mark.parametrize("o,mong", [("9/2026", "2026-09-01"), ("09/2026", "2026-09-01"), ("12/2026", "2026-12-01"), ("2026-09", "2026-09-01"),
+                                    ("2026-9", "2026-09-01"), ("13/2026", None), ("0/2026", None), ("2026-13", None), ("9/26", None)])
+def test_4A1_phan_tich_ngay_ky_dich_vu_M_YYYY_va_YYYY_MM_ve_ngay_1(o, mong):
+    """[ĐO SA 02/12] `PI_Unpivot` cột H `9/9999` 1.080/3.464 ô. Tháng ngoài 1–12 ⇒ None (⛔ đoán)."""
+    assert rt.phan_tich_ngay(o, None)[0] == mong
+    for tt in ("DM", "MD", "YMD"):
+        assert rt.phan_tich_ngay(o, tt)[0] == mong

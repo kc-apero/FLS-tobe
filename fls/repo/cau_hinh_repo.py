@@ -136,7 +136,8 @@ def _bang_anh_xa(bang: str) -> bool:
     mới)*. `bang` ⛔ phải một danh mục CỐ ĐỊNH (mỗi khuôn một `bang`) ⇒ nhận theo MẪU: tiền tố + sha256 hex thường 64 ký tự —
     ⛔ tiền tố trần, ⛔ vân tay ngắn/hoa (một `bang` gõ nhầm là một nguồn lạ, ⛔ một bản ánh xạ)."""
     tien = _TIEN_TO_ANH_XA
-    return bang.startswith(tien) and re.fullmatch(r"[0-9a-f]{64}", bang[len(tien):]) is not None
+    # ⭐ R1-01 (4A1): `IX.ANHXA:<họ>:<vân tay>` — khoá (HỌ, vân tay); dạng CŨ `IX.ANHXA:<vân tay>` vẫn hợp lệ (đọc như họ của bản)
+    return bang.startswith(tien) and re.fullmatch(r"(?:[a-z0-9]{2,12}:)?[0-9a-f]{64}", bang[len(tien):]) is not None
 
 
 def _soi_bang(bang: str) -> None:

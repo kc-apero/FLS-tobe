@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 import ri_thang as rt
+from fls.agent import hop_dong_4a as hd
 from fls.nap_csv import chuan_hoa as ch
 from fls.nap_csv import doi_chieu_tep as dc
 from fls.nap_csv import quy_tac_dau as qt
@@ -65,14 +66,14 @@ def test_AC_A5_chuoi_dau_cuoi_csv_ri_duoc_ri_thang_nhan_la_bank(tep_ten, ban_ten
     h, luat, ho, loi = rt.nhan_ho(hang)
     assert (h, ho, loi) == (0, "bank", []), (h, luat, ho, loi)               # dạng 7 (NH-01 khớp KEY7 + ID PMLine + ID Payee) hoặc L1
     assert luat in ("NH-01", "NH-05")
-    assert tuple(hang[0]) == rt.LUOC_DO["bank"]                              # tiêu đề ra = LUOC_DO[ho], ĐÚNG THỨ TỰ
+    assert tuple(hang[0]) == hd.RI_TIEN                                      # tiêu đề ra = hop_dong_4a.RI_TIEN, ĐÚNG THỨ TỰ
 
 
-def test_tieu_de_ra_la_LUOC_DO_va_cot_khong_anh_xa_deu_rong():
+def test_tieu_de_ra_la_RI_TIEN_va_cot_khong_anh_xa_deu_rong():
     csv_ri, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"), BANG_TRA)
     h, hang = doc_ri(csv_ri)
-    assert tuple(h) == rt.LUOC_DO["bank"] and len(h) == 29
-    da_anh_xa = {"Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản", "LE"}
+    assert tuple(h) == hd.RI_TIEN and len(h) == 10
+    da_anh_xa = {"Ngày chứng từ", "Số chứng từ", "Diễn giải", "Đơn vị tiền tệ", "PS Nợ", "PS Có", "Tài khoản", "Mã TK", "Sổ", "Num"}
     for cot in set(h) - da_anh_xa:
         assert all(x[cot] == "" for x in hang), cot                          # ⛔ đoán: cột không ánh xạ ⇒ rỗng
     assert len(hang) == 24                                                    # mong: 25 bản ghi gốc − 1 dòng rỗng hẳn
@@ -91,12 +92,29 @@ def mini(*dong: str, td: str = "Ngày,Số,Mô tả,Nợ,Có,Mã") -> bytes:
 
 
 def ban_mini(**sua) -> dict:
-    b = {"phien_ban_luoc_do": 1, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": "x", "ten_cot_goc": [],
+    b = {"phien_ban_luoc_do": 2, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": "x", "ten_cot_goc": [],
          "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": "Ngày", "thu_tu": "DM"},
-                 {"ri": "Số chứng từ", "phep": "CHON", "goc": "Số"}],
+                 {"ri": "Số chứng từ", "phep": "CHON", "goc": "Số"},
+                 {"ri": "Sổ", "phep": "HANG", "gia_tri": "112"}],                      # 4A1 A1-04: bank ⇒ Sổ = 112 BẮT BUỘC
          "quy_tac_dau": "SD-1", "cot_no": "Nợ", "cot_co": "Có", "cot_tien_co_dau": None, "bo": ["Mô tả", "Mã"],
-         "ly_do": {}, "do_tin": {}, "nguon_de_xuat": "nguoi"}
+         "ly_do": {}, "do_tin": {}, "nguon_de_xuat": "nguoi", "dang_so_tien": {"Nợ": "US", "Có": "US"}}
     b.update(sua)
+    return _v2(b)
+
+
+def _v2(b: dict) -> dict:
+    """4A1: bản v2 — `Sổ` HANG cho bank/cash (A1-04) · `dang_so` mặc định US cho phép SO còn thiếu · `dang_so_tien` khớp cột Nợ/Có/x đang dùng
+    (bài nào muốn kiểm 09 thì đặt ĐÚNG khoá hỏng SAU `ban_mini`). ⛔ che bài kiểm 09: chỉ điền khi khoá vắng."""
+    if not isinstance(b.get("cot"), list):
+        return b
+    if isinstance(b.get("ho"), str) and b.get("ho") in hd.SO_CUA_HO and not any(isinstance(c, dict) and c.get("ri") == "Sổ" for c in b["cot"]):
+        b["cot"] = b["cot"] + [{"ri": "Sổ", "phep": "HANG", "gia_tri": hd.SO_CUA_HO[b["ho"]]}]
+    for c in b["cot"]:
+        if isinstance(c, dict) and c.get("phep") == "SO" and "dang_so" not in c:
+            c["dang_so"] = "US"
+    if "dang_so_tien" not in b or b["dang_so_tien"] == {"Nợ": "US", "Có": "US"}:
+        nguon = ([b.get("cot_tien_co_dau")] if b.get("quy_tac_dau") == "SD-5" else [b.get("cot_no"), b.get("cot_co")]) if isinstance(b.get("ho"), str) and b.get("ho") in ("bank", "cash", "h1000") else []
+        b["dang_so_tien"] = {c: "US" for c in nguon if isinstance(c, str) and c}
     return b
 
 
@@ -140,28 +158,29 @@ def test_phep_NGAY_YMD_tu_choi_dang_a_b_YYYY():
     assert d["ket"] == "DO" and d["o_ngoai_dang"] == {"Ngày": 1}
 
 
-def test_phep_NGAY_o_rong_giu_rong_khong_do():
+def test_phep_NGAY_o_rong_la_dong_bo_khong_vao_ri_khong_do():
+    """4A1 · A1-06: dòng ⛔ ngày ⇒ DÒNG BỎ (đếm + Σ ở `dong_bo`), ⛔ vào RI, ⛔ chặn (trước: dòng vào RI với ngày rỗng)."""
     hang, d = chay(mini(",a,b,1,,c"), ban_mini())
-    assert hang[0]["Ngày chứng từ"] == "" and d["ket"] == "XANH"
+    assert hang == [] and d["ket"] == "XANH" and d["dong_bo"] == {"so_dong": 1, "sigma": {"no": "1", "co": "0"}}
 
 
-@pytest.mark.parametrize("chu,mong,mo_ho", [
-    ("1,234,567.89", "1234567.89", 0),         # SO-1: phẩy nghìn · chấm thập phân
-    ("1.234.567,89", "1234567.89", 0),         # SO-2: chấm nghìn · phẩy thập phân
-    ("12,5", "12.5", 0),                       # SO-3: phẩy thập phân
-    ("(1,500)", "-1500", 1),                   # ÂM KẾ TOÁN `(…)` ⇒ số âm; `1,500` một dấu + 3 số ⇒ MƠ HỒ (coi là nghìn)
-    ("(1.234)", "-1234", 1),                   # ÂM KẾ TOÁN + `1.234` mơ hồ (coi là nghìn) — ghi `mo_ho_so`, ⛔ đoán lặng
-    ("1,234", "1234", 1), ("1.234", "1234", 1),
-    ("-2,500.5", "-2500.5", 0), ("500", "500", 0),
-    ("0.500", "0.500", 0), ("0.123", "0.123", 0),        # A0212-R1-01: ⛔ ×1000 (chuỗi nghìn ⛔ bắt đầu bằng 0 ⇒ 0,5 · 0,123)
+@pytest.mark.parametrize("chu,dang,mong", [
+    ("1,234,567.89", "US", "1234567.89"),      # SO-1: phẩy nghìn · chấm thập phân
+    ("1.234.567,89", "VN", "1234567.89"),      # SO-2: chấm nghìn · phẩy thập phân
+    ("12,5", "VN", "12.5"),                    # SO-3: phẩy thập phân
+    ("(1,500)", "US", "-1500"),                # ÂM KẾ TOÁN `(…)` ⇒ số âm
+    ("(1.234)", "VN", "-1234"),
+    ("1,234", "US", "1234"), ("1.234", "VN", "1234"), ("1.234", "US", "1.234"),   # CÙNG chữ `1.234`, hai dạng ĐÃ DUYỆT ⇒ hai giá trị (⛔ đoán)
+    ("-2,500.5", "US", "-2500.5"), ("500", "US", "500"), ("500", "VN", "500"),
+    ("0.500", "US", "0.500"), ("0.123", "US", "0.123"),   # A0212-R1-01: ⛔ ×1000
 ])
-def test_phep_SO_ba_dang_va_am_ke_toan_ra_Decimal_dung_va_dem_o_mo_ho(chu, mong, mo_ho):
-    b = ban_mini(cot=[{"ri": "Số chứng từ", "phep": "SO", "goc": "Số"}])
+def test_phep_SO_doc_theo_dang_da_duyet_ra_Decimal_dung(chu, dang, mong):
+    b = ban_mini(cot=[{"ri": "Số chứng từ", "phep": "SO", "goc": "Số", "dang_so": dang}])
     hang, d = chay(mini(f'01/09/2026,"{chu}",b,,,c'), b)
     assert d["ket"] == "XANH", (chu, d)
     assert hang[0]["Số chứng từ"] == mong
     assert D(hang[0]["Số chứng từ"]) == D(mong)
-    assert d["mo_ho_so"] == mo_ho                                              # Đ4: số Ô mơ hồ (cột SO + cột tiền)
+    assert d["mo_ho_so"] == 0 and d["dang_so"]["Số"] == dang                    # ⛔ mơ hồ: dạng do người duyệt chốt
 
 
 def test_phep_SO_o_ngoai_dang_do_R_ANHXA_08_nem_cot_va_so_o():
@@ -179,14 +198,14 @@ def test_phep_HANG_dat_hang_cho_moi_dong_ke_ca_o_nguon_rong_va_khong_cho_dong_ro
 
 
 def test_phep_TRA_tra_bang_theo_khoa_va_khoa_thieu_ra_rong_co_dem_khong_doan():
-    b = ban_mini(cot=[{"ri": "Tài khoản", "phep": "TRA", "goc": "Mã", "bang_tra": "T"}])
+    b = ban_mini(cot=[{"ri": "Diễn giải", "phep": "TRA", "goc": "Mã", "bang_tra": "T"}])      # R1-02: `Tài khoản` ⛔ nhận TRA — phép TRA thử ở cột khác
     bt = {"T": {"A": "1121.01", "B": "1121.02"}}
     hang, d = chay(mini("01/09/2026,a,b,1,,A", "01/09/2026,a,b,1,,B", "01/09/2026,a,b,1,,Z", "01/09/2026,a,b,1,,", "01/09/2026,a,b,1,,Z"), b, bt)
-    assert [h["Tài khoản"] for h in hang] == ["1121.01", "1121.02", "", "", ""]
+    assert [h["Diễn giải"] for h in hang] == ["1121.01", "1121.02", "", "", ""]
     assert d["tra_thieu"] == {"T": 2}                                         # 2 ô có khoá nhưng bảng thiếu; ô nguồn rỗng ⛔ tính
     # bảng tra vắng hẳn ⇒ mọi ô có khoá đều thiếu
     hang2, d2 = chay(mini("01/09/2026,a,b,1,,A"), b, None)
-    assert hang2[0]["Tài khoản"] == "" and d2["tra_thieu"] == {"T": 1}
+    assert hang2[0]["Diễn giải"] == "" and d2["tra_thieu"] == {"T": 1}
 
 
 def test_phep_BO_cot_bo_khong_vao_ri_va_cot_cam_bi_bo_truoc_khi_doc_gia_tri():
@@ -319,36 +338,38 @@ def test_bytes_khong_phai_utf8_do_R_DOC_01():
 def test_ho_p100_dung_SO_cho_cot_tien_duy_nhat_va_khong_dung_quy_tac_dau():
     b = ban_mini(ho="p100", quy_tac_dau=None, cot_no=None, cot_co=None,
                  cot=[{"ri": "Timestamp", "phep": "NGAY", "goc": "Ngày", "thu_tu": "DM"},
-                      {"ri": "Tổng số tiền thanh toán (Transaction Amount)", "phep": "SO", "goc": "Nợ"}])
+                      {"ri": "Tổng số tiền thanh toán (Transaction Amount)", "phep": "SO", "goc": "Nợ", "dang_so": "VN"}])
     csv_ri, d = ch.chuan_hoa(mini("01/09/2026,a,b,1.234.567,,c", "02/09/2026,a,b,(500),,c"), b)
     h, hang = doc_ri(csv_ri)
-    assert tuple(h) == rt.LUOC_DO["p100"] and d["ket"] == "XANH", d
+    assert tuple(h) == hd.RI_P100 and d["ket"] == "XANH", d
     assert [x["Tổng số tiền thanh toán (Transaction Amount)"] for x in hang] == ["1234567", "-500"]
 
 
 # ───────────────────────────── phép TRICH (hợp đồng đổi 9dc345f) ─────────────────────────────
 def test_phep_TRICH_khop_lay_nhom_1_cua_lan_khop_DAU_va_khong_khop_ra_rong_co_dem():
-    b = ban_mini(cot=[{"ri": "Tài khoản", "phep": "TRICH", "goc": "Mã", "mau": "TK_TU_SOURCE"}])
+    b = ban_mini(cot=[{"ri": "Mã TK", "phep": "TRICH", "goc": "Mã", "mau": "TK_TU_SOURCE"}])
     hang, d = chay(mini("01/09/2026,a,b,1,,a | AB12_xxx yyy_zzz", "01/09/2026,a,b,1,,x | AA_ | BB_",
                         "01/09/2026,a,b,1,,khong co gach doc", "01/09/2026,a,b,1,,", "01/09/2026,a,b,1,,a | ab12_thuong"), b)
-    assert [h["Tài khoản"] for h in hang] == ["AB12", "AA", "", "", ""]      # lần khớp ĐẦU · ô rỗng ⛔ tính · chữ thường ⛔ khớp
+    assert [h["Mã TK"] for h in hang] == ["AB12", "AA", "", "", ""]      # lần khớp ĐẦU · ô rỗng ⛔ tính · chữ thường ⛔ khớp
     assert d["trich_khong_khop"] == {"Mã": 2}                                   # Đ4: số Ô có chữ mà mẫu ⛔ khớp
     assert d["ket"] == "XANH"                                                   # ⛔ khớp ⇒ ô rỗng + đếm, ⛔ ĐỎ (hợp đồng)
 
 
 def test_phep_TRICH_mau_ngoai_danh_muc_hoac_thieu_mau_do_R_ANHXA_09():
-    for cot in ({"ri": "Tài khoản", "phep": "TRICH", "goc": "Mã", "mau": "BIEU_THUC_TU_DO"},
-                {"ri": "Tài khoản", "phep": "TRICH", "goc": "Mã"},
-                {"ri": "Tài khoản", "phep": "TRICH", "mau": "TK_TU_SOURCE"}):
+    for cot in ({"ri": "Mã TK", "phep": "TRICH", "goc": "Mã", "mau": "BIEU_THUC_TU_DO"},
+                {"ri": "Mã TK", "phep": "TRICH", "goc": "Mã"},
+                {"ri": "Mã TK", "phep": "TRICH", "mau": "TK_TU_SOURCE"},
+                {"ri": "Mã TK", "phep": "TRICH", "goc": "Mã", "mau": ["TK_TU_SOURCE"]}):          # A0212-R2-01: mẫu kiểu list ⇒ 09, ⛔ TypeError
         csv_ri, d = ch.chuan_hoa(mini("01/09/2026,a,b,1,,a | AB12_x_y"), ban_mini(cot=[cot]))
         assert csv_ri == "" and d["luat"] == ["R-ANHXA-09"], cot
 
 
-def test_fixture_Source_hinh_a_bar_MA_ten_hau_to_ra_Tai_khoan_SYN00n_va_khong_o_nao_khong_khop():
+def test_fixture_Source_hinh_a_bar_MA_ten_hau_to_ra_Ma_TK_SYN00n_va_Tai_khoan_la_nguyen_Source():
     csv_ri, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"))     # ⛔ bang_tra: TRICH không cần
     _, hang = doc_ri(csv_ri)
-    assert sorted({x["Tài khoản"] for x in hang}) == ["SYN001", "SYN002", "SYN003"]
-    assert d["trich_khong_khop"] == {} and d["ket"] == "XANH"
+    assert sorted({x["Mã TK"] for x in hang}) == ["SYN001", "SYN002", "SYN003"]
+    assert sorted({x["Tài khoản"] for x in hang}) == ["a | SYN001_aaa aaa_aaaaaaaaa", "a | SYN002_bbb bbb_bbbbbbbbb", "a | SYN003_ccc ccc_ccccccccc"]
+    assert d["trich_khong_khop"] == {} and d["ket"] == "XANH" and d["canh_bao"] == []
 
 
 def test_phep_TRICH_nhom_so_vao_MAU_TRICH_cua_hop_dong_khong_viet_lai_bieu_thuc_o_chuan_hoa():
@@ -365,21 +386,10 @@ def test_R1_01_o_tien_0_500_khong_bi_nhan_1000_ca_hai_duong_cung_ra_0_5():
     assert d["sigma"] == {"no_mong": "0.500", "no_ri": "0.500", "co_mong": "0.123", "co_ri": "0.123"}
 
 
-def test_R1_01_canh_bao_W_SO_MO_HO_theo_cot_khi_co_o_mo_ho_ma_ket_van_XANH():
-    nd = mini("01/09/2026,1.234,b,100,1,c", "01/09/2026,5,b,2,,c", "01/09/2026,1,234,b,,,c".replace("1,234", '"1,234"'))
-    b = ban_mini(cot=[{"ri": "Số chứng từ", "phep": "SO", "goc": "Số"}])
-    _, d = ch.chuan_hoa(nd, b)
-    assert d["ket"] == "XANH" and d["luat"] == []                                # ⛔ đổi `ket` (hợp đồng R1-01)
-    assert d["mo_ho_so"] == 2
-    assert d["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Số", "so_o": 2}]         # Đ4: số Ô mơ hồ theo cột gốc
-    tien = mini('01/09/2026,a,b,"500,000",,c')
-    _, d2 = ch.chuan_hoa(tien, ban_mini())
-    assert d2["canh_bao"] == [{"ma": "W-SO-MO-HO", "cot": "Nợ", "so_o": 1}] and d2["ket"] == "XANH"   # cột tiền cũng được kể tên
-
-
 def test_R1_01_khong_o_mo_ho_thi_canh_bao_rong():
     _, d = ch.chuan_hoa(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"))
-    assert d["mo_ho_so"] > 0 and d["canh_bao"], d["mo_ho_so"]                     # fixture (a) có `100,000` … ⇒ có cảnh báo
+    assert d["mo_ho_so"] == 0 and d["canh_bao"] == []                             # fixture (a): cả hai cột tiền có bằng chứng US ⇒ ⛔ mơ hồ
+    assert d["dang_so"] == {"Credit": "US", "Debit": "US"}                         # khoá = TÊN CỘT GỐC
     _, d0 = ch.chuan_hoa(mini("01/09/2026,SO-1,b,1234567.89,,c"), ban_mini())
     assert d0["mo_ho_so"] == 0 and d0["canh_bao"] == []                           # Đ3: nhánh rỗng có bài
 
@@ -476,7 +486,7 @@ def test_doi_chieu_R_ANHXA_07_mat_mot_dong_co_tien_do():
 
 def test_doi_chieu_R_ANHXA_07_mat_dong_khong_tien_van_do_vi_so_dong_lech():
     lines = ri_dung().splitlines(keepends=True)
-    idx = next(i for i, l in enumerate(lines[1:], 1) if ",,,,," in l and l.count("FAKE-REF") == 1 and ',"' not in l and l.split(",")[4] == "" and l.split(",")[5] == "")
+    idx = next(i for i, l in enumerate(lines[1:], 1) if l.count("FAKE-REF") == 1 and ',"' not in l and l.split(",")[4] == "" and l.split(",")[5] == "")
     cat = lines[:idx] + lines[idx + 1:]
     d = dc.doi_chieu(tep("bank_transactions_sd1.csv"), ban("bank_sd1.json"), "".join(cat))
     assert d["ket"] == "DO" and d["luat"] == ["R-ANHXA-07"]                       # chỉ 07: Σ không đổi (dòng không tiền)
@@ -555,3 +565,8 @@ def test_AX1_7_khong_float_va_khong_cham_tang_kho(duong):
     assert "float(" not in nguon                                                   # mong: 0
     imp = goc_import(duong)
     assert not [i for i in imp if i.startswith(("fls.db", "fls.repo", "psycopg", "sqlalchemy"))], imp
+
+
+# ───────────────────────────── dạng số: đã chuyển sang bản ĐÃ DUYỆT (4A1 · A1-05) ─────────────────────────────
+# Các bài `test_dang3_*` (chuan_hoa TỰ suy dạng số theo cột) thuộc hành vi CŨ: nay `chuan_hoa` đọc `dang_so` của bản đã duyệt, việc SUY nằm ở
+# `de_xuat_anh_xa` — bài mới ở `tests/nap_csv/test_4a1_dang_so.py` (suy cả cột · đọc theo dạng duyệt · ngoài dạng ⇒ 08 · v1 ⇒ KHUON_MOI · Σ).

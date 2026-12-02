@@ -272,6 +272,11 @@ class LoRepoGia:
         from fls.repo.lo_repo import kiem_ban           # CHÍNH hàm của làn C (⛔ chép luật)
         return kiem_ban(ban)
 
+    ho_goi_y: dict = {}                                 # {tep_id: họ | None} — chữ ký WO-431: `ho_goi_y_cua_lo(conn, lo_id)`
+
+    def ho_goi_y_cua_lo(self, conn, lo_id):
+        return dict(self.ho_goi_y)
+
     luu_hong: tuple = ()                                # tên khuôn (van_tay) mà `luu_ban_anh_xa` ném `ValueError` như `LoLa`
 
     def luu_ban_anh_xa(self, conn, ban, *, actor):
@@ -486,7 +491,7 @@ def _ham_no(cho_no: str):
 
     def nhan_no(nd, ten, ban):
         raise RuntimeError(GIA_TRI_NHAY_CAM)
-    def chuan_hoa_no(nd, ban):
+    def chuan_hoa_no(nd, ban, ky=None):
         raise OSError(GIA_TRI_NHAY_CAM)
     return clg.HamLan(nhan=nhan_no if cho_no == "nhan" else gg.nhan, chuan_hoa=chuan_hoa_no if cho_no == "chuan_hoa" else gg.lam_chuan_hoa(),
                       de_xuat=gg.de_xuat)
@@ -699,3 +704,126 @@ def test_de_xuat_loi_kiem_ban_dai_bi_cat_300_ky_tu(kho_cli, cac_ho, monkeypatch,
     dong = repo.su_kien[-1][1]["tep_do"][0]
     assert len(dong) == 300 and dong.startswith("`b_hr.csv`: đề xuất ⛔ hợp lệ")           # đúng cắt (dài hơn 300 trước khi cắt)
     assert max(len(x) for x in capsys.readouterr().out.splitlines() if x.startswith("ĐỎ: `b_hr")) <= len("ĐỎ: ") + 300
+
+
+# ═════════════════════════ WO-431 · gợi ý HỌ của chủ (`ho_goi_y_cua_lo`) + `R-HO-01` ═════════════════════════
+class GhiDeXuat:
+    """Bọc `ham_lan_gia.de_xuat` ghi lại MỌI lần gọi (tên tệp · kwargs) — để canh `ho=` chỉ truyền khi CÓ gợi ý."""
+
+    def __init__(self):
+        from tests.agent import ham_lan_gia as gg
+        self.goi: list[tuple[str, dict]] = []
+        self._gg = gg
+
+    def __call__(self, nd, ten, ky, ncc, **kw):
+        self.goi.append((ten, dict(kw)))
+        return self._gg.de_xuat(nd, ten, ky, ncc, **kw)
+
+
+def _ham_ghi(ghi):
+    from tests.agent import ham_lan_gia as gg
+    return clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa(), de_xuat=ghi)
+
+
+def test_ho_goi_y_truyen_ho_cho_de_xuat_chi_khi_co_goi_y(kho_cli, tep_lo, cac_ho, monkeypatch, capsys):
+    """Tệp có gợi ý ⇒ `de_xuat(…, ho=<gợi ý>)` và bản lưu mang họ ấy; tệp KHÔNG gợi ý ⇒ ⛔ truyền `ho` (hành vi cũ — `de_xuat` của
+    làn B chưa có tham số cũng chạy)."""
+    tep = _lo_ba_tep(cac_ho)
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    repo.ho_goi_y = {10: "p100", 11: None}                         # tep_id 10 = a_bank · 11 = b_hr · 12 = c_cash (⛔ có trong dict)
+    ghi = GhiDeXuat()
+    monkeypatch.setattr(clg, "HAM", _ham_ghi(ghi))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0, capsys.readouterr().out[-800:]
+    assert dict(ghi.goi) == {"a_bank.csv": {"ho": "p100"}, "b_hr.csv": {}, "c_cash.csv": {}}      # mẫu số: 3 lần gọi
+    ho_luu = sorted(b["ho"] for b in repo.ban_luu)
+    assert ho_luu == ["bank", "bank", "fps"], ho_luu                  # a_bank ⇒ họ FPS (K1 `fps`) vì chủ chọn p100
+
+
+def test_R_HO_01_tep_RI_khop_ho_khac_goi_y_do_co_ten_va_tep_khac_di_tiep(kho_cli, tep_lo, cac_ho, monkeypatch, capsys):
+    """Chủ chọn BANK cho tệp mà tiêu đề khớp RI p100 ⇒ `R-HO-01` (⛔ đi tiếp như RI); các tệp khác VẪN được đề xuất."""
+    tep = _lo_ba_tep(cac_ho) + [tep_lo[1]]                         # + fps.csv (RI p100)
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    stt_fps = 10 + len(tep) - 1
+    repo.ho_goi_y = {stt_fps: "bank"}
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    ct = repo.su_kien[-1][1]
+    assert repo.su_kien[-1][0] == "DE_XUAT_XONG" and len(repo.ban_luu) == 3 and ct["so_tep_do"] == 1
+    assert ct["tep_do"][0] == "`fps.csv`: R-HO-01: chủ chọn bank · tiêu đề khớp RI p100"
+    assert any(x == "ĐỎ: `fps.csv`: R-HO-01: chủ chọn bank · tiêu đề khớp RI p100" for x in capsys.readouterr().out.splitlines())
+
+
+def test_R_HO_01_o_buoc_chay_la_LOI_exit_2_khong_chay_engine(kho_cli, tep_lo, cac_ho, capsys):
+    from tests.agent import ham_lan_gia as gg
+    vt = gg.van_tay_goc(tep_lo[0][1])
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo, ban_duyet={vt: gg.ban_cho(vt)}))
+    repo.ho_goi_y = {11: "bank"}                                   # fps.csv (tep_id 11) tiêu đề RI p100
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 2
+    assert [s[0] for s in repo.su_kien] == ["LOI"] and "R-HO-01: chủ chọn bank · tiêu đề khớp RI p100" in repo.su_kien[-1][1]["luat"]
+    assert repo.tep_ra == []
+
+
+def test_R_HO_01_goi_y_trung_ho_RI_khong_do(kho_cli, tep_lo, capsys):
+    from tests.agent import ham_lan_gia as gg
+    vt = gg.van_tay_goc(tep_lo[0][1])
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo, ban_duyet={vt: gg.ban_cho(vt)}))
+    repo.ho_goi_y = {10: "bank", 11: "p100"}
+    assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 0, capsys.readouterr().out[-800:]
+    assert repo.su_kien[-1][0] == "XONG"
+
+
+def test_R_HO_02_goi_y_ngoai_khai_ho_do_co_ten(kho_cli, tep_lo, capsys):
+    """Gợi ý ⛔ thuộc `khai_ho.HO` ⇒ tệp ĐỎ `R-HO-02` (⛔ gửi cho `de_xuat`); mọi tệp ĐỎ + 0 bản lưu ⇒ `LOI` exit 2."""
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    repo.ho_goi_y = {10: "ngan_hang"}
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 2
+    assert repo.ban_luu == [] and repo.su_kien[-1][0] == "LOI"
+    assert "`ngan_hang_goc.csv`: R-HO-02: gợi ý họ `ngan_hang` ⛔ thuộc" in repo.su_kien[-1][1]["luat"]
+
+
+def test_ho_goi_y_repo_thieu_ham_LAN_CHUA_GOP_ghi_LOI(kho_cli, tep_lo, monkeypatch, capsys):
+    """`lo_repo` (làn C) chưa có `ho_goi_y_cua_lo` ⇒ ĐỎ có tên + `LOI` (⛔ lặng lẽ bỏ qua gợi ý của chủ — Đ5)."""
+    repo = kho_cli(LoRepoGia(tep_goc=tep_lo))
+    monkeypatch.delattr(LoRepoGia, "ho_goi_y_cua_lo")
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 2
+    assert repo.su_kien[-1][0] == "LOI" and "LAN_CHUA_GOP" in repo.su_kien[-1][1]["luat"] and "ho_goi_y_cua_lo" in repo.su_kien[-1][1]["luat"]
+
+
+def test_ho_goi_y_tep_id_la_bi_bo_qua_va_hai_tep_cung_ten_lay_goi_y_sau(kho_cli, cac_ho, monkeypatch):
+    """Gợi ý theo `tep_id` KHÔNG thuộc lô ⇒ bỏ qua (⛔ gán nhầm tệp); hai tệp trùng TÊN ⇒ gợi ý của tệp sau thắng (ghi ở BG)."""
+    tep = _lo_ba_tep(cac_ho)
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    repo.ho_goi_y = {999: "p100", 12: "h1000"}
+    ghi = GhiDeXuat()
+    monkeypatch.setattr(clg, "HAM", _ham_ghi(ghi))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    assert dict(ghi.goi) == {"a_bank.csv": {}, "b_hr.csv": {}, "c_cash.csv": {"ho": "h1000"}}
+
+
+def test_ho_goi_y_hai_tep_cung_ten_gom_goi_y_cua_tep_sau(kho_cli, cac_ho, monkeypatch):
+    """Hai tệp trùng TÊN ⇒ gợi ý đi theo TÊN ⇒ tệp SAU (cũ → mới) thắng, áp cho cả hai (hạn chế đã biết, ghi ở BG)."""
+    a, b = _lo_ba_tep(cac_ho)[:2]
+    repo = kho_cli(LoRepoGia(tep_goc=[("trung.csv", a[1]), ("trung.csv", b[1])]))
+    repo.ho_goi_y = {10: "bank", 11: "h1000"}
+    ghi = GhiDeXuat()
+    monkeypatch.setattr(clg, "HAM", _ham_ghi(ghi))
+    clg.main(["--lo-id", "1", "--buoc", "de_xuat"])
+    assert [kw for _, kw in ghi.goi] == [{"ho": "h1000"}, {"ho": "h1000"}]
+
+
+def test_R_HO_02_ho_hoa_hoac_thap_va_khong_co_goi_y_la_do_khong_luu_ban_doan(kho_cli, tep_lo, cac_ho, monkeypatch, capsys):
+    """4A1 · A1-01: `de_xuat` ⛔ chắc họ (`canh.ho_chac = False`) và chủ ⛔ chọn họ ⇒ tệp ĐỎ `R-HO-02`, ⛔ lưu bản đoán; tệp CÓ gợi ý (ép họ ⇒ chắc) vẫn lưu."""
+    from tests.agent import ham_lan_gia as gg
+    tep = _lo_ba_tep(cac_ho)
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    repo.ho_goi_y = {10: "bank", 11: None}                                 # a_bank có gợi ý · b_hr ⛔ · c_cash ⛔ có trong dict
+
+    def de_xuat(nd, ten, ky, ncc, **kw):
+        b = gg.de_xuat(nd, ten, ky, ncc, **kw)
+        b["canh"] = {"ho_chac": "ho" in kw, "ho_bat_buoc": kw.get("ho")}  # có `ho` ⇒ chắc; vắng ⇒ máy ⛔ chắc
+        return b
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    ct = repo.su_kien[-1][1]
+    assert len(repo.ban_luu) == 1 and ct["so_tep_do"] == 2, (len(repo.ban_luu), ct)              # mẫu số 3 tệp: 1 lưu · 2 ĐỎ
+    assert sorted(x.split(": ")[1] for x in ct["tep_do"]) == ["R-HO-02", "R-HO-02"]
+    assert all("chọn họ ở ô Họ" in x for x in ct["tep_do"])

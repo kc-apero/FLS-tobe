@@ -61,7 +61,7 @@ CHO_PHEP: str = "✓"
 #   nghia la mot tep **duoc mien luat**, va mien luat phai la mot quyet dinh
 #   co nguoi ky. `man_f01.js`/`man_f03.js` con ngoai — do la mot **no** da biet,
 #   ⛔ khong phai mot su cho phep.
-THEO_LUAT: tuple[str, ...] = ("man_f02.js", "man_f04.js", "man_lo.js")
+THEO_LUAT: tuple[str, ...] = ("man_f02.js", "man_f04.js", "man_lo.js", "man_giao_dich.js")
 
 
 def _van_ban(ten: str) -> list[str]:

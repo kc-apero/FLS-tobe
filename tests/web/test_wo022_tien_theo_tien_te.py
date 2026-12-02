@@ -233,7 +233,8 @@ def test_AC2_MOI_loi_goi_TP_tien_co_DUNG_hai_doi_so():
     assert sai == [], "⛔ (tệp, dòng, đối số) ≠ 2: " + repr(sai)
     tep_man = {t for t, v in goi.items() if v}
     assert tep_man == {"man_f01.js", "man_f01_ghep.js", "man_f01_lenh.js",
-                       "man_f02.js", "man_f03.js", "man_f04.js"}, tep_man
+                       "man_f02.js", "man_f03.js", "man_f04.js",
+                       "man_giao_dich.js"}, tep_man                     # 4A1 A1-13: màn Giao dịch gọi `TP.tien(số, tiền tệ)` — hai đối số
     null_ = sorted(f"{t}:{d}" for t, v in goi.items() for d, a in v
                    if a[1] == "null")
     assert null_ == sorted(GOI_NULL_TUONG_MINH), null_

@@ -232,11 +232,13 @@ _DMON = re.compile(r"^(\d{1,2})-([A-Za-z]{3})-(\d{4}|\d{2})(?!\d)")      # 4 s�
 _YMD8 = re.compile(r"^(\d{4})(\d{2})(\d{2})$")
 _YM6 = re.compile(r"^(\d{4})(\d{2})$")
 _SERI = re.compile(r"^(\d{5})(\.\d+)?$")           # số seri ngày của Sheets (20000–63800 ≈ 1954–2074)
+_M_NAM = re.compile(r"^(\d{1,2})/(\d{4})$")                 # 9/2026 · 09/2026 (4A1)
+_NAM_THANG = re.compile(r"^(\d{4})-(\d{1,2})$")           # 2026-09 (4A1)
 
 
 def phan_tich_ngay(s: str, thu_tu: str | None = None) -> tuple[str | None, bool]:
     """Chữ ngày → (ISO `YYYY-MM-DD` | None, mơ hồ). Nhận: ISO · `YYYY/M/D` · `a/b/YYYY` · `D-Mon-YY|YYYY` · `YYYYMMDD` · `YYYYMM`
-    (⇒ ngày 1) · số seri Sheets. ⛔ giờ phút (cắt).
+    (⇒ ngày 1) · `M/YYYY` · `YYYY-MM` (⇒ ngày 1; 4A1) · số seri Sheets. ⛔ giờ phút (cắt).
     `a/b/YYYY`: `thu_tu` = `"DM"` | `"MD"` (thứ tự của CẢ TỆP — `suy_thu_tu_ngay`) ⇒ đọc đúng thứ tự ấy, ⛔ mơ hồ. `thu_tu=None` (chỉ
     bài thử/gọi lẻ): `a > 12` ⇒ D/M · `b > 12` ⇒ M/D · cả hai ≤ 12 ⇒ D/M và ĐÁNH DẤU mơ hồ (⛔ dùng trong đường chạy — R0-R1-01)."""
     s = (s or "").strip()
@@ -269,6 +271,10 @@ def phan_tich_ngay(s: str, thu_tu: str | None = None) -> tuple[str | None, bool]
         elif m := _YMD8.match(s):
             y, mo, d = map(int, m.groups())
         elif m := _YM6.match(s):
+            y, mo, d = int(m.group(1)), int(m.group(2)), 1
+        elif m := _M_NAM.match(s):                          # ⭐ 4A1 [ĐO SA 02/12 `PI_Unpivot` cột H: `9/9999` 1.080/3.464 ô] kỳ dịch vụ `M/YYYY` ⇒ ngày 1
+            mo, y, d = int(m.group(1)), int(m.group(2)), 1
+        elif m := _NAM_THANG.match(s):                      # `YYYY-MM` ⇒ ngày 1
             y, mo, d = int(m.group(1)), int(m.group(2)), 1
         elif (m := _SERI.match(s)) and 20000 <= int(m.group(1)) <= 63800:
             return (dt.date(1899, 12, 30) + dt.timedelta(days=int(m.group(1)))).isoformat(), False
@@ -305,16 +311,73 @@ _SO_NGHIN_CHAM = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$")       # 1.234.
 _SO_THAP_PHAN_PHAY = re.compile(r"^-?\d+,\d{1,2}$")                      # 12,5 · 12,50
 
 
-def chuan_so(s: str) -> tuple[str, bool]:
+_SO_VN_NGHIN_NHIEU = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3}){2,}(,\d+)?$")    # 1.234.567 · 2.500.000,5 (chấm nghìn ≥ 2 nhóm)
+_SO_VN_NGHIN_THAP = re.compile(r"^-?[1-9]\d{0,2}(\.\d{3})+,\d+$")           # 1.234,5 (chấm nghìn + phẩy thập phân)
+_SO_CHAM_THAP = re.compile(r"^-?(\d+)\.(\d+)$")                                # 1206.35 · 0.500 · 1.234
+_SO_PHAY_THAP = re.compile(r"^-?(\d+),(\d+)$")                                  # 12,5 · 0,500 · 1,234
+
+
+def _chuan_bang_chung(s: str) -> str:
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    if t.startswith("(") and t.endswith(")"):
+        t = "-" + t[1:-1]
+    return t
+
+
+def suy_dang_so(gia_tri: list[str]) -> tuple[str | None, int, int]:
+    """Mọi ô tiền của MỘT CỘT ⇒ (dạng `"US"` | `"VN"` | `"XUNG"` | None, số ô bằng chứng US, số ô bằng chứng VN) — cạnh `suy_thu_tu_ngay`.
+    Bằng chứng US = phẩy nghìn ĐÚNG nhóm 3 (`1,234,567` · `1,234` · `1,234.5`; chuỗi nghìn ⛔ bắt đầu bằng 0) HOẶC chấm thập phân mà
+    phần lẻ ≠ 3 chữ số hoặc phần nguyên bắt đầu bằng 0 (`1206.35` · `0.500`). Bằng chứng VN = chấm nghìn ≥ 2 nhóm (`1.234.567`) ·
+    chấm nghìn + phẩy thập phân (`1.234,5`) · phẩy thập phân mà phần lẻ ≠ 3 chữ số hoặc phần nguyên bắt đầu bằng 0 (`12,5` · `0,500`).
+    `1.234` (MỘT chấm + đúng 3 số) KHÔNG là bằng chứng (mơ hồ đúng nghĩa). Có CẢ HAI ⇒ `"XUNG"` (cột trộn); ⛔ bằng chứng ⇒ None."""
+    us = vn = 0
+    for g in gia_tri:
+        t = _chuan_bang_chung(g)
+        if not t:
+            continue
+        if _SO_NGHIN_PHAY.match(t):
+            us += 1
+        elif (m := _SO_CHAM_THAP.match(t)) and not _SO_VN_NGHIN_NHIEU.match(t):
+            if len(m.group(2)) != 3 or m.group(1).startswith("0"):
+                us += 1
+        elif _SO_VN_NGHIN_NHIEU.match(t) or _SO_VN_NGHIN_THAP.match(t):
+            vn += 1
+        elif m := _SO_PHAY_THAP.match(t):
+            if len(m.group(2)) != 3 or m.group(1).startswith("0"):
+                vn += 1
+    dang = "XUNG" if us and vn else ("US" if us else ("VN" if vn else None))
+    return dang, us, vn
+
+
+_SO_CHUAN_RI = re.compile(r"^-?\d+(\.\d+)?$")
+
+
+def chuan_so_ri(s: str) -> tuple[str, bool]:
+    """⭐ 4A1 · R1-04 (P1): RI do `chuan_hoa` (A1) sinh LUÔN theo dạng CHUẨN `-?\\d+(\\.\\d+)?` ⇒ đọc NGHIÊM — `2.500` = 2,5 (⛔ đoán NGHÌN ⇒ ×1000 im lặng).
+    Dạng chuẩn ⇒ GIỮ; ngoài dạng (`1,000` · chữ) ⇒ GIỮ NGUYÊN, ⛔ đoán (người gọi coi là ngoài dạng). Mơ hồ luôn `False`."""
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    return (t, False)
+
+
+def chuan_so(s: str, dang: str | None = None) -> tuple[str, bool]:
     """Chữ tiền (dạng hiển thị của bảng tính) → (chuỗi số CHUẨN `-?\\d+(\\.\\d+)?`, mơ hồ). ⛔ đoán lặng:
-    · `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm = NGHÌN, phẩy = thập phân · `12,5` ⇒ thập phân.
-    · `1.234` · `1,234` (MỘT dấu + đúng 3 số) ⇒ coi là NGHÌN và ĐÁNH DẤU mơ hồ (đối xứng; chuỗi nghìn hợp lệ ⛔ bắt đầu bằng 0);
-      `0,500` · `01,234` ⇒ THẬP PHÂN kiểu VN + mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán)."""
+    · `dang=None` (HÀNH VI CŨ): `500,000` · `1,234,567.89` ⇒ phẩy = NGHÌN · `1.234.567,89` ⇒ chấm nghìn, phẩy thập phân · `12,5` ⇒ thập phân.
+      `1.234` · `1,234` (MỘT dấu + đúng 3 số) ⇒ coi là NGHÌN và ĐÁNH DẤU mơ hồ (đối xứng; chuỗi nghìn hợp lệ ⛔ bắt đầu bằng 0);
+      `0,500` · `01,234` ⇒ THẬP PHÂN kiểu VN + mơ hồ. `(1,500)` ⇒ âm. Dạng khác ⇒ GIỮ NGUYÊN (⛔ đoán).
+    · `dang="US"` (cả cột đã có bằng chứng — `suy_dang_so`): phẩy = nghìn, CHẤM = thập phân ⇒ `1.234` = 1,234 · `1,234` = 1234; ⛔ mơ hồ.
+    · `dang="VN"`: chấm = nghìn, PHẨY = thập phân ⇒ `1.234` = 1234 · `1,234` = 1,234; ⛔ mơ hồ.
+    Ô ⛔ khớp dạng đã chọn ⇒ GIỮ NGUYÊN (⇒ người gọi coi là ngoài dạng)."""
     t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
     if not t:
         return "", False
     if t.startswith("(") and t.endswith(")"):
         t = "-" + t[1:-1]
+    if dang == "US":
+        return (t.replace(",", ""), False) if _SO_NGHIN_PHAY.match(t) else (t, False)
+    if dang == "VN":
+        if _SO_NGHIN_CHAM.match(t):
+            return t.replace(".", "").replace(",", "."), False
+        return (t.replace(",", "."), False) if _SO_PHAY_THAP.match(t) else (t, False)
     if _SO_THAP_PHAN_PHAY_0.match(t):
         return t.replace(",", "."), len(t.split(",")[1]) == 3          # `0,5` · `0,50` chắc là thập phân; `0,500` mơ hồ (nghìn?)
     if _SO_NGHIN_PHAY.match(t):
@@ -324,6 +387,37 @@ def chuan_so(s: str) -> tuple[str, bool]:
     if _SO_THAP_PHAN_PHAY.match(t):
         return t.replace(",", "."), False
     return t, False
+
+
+_SO_RI = re.compile(r"^-?\d+(\.\d+)?$")
+
+
+def chuan_so_dang(s: str, dang: str) -> str | None:
+    """⭐ 4A1 · A1-05b/c — đọc MỘT ô tiền theo dạng ĐÃ DUYỆT (`dang` ∈ `US`/`VN`, ⛔ suy, ⛔ mơ hồ) ⇒ chuỗi RI `-?\\d+(\\.\\d+)?` hoặc
+    `None` = ô NGOÀI dạng đã duyệt (người gọi đếm `R-ANHXA-08`, ⛔ in giá trị). Ô rỗng ⇒ `""`. `(1,500)` ⇒ âm.
+    `US`: phẩy = nghìn ĐÚNG nhóm 3 · chấm = thập phân · ô có phẩy mà ⛔ đúng nhóm nghìn (`1,23` · `1,234.567,8`) ⇒ None.
+    `VN`: chấm = nghìn ĐÚNG nhóm 3 (nhóm đầu ⛔ bắt đầu bằng 0) · phẩy = thập phân · ô có chấm mà ⛔ đúng nhóm nghìn (`1234.5` · `0.500` · `1,234.50`) ⇒ None.
+    Khác `chuan_so(s, dang)` (R0, giữ nguyên): hàm này ⛔ để lọt chuỗi `-?\\d+\\.\\d+` của dạng KHÁC qua cửa `_SO_RI`."""
+    t = unicodedata.normalize("NFKC", s or "").strip().replace(" ", "")
+    if not t:
+        return ""
+    if t.startswith("(") and t.endswith(")"):
+        t = "-" + t[1:-1]
+    if dang == "US":
+        if "," in t:
+            ra = t.replace(",", "") if _SO_NGHIN_PHAY.match(t) else None
+        else:
+            ra = t
+    elif dang == "VN":
+        if "." in t:
+            ra = t.replace(".", "").replace(",", ".") if _SO_NGHIN_CHAM.match(t) else None
+        elif "," in t:
+            ra = t.replace(",", ".") if _SO_PHAY_THAP.match(t) else None
+        else:
+            ra = t
+    else:
+        return None
+    return ra if ra is not None and _SO_RI.match(ra) else None
 
 
 # ───────────────────────────── ĐỌC MỘT TỆP — nhận họ bằng VÂN TAY ─────────────────────────────
@@ -407,6 +501,11 @@ def doc_tep(p: Path | str) -> TepDoc:
                 if c:
                     vt[c.casefold()] = i                        # TRÙNG ⇒ lần CUỐI; khoá casefold (cùng phép với vân tay)
             td_.bo_cam = sorted({c for c in tieu if c and la_cot_cam(c)})
+            nghiem = p.name.lower().endswith(".ri.csv") or (ho == "bank" and "mã tk" in vt and "sổ" in vt)   # RI do `chuan_hoa` sinh (R1-04)
+            if ho == "bank" and "mã tk" in vt and "sổ" in vt:
+                # ⭐ 4A1 (A1-04): RI 4A đổi nghĩa `Tài khoản` = NGUYÊN chuỗi Source; `Mã TK` = REGEX. ĐƯỜNG CŨ (`chay_ri_thang`, 4 họ) cần MÃ ở `Tài khoản`
+                #   ⇒ đọc `Mã TK` thay chỗ `Tài khoản` (CHỈ khi tệp mang cả `Mã TK` lẫn `Sổ`, tức RI của A1). Gỡ khi `chay_4a` (A4) thay đường cũ.
+                vt["tài khoản"] = vt["mã tk"]
             ten = ten_cot(ho)
             chieu = [vt.get(chuan_ten(t).casefold()) for t in ten]
             td_.cot_vang = [t for t, j in zip(ten, chieu) if j is None]
@@ -420,7 +519,7 @@ def doc_tep(p: Path | str) -> TepDoc:
                 td_.so_dong_tho += 1
                 v = [(row[j].strip() if j is not None and j < len(row) else "") for j in chieu]   # CHỈ cột LUOC_DO (email ⛔ giữ)
                 for k in cot_tien:
-                    v[k], md = chuan_so(v[k])
+                    v[k], md = chuan_so_ri(v[k]) if nghiem else chuan_so(v[k])      # R1-04: RI của A1 (dạng CHUẨN) ⇒ đọc NGHIÊM
                     td_.mo_ho_so += int(md)
                 tho.append((n, v))
             # THỨ TỰ ngày `a/b/YYYY` = của CẢ TỆP (R0-R1-01): suy từ ô CHẮC CHẮN; ⛔ bằng chứng / xung đột mà còn ô mơ hồ ⇒ ĐỎ

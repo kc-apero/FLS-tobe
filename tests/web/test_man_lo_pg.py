@@ -56,12 +56,13 @@ class JobGiaGhiKho:
                         continue
                     do = b"EP_DO" in g["noi_dung"]
                     cb = b"CANH_BAO" in g["noi_dung"]
-                    ban = {"phien_ban_luoc_do": 1, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": n["van_tay_khuon"],
+                    ban = {"phien_ban_luoc_do": 2, "ho": "bank", "hang_tieu_de": 1, "van_tay_khuon": n["van_tay_khuon"],
                            "ten_cot_goc": n["ten_cot_goc"],
                            "cot": [{"ri": "Ngày chứng từ", "phep": "NGAY", "goc": n["ten_cot_goc"][0], "thu_tu": "DM"},
                                    {"ri": "Diễn giải", "phep": "CHON", "goc": n["ten_cot_goc"][-1]}],
                            "quy_tac_dau": "SD-1", "cot_no": n["ten_cot_goc"][1], "cot_co": n["ten_cot_goc"][2],
                            "cot_tien_co_dau": None, "bo": [],
+                           "dang_so_tien": {n["ten_cot_goc"][1]: "US", n["ten_cot_goc"][2]: "US"},
                            "ly_do": {"Ngày chứng từ": "tên cột gốc nói rõ là ngày", **({"EP_DO": "giả lập ĐỎ"} if do else {}),
                                   **({"CANH_BAO": "giả lập số mơ hồ"} if cb else {})},
                            "do_tin": {"Ngày chứng từ": 0.9}, "nguon_de_xuat": "gia", "trang_thai": "DE_XUAT"}

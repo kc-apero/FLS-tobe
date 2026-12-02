@@ -107,6 +107,8 @@ BANG_TEP: tuple[Tep, ...] = (
         mo_ta="man KET QUA AGENT (WO-383) — GET /agent/vong* CHI DOC: danh sach vong ⇒ 4 khoi chi tiet"),
     Tep("/man_lo.js", "man_lo.js",
         mo_ta="man LO TEP GOC (WO-423) — tai n tep · nhan dien · duyet anh xa · chay · tien do · dau ra (GET/POST /lo*)"),
+    Tep("/man_giao_dich.js", "man_giao_dich.js",
+        mo_ta="man GIAO DICH cua lo (4A1 · A1-13) — GET /lo/{id}/giao-dich CHI DOC: luoi 11 cot co dinh, loc/sap tung cot, tim, phim mui ten"),
     Tep("/ung_dung.js", "ung_dung.js", mo_ta="khoi dong vo + chon man"),
     Tep("/danh_muc.js", "danh_muc.js", sinh=True,
         mo_ta="⛔ SINH LUC KHOI DONG tu `fls_mapping_master`: danh muc "
