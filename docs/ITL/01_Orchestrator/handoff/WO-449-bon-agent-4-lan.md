@@ -10,7 +10,7 @@
 | **Nhánh** | `isp/4A1` … `isp/4A4` → push `refs/heads/claude/bold-galileo-zukpaf-isp/4A<n>` (⛔ force · ⛔ PR · ⛔ nhánh khác) |
 | **Cụm PG** | `bash tools/dung_moi_truong_isp.sh --cong <cổng>` — 4A1 5434 · 4A2 5435 · 4A3 5436 · 4A4 5437 |
 | **Dải phiếu** | 4A1 `BG-450` · R1 `KQ-451` · R2 `KQ-452` — 4A2 `BG-453` · `KQ-454` · `KQ-455` — 4A3 `BG-456` · `KQ-457` · `KQ-458` — 4A4 `BG-459` · `KQ-460` · `KQ-461`. Số trống kế **462** |
-| **Hạn bàn giao** | **16:00 UTC (23:00 VN)** — bàn giao ĐÚNG GIỜ dù dở; BG ghi xong · dở · bước kế |
+| **Hạn bàn giao** | ~~16:00 UTC~~ ⇒ **18:30 UTC (01:30 VN 03/12)** — dời 02/12 13:25 UTC bù ~2 giờ 24 phút cả cụm dừng vì hết hạn mức (429, ~10:57–13:21 UTC); bàn giao ĐÚNG GIỜ dù dở |
 | **Mô hình** | Sonnet 5.5 · effort high (D9) |
 
 ## 0 · Đọc trước (mọi làn)
