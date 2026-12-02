@@ -34,10 +34,10 @@ def _tep(dong: list[list[str]]) -> tuple[bytes, str]:
     return b.getvalue().encode("utf-8"), nhan
 
 
-DONG = [["01/09/2026", "giả A", "VND", "1,000", "", "FT26244AAA111", "R | SYNA_alpha", "1"],
-        ["02/09/2026", "giả B", "VND", "", "2,500.50", "FAKE-2", "R | SYNA_beta", "2"],
-        ["03/09/2026", "giả C", "USD", "30.25", "", "FAKE-3", "Sheet lạ", "3"],
-        ["31/08/2026", "ngoài kỳ", "VND", "5", "", "FAKE-4", "R | SYNA_alpha", "4"]]
+DONG = [["09/01/2026", "giả A", "VND", "1,000", "", "FT26244AAA111", "R | SYNA_alpha", "1"],
+        ["09/02/2026", "giả B", "VND", "", "2,500.50", "FAKE-2", "R | SYNA_beta", "2"],
+        ["09/03/2026", "giả C", "USD", "30.25", "", "FAKE-3", "Sheet lạ", "3"],
+        ["08/31/2026", "ngoài kỳ", "VND", "5", "", "FAKE-4", "R | SYNA_alpha", "4"]]
 
 
 def _duyet(nd: bytes) -> str:

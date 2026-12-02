@@ -81,7 +81,8 @@ const LO = (function () {
     'R-A1-VA-CHAM': 'dòng trùng cả ngày, Nợ, Có và số chứng từ ở từ hai tài khoản trở lên (sổ cũ ghi đè lẫn nhau, hệ thống này giữ đủ dòng)',
     'R-A1-TIEN-AM': 'dòng sổ quỹ không có tiền dương (sổ cũ bỏ im lặng)',
     'R-A1-REF-RONG': 'dòng lệnh chi không có số tham chiếu',
-    'R-A1-FT-NGAY': 'số chứng từ dạng FT mang ngày khác ngày của dòng (có thể đảo ngày và tháng)'
+    'R-A1-FT-NGAY': 'số chứng từ dạng FT mang ngày khác ngày của dòng (có thể đảo ngày và tháng)',
+    'W-O-CHU': 'ô chữ giữ chỗ, không có chữ số, đã để trống (bảng PLT)'
   };
 
   /* Quy tắc dấu BẰNG CHỮ (quyết chủ D4: hiện chữ, ⛔ bắt tick từng quy tắc). Khai tương ứng `QUY_TAC_DAU`. */

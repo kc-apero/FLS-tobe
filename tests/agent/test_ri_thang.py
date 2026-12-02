@@ -742,3 +742,12 @@ def test_4A1_ri_bank_moi_doc_Ma_TK_thay_cho_Tai_khoan_o_duong_cu(tmp_path):
     cu = tmp_path / "ri_bank_cu.csv"                                                           # RI CŨ (⛔ Mã TK/Sổ) ⇒ ⛔ đổi hành vi
     cu.write_text(",".join(ten[:7]) + "\n2026-09-01,FAKE-1,giả,VND,100,,1121.01\n", encoding="utf-8")
     assert rt.doc_tep(cu).hang[0][1][cot.index("Tài khoản")] == "1121.01"
+
+
+@pytest.mark.parametrize("o,mong", [("9/2026", "2026-09-01"), ("09/2026", "2026-09-01"), ("12/2026", "2026-12-01"), ("2026-09", "2026-09-01"),
+                                    ("2026-9", "2026-09-01"), ("13/2026", None), ("0/2026", None), ("2026-13", None), ("9/26", None)])
+def test_4A1_phan_tich_ngay_ky_dich_vu_M_YYYY_va_YYYY_MM_ve_ngay_1(o, mong):
+    """[ĐO SA 02/12] `PI_Unpivot` cột H `9/9999` 1.080/3.464 ô. Tháng ngoài 1–12 ⇒ None (⛔ đoán)."""
+    assert rt.phan_tich_ngay(o, None)[0] == mong
+    for tt in ("DM", "MD", "YMD"):
+        assert rt.phan_tich_ngay(o, tt)[0] == mong

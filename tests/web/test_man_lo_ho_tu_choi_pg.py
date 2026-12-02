@@ -33,8 +33,8 @@ def _tep() -> str:
     nhan = f"Ghi chu {uuid.uuid4().hex[:10]}"
     b = io.StringIO()
     csv.writer(b, lineterminator="\n").writerows([TD + [nhan],
-        ["01/09/2026", "giả A", "VND", "1,000", "", "FAKE-1", "R | SYNA_alpha", "1", ""],
-        ["02/09/2026", "giả B", "VND", "", "500", "FAKE-2", "R | SYNA_beta", "2", ""]])
+        ["09/01/2026", "giả A", "VND", "1,000", "", "FAKE-1", "R | SYNA_alpha", "1", ""],
+        ["09/02/2026", "giả B", "VND", "", "500", "FAKE-2", "R | SYNA_beta", "2", ""]])
     return b.getvalue()
 
 

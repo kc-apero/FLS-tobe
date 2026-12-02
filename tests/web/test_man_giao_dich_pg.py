@@ -38,11 +38,11 @@ def _tep(dong: list[list[str]]) -> bytes:
     return b.getvalue().encode("utf-8")
 
 
-DONG = [["01/09/2026", "giả A", "VND", "1,000", "", "FT26244AAA111", "R | SYNA_alpha", "1"],
-        ["02/09/2026", "giả B", "VND", "", "2,500.50", "FAKE-2", "R | SYNA_beta", "2"],
-        ["03/09/2026", "giả C", "USD", "30.25", "", "FAKE-3", "Sheet lạ", "3"],
-        ["04/09/2026", "giả D", "VND", "250,000", "", "FAKE-4", "R | SYNA_alpha", "4"],
-        ["05/09/2026", "giả E", "VND", "-75", "", "FAKE-5", "R | SYNA_alpha", "5"]]
+DONG = [["09/01/2026", "giả A", "VND", "1,000", "", "FT26244AAA111", "R | SYNA_alpha", "1"],
+        ["09/02/2026", "giả B", "VND", "", "2,500.50", "FAKE-2", "R | SYNA_beta", "2"],
+        ["09/03/2026", "giả C", "USD", "30.25", "", "FAKE-3", "Sheet lạ", "3"],
+        ["09/04/2026", "giả D", "VND", "250,000", "", "FAKE-4", "R | SYNA_alpha", "4"],
+        ["09/05/2026", "giả E", "VND", "-75", "", "FAKE-5", "R | SYNA_alpha", "5"]]
 
 
 def _dung_lo(dong: list[list[str]], ten: str = "sao-ke-gia.csv", duyet: bool = True) -> int:
@@ -209,7 +209,7 @@ def test_luoi_11_cot_so_ke_toan_sap_loc_tim_phim_va_chi_doc():
 
 @can_node
 def test_luoi_lon_nap_them_khi_cuon_va_phim_xuong_toi_duoc_dong_cuoi():
-    dong = [[f"{1 + i % 9:02d}/09/2026", f"giả {i}", "VND", str(1000 + i), "", f"FAKE-{i}", "R | SYNA_alpha", str(i)] for i in range(130)]
+    dong = [[f"09/{1 + i % 9:02d}/2026", f"giả {i}", "VND", str(1000 + i), "", f"FAKE-{i}", "R | SYNA_alpha", str(i)] for i in range(130)]
     lo = _dung_lo(dong)
     with _may() as (m, _):
         kq = _chay(KB_CUON, m.server_address[1], lo)
