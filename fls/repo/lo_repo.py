@@ -29,8 +29,9 @@ from fls.repo import cau_hinh_repo as chc
 
 _MA_KY = re.compile(r"(\d{4})(0[1-9]|1[0-2])")
 _MA_VAN_TAY = re.compile(r"[0-9a-f]{64}")
-#: Họ hợp lệ của bản ánh xạ *(`ri_thang.LUOC_DO` có đúng bốn họ — hợp đồng K1: `bank | fps | h1000 | plt`)*.
-HO = ("bank", "fps", "h1000", "plt")
+#: Họ hợp lệ của bản ánh xạ: khoá THẬT của làn A (`khai_ho.HO` = `bank · p100 · h1000 · plt`) + bí danh `fps` của hợp đồng K1
+#: (`doi_chieu_tep` cũng đổi `fps → p100`). *(Chênh lệch đo 02/12 khi gộp A thật: bản đề xuất làn B ra `ho = "p100"`.)*
+HO = ("bank", "p100", "fps", "h1000", "plt")
 #: Trần tên tệp (ký tự) — `fls_lo_tep.ten`. Tên dài hơn là rác hoặc tấn công, ⛔ cắt im lặng.
 TEN_TOI_DA = 255
 #: Số lô tối đa một lần liệt kê (mới → cũ). Màn chỉ cần các lô gần đây.
@@ -100,7 +101,8 @@ def kiem_ban(ban: Any) -> list[str]:
         loi.append("van_tay_khuon ⛔ phải sha256 hex thường 64 ký tự")
     if "ho" in ban and ban["ho"] not in HO:
         loi.append(f"ho={ban['ho']!r} ⛔ thuộc {list(HO)}")
-    if "quy_tac_dau" in ban and ban["quy_tac_dau"] not in K.QUY_TAC_DAU:
+    # `quy_tac_dau = None` HỢP LỆ cho họ ⛔ có cặp Nợ/Có (`p100` một cột tiền · `plt`) — làn A/B xuất `None` (đo 02/12).
+    if "quy_tac_dau" in ban and ban["quy_tac_dau"] is not None and ban["quy_tac_dau"] not in K.QUY_TAC_DAU:
         loi.append(f"quy_tac_dau={ban['quy_tac_dau']!r} ⛔ thuộc {sorted(K.QUY_TAC_DAU)} (R-ANHXA-09)")
     cot = ban.get("cot")
     if "cot" in ban:

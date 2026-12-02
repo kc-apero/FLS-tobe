@@ -287,13 +287,27 @@ const LO = (function () {
       _ghi(o, 'Máy chưa trả tổng gốc và tổng chuẩn hoá cho bản này.', 'note warn');
       return;
     }
-    const hang = Object.keys(sg).map(function (k) {
+    /* Hai dạng: hàm làn A THẬT trả phẳng `{no_mong, co_mong, no_ri, co_ri}` (đo 02/12) — ghép `X_mong` ↔ `X_ri`; dạng
+       `{khoá: {goc, ri}}` vẫn nhận. Khoá lẻ hiện một mình. */
+    const da = {};
+    const hang = [];
+    Object.keys(sg).forEach(function (k) {
+      if (da[k]) return;
       const v = sg[k];
-      if (v && typeof v === 'object' && !Array.isArray(v)) {
-        const ri = v.ri !== undefined ? v.ri : v.chuan_hoa;
-        return [k, _x(v.goc), _x(ri)];
+      const m = /^(.*)_(mong|ri)$/.exec(k);
+      if (m) {
+        const cap = m[1] + (m[2] === 'mong' ? '_ri' : '_mong');
+        if (sg[cap] !== undefined) {
+          da[k] = da[cap] = true;
+          hang.push([m[1], _x(sg[m[1] + '_mong']), _x(sg[m[1] + '_ri'])]);
+          return;
+        }
       }
-      return [k, _x(v), '—'];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        hang.push([k, _x(v.goc), _x(v.ri !== undefined ? v.ri : v.chuan_hoa)]);
+        return;
+      }
+      hang.push([k, _x(v), '—']);
     });
     o.appendChild(_bang(['Tổng', 'Từ tệp gốc', 'Sau chuẩn hoá'], hang));
     _ghi(o, 'Số dòng gốc ' + _x(dc.so_dong_goc) + ' · số dòng chuẩn hoá ' + _x(dc.so_dong_ri) +

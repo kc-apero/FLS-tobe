@@ -11,6 +11,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -263,6 +264,9 @@ def test_AC_C4_tai_hai_tep_gia_thay_nhan_dien_duyet_chay_job_gia_roi_thay_lien_k
     assert len(kq["duyet"]) == 2 and all(x["tat"] is False for x in kq["duyet"]), kq["duyet"]
     assert all("Đối chiếu XANH" in x["txt"] and "Giữ nguyên" in x["qt"] for x in kq["duyet"]), kq["duyet"]
     assert all("Từ tệp gốc" in x["txt"] and "Sau chuẩn hoá" in x["txt"] for x in kq["duyet"])   # Σ gốc ↔ chuẩn hoá
+    # sigma PHẲNG của hàm làn A thật `{no_mong, no_ri, co_mong, co_ri}` ⇒ ghép thành hai HÀNG `no` · `co` (⛔ bốn hàng lẻ)
+    assert all(re.search(r"no\s*10\.00\s*10\.00", x["txt"]) and re.search(r"co\s*7\.50\s*7\.50", x["txt"])
+               and "no_mong" not in x["txt"] for x in kq["duyet"]), kq["duyet"]
     # ④ sau duyệt: cả 3 tệp nhận được ⇒ Chạy MỞ
     assert sorted(kq["nhan_sau"]) == ["DA_DUYET", "DA_DUYET", "RI_KHOP"], kq["nhan_sau"]
     assert kq["chay_sau"] is False

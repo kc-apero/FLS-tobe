@@ -243,3 +243,14 @@ def test_doc_lo_ban_de_xuat_chi_vet_van_tay_ma_su_kien_cua_lo_nen_va_con_DE_XUAT
     L.them_su_kien(c, lo, "DE_XUAT_XONG", {"van_tay_s": [vt_a, vt_b]}, actor="job")
     bd = L.doc_lo(c, lo)["ban_de_xuat"]
     assert [x["van_tay"] for x in bd] == [vt_a] and bd[0]["ban"]["trang_thai"] == "DE_XUAT" and bd[0]["phien_ban"] == 1
+
+
+@pytest.mark.parametrize("ho,qt", [("p100", None), ("fps", None), ("plt", None), ("bank", "SD-4")])
+def test_ban_THAT_cua_lan_A_B_ho_p100_va_quy_tac_dau_None_la_hop_le(c, ho, qt):
+    """Đo 02/12 khi gộp A/B thật: `de_xuat` ra `ho="p100"` + `quy_tac_dau=None` cho FPS/PLT — `kiem_ban` từng chặn nhầm (400)."""
+    assert L.kiem_ban(_ban(_vt(), ho=ho, quy_tac_dau=qt)) == []
+    L.luu_ban_anh_xa(c, _ban(_vt(), ho=ho, quy_tac_dau=qt), actor="k")
+
+
+def test_quy_tac_dau_la_chuoi_ngoai_danh_muc_van_bi_chan_du_None_da_hop_le():
+    assert any("quy_tac_dau" in x for x in L.kiem_ban(_ban(_vt(), quy_tac_dau="SD-9")))
