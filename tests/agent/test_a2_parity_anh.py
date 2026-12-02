@@ -21,6 +21,7 @@ from collections import Counter
 import pytest
 
 from fls.agent import a2_itl_raw as a2
+from fls.agent import hop_dong_4a as hd
 from fls.canon.o_loi import la_o_loi
 from tests.agent import a2_gia as g
 
@@ -36,11 +37,11 @@ MONG_SO_DONG = 12601
 MONG_HINH_DONG = {"A": 2438, "B": 30, "C": 404, "D": 27, "E": 201, "F": 438}      # dòng bank theo hình (pm_join.xep_ca_lat)
 MONG_KHAC = {                                                                      # ô S/T lệch AS-IS, theo TÊN
     "A2-02:HINH-F": 410, "A2-02:HINH-E": 190, "A2-02:HINH-D": 27, "A2-03:B-NHIEU-HD": 14,
-    "A2-02:CANON-REF": 1, "ANH-LECH-CHUA-GIAI-THICH": 5,
+    "A2-02:CANON-REF": 1, "A2-02_AS_IS_TRUOT": 5,
 }
 MONG_KHOP = 11954                                                                   # dòng có S ∧ T trùng AS-IS
 KHONG_DO_DUOC_TREN_ANH = {"H": "canon_pos_7", "Y": "canon_pos_24", "AB": "canon_pos_27", "AC": "canon_pos_28", "AD": "canon_pos_29"}
-TEN_KHAC_HOP_LE = set(a2.KHAC_AS_IS) | {"A2-02:CANON-REF", "ANH-LECH-CHUA-GIAI-THICH"}
+TEN_KHAC_HOP_LE = set(a2.KHAC_AS_IS) | set(hd.MA_KHAC_AS_IS) | {"A2-02:CANON-REF"}
 
 
 def _cu(v):
@@ -77,7 +78,7 @@ def _phan_loai(l1, pm, kq):
             dem[ten_ly[cho[h["khoa_ghep"]]]] += 1
         elif h["N"] is not None:
             raw = (_cu(img["ref_tho"]) or "").strip().lower()
-            dem["A2-02:CANON-REF" if raw not in pm_ref.get(a2.canon_ref(raw), []) else "ANH-LECH-CHUA-GIAI-THICH"] += 1
+            dem["A2-02:CANON-REF" if raw not in pm_ref.get(a2.canon_ref(raw), []) else "A2-02_AS_IS_TRUOT"] += 1
         else:
             dem["KHONG-GIAI-THICH"] += 1
     return dem

@@ -579,9 +579,46 @@ def test_khac_as_is_theo_ma_hop_dong_va_dong_khoa_ghep():
     by = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
     assert len(k["A2-01_KHOA"]) == 2 and by["PT1"] in k["A2-01_KHOA"]                      # Cash luôn #n + dòng bank trùng khoá (#2)
     assert sum(x.endswith("#2") for x in k["A2-01_KHOA"]) == 1
-    assert len(k["A2-02_MA_DUNG_LAI"]) == 2 and len(k["A2-03_B_NHIEU_HD"]) == 1 and k["A2-03_B_NHIEU_HD"] == [by["FTB9"]]
+    assert len(k["A2-02_HANG_CHO_DEF"]) == 2 and k["A2-02_MA_DUNG_LAI"] == [] and len(k["A2-03_B_NHIEU_HD"]) == 1 and k["A2-03_B_NHIEU_HD"] == [by["FTB9"]]
     assert k["A2-04_PAYEE_PI"] == [by["FTP2"]] and k["A2-08_PLT_N"] == []
     assert all(isinstance(v, list) and v == sorted(v) for v in k.values())
+
+
+def test_khac_as_is_ma_dung_lai_la_F_co_tu_2_dong_PM_cung_ma_con_F_1_PM_la_hang_cho_def():
+    pms = [g.pm("P1", "FTX9", 100000), g.pm("P2", "FTX9", 70000), g.pm("P3", "FTY9", 5000000)]
+    kq = chay(g.ri(bank=[g.tien("FTX9", co=100000), g.tien("FTY9", co=100000)], p100=pms))
+    by = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
+    assert kq["khac_as_is"]["A2-02_MA_DUNG_LAI"] == [by["FTX9"]]            # mã dùng lại, Σ ⛔ khớp
+    assert kq["khac_as_is"]["A2-02_HANG_CHO_DEF"] == [by["FTY9"]]           # F nhưng chỉ 1 dòng PM
+    assert set(kq["khac_as_is"]) == {"A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-02_HANG_CHO_DEF", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI",
+                                     "A2-07_H1000", "A2-08_PLT_N", "A2-02_AS_IS_TRUOT"}   # mọi mã A2 của hợp đồng, luôn đủ khoá
+    assert kq["khac_as_is"]["A2-02_AS_IS_TRUOT"] == []                      # A2 ⛔ biết AS-IS ⇒ chỉ công cụ đo/HD1 gán mã này
+
+
+def test_khac_as_is_A2_07_H1000_la_dong_duoc_gan_nhan_tu_H1000():
+    kq = chay(g.ri(bank=[g.tien("FTH1", co=100), g.tien("FTH2", co=100)], h=[g.h1000("FTH1", "NIS", co=100)]))
+    by = {h["B"]: h["khoa_ghep"] for h in kq["l1"]}
+    assert kq["khac_as_is"]["A2-07_H1000"] == [by["FTH1"]] and kq["dem"]["h1000_gan_khoa"] == [by["FTH1"]]
+
+
+def test_PM_thang_H1000_co_R_A2_PM_H1000_LECH_va_danh_sach_khoa_cho_A4():
+    r = g.ri(bank=[g.tien("FTH1", co=100)], p100=[g.pm("P1", "FTH1", 100, hdc="H-PM", cdt1="C-PM")],
+             h=[g.h1000("FTH1", "NIS", co=100, cdt1="C-H")])
+    kq = chay(r)
+    assert kq["dem"]["luat"]["R-A2-PM-H1000-LECH"] == 1 and kq["dem"]["pm_h1000_lech_khoa"] == [hang(kq)["khoa_ghep"]]
+    assert hang(kq)["S"] == "H-PM"                                           # PM thắng
+    ok = chay(g.ri(bank=[g.tien("FTH1", co=100)], p100=[g.pm("P1", "FTH1", 100, hdc="NIS", cdt1="C-H")],
+                   h=[g.h1000("FTH1", "NIS", co=100, cdt1="C-H")]))
+    assert ok["dem"]["luat"]["R-A2-PM-H1000-LECH"] == 0 and ok["dem"]["pm_h1000_lech_khoa"] == []       # trùng nhãn ⇒ ⛔ cờ
+
+
+def test_pm_chi_muc_co_Timestamp_HD_CDT1_nguyen_tu_RI_p100():
+    p = g.pm("P1", "FTA1", 100, hdc="H-A", cdt1="C-A")
+    p["Timestamp"] = "2026-09-01 10:00:00"
+    kq = chay(g.ri(bank=[g.tien("FTA1", co=100)], p100=[p]))
+    x = kq["pm"][0]
+    assert tuple(x) == hd.COT_PM_CHI_MUC
+    assert (x["Timestamp"], x["Budget Code (HDCode)"], x["Chủ dự toán (CDT1)"]) == ("2026-09-01 10:00:00", "H-A", "C-A")
 
 
 def test_khac_as_is_A2_08_PLT_N_la_dong_da_noi_khoa():

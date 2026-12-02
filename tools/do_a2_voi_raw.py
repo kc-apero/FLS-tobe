@@ -340,11 +340,11 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
             _tom_tat_plt(kq, ri_p)
             _tom_tat_plt_sau_a3(a2, kq, ri_p)
         # — so từng ô —
-        ly = defaultdict(set)
-        for x in kq["hang_cho"]:
-            ly[x["khoa_ghep"]].add(x["ly_do"])
-        ten_ly = {"HINH_D": "A2-02:HINH-D", "HINH_E": "A2-02:HINH-E", "HINH_F": "A2-02:HINH-F", "B_NHIEU_HD": "A2-03:B-NHIEU-HD"}
-        y2 = {k for k, c, t in khac if c == "Y" and t == "A2-04:DUONG-2-PI"}
+        ma_khoa: dict[str, list[str]] = defaultdict(list)           # khoa_ghep → mã `MA_KHAC_AS_IS` (A2-01 ⛔ tính: khoá, ⛔ ô)
+        for ma, ks in kq["khac_as_is"].items():
+            if ma != "A2-01_KHOA":
+                for k in ks:
+                    ma_khoa[k].append(ma)
         trong_ky = [i for i, n in enumerate(ngay) if n.startswith(ky)]
         in_canh(f"[KỲ] {len(trong_ky)} dòng L1 thuộc {ky} / {len(ngay)} dòng")
         if not trong_ky:
@@ -375,10 +375,10 @@ def do(ky: str, h1000: bool = False, plt: bool = False) -> int:
                 ten = None
                 if c in ("W", "X"):
                     ten = "A2-05:W-X"
-                elif ly.get(k):
-                    ten = ten_ly[sorted(ly[k])[0]] if sorted(ly[k])[0] in ten_ly else None
-                elif c == "Y" and k in y2:
-                    ten = "A2-04:DUONG-2-PI"
+                else:
+                    ten = next((m for m in ma_khoa.get(k, []) if m != "A2-04_PAYEE_PI" or c == "Y"), None)
+                    if ten is None and m is not None and kq["l1"][i]["N"] is not None and _chu(hang_nguon[i][7]) == "ERR":
+                        ten = "A2-02_AS_IS_TRUOT"      # FLS ghép hình A đúng khoá, AS-IS `#N/A` (nguyên nhân [Unverified]) — A2 ⛔ biết AS-IS nên chỉ công cụ đo gán mã
                 if ten:
                     ct += 1
                     tn[ten] += 1
