@@ -56,9 +56,9 @@ G5 --tra thiếu cờ chủ           ⇒ (4, ⛔ --tra in chữ gốc … chỉ
 ## 5 · Cổng *(lệnh + dòng KẾT nguyên văn)*
 | Lệnh | Kết quả |
 |---|---|
-| `python -m pytest tests/khai_thac_rule -p no:cacheprovider` | `__PYTEST__` |
+| `python -m pytest tests/khai_thac_rule -p no:cacheprovider` | `66 passed in 0.23s` |
 | `.venv/bin/lint-imports` | `Contracts: 11 kept, 0 broken.` |
-| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (632 file, 3595 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
+| `python docs/ITL/_tools/kiem_tai_lieu.py` | `✅ cong tai lieu DAT — va no da do duoc that (632 file, 3596 bang, 1038 o ngay, 109 ma QD), khong chi 'khong thay loi'` |
 | `python tools/khai_thac_rule/kt2_plt.py --kiem` *(đọc SA SỐNG, so tệp đã commit)* | `KẾT: ĐẠT — báo cáo + json khớp lượt đọc lại` |
 | `sed -E 's/h:[0-9a-f]{10}//g' KT2_plt.md ung_vien_kt2.json \| grep -cE '[0-9]{6,}'` | `0` mỗi tệp *(chuỗi 6+ chữ số chỉ có BÊN TRONG giá trị băm `h:…` — hex ngẫu nhiên; bỏ chúng thì 0)* |
 | `grep -c '@' KT2_plt.md ung_vien_kt2.json` | `0` · `0` |
