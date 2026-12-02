@@ -184,3 +184,5 @@ GIẢ ĐỊNH 10 (chữ ký `doc_luat`) — **ĐÃ ĐO**: `fls/repo/luat_repo.py
 Quét "làn chưa gộp" còn lại: `LAN_CHUA_GOP` ở `tools/chay_4a.py:207,218` (A2/A3 — bài đã được sửa) · `tools/chay_lo_goc.py:93,104,257` (làn A/B/C của WO-428, ngoài phạm vi 4A4).
 
 Bổ sung I.4: sau đổi `importlib`, bài `…dung_hai_tep_700…` vẫn ĐỎ trên nhánh THỬ vì nó không tiêm `luat_repo` mà trước đây dựa vào việc mô-đun VẮNG — nay `luat_repo` thật chạy với con trỏ giả (`ValueError: not enough values to unpack (expected 5, got 3)`). Sửa: bài tự khoá `sys.modules["fls.repo.luat_repo"] = None`. Nhánh THỬ cũng gộp `4A1` thử: XUNG ĐỘT ở `tests/web/test_luat_ky_hieu_man_hinh.py` ⇒ bỏ, ⛔ đo 4A1.
+
+**I.4 · bổ sung 2** — `tests/adapters/test_sao_ke.py::test_CHI_MOT_BAN_KHAI_ANH_XA_trong_ca_he` ĐỎ trên cây gộp: `fls/agent/a4_soat.py` mang CẢ hai chuỗi trần của sao kê (một ở `CCR_NHAN`, một ở khoá đọc dòng PM). Sửa: `NHAN_TIEN_TE = sao_ke.SO_TRUONG["3"]` · `COT_PM_REF = hd.COT_PM_CHI_MUC[1]`; bài `test_ten_cot_lay_tu_mot_ban_khai_khop_nguyen_van_cu` ghim hai nơi khớp nhau (đột biến `[1]→[0]`: 3 bài ĐỎ). ⚠ Chú thích giải thích cũng bị phép quét chữ đếm (Đ2) — đã diễn đạt lại không dùng chuỗi trần.
