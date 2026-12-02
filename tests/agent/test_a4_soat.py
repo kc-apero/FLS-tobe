@@ -802,43 +802,112 @@ def test_BAT_THUONG_ghi_nguon_de_xuat_va_ly_do_cua_mo_hinh_R1_04():
     assert {h[cot.index("nguon_de_xuat")] for h in ma_cua(kq0, "A4-02")} == {"MA"}
 
 
-# ───────────────────────────── A2-02_AS_IS_TRUOT (hợp đồng fb8ca96): A4-12 tự gán, ⛔ tính trượt HD1 ─────────────────────────────
+# ───────────────────────────── A2-02_AS_IS_TRUOT (hợp đồng fb8ca96 + R2-05 BẮT BUỘC SỬA): hình A bởi ENGINE ∧ AS-IS #N/A ∧ AS-IS ⛔ có ID PMLine ─────────────────────────────
 def dap_cls(n, cls_khoi=("hd", "pay_type", "cdt1"), **final):
     d = dap(n, **final)
     d["classifying"] = {k: (g.NEED if k in cls_khoi else None) for k in g.KHOI}
     return d
 
 
-def test_A2_02_AS_IS_TRUOT_ghep_hinh_A_ma_AS_IS_N_A_o_PM_thi_tu_gan_nhan_va_khong_tinh_truot():
-    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P")]
-    kq = chay(rows, dap_an_hd1=[dap_cls(1, hd="AS-IS-KHAC", cdt1="AS-IS-KHAC", pay_type="AS-IS-KHAC", id_payee="VD1")])
+def pm_idx(*cap):
+    """Chỉ mục dòng PM (`COT_PM_CHI_MUC`): mỗi phần tử (ID PMLine, Reference number)."""
+    return [{"ID PMLine": ln, "Reference number": ref, "Tổng số tiền thanh toán (Transaction Amount)": "1", "Đơn vị tiền tệ (Currency)": "VND",
+             "Status_Final": "Approve", "da_ghep": "TRUE"} for ln, ref in cap]
+
+
+def nguon_n(*kgs, nhan="ENGINE"):
+    return [{"khoa_ghep": g.khoa(n), "N": nhan} for n in kgs]
+
+
+def l1_a(n, **kw):
+    """Dòng L1 ghép PM line `PMn-1`, Số CT riêng `TEST-n` (hình A khi ref/PM line ⛔ trùng)."""
+    return g.ghep_pm(g.dong_l1(n), hd="H1", cdt1="C1", pay="P", slip=f"PM{n}", line=f"PM{n}-1", **kw)
+
+
+def test_A2_02_AS_IS_TRUOT_hinh_A_ENGINE_AS_IS_N_A_khong_co_PMLine_thi_tu_gan_va_khong_tinh_truot():
+    rows = [l1_a(1)]
+    k2 = g.a2(rows, nguon=nguon_n(1), pm=pm_idx(("PM1-1", "TEST-1")))
+    kq = chay(rows, k2=k2, dap_an_hd1=[dap_cls(1, hd="AS-IS-KHAC", cdt1="AS-IS-KHAC", pay_type="AS-IS-KHAC", id_payee="VD1")])
     tom = kq["hd1"]["tom_tat"]
     assert tom["khac_as_is"] == {"A2-02_AS_IS_TRUOT": 3} and "A2-02_AS_IS_TRUOT" in hd.MA_KHAC_AS_IS
-    assert tom["mau_so"] == 1 and tom["lech"] == 0 and tom["trong"] == 1                       # chỉ còn ô `id_payee` (⛔ thuộc ba khối PM)
+    assert tom["mau_so"] == 1 and tom["lech"] == 0 and tom["trong"] == 1
+    assert kq["dem"]["a4_12_as_is_truot_dong"] == 1 and kq["dem"]["a4_12_hinh_a_dong"] == 1       # in số dòng gán vào HD1
 
 
-def test_A2_02_AS_IS_TRUOT_khong_gan_khi_AS_IS_co_gia_tri_hoac_FLS_khong_ghep():
-    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P"), g.dong_l1(2)]
+def test_R2_05_ca_643_vs_6_vi_tu_chi_gan_dung_dong_hinh_A_ENGINE_khong_gan_ca_dong_co_PMLine():
+    """Ảnh THẬT: 643/737 dòng AS-IS `#N/A` ở ba khối PM, mà 4A2 đo hình A·#N/A chỉ 6. Ở đây 6 dòng đều có PMLine + AS-IS NEED, CHỈ 2 là hình A bởi ENGINE."""
+    rows = [l1_a(1), l1_a(2)]                                                                   # (1)(2): hình A ENGINE
+    c1, c2 = l1_a(3), l1_a(4)
+    c1[g.k("Số chứng từ")], c2[g.k("Số chứng từ")] = "TEST-3", "TEST-3"                          # (3)(4): cùng ref ⇒ N bank × PM ⇒ KHÔNG hình A
+    b = l1_a(5)                                                                                  # (5): ref có 2 dòng PM ⇒ hình B
+    r = l1_a(6)                                                                                  # (6): nguồn ô N = RI (⛔ ENGINE)
+    rows += [c1, c2, b, r]
+    pm = pm_idx(("PM1-1", "TEST-1"), ("PM2-1", "TEST-2"), ("PM3-1", "TEST-3"), ("PM4-1", "TEST-3"), ("PM5-1", "TEST-5"), ("PM5-2", "TEST-5"), ("PM6-1", "TEST-6"))
+    k2 = g.a2(rows, nguon=nguon_n(1, 2, 3, 4, 5) + nguon_n(6, nhan="RI"), pm=pm)
+    da = [dap_cls(n, hd="X", cdt1="X", pay_type="X") for n in range(1, 7)]
+    kq = chay(rows, k2=k2, dap_an_hd1=da)
+    assert kq["dem"]["a4_12_as_is_truot_dong"] == 2 and kq["hd1"]["tom_tat"]["khac_as_is"] == {"A2-02_AS_IS_TRUOT": 6}     # 2 dòng × 3 ô, ⛔ 6 dòng × 3
+    assert kq["hd1"]["tom_tat"]["mau_so"] == 12 and kq["hd1"]["tom_tat"]["khop"] == 0              # 4 dòng còn lại × 3 ô VẪN nằm trong mẫu số HD1 (⛔ bị loại)
+
+
+def test_A2_02_AS_IS_TRUOT_cong_so_dong_gan_lon_hon_so_dong_hinh_A_cua_A2_la_DO():
+    rows = [l1_a(1), l1_a(2)]
+    k2 = g.a2(rows, nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"), ("PM2-1", "TEST-2")), dem={"dong_theo_hinh": {"A": 1}})      # A2 đo hình A = 1 < 2 dòng gán
+    kq = chay(rows, k2=k2, dap_an_hd1=[dap_cls(n, hd="X", cdt1="X", pay_type="X") for n in (1, 2)])
+    assert kq["ket"] == "DO" and any("A2-02_AS_IS_TRUOT" in c and "hình A" in c for c in kq["chua_do"])
+    ok = g.a2(rows, nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"), ("PM2-1", "TEST-2")), dem={"dong_theo_hinh": {"A": 2}})
+    assert not [c for c in chay(rows, k2=ok, dap_an_hd1=[dap_cls(n, hd="X", cdt1="X", pay_type="X") for n in (1, 2)])["chua_do"] if "AS_IS_TRUOT" in c]
+
+
+def test_A2_02_AS_IS_TRUOT_AS_IS_co_ID_PMLine_cho_dong_ay_thi_khong_gan_neu_anh_co_cot():
+    rows = [l1_a(1)]
+    k2 = g.a2(rows, nguon=nguon_n(1), pm=pm_idx(("PM1-1", "TEST-1")))
+    d = dap_cls(1, hd="X", cdt1="X", pay_type="X")
+    d["pm_line"] = "PM-AS-IS-1"                                                                 # AS-IS CÓ ID PMLine ⇒ ⛔ phải `#N/A` ⇒ ⛔ gán
+    kq = chay(rows, k2=k2, dap_an_hd1=[d])
+    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"] and kq["hd1"]["tom_tat"]["lech"] == 3
+    d["pm_line"] = ""                                                                           # cột có mà RỖNG ⇒ gán
+    assert chay(rows, k2=k2, dap_an_hd1=[d])["hd1"]["tom_tat"]["khac_as_is"] == {"A2-02_AS_IS_TRUOT": 3}
+
+
+def test_A2_02_AS_IS_TRUOT_thieu_chi_muc_pm_ma_co_ung_vien_thi_chua_do_khong_gan_ngam():
+    rows = [l1_a(1)]
+    kq = chay(rows, k2=g.a2(rows, nguon=nguon_n(1)), dap_an_hd1=[dap_cls(1, hd="X", cdt1="X", pay_type="X")])     # `pm` rỗng
+    assert kq["ket"] == "DO" and any("A2-02_AS_IS_TRUOT" in c and "pm" in c for c in kq["chua_do"])
+    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"]
+    sach_ = chay(rows, k2=g.a2(rows, nguon=nguon_n(1)), dap_an_hd1=[dap(1, hd="H1", cdt1="C1", pay_type="P")])
+    assert not [c for c in sach_["chua_do"] if "AS_IS_TRUOT" in c]                              # ⛔ ứng viên ⇒ ⛔ đòi chỉ mục
+
+
+def test_A2_02_AS_IS_TRUOT_khong_gan_khi_AS_IS_co_gia_tri_hoac_FLS_khong_ghep_hoac_thieu_nguon_ENGINE():
+    rows = [l1_a(1), g.dong_l1(2), l1_a(3)]
+    k2 = g.a2(rows, nguon=nguon_n(1) , pm=pm_idx(("PM1-1", "TEST-1"), ("PM3-1", "TEST-3")))      # (3) ⛔ có nhãn nguồn N
     khong = dap(1, hd="H1", cdt1="C1", pay_type="P")
-    khong["classifying"] = {k: "AS-IS-CO" for k in g.KHOI}                                    # AS-IS KHÔNG #N/A ⇒ ⛔ gán
-    chua = dap_cls(2, hd="X", cdt1="X", pay_type="X")                                          # FLS ⛔ ghép dòng 2 ⇒ ⛔ gán (AS-IS #N/A là ĐÚNG)
-    kq = chay(rows, dap_an_hd1=[khong, chua])
+    khong["classifying"] = {k: "AS-IS-CO" for k in g.KHOI}                                      # AS-IS KHÔNG #N/A
+    kq = chay(rows, k2=k2, dap_an_hd1=[khong, dap_cls(2, hd="X", cdt1="X", pay_type="X"), dap_cls(3, hd="X", cdt1="X", pay_type="X")])
     assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"]
 
 
 def test_A2_02_AS_IS_TRUOT_can_ca_ba_khoi_PM_N_A_chi_hai_khoi_thi_khong_gan():
-    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P")]
-    kq = chay(rows, dap_an_hd1=[dap_cls(1, cls_khoi=("hd", "cdt1"), hd="X", cdt1="X", pay_type="P")])
+    rows = [l1_a(1)]
+    k2 = g.a2(rows, nguon=nguon_n(1), pm=pm_idx(("PM1-1", "TEST-1")))
+    kq = chay(rows, k2=k2, dap_an_hd1=[dap_cls(1, cls_khoi=("hd", "cdt1"), hd="X", cdt1="X", pay_type="P")])
     assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"]
 
 
-def test_A2_02_AS_IS_TRUOT_vang_classifying_o_dap_an_thi_khong_gan_va_khong_vo():
-    rows = [g.ghep_pm(g.dong_l1(1), hd="H1", cdt1="C1", pay="P")]
-    kq = chay(rows, dap_an_hd1=[dap(1, hd="H1", cdt1="C1", pay_type="P")])                      # đáp án ⛔ mang `classifying`
-    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"] and kq["hd1"]["tom_tat"]["khop"] == 3
-
-
 def test_A2_02_AS_IS_TRUOT_do_tren_dong_goc_ghep_truoc_V1_ke_ca_khi_A4_go_ghep():
-    rows = op03()                                                                              # V1 gỡ ghép cả hai dòng
-    kq = chay(rows, dap_an_hd1=[dap_cls(1, hd="AS-IS-KHAC", cdt1="AS-IS-KHAC", pay_type="AS-IS-KHAC")])
-    assert kq["hd1"]["tom_tat"]["khac_as_is"].get("A2-02_AS_IS_TRUOT") == 3
+    rows = [g.ghep_pm(g.dong_l1(1), slip="PM1", line="PM1-1"), g.ghep_pm(g.dong_l1(2), slip="PM2", line="PM2-1")]
+    rows[1][g.k("Số chứng từ")] = rows[0][g.k("Số chứng từ")]                                    # OP-03 ⇒ V1 gỡ ghép — nhưng hình ⛔ A (cùng ref)
+    k2 = g.a2(rows, nguon=nguon_n(1, 2), pm=pm_idx(("PM1-1", "TEST-1"), ("PM2-1", "TEST-1")))
+    kq = chay(rows, k2=k2, dap_an_hd1=[dap_cls(1, hd="X", cdt1="X", pay_type="X")])
+    assert "A2-02_AS_IS_TRUOT" not in kq["hd1"]["tom_tat"]["khac_as_is"]
+    rows = [l1_a(1)]
+    k2 = g.a2(rows, nguon=nguon_n(1), pm=pm_idx(("PM1-1", "TEST-1")))
+    kq = chay(rows, k2=k2, dap_an_hd1=[dap_cls(1, hd="X", cdt1="X", pay_type="X")], tu_ap=True)
+    assert kq["hd1"]["tom_tat"]["khac_as_is"] == {"A2-02_AS_IS_TRUOT": 3}
+
+
+def test_BAO_CAO_in_so_dong_AS_IS_TRUOT_va_so_dong_hinh_A():
+    rows = [l1_a(1)]
+    kq = chay(rows, k2=g.a2(rows, nguon=nguon_n(1), pm=pm_idx(("PM1-1", "TEST-1"))), dap_an_hd1=[dap_cls(1, hd="X", cdt1="X", pay_type="X")])
+    assert "`A2-02_AS_IS_TRUOT` gán cho **1** dòng (hình A của tháng theo A2: **1**" in kq["bao_cao"]

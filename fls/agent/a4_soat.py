@@ -754,12 +754,24 @@ def _goc_khoa(kg: str) -> tuple[str, int]:
 KHOI_PM = ("hd", "pay_type", "cdt1")                  # ba khối lấy từ cột PM H · S · T của L1 (nằm trong H…V)
 
 
-def _as_is_truot(d: Dong, x: dict) -> bool:
-    """`A2-02_AS_IS_TRUOT` (hợp đồng fb8ca96): FLS GHÉP dòng (L1 gốc có `ID PMLine` — hình A·B·C) mà AS-IS `#N/A` ở các cột PM dù mã trùng. A2 ⛔ biết AS-IS ⇒
-    A4-12 tự gán. ĐO được qua ảnh: Classifying AS-IS của CẢ BA khối PM (`hd` · `pay_type` · `cdt1`) = `Need to manual input` (= `iferror(#N/A)`).
-    [GIẢ ĐỊNH BG-459] ảnh ⛔ mang 15 cột H…V, chỉ 7 Classifying ⇒ ba khối PM là đại diện; đáp án vắng `classifying` ⇒ ⛔ gán. Đo trên L1 GỐC (trước V1)."""
+def _hinh_a(ctx: Ctx) -> set[str]:
+    """`khoa_ghep` của dòng FLS ghép HÌNH A bởi ENGINE (R2-05): (i) nguồn ô `N` (`ID PMLine`) của `l1_nguon` = `ENGINE` · (ii) `Số CT` chỉ MỘT dòng L1 (⛔ N bank × PM) ·
+    (iii) `ID PMLine` chỉ MỘT dòng L1 · (iv) chỉ mục `kq_a2["pm"]` có ĐÚNG MỘT dòng PM mang `Reference number` ấy (⛔ 1 bank × N PM = hình B). Thiếu `pm` ⇒ rỗng."""
+    ref_n = Counter(d.ref for d in ctx.dongs if d.ref)
+    line_n = Counter(d.pm_line for d in ctx.dongs if d.pm_line)
+    pm_n = Counter((canon_ref(_s(r.get("Reference number"))) or _s(r.get("Reference number")).upper()) for r in ctx.k2.get("pm") or [])
+    return {d.kg for d in dongs_ghep(ctx) if d.nguon.get(CHU_PM_LINE) == "ENGINE" and ref_n[d.ref] == 1 and line_n[d.pm_line] == 1 and pm_n.get(d.ref, 0) == 1}
+
+
+def dongs_ghep(ctx: Ctx) -> list[Dong]:
+    return [d for d in ctx.dongs if d.pm_line]
+
+
+def _ung_vien_truot(d: Dong, x: dict) -> bool:
+    """Điều kiện (b)+(c) của `A2-02_AS_IS_TRUOT` ⛔ cần hình: FLS có `ID PMLine` ở L1 GỐC (trước V1); AS-IS Classifying của CẢ BA khối PM = `Need to manual input` (= `#N/A`);
+    AS-IS ⛔ có ID PMLine cho dòng ấy (khoá `pm_line` của đáp án — chỉ xét KHI ảnh có cột ấy). [GIẢ ĐỊNH 15 BG-459] ảnh ⛔ mang 15 cột H…V ⇒ ba khối PM đại diện cột H·S·T."""
     cls = x.get("classifying")
-    return bool(_g(d.r, CHU_PM_LINE)) and isinstance(cls, dict) and all(cls.get(k) == NEED for k in KHOI_PM)
+    return (bool(d.pm_line) and isinstance(cls, dict) and all(cls.get(k) == NEED for k in KHOI_PM) and not _s(x.get("pm_line")))
 
 
 def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
@@ -775,7 +787,8 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
     so, khop, lech, trong = Counter(), Counter(), Counter(), Counter()
     khac: Counter = Counter()
     khac_theo_khoi: Counter = Counter()
-    n_dong = 0
+    n_dong = n_truot = n_ung_vien = 0
+    hinh_a = _hinh_a(ctx)
     ten_cua: dict[str, list[str]] = defaultdict(list)
     for ten, ks in ctx.khac_as_is_hang.items():
         for k_ in ks:
@@ -787,7 +800,11 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
             continue
         x = ds[n - 1]
         n_dong += 1
-        truot = _as_is_truot(d, x)
+        ung_vien = _ung_vien_truot(d, x)
+        if ung_vien:
+            n_ung_vien += 1
+        truot = ung_vien and d.kg in hinh_a
+        n_truot += truot
         for k in KHOI:
             mong = x["final"].get(k) if isinstance(x.get("final"), dict) else None
             if mong in (None, ""):
@@ -811,6 +828,13 @@ def phep_a4_12(ctx: Ctx, view, dap_an) -> tuple[dict, str]:
                 trong[k] += 1
             else:
                 lech[k] += 1
+    a2_a = ((ctx.k2.get("dem") or {}).get("dong_theo_hinh") or {}).get("A")
+    n_hinh_a = int(a2_a) if a2_a is not None else len(hinh_a)
+    ctx.dem["a4_12_as_is_truot_dong"], ctx.dem["a4_12_hinh_a_dong"] = n_truot, n_hinh_a            # in vào HD1 (BAO_CAO)
+    if n_ung_vien and not (ctx.k2.get("pm") or []):
+        ctx.chua_do.append(f"A4-12: {n_ung_vien} dòng ứng viên `A2-02_AS_IS_TRUOT` mà `kq_a2` ⛔ có chỉ mục `pm` — ⛔ xác định hình A ⇒ ⛔ gán (Đ5)")
+    if n_truot > n_hinh_a:
+        ctx.chua_do.append(f"A4-12: số dòng `A2-02_AS_IS_TRUOT` {n_truot} > số dòng hình A của tháng {n_hinh_a} ⇒ vị từ rộng quá (R2-05) — ⛔ tin HD1")
     if n_dong == 0:
         ctx.chua_do.append("A4-12: 0 dòng L1 nối được đáp án — ⛔ đo được (Đ3)")
         return {"cot": list(COT_HD1), "hang": [], "tom_tat": {"mau_so": 0, "so_dong_noi": 0}}, "CHUA_DO"
@@ -1015,6 +1039,8 @@ def soat(doi_chieu_a1: dict, kq_a2: dict, kq_a3: dict, ncc=None, *, ky: str | No
         if any(c.startswith(m) for c in ds_chua_do) and v != "KHONG_AP_DUNG":
             tt_phep[m] = "CHUA_DO"
     dem = dict(ctx.dem)
+    for k in ("a4_12_as_is_truot_dong", "a4_12_hinh_a_dong"):
+        dem.setdefault(k, 0)
     for k in ("v1_tu_ap", "v1_cho_nguoi", "v2_dong_chay_lai", "a4_goi_mo_hinh", "a4_05_mac_dinh_tu_nguon_that", "a4_08_vendor_thang",
               "a4_01_nhom", "a4_01_nhom_ri", "ccr_ma_tk", "ccr_dong"):
         dem.setdefault(k, 0)
@@ -1060,6 +1086,7 @@ def sinh_bao_cao(ctx: Ctx, out: dict, bt: list[BatThuong], view) -> str:
                  f"khác AS-IS có tên (⛔ tính trượt): {json.dumps(tom.get('khac_as_is', {}), ensure_ascii=False, sort_keys=True)}")
         for r in out["hd1"]["hang"]:
             h.append(f"- `{r[0]}`: {r[2]}/{r[1]} khớp ({r[6] or '—'}%)")
+        h.append(f"- `A2-02_AS_IS_TRUOT` gán cho **{dem['a4_12_as_is_truot_dong']}** dòng (hình A của tháng theo A2: **{dem['a4_12_hinh_a_dong']}**; gán > hình A ⇒ ĐỎ)")
     nguon: Counter = Counter()
     for v in view.values():
         for k in KHOI:
