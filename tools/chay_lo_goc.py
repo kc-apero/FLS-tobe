@@ -376,6 +376,41 @@ def ngoai_le(e: Exception, buoc: str, sk: Callable[..., None]) -> int:
     return KET_THOAT["DO_CHAY"]
 
 
+def buoc_de_xuat(a: argparse.Namespace, repo: Any, kq: KetQuaLo, tep: list, sk: Callable[..., None], cn_ghi: Any, actor: str) -> int:
+    """⭐ Đo thật #2 (lô 43582, 4 tệp): MỘT tệp hỏng đã làm chết CẢ lượt (`LoLa` ở `luu_ban_anh_xa` ⇒ ngoại lệ ⇒ tệp SAU ⛔ được đề xuất; bản của
+    HR họ h1000 bảng lương rộng mang `quy_tac_dau=None`). Nay xử lý THEO TỪNG TỆP:
+      ① bản K1 kiểm bằng CHÍNH `lo_repo.kiem_ban` (nhập, ⛔ chép) TRƯỚC khi lưu; ⛔ hợp lệ ⇒ tệp ĐỎ CÓ TÊN (≤ 300 ký tự), ĐI TIẾP tệp sau;
+      ② `LoLa` lúc lưu (`ValueError`) cũng bắt THEO TỪNG TỆP; lỗi KHÁC (kho đứt) ⇒ vẫn nổ ⇒ `JOB_NGOAI_LE` (`ngoai_le`);
+      ③ sự kiện cuối `DE_XUAT_XONG` nếu ≥ 1 bản lưu được (kèm `tep_do` = danh sách tệp ĐỎ); chỉ `LOI` khi 0 bản nào lưu được MÀ có tệp ĐỎ.
+    Tệp ĐỎ gồm cả lỗi đã nêu ở `phan_loai` (`kq.do`: nhận khuôn `DO` · `de_xuat` lệch hợp đồng · …)."""
+    do = [x[:300] for x in kq.do]
+    luu: list[tuple[str, dict]] = []
+    kiem = getattr(repo, "kiem_ban", None)
+    for ten, b in kq.de_xuat:
+        ban = {**b, "trang_thai": "DE_XUAT"}
+        loi = kiem(ban) if kiem is not None else []
+        if loi:
+            do.append(f"`{ten}`: đề xuất ⛔ hợp lệ — {'; '.join(loi)}"[:300])
+            continue
+        try:
+            repo.luu_ban_anh_xa(cn_ghi, ban, actor=actor)
+        except ValueError as e:                                   # `lo_repo.LoLa` (lọt `kiem_ban`): TÊN lớp + lời (đã qua kiểm, ⛔ giá trị ô)
+            do.append(f"`{ten}`: đề xuất ⛔ lưu được — {type(e).__name__}: {e}"[:300])
+            continue
+        luu.append((ten, b))
+    for x in do:
+        print(f"ĐỎ: {x}")
+    if not luu and do:
+        sk("LOI", buoc="de_xuat", luat=do[:20])
+        print("KẾT: ĐỎ")
+        return KET_THOAT["DO_DAU_VAO"]
+    # `van_tay_s`: `lo_repo.doc_lo` tìm `ban_de_xuat` của lô THEO vân tay nêu ở sự kiện lô ⇒ ⛔ thiếu thì màn Duyệt ⛔ thấy bản
+    sk("DE_XUAT_XONG", so_tep=len(tep), so_khuon_moi=len(luu), tep_khuon_moi=[t for t, _ in luu],
+       van_tay_s=[b["van_tay_khuon"] for _, b in luu], so_tep_do=len(do), tep_do=do[:20])
+    print(f"KẾT: ĐẠT — {len(luu)}/{len(tep)} tệp là khuôn mới đã lưu bản đề xuất" + (f"; {len(do)} tệp ĐỎ (xem trên)" if do else ""))
+    return KET_THOAT["DAT"]
+
+
 def chay_kho(a: argparse.Namespace) -> int:
     dsn_doc, dsn_ghi = os.environ.get("PG_DSN"), os.environ.get("PG_DSN_GHI")
     if not dsn_doc or not dsn_ghi:
@@ -429,18 +464,12 @@ def chay_kho(a: argparse.Namespace) -> int:
         finally:
             ghi_nk_de_xuat(ncc, nk, ky, ra_ngoai)
         in_ket_qua(kq)
+        if a.buoc == "de_xuat":
+            return buoc_de_xuat(a, repo, kq, tep, sk, cn_ghi, actor)
         if kq.do:
             sk("LOI", buoc=a.buoc, luat=kq.do[:20])
             print("KẾT: ĐỎ")
             return KET_THOAT["DO_DAU_VAO"]
-        if a.buoc == "de_xuat":
-            for ten, b in kq.de_xuat:
-                repo.luu_ban_anh_xa(cn_ghi, {**b, "trang_thai": "DE_XUAT"}, actor=actor)
-            # `van_tay_s`: `lo_repo.doc_lo` tìm `ban_de_xuat` của lô THEO vân tay nêu ở sự kiện lô ⇒ ⛔ thiếu thì màn Duyệt ⛔ thấy bản
-            sk("DE_XUAT_XONG", so_tep=len(tep), so_khuon_moi=len(kq.de_xuat), tep_khuon_moi=[t for t, _ in kq.de_xuat],
-               van_tay_s=[b["van_tay_khuon"] for _, b in kq.de_xuat])
-            print(f"KẾT: ĐẠT — {len(kq.de_xuat)}/{len(tep)} tệp là khuôn mới, đã lưu bản đề xuất")
-            return KET_THOAT["DAT"]
         # ── buoc = chay ──
         sk("CHAY", so_tep=len(tep))
         if kq.khuon_moi:

@@ -41,11 +41,11 @@ web kích Job bằng `fls.agent.goi_job`.
 
 | Tệp bài | Số | ĐỎ trước |
 |---|---|---|
-| `tests/agent/test_chay_lo_goc.py` | 41 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
-| `tests/agent/test_chay_lo_goc_pg.py` | 6 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
+| `tests/agent/test_chay_lo_goc.py` | 46 | `ModuleNotFoundError: chay_lo_goc` trước khi có mã; bài kho bắt được lỗi thật `a.ky=None` ngay lần chạy đầu |
+| `tests/agent/test_chay_lo_goc_pg.py` | 7 | bài viết sau khi nối hàm thật; bắt 3 lệch hợp đồng (mục G) |
 | `tests/agent/test_goi_job.py` | 18 | viết cùng mã (⛔ có lượt ĐỎ riêng); ĐỎ chứng minh bằng 5 đột biến |
 | `tests/staging/test_13_job_lo.py` | 51 | viết cùng mã; số mục `mong` sai ở lần chạy đầu (đoán 23, đo 20) ⇒ sửa bản khai; ĐỎ chứng minh bằng đột biến |
-| Tổng mới | **116** (sau vòng sửa R1 và R2; bàn giao đầu là 90) | |
+| Tổng mới | **122** (sau vòng sửa R1 và R2; bàn giao đầu là 90) | |
 
 ## D · Đột biến chứng minh ĐỎ (phá nguồn, chạy, xem cắn, trả nguyên)
 
@@ -179,3 +179,15 @@ bash tools/staging/13_job_lo.sh --project <P> --that --mo-hinh sonnet --sa-tu-ac
 | Bài (ĐỎ trước) | `gcloud_gia.py` TỪ CHỐI `iam roles describe roles/…` khi có `--project` (exit 1, lời nêu "WITHOUT --project") ⇒ bản `13` cũ ĐỎ 15 bài như GCP thật. Bài mới: `test_DO_THAT_02_12_gia_TU_CHOI_describe_vai_predefined_khi_co_project` (giả cắn + không project thì qua) · `test_DO_THAT_02_12_13_goi_describe_vai_KHONG_project` (dòng THÔ của nhật ký gcloud: đúng 1 lệnh `iam roles describe`, ⛔ `--project`; mọi lệnh khác vẫn có; BÁO CÁO ra `[ĐẠT] … True`). Bộ lọc `Gcp.lenh()` của bài nhận thêm dạng `--quiet …` không tiền tố `--project` |
 | Kết | `test_13_job_lo.py` = `51 passed in 23.13s` |
 | Bài học (Đ5) | một giả phải CẮN đúng lỗi thật đã gặp: bản giả đầu nhận `--project` nên mục này xanh trên máy và `None` trên GCP |
+
+## N · Sửa lỗi ĐO THẬT #2 (staging ảnh `4c0893b`, lô 43582, 4 tệp gốc): MỘT tệp hỏng làm chết CẢ lượt `de_xuat`
+
+| Việc | Chi tiết |
+|---|---|
+| Triệu chứng | Job `de_xuat` ⇒ `LOI` `JOB_NGOAI_LE: LoLa @ lo_repo.py:293` (`luu_ban_anh_xa` ⇒ `kiem_ban` từ chối). Bản đề xuất của Bank + Cash ĐÃ lưu; HR (h1000, bảng lương rộng ⇒ `quy_tac_dau=None`) ném `LoLa` ⇒ tệp `so-chi-pm` (đứng SAU theo thứ tự tên) ⛔ được đề xuất |
+| Nguyên nhân [Inference, khớp phép đo] | vòng lặp lưu bản ở `chay_kho` không bắt lỗi THEO TỪNG TỆP; lỗi đầu tiên thoát cả lượt (R1-03 chỉ lo lô khỏi kẹt, ⛔ lo các tệp còn lại) |
+| Sửa | hàm mới `buoc_de_xuat`: ① kiểm bản bằng CHÍNH `lo_repo.kiem_ban` (nhập, ⛔ chép) TRƯỚC khi lưu; ⛔ hợp lệ ⇒ tệp ĐỎ có tên "`<tệp>`: đề xuất ⛔ hợp lệ — <lỗi>" (≤ 300 ký tự), ĐI TIẾP tệp sau; ② `ValueError` (`LoLa`) lúc lưu bắt THEO TỪNG TỆP, lỗi KHÁC (kho đứt) vẫn nổ ⇒ `JOB_NGOAI_LE`; ③ sự kiện cuối `DE_XUAT_XONG` nếu ≥ 1 bản lưu được (kèm `so_tep_do` + `tep_do`), chỉ `LOI` khi 0 bản nào lưu được mà có tệp ĐỎ. Lỗi đã nêu ở `phan_loai` (nhận khuôn `DO`, `LOI_HOP_DONG`…) cũng thành tệp ĐỎ, ⛔ chết cả lượt. Bước `chay` ⛔ đổi |
+| Bài (ĐỎ trước: 5 bài) | `test_chay_lo_goc.py`: tệp giữa hỏng ⇒ 2 bản lưu + 1 ĐỎ có tên + `DE_XUAT_XONG` · mọi tệp hỏng ⇒ `LOI` exit 2 · `LoLa` lúc lưu theo từng tệp + kho đứt vẫn `JOB_NGOAI_LE` · tệp rác nhận `DO` ⇒ 3 tệp kia vẫn đề xuất · lỗi dài cắt 300. PG: `test_de_xuat_that_tep_giua_h1000_quy_tac_dau_None_2_ban_luu_1_do` (kho THẬT: `doc_lo.ban_de_xuat` thấy đúng 2 bản, trạng thái lô `DE_XUAT_XONG`) |
+| Đột biến ĐỎ | bỏ `kiem_ban` ⇒ 2 ĐỎ · bỏ `except ValueError` ⇒ 1 · luôn `LOI` khi có tệp ĐỎ ⇒ 4 · sự kiện thiếu `tep_do` ⇒ 4 · bỏ cắt 300 ⇒ 1 (sau khi thêm bài cắt; lần đầu đột biến này SỐNG ⇒ bổ sung bài) |
+| Bài học (Đ5) | hàm làn A/B GIẢ của tôi (`ham_lan_gia.py`) dùng vân tay 16 hex nên bản giả ⛔ bao giờ qua `kiem_ban` thật (đòi 64 hex) — lệch hợp đồng mà bài không thấy. Đã sửa giả dùng `sha256` 64 hex đúng hợp đồng |
+| Kết | `test_chay_lo_goc.py` + `test_chay_lo_goc_pg.py` + `test_goi_job.py` = `71 passed in 9.12s` |

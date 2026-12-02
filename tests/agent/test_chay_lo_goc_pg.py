@@ -185,3 +185,31 @@ def test_R2_N1_ban_da_duyet_no_tren_kho_that_lo_ve_LOI(moi_truong, monkeypatch):
     d = L.doc_lo(c, lo)
     assert d["trang_thai"] == "LOI" and d["buoc_loi"] == "chay"
     assert "0123456789" not in d["su_kien"][-1]["chi_tiet"]["luat"]
+
+
+def test_de_xuat_that_tep_giua_h1000_quy_tac_dau_None_2_ban_luu_1_do(moi_truong, monkeypatch, capsys):
+    """Ca đo thật lô 43582 trên KHO THẬT: tệp GIỮA cho bản `quy_tac_dau=None` ⇒ `lo_repo` từ chối. Nay: 2 bản lưu + 1 tệp ĐỎ có tên,
+    sự kiện `DE_XUAT_XONG` (⛔ `LOI` cả lượt), `doc_lo.ban_de_xuat` thấy đúng 2 bản."""
+    c = moi_truong
+    lo = L.tao_lo(c, "202609", actor="thu")
+    for ten in ("a_bank.csv", "b_hr.csv", "c_cash.csv"):
+        goc, _ = _goc_va_fps(SO_BANK, "Ghi chú " + uuid.uuid4().hex[:12])
+        L.them_tep(c, lo, "goc", ten, goc, actor="thu")
+    from fls.nap_csv.chuan_hoa import chuan_hoa
+    from fls.nap_csv.de_xuat_anh_xa import de_xuat
+    from fls.nap_csv.nhan_khuon import nhan
+
+    def de_xuat_hr(nd, ten, ky, ncc):
+        b = de_xuat(nd, ten, ky, ncc)
+        if ten == "b_hr.csv":
+            b["quy_tac_dau"] = None
+        return b
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=nhan, chuan_hoa=chuan_hoa, de_xuat=de_xuat_hr))
+    ma = clg.main(["--lo-id", str(lo), "--buoc", "de_xuat"])
+    out = capsys.readouterr().out
+    assert ma == 0, out[-1500:]
+    d = L.doc_lo(c, lo)
+    assert d["su_kien"][-1]["loai"] == "DE_XUAT_XONG" and d["trang_thai"] == "DE_XUAT_XONG"
+    ct = d["su_kien"][-1]["chi_tiet"]
+    assert ct["so_tep"] == 3 and ct["so_khuon_moi"] == 2 and ct["so_tep_do"] == 1 and "b_hr.csv" in ct["tep_do"][0]
+    assert len(d["ban_de_xuat"]) == 2                                          # kho THẬT: hai bản hiện ở màn Duyệt

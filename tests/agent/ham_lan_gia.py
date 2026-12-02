@@ -27,6 +27,14 @@ import ri_thang as rt  # noqa: E402
 TIEN_TO = "G:"
 
 
+def van_tay64(x) -> str:
+    """sha256 64 hex — ĐÚNG hợp đồng thật (`nhan_khuon.van_tay_khuon`; `lo_repo.kiem_ban` chỉ nhận dạng này). Bản giả cũ dùng 16 hex
+    (`ri_thang.van_tay`) nên KHÔNG bao giờ qua `kiem_ban` — lệch hợp đồng mà bài không thấy (Đ5)."""
+    import hashlib
+    import json
+    return hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def _hang_dau(noi_dung: bytes) -> list[list[str]]:
     van = noi_dung.decode("utf-8-sig")
     return list(csv.reader(io.StringIO(van)))
@@ -52,20 +60,20 @@ def ban_cho(van_tay: str, ho: str = "bank", hang_tieu_de: int = 3) -> dict:
 def van_tay_goc(noi_dung: bytes) -> str | None:
     rows = _hang_dau(noi_dung)
     i = _tim_tieu_de_goc(rows)
-    return rt.van_tay([c.strip() for c in rows[i]]) if i >= 0 else None
+    return van_tay64([c.strip() for c in rows[i]]) if i >= 0 else None
 
 
 def nhan(noi_dung: bytes, ten: str, ban_da_duyet: dict[str, dict]) -> dict:
     rows = _hang_dau(noi_dung)
     h, luat, ho, loi = rt.nhan_ho(rows)
     if not loi:
-        return {"ket": "RI_KHOP", "ho": ho, "hang_tieu_de": h + 1, "van_tay_khuon": rt.van_tay([c.strip() for c in rows[h]]),
+        return {"ket": "RI_KHOP", "ho": ho, "hang_tieu_de": h + 1, "van_tay_khuon": van_tay64([c.strip() for c in rows[h]]),
                 "ten_cot_goc": [c.strip() for c in rows[h]], "luat": [luat], "cot_khac": []}
     i = _tim_tieu_de_goc(rows)
     if i < 0:
         return {"ket": "DO", "ho": None, "hang_tieu_de": 0, "van_tay_khuon": "", "ten_cot_goc": [],
                 "luat": ["R-ANHXA-01"], "cot_khac": []}
-    vt = rt.van_tay([c.strip() for c in rows[i]])
+    vt = van_tay64([c.strip() for c in rows[i]])
     ket = "DA_DUYET" if vt in ban_da_duyet else "KHUON_MOI"
     return {"ket": ket, "ho": "bank", "hang_tieu_de": i + 1, "van_tay_khuon": vt,
             "ten_cot_goc": [c.strip() for c in rows[i]], "luat": ["R-ANHXA-02"] if ket == "KHUON_MOI" else [],
@@ -99,7 +107,7 @@ def de_xuat(noi_dung: bytes, ten: str, ky: str, ncc) -> dict:
     """Bản K1 trạng thái DE_XUAT (GIẢ tất định, `ncc=None`). `ten_cot_goc` = tiêu đề thật; ⛔ giá trị ô nào."""
     rows = _hang_dau(noi_dung)
     i = _tim_tieu_de_goc(rows)
-    vt = rt.van_tay([c.strip() for c in rows[i]])
+    vt = van_tay64([c.strip() for c in rows[i]])
     b = ban_cho(vt, "bank", i + 1)
     b.update({"nguon_de_xuat": "GIA_TAT_DINH" if ncc is None else "MO_HINH"})
     return b

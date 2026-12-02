@@ -262,7 +262,15 @@ class LoRepoGia:
     def ban_da_duyet(self, conn):
         return dict(self.ban)
 
+    def kiem_ban(self, ban):
+        from fls.repo.lo_repo import kiem_ban           # CHÍNH hàm của làn C (⛔ chép luật)
+        return kiem_ban(ban)
+
+    luu_hong: tuple = ()                                # tên khuôn (van_tay) mà `luu_ban_anh_xa` ném `ValueError` như `LoLa`
+
     def luu_ban_anh_xa(self, conn, ban, *, actor):
+        if ban["van_tay_khuon"] in self.luu_hong:
+            raise ValueError("LoLa giả: bản ánh xạ ⛔ hợp lệ")
         self.ban_luu.append(ban)
         return len(self.ban_luu)
 
@@ -585,3 +593,103 @@ def test_R2_N2_ngoai_le_la_van_JOB_NGOAI_LE_lop_loi(kho_cli, tep_lo, monkeypatch
     monkeypatch.setattr(clg, "HAM", _ham_no("nhan"))
     assert clg.main(["--lo-id", "1", "--buoc", "chay"]) == 1
     assert repo.su_kien[-1][1]["luat"].startswith("JOB_NGOAI_LE: RuntimeError @ ")
+
+
+# ═════════════════════════ ĐO THẬT #2 (lô 43582) · bước `de_xuat` xử lý THEO TỪNG TỆP ═════════════════════════
+def _lo_ba_tep(cac_ho):
+    """3 tệp gốc bank, MỖI tệp một tiêu đề riêng (cột phụ) ⇒ ba vân tay; tên sắp xếp a_ · b_ · c_ (b = tệp GIỮA)."""
+    goc = g.goc_tu_ri_bank(cac_ho["bank"]).decode("utf-8").splitlines()
+    tep = []
+    for ten, them in (("a_bank.csv", "PhuA"), ("b_hr.csv", "PhuB"), ("c_cash.csv", "PhuC")):
+        dong = list(goc)
+        dong[2] = dong[2] + "," + g.TIEN_TO + them
+        dong[3:] = [d + "," for d in dong[3:]]
+        tep.append((ten, ("\n".join(dong) + "\n").encode("utf-8")))
+    return tep
+
+
+def _ham_giua_hong(ten_hong: str):
+    from tests.agent import ham_lan_gia as gg
+
+    def de_xuat(nd, ten, ky, ncc):
+        b = gg.de_xuat(nd, ten, ky, ncc)
+        if ten == ten_hong:
+            b["quy_tac_dau"] = None                      # họ h1000/bank ⇒ `quy_tac_dau` BẮT BUỘC (bảng lương rộng) — `kiem_ban` từ chối
+        return b
+    return clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat)
+
+
+def test_de_xuat_tep_giua_hong_2_ban_luu_1_do_co_ten_su_kien_DE_XUAT_XONG(kho_cli, cac_ho, monkeypatch, capsys):
+    repo = kho_cli(LoRepoGia(tep_goc=_lo_ba_tep(cac_ho)))
+    monkeypatch.setattr(clg, "HAM", _ham_giua_hong("b_hr.csv"))
+    ma = clg.main(["--lo-id", "1", "--buoc", "de_xuat"])
+    out = capsys.readouterr().out
+    assert ma == 0, out[-1500:]
+    assert len(repo.ban_luu) == 2                                             # a · c lưu được; c ĐI TIẾP sau b hỏng (mẫu số 3 tệp)
+    assert [s[0] for s in repo.su_kien] == ["DE_XUAT_XONG"], repo.su_kien
+    ct = repo.su_kien[-1][1]
+    assert ct["so_tep"] == 3 and ct["so_khuon_moi"] == 2 and len(ct["van_tay_s"]) == 2 and ct["so_tep_do"] == 1
+    assert len(ct["tep_do"]) == 1 and ct["tep_do"][0].startswith("`b_hr.csv`: đề xuất ⛔ hợp lệ — ") and len(ct["tep_do"][0]) <= 300
+    assert "quy_tac_dau" in ct["tep_do"][0]
+    assert any(x.startswith("ĐỎ: `b_hr.csv`: đề xuất ⛔ hợp lệ") for x in out.splitlines())
+    assert "b_hr" not in json.dumps(ct["tep_khuon_moi"])                      # chỉ tệp LƯU ĐƯỢC
+
+
+def test_de_xuat_moi_tep_deu_hong_thi_LOI_exit_2_khong_DE_XUAT_XONG(kho_cli, cac_ho, monkeypatch, capsys):
+    from tests.agent import ham_lan_gia as gg
+    repo = kho_cli(LoRepoGia(tep_goc=_lo_ba_tep(cac_ho)))
+
+    def de_xuat(nd, ten, ky, ncc):
+        b = gg.de_xuat(nd, ten, ky, ncc)
+        b["quy_tac_dau"] = None
+        return b
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 2
+    assert [s[0] for s in repo.su_kien] == ["LOI"] and repo.ban_luu == []
+    assert repo.su_kien[-1][1]["luat"].count("đề xuất ⛔ hợp lệ") == 3
+
+
+def test_de_xuat_LoLa_luc_luu_cung_theo_tung_tep_con_loi_la_van_no(kho_cli, cac_ho, monkeypatch, capsys):
+    """`kiem_ban` lọt mà `luu_ban_anh_xa` vẫn ném `ValueError` (LoLa) ⇒ BẮT THEO TỪNG TỆP; lỗi KHÁC (kho đứt) ⇒ vẫn `JOB_NGOAI_LE`."""
+    from tests.agent import ham_lan_gia as gg
+    tep = _lo_ba_tep(cac_ho)
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    repo.luu_hong = (gg.van_tay_goc(tep[1][1]),)
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    assert len(repo.ban_luu) == 2 and repo.su_kien[-1][0] == "DE_XUAT_XONG" and repo.su_kien[-1][1]["so_tep_do"] == 1
+    assert "b_hr.csv" in repo.su_kien[-1][1]["tep_do"][0]
+    repo2 = kho_cli(LoRepoGia(tep_goc=tep))
+
+    def kho_dut(conn, ban, *, actor):
+        raise ConnectionError("kho đứt")
+    monkeypatch.setattr(repo2, "luu_ban_anh_xa", kho_dut)
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 1
+    assert repo2.su_kien[-1][0] == "LOI" and repo2.su_kien[-1][1]["luat"].startswith("JOB_NGOAI_LE: ConnectionError")
+
+
+def test_de_xuat_mot_tep_nhan_DO_khac_van_di_tiep_va_DE_XUAT_XONG(kho_cli, cac_ho, monkeypatch, capsys):
+    """Tệp rác (nhận khuôn `DO`) chỉ là MỘT tệp ĐỎ có tên; hai tệp còn lại vẫn được đề xuất (⛔ chết cả lượt)."""
+    from tests.agent import ham_lan_gia as gg
+    tep = _lo_ba_tep(cac_ho) + [("d_rac.csv", b"a,b\n1,2\n")]
+    repo = kho_cli(LoRepoGia(tep_goc=tep))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    ct = repo.su_kien[-1][1]
+    assert repo.su_kien[-1][0] == "DE_XUAT_XONG" and len(repo.ban_luu) == 3 and ct["so_tep_do"] == 1
+    assert "d_rac.csv" in ct["tep_do"][0]
+
+
+def test_de_xuat_loi_kiem_ban_dai_bi_cat_300_ky_tu(kho_cli, cac_ho, monkeypatch, capsys):
+    """Nhiều lỗi `kiem_ban` (40 cột sai phép) ⇒ dòng tệp ĐỎ ≤ 300 ký tự ở CẢ đầu ra lẫn sự kiện (⛔ phình `chi_tiet`)."""
+    from tests.agent import ham_lan_gia as gg
+    repo = kho_cli(LoRepoGia(tep_goc=_lo_ba_tep(cac_ho)[:2]))
+
+    def de_xuat(nd, ten, ky, ncc):
+        b = gg.de_xuat(nd, ten, ky, ncc)
+        if ten == "b_hr.csv":
+            b["cot"] = [{"ri": f"Cột {i}", "phep": "PHEP_LA", "goc": f"x{i}", "thu_tu": None, "gia_tri": None, "bang_tra": None} for i in range(40)]
+        return b
+    monkeypatch.setattr(clg, "HAM", clg.HamLan(nhan=gg.nhan, chuan_hoa=gg.lam_chuan_hoa(), de_xuat=de_xuat))
+    assert clg.main(["--lo-id", "1", "--buoc", "de_xuat"]) == 0
+    dong = repo.su_kien[-1][1]["tep_do"][0]
+    assert len(dong) == 300 and dong.startswith("`b_hr.csv`: đề xuất ⛔ hợp lệ")           # đúng cắt (dài hơn 300 trước khi cắt)
+    assert max(len(x) for x in capsys.readouterr().out.splitlines() if x.startswith("ĐỎ: `b_hr")) <= len("ĐỎ: ") + 300
