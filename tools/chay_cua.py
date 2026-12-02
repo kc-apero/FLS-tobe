@@ -53,6 +53,19 @@ def _mo_ket_noi(dsn: str):
     return mo
 
 
+def _tim_goi_job():
+    """⭐ LAT 02/12 · `WO-423`: ham TIEM `goi_job(lo_id, buoc)` cua LAN D (`fls/agent/goi_job.py`, Cloud Run Job `fls-staging-lo`).
+    Chua co module (nhanh nay chua gop lan D) ⇒ `None` ⇒ tuyen `de-xuat`/`chay` tra 503 `FLS-JOB-CHUA-CAU-HINH` CO TEN.
+    ⛔ Chi nuot `ModuleNotFoundError` cua DUNG module do — mot loi khac ben trong no phai NO."""
+    try:
+        from fls.agent.goi_job import goi_job
+    except ModuleNotFoundError as e:
+        if e.name in ("fls.agent.goi_job",):
+            return None
+        raise
+    return goi_job
+
+
 def _mo_ghi(dsn: str):
     """Ham mo ket noi GHI duoc. ⛔ Chi dung khi co `--cho-ghi` tuong minh.
 
@@ -226,7 +239,7 @@ def main() -> int:
                        mo_ghi=_mo_ghi(dsn) if a.cho_ghi else None,
                        phuc_vu_tep=phuc_vu, tep_do=a.tep_do or None,
                        tep_hd2=a.tep_hd2 or None,
-                       tai_khoan_phien=a.tai_khoan_phien)
+                       tai_khoan_phien=a.tai_khoan_phien, goi_job=_tim_goi_job())
     print(f"cua FLS: http://{a.dia_chi}:{a.cong}/api/fls/v1/  "
           f"({'DOC + GHI' if a.cho_ghi else 'CHI DOC'} · the bat buoc · "
           f"pham vi = lan nap that)")
