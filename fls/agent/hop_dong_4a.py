@@ -50,6 +50,10 @@ RI_PLT = ("Nhóm", "Khoá B", "Mã đối tác (ID Payee)", "Thời điểm bắ
           "PE Amount", "PM Amount", "ITL ID", "PE Cash Date", "PM Cash Date")
 NHOM_PLT = ("GI", "OMC", "SC", "PS", "API")
 
+#: Khoá thêm của `doi_chieu` (A1) cho A4-01 ở tầng RI: `theo_nhom` = {"<Tài khoản>|<tiền tệ>|<YYYY-MM-DD>": {"n": int,
+#: "no": "<Decimal>", "co": "<Decimal>"}} — trả 4A4 Q2. Thiếu ⇒ A4-01 so tổng gốc↔RI + ghi `chưa đo được theo nhóm`.
+KHOA_DOI_CHIEU_THEO_NHOM = "theo_nhom"
+
 # ───────────────────────────── A2 · ITL raw ─────────────────────────────
 #: Nhãn NGUỒN của một ô (C-02). `RULE:<mã>@<phiên bản>` ghi dạng tiền tố `RULE`.
 NGUON_O = ("RI", "ENGINE", "H1000", "PLT", "RULE", "MODEL", "NGUOI", "TRONG")
@@ -65,6 +69,7 @@ LY_DO_HANG_CHO = (
     "RULE_MAU_THUAN",                        # A3-04 ②
     "CHO_NGUOI",                             # A3-04 ⑥
     "A4_GO_GHEP",                            # A4-11 tự gỡ ghép
+    "A4_DUA_HANG_CHO",                       # A4-11 tự đưa hàng chờ (trả 4A4 Q4)
 )
 #: Hàng L1 của A2 = dict KHOÁ THEO CHỮ CÁI CANON `A`…`AL` (đúng `fls.canon.spec.CANON_COLS[i].letter` — tên tiêu đề L1 TRÙNG nhau
 #: ở W/X≡AB/AC · AH–AK, Z/AA rỗng nên ⛔ khoá theo tên; quyết orchestrator 02/12 trả 4A2 Q1) + 3 cột kỹ thuật dưới đây.
@@ -79,9 +84,14 @@ COT_H1000_CHI_TIET = ("khoa_ghep", "Số chứng từ", "Kỳ lương", "Loại 
                       "PS Nợ", "PS Có")
 COT_PLT_LIEN_KET = ("khoa_ghep", "Khoá B", "Nhóm", "Mã đối tác (ID Payee)", "co_lech_payee")
 #: Khoá của dict kết quả A2 (`dung_itl_raw`). `pm` = chỉ mục dòng PM cho A3-04 ① (quyết orchestrator 02/12 trả 4A3 Q2).
-KHOA_KQ_A2 = ("l1", "l1_nguon", "hang_cho", "h1000", "plt", "pm", "dem")
+KHOA_KQ_A2 = ("l1", "l1_nguon", "hang_cho", "h1000", "plt", "plt_phan_bo", "pm", "khac_as_is", "dem")
 COT_PM_CHI_MUC = ("ID PMLine", "Reference number", "Tổng số tiền thanh toán (Transaction Amount)",
                   "Đơn vị tiền tệ (Currency)", "Status_Final", "da_ghep")
+#: `plt_phan_bo` — một dòng mỗi (vendor, tháng, CDT1) khi có `pe_cdt1` (A2-08 · A4-08; tiền là chuỗi Decimal). Rỗng khi ⛔ có
+#: `pe_cdt1` ⇒ A4-08 ghi `chưa đo được` nếu lô có dòng PLT (Đ5) — trả 4A4 Q3.
+COT_PLT_PHAN_BO = ("Mã đối tác (ID Payee)", "yyyymm", "cdt1", "pe", "pm", "chia_pe", "chia_pm")
+#: `khac_as_is` = {mã: [khoa_ghep, …]} — ô/dòng CỐ Ý khác AS-IS, A4-12 ⛔ tính trượt HD1 (trả 4A4 Q6).
+MA_KHAC_AS_IS = ("A2-01_KHOA", "A2-02_MA_DUNG_LAI", "A2-03_B_NHIEU_HD", "A2-04_PAYEE_PI", "A2-08_PLT_N", "A4-14_LUONG_HAI_LAN")
 
 # ───────────────────────────── A3 · rule ─────────────────────────────
 #: Bảy khối (cùng thứ tự `tools/khuon_dong_bang/itl_ledge_adjustment.py:47`).
