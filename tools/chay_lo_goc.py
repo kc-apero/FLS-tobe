@@ -384,7 +384,29 @@ def nap_cau_hinh_4a(cn: Any, tam: Path) -> dict[str, str]:
     p1, p2 = tam / "mapping_master_4a.json", tam / "tham_chieu_4a.json"
     rt.ghi_600(p1, json.dumps(dict(org.tk_le), ensure_ascii=False, sort_keys=True))
     rt.ghi_600(p2, json.dumps(tc, ensure_ascii=False, sort_keys=True))
-    return {"FLS_4A_MAPPING_MASTER": str(p1), "FLS_4A_THAM_CHIEU": str(p2)}
+    ra = {"FLS_4A_MAPPING_MASTER": str(p1), "FLS_4A_THAM_CHIEU": str(p2)}
+    luat = nap_luat_4a(cn)
+    if luat:
+        p3 = tam / "luat_4a.json"
+        rt.ghi_600(p3, json.dumps(luat, ensure_ascii=False, sort_keys=True, default=str))
+        ra["FLS_4A_LUAT"] = str(p3)
+    return ra
+
+
+def nap_luat_4a(cn: Any) -> list[dict]:
+    """Rule của A3 từ kho (`fls.repo.luat_repo`, làn 4A3): `DA_DUYET` (GHI Final) + `DE_XUAT` (chỉ gợi ý) — ⛔ `TU_CHOI`. Làn 4A3 CHƯA gộp ⇒ `[]` (A3 chạy
+    không rule; ⛔ ĐỎ vì đó là trạng thái thật của kho). Chữ ký `doc_luat(cn, *, trang_thai)` là GIẢ ĐỊNH (BG-459) — lệch ⇒ `LoiLo` có tên."""
+    try:
+        from fls.repo import luat_repo as lr
+    except ImportError:
+        return []
+    ra: list[dict] = []
+    for tt in ("DA_DUYET", "DE_XUAT"):
+        try:
+            ra += [dict(x) for x in lr.doc_luat(cn, trang_thai=tt)]
+        except TypeError as e:
+            raise LoiLo("CAU_HINH_4A: `luat_repo.doc_luat` chữ ký ≠ (cn, *, trang_thai) — làn 4A3 đổi chữ ký? (GIẢ ĐỊNH ở BG-459)") from e
+    return ra
 
 
 def goi_chay_4a(a: argparse.Namespace, ri_dir: Path, ra: Path, kq: KetQuaLo | None = None, cau_hinh: dict[str, str] | None = None) -> int:

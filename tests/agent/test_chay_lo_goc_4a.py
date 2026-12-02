@@ -183,6 +183,44 @@ def test_nap_cau_hinh_4a_dung_hai_tep_700_tu_kho_va_khong_chua_khoa(tmp_path, mo
         assert oct(Path(f).stat().st_mode & 0o777) == "0o600"
 
 
+def _gia_luat_repo(monkeypatch, ds):
+    import types
+    m = types.ModuleType("fls.repo.luat_repo")
+    goi = []
+
+    def doc_luat(cn, khoi=None, *, trang_thai=None):
+        goi.append(trang_thai)
+        return [x for x in ds if x["trang_thai"] == trang_thai]
+    m.doc_luat = doc_luat
+    monkeypatch.setitem(sys.modules, "fls.repo.luat_repo", m)
+    return goi
+
+
+def test_nap_cau_hinh_4a_them_luat_DA_DUYET_va_DE_XUAT_khong_TU_CHOI(tmp_path, monkeypatch):
+    _gia_kho(monkeypatch)
+    goi = _gia_luat_repo(monkeypatch, [{"ma": "R1", "trang_thai": "DA_DUYET"}, {"ma": "R2", "trang_thai": "DE_XUAT"}, {"ma": "R3", "trang_thai": "TU_CHOI"}])
+    p = clg.nap_cau_hinh_4a(_Cn([("HD-API", "Need to Allocate to CFA2", "m")]), tmp_path)
+    assert goi == ["DA_DUYET", "DE_XUAT"]
+    assert sorted(x["ma"] for x in json.loads(Path(p["FLS_4A_LUAT"]).read_text(encoding="utf-8"))) == ["R1", "R2"]
+
+
+def test_nap_cau_hinh_4a_luat_repo_chua_gop_thi_khong_co_co_luat(tmp_path, monkeypatch):
+    _gia_kho(monkeypatch)
+    monkeypatch.setitem(sys.modules, "fls.repo.luat_repo", None)                  # ⇒ `import` ném ImportError
+    p = clg.nap_cau_hinh_4a(_Cn([("HD-API", "Need to Allocate to CFA2", "m")]), tmp_path)
+    assert "FLS_4A_LUAT" not in p
+
+
+def test_nap_cau_hinh_4a_luat_repo_sai_chu_ky_LoiLo_co_ten(tmp_path, monkeypatch):
+    import types
+    _gia_kho(monkeypatch)
+    m = types.ModuleType("fls.repo.luat_repo")
+    m.doc_luat = lambda: []
+    monkeypatch.setitem(sys.modules, "fls.repo.luat_repo", m)
+    with pytest.raises(clg.LoiLo, match="doc_luat"):
+        clg.nap_cau_hinh_4a(_Cn([("HD-API", "Need to Allocate to CFA2", "m")]), tmp_path)
+
+
 def test_nap_cau_hinh_4a_kho_rong_la_LoiLo_co_ten_mau_so_0(tmp_path, monkeypatch):
     _gia_kho(monkeypatch, org_tk_le={})
     with pytest.raises(clg.LoiLo, match="CAU_HINH_4A.*mẫu số 0"):
