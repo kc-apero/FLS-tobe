@@ -1,0 +1,4518 @@
+{
+ "bam_kiem": "h:d810bc3415",
+ "gia_dinh": [
+  "Ngưỡng hỗ trợ 5 dòng HỌC (WO-443 §4 — GIẢ ĐỊNH orchestrator).",
+  "Tập THÊM (tháng ≥ 2026-01) chỉ ĐO, ⛔ dùng chọn rule (GIẢ ĐỊNH orchestrator).",
+  "Điều kiện rule = hội ≤ 3 đặc trưng KHÁC TÊN nhau (⇒ tối đa MỘT token/bigram mỗi rule) — để không nổ tổ hợp.",
+  "Phủ tham lam dừng khi rule tốt nhất thêm < 5 dòng HỌC mới.",
+  "Mặc định CDT1 `SHQ2` nhận theo PHẦN MÃ của ô (`SHQ2 | <tên>`); các mặc định khác so nguyên ô.",
+  "Dòng Final là mặc định R3.5 · rỗng · lỗi · `Input here` ⇒ LOẠI khỏi cả ba tập (không phải nhãn); số loại in ở bảng nền.",
+  "Tiền RA = dòng L1 có PS Có > 0 và PS Nợ rỗng/0; tiền VÀO ngược lại.",
+  "Khối `svc_start`/`svc_end`: nhãn = lệch tháng so với tháng bank + vị trí (đầu/giữa/cuối tháng) — ⛔ ngày tuyệt đối.",
+  "R3.4: 'ngày TT PM' = cột `Timestamp` của `PM_Unpivot` (PM ⛔ có cột ngày thanh toán riêng ở bố cục hiện tại).",
+  "R3.1 nhóm A/B: ‘PM chưa có Ref’ = mọi dòng PM mà mã chỉ tới đều có `Reference number` rỗng sau `canon_ref`; mã đầu phiếu `PMnnnnn` chỉ tới mọi dòng của phiếu."
+ ],
+ "ket_noi": {
+  "itl": 12722,
+  "itl_thua": 1,
+  "l1": 13153,
+  "l1_thua": 432,
+  "noi_duoc": 12721
+ },
+ "nguon_nhan": "anh_23_11",
+ "nguong": 5,
+ "phien": "KT1",
+ "r3_1": {
+  "nhom": {
+   "A": {
+    "GIU": 3,
+    "HOC": 8,
+    "THEM": 33
+   },
+   "B": {
+    "GIU": 22,
+    "HOC": 33,
+    "THEM": 64
+   },
+   "C": {
+    "GIU": 4,
+    "HOC": 4,
+    "THEM": 382
+   },
+   "D": {
+    "GIU": 34,
+    "HOC": 38,
+    "THEM": 103
+   }
+  },
+  "nhom_a_khop": {
+   "GIU": {
+    "A_tong": 3,
+    "cdt1_pm_khong_don_tri": 3,
+    "hd_co_so_sanh": 3,
+    "hd_khop": 2
+   },
+   "HOC": {
+    "A_tong": 8,
+    "cdt1_co_so_sanh": 8,
+    "cdt1_khop": 8,
+    "hd_co_so_sanh": 8,
+    "hd_khop": 8
+   },
+   "THEM": {
+    "A_tong": 33,
+    "cdt1_co_so_sanh": 20,
+    "cdt1_final_khong_hoc_duoc": 1,
+    "cdt1_khop": 16,
+    "cdt1_pm_khong_don_tri": 10,
+    "hd_co_so_sanh": 27,
+    "hd_final_khong_hoc_duoc": 2,
+    "hd_khop": 24,
+    "hd_pm_khong_don_tri": 2,
+    "khong_noi_itl": 2
+   }
+  }
+ },
+ "r3_2": {
+  "dieu_chuyen_noi_bo": {
+   "hd": {
+    "GIU": {
+     "hoc_duoc": 40,
+     "nhan_pho_bien": 33,
+     "so_nhan": 4
+    },
+    "HOC": {
+     "hoc_duoc": 155,
+     "nhan_pho_bien": 151,
+     "so_nhan": 3
+    },
+    "THEM": {
+     "hoc_duoc": 388,
+     "nhan_pho_bien": 357,
+     "so_nhan": 9
+    }
+   },
+   "n": {
+    "GIU": 40,
+    "HOC": 156,
+    "THEM": 398
+   },
+   "pay_type": {
+    "GIU": {
+     "hoc_duoc": 33,
+     "nhan_pho_bien": 33,
+     "so_nhan": 1
+    },
+    "HOC": {
+     "hoc_duoc": 94,
+     "nhan_pho_bien": 94,
+     "so_nhan": 1
+    },
+    "THEM": {
+     "hoc_duoc": 211,
+     "nhan_pho_bien": 211,
+     "so_nhan": 1
+    }
+   }
+  },
+  "doanh_thu_nen_tang": {
+   "hd": {
+    "GIU": {
+     "hoc_duoc": 52,
+     "nhan_pho_bien": 48,
+     "so_nhan": 3
+    },
+    "HOC": {
+     "hoc_duoc": 82,
+     "nhan_pho_bien": 77,
+     "so_nhan": 3
+    },
+    "THEM": {
+     "hoc_duoc": 352,
+     "nhan_pho_bien": 320,
+     "so_nhan": 8
+    }
+   },
+   "n": {
+    "GIU": 58,
+    "HOC": 92,
+    "THEM": 367
+   },
+   "pay_type": {
+    "GIU": {
+     "hoc_duoc": 58,
+     "nhan_pho_bien": 58,
+     "so_nhan": 1
+    },
+    "HOC": {
+     "hoc_duoc": 92,
+     "nhan_pho_bien": 92,
+     "so_nhan": 1
+    },
+    "THEM": {
+     "hoc_duoc": 364,
+     "nhan_pho_bien": 364,
+     "so_nhan": 1
+    }
+   }
+  },
+  "lai": {
+   "hd": {
+    "GIU": {
+     "hoc_duoc": 37,
+     "nhan_pho_bien": 21,
+     "so_nhan": 3
+    },
+    "HOC": {
+     "hoc_duoc": 115,
+     "nhan_pho_bien": 112,
+     "so_nhan": 4
+    },
+    "THEM": {
+     "hoc_duoc": 136,
+     "nhan_pho_bien": 128,
+     "so_nhan": 6
+    }
+   },
+   "n": {
+    "GIU": 38,
+    "HOC": 118,
+    "THEM": 141
+   },
+   "pay_type": {
+    "GIU": {
+     "hoc_duoc": 38,
+     "nhan_pho_bien": 38,
+     "so_nhan": 1
+    },
+    "HOC": {
+     "hoc_duoc": 118,
+     "nhan_pho_bien": 118,
+     "so_nhan": 1
+    },
+    "THEM": {
+     "hoc_duoc": 141,
+     "nhan_pho_bien": 141,
+     "so_nhan": 1
+    }
+   }
+  },
+  "phi_bank": {
+   "hd": {
+    "GIU": {
+     "hoc_duoc": 445,
+     "nhan_pho_bien": 211,
+     "so_nhan": 13
+    },
+    "HOC": {
+     "hoc_duoc": 469,
+     "nhan_pho_bien": 224,
+     "so_nhan": 12
+    },
+    "THEM": {
+     "hoc_duoc": 2505,
+     "nhan_pho_bien": 946,
+     "so_nhan": 24
+    }
+   },
+   "n": {
+    "GIU": 560,
+    "HOC": 1052,
+    "THEM": 3192
+   },
+   "pay_type": {
+    "GIU": {
+     "hoc_duoc": 3,
+     "nhan_pho_bien": 3,
+     "so_nhan": 1
+    },
+    "HOC": {
+     "hoc_duoc": 3,
+     "nhan_pho_bien": 3,
+     "so_nhan": 1
+    },
+    "THEM": {
+     "hoc_duoc": 7,
+     "nhan_pho_bien": 5,
+     "so_nhan": 2
+    }
+   }
+  },
+  "thu_tien": {
+   "hd": {
+    "GIU": {
+     "hoc_duoc": 6,
+     "nhan_pho_bien": 4,
+     "so_nhan": 3
+    },
+    "HOC": {
+     "hoc_duoc": 11,
+     "nhan_pho_bien": 8,
+     "so_nhan": 4
+    },
+    "THEM": {
+     "hoc_duoc": 54,
+     "nhan_pho_bien": 47,
+     "so_nhan": 4
+    }
+   },
+   "n": {
+    "GIU": 14,
+    "HOC": 19,
+    "THEM": 61
+   },
+   "pay_type": {
+    "GIU": {
+     "hoc_duoc": 14,
+     "nhan_pho_bien": 14,
+     "so_nhan": 1
+    },
+    "HOC": {
+     "hoc_duoc": 19,
+     "nhan_pho_bien": 19,
+     "so_nhan": 1
+    },
+    "THEM": {
+     "hoc_duoc": 61,
+     "nhan_pho_bien": 61,
+     "so_nhan": 1
+    }
+   }
+  }
+ },
+ "r3_4": {
+  "pm_chua_noi_bank": {
+   "0": {
+    "GIU": {
+     "0": 787,
+     "1": 4,
+     "co_nhan_cdt1": 3,
+     "co_nhan_hd": 4,
+     "khop_ca_hai": 1,
+     "khop_cdt1": 1,
+     "khop_hd": 3,
+     "nhieu": 2,
+     "so_dong": 793
+    },
+    "HOC": {
+     "0": 1687,
+     "1": 13,
+     "co_nhan_cdt1": 5,
+     "co_nhan_hd": 13,
+     "khop_ca_hai": 1,
+     "khop_cdt1": 2,
+     "khop_hd": 10,
+     "nhieu": 2,
+     "so_dong": 1702
+    },
+    "THEM": {
+     "0": 4591,
+     "1": 25,
+     "co_nhan_cdt1": 19,
+     "co_nhan_hd": 25,
+     "khop_ca_hai": 1,
+     "khop_cdt1": 2,
+     "khop_hd": 8,
+     "nhieu": 2,
+     "so_dong": 4618
+    }
+   },
+   "3": {
+    "GIU": {
+     "0": 774,
+     "1": 13,
+     "co_nhan_cdt1": 9,
+     "co_nhan_hd": 13,
+     "khop_ca_hai": 4,
+     "khop_cdt1": 7,
+     "khop_hd": 8,
+     "nhieu": 6,
+     "so_dong": 793
+    },
+    "HOC": {
+     "0": 1642,
+     "1": 49,
+     "co_nhan_cdt1": 18,
+     "co_nhan_hd": 45,
+     "khop_ca_hai": 11,
+     "khop_cdt1": 12,
+     "khop_hd": 41,
+     "nhieu": 11,
+     "so_dong": 1702
+    },
+    "THEM": {
+     "0": 4515,
+     "1": 86,
+     "co_nhan_cdt1": 67,
+     "co_nhan_hd": 73,
+     "khop_ca_hai": 3,
+     "khop_cdt1": 5,
+     "khop_hd": 29,
+     "nhieu": 17,
+     "so_dong": 4618
+    }
+   },
+   "7": {
+    "GIU": {
+     "0": 708,
+     "1": 68,
+     "co_nhan_cdt1": 41,
+     "co_nhan_hd": 65,
+     "khop_ca_hai": 18,
+     "khop_cdt1": 25,
+     "khop_hd": 43,
+     "nhieu": 17,
+     "so_dong": 793
+    },
+    "HOC": {
+     "0": 1609,
+     "1": 63,
+     "co_nhan_cdt1": 21,
+     "co_nhan_hd": 59,
+     "khop_ca_hai": 13,
+     "khop_cdt1": 14,
+     "khop_hd": 56,
+     "nhieu": 30,
+     "so_dong": 1702
+    },
+    "THEM": {
+     "0": 4436,
+     "1": 131,
+     "co_nhan_cdt1": 95,
+     "co_nhan_hd": 114,
+     "khop_ca_hai": 8,
+     "khop_cdt1": 14,
+     "khop_hd": 50,
+     "nhieu": 51,
+     "so_dong": 4618
+    }
+   }
+  },
+  "so_pm_chua_noi_bank": 779,
+  "so_pm_dung_duoc": 3908,
+  "tat_ca_pm": {
+   "0": {
+    "GIU": {
+     "0": 784,
+     "1": 6,
+     "co_nhan_cdt1": 5,
+     "co_nhan_hd": 6,
+     "khop_ca_hai": 1,
+     "khop_cdt1": 1,
+     "khop_hd": 3,
+     "nhieu": 3,
+     "so_dong": 793
+    },
+    "HOC": {
+     "0": 1679,
+     "1": 20,
+     "co_nhan_cdt1": 6,
+     "co_nhan_hd": 19,
+     "khop_ca_hai": 1,
+     "khop_cdt1": 2,
+     "khop_hd": 13,
+     "nhieu": 3,
+     "so_dong": 1702
+    },
+    "THEM": {
+     "0": 4577,
+     "1": 38,
+     "co_nhan_cdt1": 30,
+     "co_nhan_hd": 37,
+     "khop_ca_hai": 1,
+     "khop_cdt1": 2,
+     "khop_hd": 11,
+     "nhieu": 3,
+     "so_dong": 4618
+    }
+   },
+   "3": {
+    "GIU": {
+     "0": 751,
+     "1": 23,
+     "co_nhan_cdt1": 13,
+     "co_nhan_hd": 23,
+     "khop_ca_hai": 6,
+     "khop_cdt1": 9,
+     "khop_hd": 13,
+     "nhieu": 19,
+     "so_dong": 793
+    },
+    "HOC": {
+     "0": 1607,
+     "1": 73,
+     "co_nhan_cdt1": 29,
+     "co_nhan_hd": 70,
+     "khop_ca_hai": 19,
+     "khop_cdt1": 19,
+     "khop_hd": 61,
+     "nhieu": 22,
+     "so_dong": 1702
+    },
+    "THEM": {
+     "0": 4472,
+     "1": 120,
+     "co_nhan_cdt1": 93,
+     "co_nhan_hd": 105,
+     "khop_ca_hai": 4,
+     "khop_cdt1": 6,
+     "khop_hd": 37,
+     "nhieu": 26,
+     "so_dong": 4618
+    }
+   },
+   "7": {
+    "GIU": {
+     "0": 674,
+     "1": 81,
+     "co_nhan_cdt1": 46,
+     "co_nhan_hd": 78,
+     "khop_ca_hai": 20,
+     "khop_cdt1": 27,
+     "khop_hd": 48,
+     "nhieu": 38,
+     "so_dong": 793
+    },
+    "HOC": {
+     "0": 1562,
+     "1": 91,
+     "co_nhan_cdt1": 32,
+     "co_nhan_hd": 87,
+     "khop_ca_hai": 23,
+     "khop_cdt1": 23,
+     "khop_hd": 80,
+     "nhieu": 49,
+     "so_dong": 1702
+    },
+    "THEM": {
+     "0": 4370,
+     "1": 170,
+     "co_nhan_cdt1": 121,
+     "co_nhan_hd": 149,
+     "khop_ca_hai": 10,
+     "khop_cdt1": 16,
+     "khop_hd": 57,
+     "nhieu": 78,
+     "so_dong": 4618
+    }
+   }
+  }
+ },
+ "rule": [
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "LAI"
+    }
+   ],
+   "ho_tro_giu": 33,
+   "ho_tro_giu_tat_ca": 33,
+   "ho_tro_hoc": 112,
+   "ho_tro_them": 131,
+   "ho_tro_them_tat_ca": 133,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 21,
+   "khop_hoc": 112,
+   "khop_them": 1,
+   "ma": "KT1-hd-001",
+   "nhan": "ITE | Interest",
+   "nhan_bam": "h:c920e05ff3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:efa37dd1f3"
+    }
+   ],
+   "ho_tro_giu": 33,
+   "ho_tro_giu_tat_ca": 39,
+   "ho_tro_hoc": 94,
+   "ho_tro_them": 149,
+   "ho_tro_them_tat_ca": 172,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 31,
+   "khop_hoc": 94,
+   "khop_them": 130,
+   "ma": "KT1-hd-002",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:309fc1df08"
+    }
+   ],
+   "ho_tro_giu": 20,
+   "ho_tro_giu_tat_ca": 20,
+   "ho_tro_hoc": 86,
+   "ho_tro_them": 198,
+   "ho_tro_them_tat_ca": 204,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 20,
+   "khop_hoc": 86,
+   "khop_them": 193,
+   "ma": "KT1-hd-003",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d83a6bf7ea"
+    }
+   ],
+   "ho_tro_giu": 61,
+   "ho_tro_giu_tat_ca": 61,
+   "ho_tro_hoc": 73,
+   "ho_tro_them": 157,
+   "ho_tro_them_tat_ca": 157,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 61,
+   "khop_hoc": 73,
+   "khop_them": 153,
+   "ma": "KT1-hd-004",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:f79d6e6f0a"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:924dbc4885"
+    }
+   ],
+   "ho_tro_giu": 37,
+   "ho_tro_giu_tat_ca": 37,
+   "ho_tro_hoc": 67,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 26,
+   "khop_hoc": 67,
+   "khop_them": 0,
+   "ma": "KT1-hd-005",
+   "nhan": "PS | Profit Share",
+   "nhan_bam": "h:ad2303138e"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5768068405"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 57,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 57,
+   "khop_them": 0,
+   "ma": "KT1-hd-006",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:05d65b2ed5"
+    }
+   ],
+   "ho_tro_giu": 27,
+   "ho_tro_giu_tat_ca": 27,
+   "ho_tro_hoc": 52,
+   "ho_tro_them": 72,
+   "ho_tro_them_tat_ca": 72,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 27,
+   "khop_hoc": 52,
+   "khop_them": 71,
+   "ma": "KT1-hd-007",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "GOOGLE"
+    }
+   ],
+   "ho_tro_giu": 33,
+   "ho_tro_giu_tat_ca": 33,
+   "ho_tro_hoc": 50,
+   "ho_tro_them": 205,
+   "ho_tro_them_tat_ca": 205,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 31,
+   "khop_hoc": 50,
+   "khop_them": 200,
+   "ma": "KT1-hd-008",
+   "nhan": "GI | Gross Inflow",
+   "nhan_bam": "h:ba4f3ed043"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1f683fe256"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 48,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 1,
+   "khop_hoc": 48,
+   "khop_them": 0,
+   "ma": "KT1-hd-009",
+   "nhan": "LMN | Loan/Borrowing",
+   "nhan_bam": "h:4a970d4806"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_TRIEU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:9641d64d7b"
+    }
+   ],
+   "ho_tro_giu": 21,
+   "ho_tro_giu_tat_ca": 21,
+   "ho_tro_hoc": 94,
+   "ho_tro_them": 194,
+   "ho_tro_them_tat_ca": 195,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 20,
+   "khop_hoc": 94,
+   "khop_them": 194,
+   "ma": "KT1-hd-010",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:8f0db7a923"
+    }
+   ],
+   "ho_tro_giu": 33,
+   "ho_tro_giu_tat_ca": 33,
+   "ho_tro_hoc": 40,
+   "ho_tro_them": 108,
+   "ho_tro_them_tat_ca": 108,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 31,
+   "khop_hoc": 40,
+   "khop_them": 82,
+   "ma": "KT1-hd-011",
+   "nhan": "SC | Server Cost",
+   "nhan_bam": "h:542b9833c1"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5e45e4059d"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 36,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 3,
+   "khop_hoc": 36,
+   "khop_them": 0,
+   "ma": "KT1-hd-012",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a6097c1d07"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "FEE"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 34,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 34,
+   "khop_them": 0,
+   "ma": "KT1-hd-013",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:252b09dfb3"
+    }
+   ],
+   "ho_tro_giu": 23,
+   "ho_tro_giu_tat_ca": 23,
+   "ho_tro_hoc": 27,
+   "ho_tro_them": 30,
+   "ho_tro_them_tat_ca": 31,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 23,
+   "khop_hoc": 27,
+   "khop_them": 30,
+   "ma": "KT1-hd-014",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:f79d6e6f0a"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5f03eee49f"
+    }
+   ],
+   "ho_tro_giu": 16,
+   "ho_tro_giu_tat_ca": 16,
+   "ho_tro_hoc": 45,
+   "ho_tro_them": 13,
+   "ho_tro_them_tat_ca": 13,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 16,
+   "khop_hoc": 45,
+   "khop_them": 3,
+   "ma": "KT1-hd-015",
+   "nhan": "GI | Gross Inflow",
+   "nhan_bam": "h:ba4f3ed043"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:f619a5d8fb"
+    }
+   ],
+   "ho_tro_giu": 5,
+   "ho_tro_giu_tat_ca": 5,
+   "ho_tro_hoc": 25,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 5,
+   "khop_hoc": 25,
+   "khop_them": 0,
+   "ma": "KT1-hd-016",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:282e40909f"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:c65ca64554"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 24,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 24,
+   "khop_them": 0,
+   "ma": "KT1-hd-017",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:40eb701880"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    }
+   ],
+   "ho_tro_giu": 19,
+   "ho_tro_giu_tat_ca": 19,
+   "ho_tro_hoc": 55,
+   "ho_tro_them": 35,
+   "ho_tro_them_tat_ca": 35,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 17,
+   "khop_hoc": 55,
+   "khop_them": 31,
+   "ma": "KT1-hd-018",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:40eb701880"
+    },
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d632b48a9c"
+    }
+   ],
+   "ho_tro_giu": 5,
+   "ho_tro_giu_tat_ca": 5,
+   "ho_tro_hoc": 23,
+   "ho_tro_them": 13,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 5,
+   "khop_hoc": 23,
+   "khop_them": 12,
+   "ma": "KT1-hd-019",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4ad8e8c5bd"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 22,
+   "ho_tro_them": 92,
+   "ho_tro_them_tat_ca": 97,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 1,
+   "khop_hoc": 22,
+   "khop_them": 84,
+   "ma": "KT1-hd-020",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:29ca77fc91"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4a88fa6789"
+    }
+   ],
+   "ho_tro_giu": 6,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 19,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 19,
+   "khop_them": 0,
+   "ma": "KT1-hd-021",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "APPLE SEARCH"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 1,
+   "ho_tro_hoc": 18,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 1,
+   "khop_hoc": 18,
+   "khop_them": 0,
+   "ma": "KT1-hd-022",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:49e11a4de8"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5f03eee49f"
+    }
+   ],
+   "ho_tro_giu": 11,
+   "ho_tro_giu_tat_ca": 11,
+   "ho_tro_hoc": 17,
+   "ho_tro_them": 33,
+   "ho_tro_them_tat_ca": 33,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 11,
+   "khop_hoc": 17,
+   "khop_them": 33,
+   "ma": "KT1-hd-023",
+   "nhan": "GI | Gross Inflow",
+   "nhan_bam": "h:ba4f3ed043"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4291d9c3ef"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 16,
+   "ho_tro_them": 14,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 2,
+   "khop_hoc": 16,
+   "khop_them": 14,
+   "ma": "KT1-hd-024",
+   "nhan": "SC | Server Cost",
+   "nhan_bam": "h:542b9833c1"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a77c63d445"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4a88fa6789"
+    }
+   ],
+   "ho_tro_giu": 12,
+   "ho_tro_giu_tat_ca": 12,
+   "ho_tro_hoc": 16,
+   "ho_tro_them": 71,
+   "ho_tro_them_tat_ca": 71,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 10,
+   "khop_hoc": 16,
+   "khop_them": 48,
+   "ma": "KT1-hd-025",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1f683fe256"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 16,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 16,
+   "khop_them": 0,
+   "ma": "KT1-hd-026",
+   "nhan": "LMN | Loan/Borrowing",
+   "nhan_bam": "h:4a970d4806"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:44eb3c2a68"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 15,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 15,
+   "khop_them": 0,
+   "ma": "KT1-hd-027",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1fef4004f7"
+    }
+   ],
+   "ho_tro_giu": 38,
+   "ho_tro_giu_tat_ca": 38,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 309,
+   "ho_tro_them_tat_ca": 311,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 26,
+   "khop_hoc": 11,
+   "khop_them": 307,
+   "ma": "KT1-hd-028",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:7b9ce5f882"
+    }
+   ],
+   "ho_tro_giu": 9,
+   "ho_tro_giu_tat_ca": 10,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 57,
+   "ho_tro_them_tat_ca": 58,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 9,
+   "khop_hoc": 11,
+   "khop_them": 55,
+   "ma": "KT1-hd-029",
+   "nhan": "BON | Bonus",
+   "nhan_bam": "h:a0efdc0161"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:74a07fd827"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 14,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 1,
+   "khop_hoc": 11,
+   "khop_them": 1,
+   "ma": "KT1-hd-030",
+   "nhan": "LMN | Loan/Borrowing",
+   "nhan_bam": "h:4a970d4806"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:305a48e06d"
+    }
+   ],
+   "ho_tro_giu": 43,
+   "ho_tro_giu_tat_ca": 43,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 359,
+   "ho_tro_them_tat_ca": 360,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 38,
+   "khop_hoc": 10,
+   "khop_them": 315,
+   "ma": "KT1-hd-031",
+   "nhan": "SC | Server Cost",
+   "nhan_bam": "h:542b9833c1"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1f683fe256"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 36,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 36,
+   "khop_them": 0,
+   "ma": "KT1-hd-032",
+   "nhan": "LMN | Loan/Borrowing",
+   "nhan_bam": "h:4a970d4806"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:29ba23ef36"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 20,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 1,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 2,
+   "khop_hoc": 20,
+   "khop_them": 0,
+   "ma": "KT1-hd-033",
+   "nhan": "LMN | Loan/Borrowing",
+   "nhan_bam": "h:4a970d4806"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2051fbebf4"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 2,
+   "ho_tro_them_tat_ca": 2,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 9,
+   "khop_them": 2,
+   "ma": "KT1-hd-034",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2562effae5"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 14,
+   "ho_tro_them": 9,
+   "ho_tro_them_tat_ca": 9,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 14,
+   "khop_them": 9,
+   "ma": "KT1-hd-035",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:21c6e840d0"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 6,
+   "ho_tro_them_tat_ca": 6,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 1,
+   "khop_hoc": 9,
+   "khop_them": 0,
+   "ma": "KT1-hd-036",
+   "nhan": "LMN | Loan/Borrowing",
+   "nhan_bam": "h:4a970d4806"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_TRIEU"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:56dc0339d7"
+    }
+   ],
+   "ho_tro_giu": 5,
+   "ho_tro_giu_tat_ca": 5,
+   "ho_tro_hoc": 21,
+   "ho_tro_them": 34,
+   "ho_tro_them_tat_ca": 35,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 1,
+   "khop_hoc": 21,
+   "khop_them": 17,
+   "ma": "KT1-hd-037",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:236b642e56"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 25,
+   "ho_tro_them_tat_ca": 25,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 4,
+   "khop_hoc": 8,
+   "khop_them": 25,
+   "ma": "KT1-hd-038",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:9ae85a6dcf"
+    }
+   ],
+   "ho_tro_giu": 6,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 15,
+   "ho_tro_them_tat_ca": 15,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 6,
+   "khop_hoc": 8,
+   "khop_them": 15,
+   "ma": "KT1-hd-039",
+   "nhan": "HCC | HR Culture Activities Cost",
+   "nhan_bam": "h:a30f7da330"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "VND"
+    },
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:42d0066f2a"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 9,
+   "ho_tro_them_tat_ca": 11,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 6,
+   "ma": "KT1-hd-040",
+   "nhan": "HCC | HR Culture Activities Cost",
+   "nhan_bam": "h:a30f7da330"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:15839bce5d"
+    }
+   ],
+   "ho_tro_giu": 7,
+   "ho_tro_giu_tat_ca": 7,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 8,
+   "ho_tro_them_tat_ca": 8,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 7,
+   "khop_hoc": 7,
+   "khop_them": 8,
+   "ma": "KT1-hd-041",
+   "nhan": "SC | Server Cost",
+   "nhan_bam": "h:542b9833c1"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2371c192cb"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-hd-042",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:37bb603a1b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-hd-043",
+   "nhan": "COM | COM Total",
+   "nhan_bam": "h:13f18187fb"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:dc6d95c0ec"
+    }
+   ],
+   "ho_tro_giu": 7,
+   "ho_tro_giu_tat_ca": 7,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 11,
+   "ho_tro_them_tat_ca": 11,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 7,
+   "khop_hoc": 7,
+   "khop_them": 11,
+   "ma": "KT1-hd-044",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:f417cafc90"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 11,
+   "khop_them": 0,
+   "ma": "KT1-hd-045",
+   "nhan": "GI | Gross Inflow",
+   "nhan_bam": "h:ba4f3ed043"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:b488c11a70"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 2,
+   "khop_hoc": 6,
+   "khop_them": 3,
+   "ma": "KT1-hd-046",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:f0cb00d723"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 4,
+   "khop_hoc": 6,
+   "khop_them": 3,
+   "ma": "KT1-hd-047",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "META"
+    }
+   ],
+   "ho_tro_giu": 6,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 29,
+   "ho_tro_them_tat_ca": 29,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 6,
+   "khop_hoc": 6,
+   "khop_them": 29,
+   "ma": "KT1-hd-048",
+   "nhan": "GI | Gross Inflow",
+   "nhan_bam": "h:ba4f3ed043"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:172f859f8c"
+    }
+   ],
+   "ho_tro_giu": 10,
+   "ho_tro_giu_tat_ca": 10,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 26,
+   "ho_tro_them_tat_ca": 26,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 10,
+   "khop_hoc": 5,
+   "khop_them": 25,
+   "ma": "KT1-hd-049",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1e74bbc83b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-hd-050",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:3a29a62de1"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 14,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "hd",
+   "khop_giu": 3,
+   "khop_hoc": 5,
+   "khop_them": 14,
+   "ma": "KT1-hd-051",
+   "nhan": "LC | License Cost",
+   "nhan_bam": "h:780559aeac"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2ff3aadfe2"
+    }
+   ],
+   "ho_tro_giu": 6,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 7,
+   "ho_tro_them_tat_ca": 7,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 2,
+   "khop_hoc": 6,
+   "khop_them": 7,
+   "ma": "KT1-hd-052",
+   "nhan": "NB | Lưu chuyển nội bộ",
+   "nhan_bam": "h:6675b7bcc4"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:48f4d7f0d6"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-hd-053",
+   "nhan": "BUT | Travel Cost",
+   "nhan_bam": "h:fa2afda0f1"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:b23e8f283e"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 31,
+   "ho_tro_them_tat_ca": 35,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 2,
+   "khop_hoc": 5,
+   "khop_them": 26,
+   "ma": "KT1-hd-054",
+   "nhan": "BUT | Travel Cost",
+   "nhan_bam": "h:fa2afda0f1"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:b814f60ba7"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 1,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-hd-055",
+   "nhan": "OMC | Online Marketing Cost",
+   "nhan_bam": "h:6b77bec58b"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:8c4555a247"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:7b1bf4e4dc"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 1,
+   "ma": "KT1-hd-056",
+   "nhan": "BON | Bonus",
+   "nhan_bam": "h:a0efdc0161"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a6097c1d07"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "LUONG"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-hd-057",
+   "nhan": "GAH | GA HR Cost",
+   "nhan_bam": "h:ca87d6f29c"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a77c63d445"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    }
+   ],
+   "ho_tro_giu": 7,
+   "ho_tro_giu_tat_ca": 33,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 111,
+   "ho_tro_them_tat_ca": 183,
+   "ket": "TRUOT",
+   "khoi": "hd",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 3,
+   "ma": "KT1-hd-058",
+   "nhan": "CXB | Biz Development",
+   "nhan_bam": "h:a1d8b31566"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    }
+   ],
+   "ho_tro_giu": 213,
+   "ho_tro_giu_tat_ca": 213,
+   "ho_tro_hoc": 593,
+   "ho_tro_them": 1240,
+   "ho_tro_them_tat_ca": 1250,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "pay_type",
+   "khop_giu": 213,
+   "khop_hoc": 593,
+   "khop_them": 1240,
+   "ma": "KT1-pay_type-001",
+   "nhan": "Thu tiền",
+   "nhan_bam": "h:58c31aadb8"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 793,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 10,
+   "ho_tro_them_tat_ca": 4618,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "pay_type",
+   "khop_giu": 4,
+   "khop_hoc": 6,
+   "khop_them": 3,
+   "ma": "KT1-pay_type-002",
+   "nhan": "Tạm ứng bình thường (Advance)",
+   "nhan_bam": "h:d874ead430"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d83a6bf7ea"
+    }
+   ],
+   "ho_tro_giu": 31,
+   "ho_tro_giu_tat_ca": 61,
+   "ho_tro_hoc": 56,
+   "ho_tro_them": 141,
+   "ho_tro_them_tat_ca": 157,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 25,
+   "khop_hoc": 56,
+   "khop_them": 137,
+   "ma": "KT1-cdt1-001",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:05d65b2ed5"
+    }
+   ],
+   "ho_tro_giu": 11,
+   "ho_tro_giu_tat_ca": 27,
+   "ho_tro_hoc": 52,
+   "ho_tro_them": 46,
+   "ho_tro_them_tat_ca": 72,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 10,
+   "khop_hoc": 52,
+   "khop_them": 42,
+   "ma": "KT1-cdt1-002",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "CHARGE GOOGLE"
+    }
+   ],
+   "ho_tro_giu": 21,
+   "ho_tro_giu_tat_ca": 37,
+   "ho_tro_hoc": 40,
+   "ho_tro_them": 87,
+   "ho_tro_them_tat_ca": 125,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 18,
+   "khop_hoc": 40,
+   "khop_them": 85,
+   "ma": "KT1-cdt1-003",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5e45e4059d"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 36,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "cdt1",
+   "khop_giu": 3,
+   "khop_hoc": 36,
+   "khop_them": 0,
+   "ma": "KT1-cdt1-004",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2214d8cf48"
+    }
+   ],
+   "ho_tro_giu": 17,
+   "ho_tro_giu_tat_ca": 30,
+   "ho_tro_hoc": 29,
+   "ho_tro_them": 55,
+   "ho_tro_them_tat_ca": 55,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 12,
+   "khop_hoc": 29,
+   "khop_them": 53,
+   "ma": "KT1-cdt1-005",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "VND"
+    },
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    }
+   ],
+   "ho_tro_giu": 20,
+   "ho_tro_giu_tat_ca": 47,
+   "ho_tro_hoc": 27,
+   "ho_tro_them": 203,
+   "ho_tro_them_tat_ca": 406,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 10,
+   "khop_hoc": 27,
+   "khop_them": 50,
+   "ma": "KT1-cdt1-006",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:f79d6e6f0a"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    }
+   ],
+   "ho_tro_giu": 30,
+   "ho_tro_giu_tat_ca": 35,
+   "ho_tro_hoc": 26,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 2,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "cdt1",
+   "khop_giu": 30,
+   "khop_hoc": 26,
+   "khop_them": 0,
+   "ma": "KT1-cdt1-007",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:64b8b68849"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 17,
+   "ho_tro_hoc": 25,
+   "ho_tro_them": 63,
+   "ho_tro_them_tat_ca": 94,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 1,
+   "khop_hoc": 25,
+   "khop_them": 63,
+   "ma": "KT1-cdt1-008",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:40eb701880"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d632b48a9c"
+    }
+   ],
+   "ho_tro_giu": 5,
+   "ho_tro_giu_tat_ca": 8,
+   "ho_tro_hoc": 23,
+   "ho_tro_them": 26,
+   "ho_tro_them_tat_ca": 32,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 2,
+   "khop_hoc": 23,
+   "khop_them": 16,
+   "ma": "KT1-cdt1-009",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "APPLE"
+    }
+   ],
+   "ho_tro_giu": 7,
+   "ho_tro_giu_tat_ca": 15,
+   "ho_tro_hoc": 23,
+   "ho_tro_them": 41,
+   "ho_tro_them_tat_ca": 60,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 3,
+   "khop_hoc": 23,
+   "khop_them": 6,
+   "ma": "KT1-cdt1-010",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a77c63d445"
+    }
+   ],
+   "ho_tro_giu": 52,
+   "ho_tro_giu_tat_ca": 113,
+   "ho_tro_hoc": 15,
+   "ho_tro_them": 672,
+   "ho_tro_them_tat_ca": 778,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 17,
+   "khop_hoc": 15,
+   "khop_them": 125,
+   "ma": "KT1-cdt1-011",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:252b09dfb3"
+    }
+   ],
+   "ho_tro_giu": 13,
+   "ho_tro_giu_tat_ca": 23,
+   "ho_tro_hoc": 27,
+   "ho_tro_them": 19,
+   "ho_tro_them_tat_ca": 31,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 11,
+   "khop_hoc": 27,
+   "khop_them": 18,
+   "ma": "KT1-cdt1-012",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:57a56adfc7"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 14,
+   "ho_tro_them": 6,
+   "ho_tro_them_tat_ca": 29,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 1,
+   "khop_hoc": 14,
+   "khop_them": 0,
+   "ma": "KT1-cdt1-013",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4291d9c3ef"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 11,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "cdt1",
+   "khop_giu": 2,
+   "khop_hoc": 10,
+   "khop_them": 11,
+   "ma": "KT1-cdt1-014",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:32ace9a114"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:016cbf99f1"
+    }
+   ],
+   "ho_tro_giu": 5,
+   "ho_tro_giu_tat_ca": 8,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 48,
+   "ho_tro_them_tat_ca": 54,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 4,
+   "khop_hoc": 10,
+   "khop_them": 44,
+   "ma": "KT1-cdt1-015",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2051fbebf4"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 2,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "cdt1",
+   "khop_giu": 0,
+   "khop_hoc": 9,
+   "khop_them": 1,
+   "ma": "KT1-cdt1-016",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:282e40909f"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:3cc4b6a942"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "cdt1",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-cdt1-017",
+   "nhan": "CVL | VisionLab",
+   "nhan_bam": "h:3d098d35e5"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "TIKTOK"
+    }
+   ],
+   "ho_tro_giu": 9,
+   "ho_tro_giu_tat_ca": 11,
+   "ho_tro_hoc": 14,
+   "ho_tro_them": 35,
+   "ho_tro_them_tat_ca": 43,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 5,
+   "khop_hoc": 14,
+   "khop_them": 18,
+   "ma": "KT1-cdt1-018",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:15839bce5d"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 7,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 6,
+   "ho_tro_them_tat_ca": 8,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 3,
+   "khop_hoc": 7,
+   "khop_them": 6,
+   "ma": "KT1-cdt1-019",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "UNITY"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 12,
+   "ho_tro_them": 6,
+   "ho_tro_them_tat_ca": 6,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 2,
+   "khop_hoc": 12,
+   "khop_them": 5,
+   "ma": "KT1-cdt1-020",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:f0cb00d723"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-cdt1-021",
+   "nhan": "COR | Terasofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:2214d8cf48"
+    }
+   ],
+   "ho_tro_giu": 18,
+   "ho_tro_giu_tat_ca": 34,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 44,
+   "ho_tro_them_tat_ca": 74,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 17,
+   "khop_hoc": 9,
+   "khop_them": 41,
+   "ma": "KT1-cdt1-022",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:016cbf99f1"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 36,
+   "ho_tro_them_tat_ca": 39,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "cdt1",
+   "khop_giu": 1,
+   "khop_hoc": 6,
+   "khop_them": 30,
+   "ma": "KT1-cdt1-023",
+   "nhan": "SHQ1 | Headquarters1",
+   "nhan_bam": "h:37309a29ef"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1e74bbc83b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "cdt1",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-cdt1-024",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "LE"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    }
+   ],
+   "ho_tro_giu": 5,
+   "ho_tro_giu_tat_ca": 23,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 93,
+   "ho_tro_them_tat_ca": 152,
+   "ket": "TRUOT",
+   "khoi": "cdt1",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 10,
+   "ma": "KT1-cdt1-025",
+   "nhan": "COR | TeraSofts",
+   "nhan_bam": "h:a9ee2dcd15"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a6097c1d07"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:72f589e93d"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 336,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 336,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-001",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:37d93ff52a"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 16,
+   "ho_tro_them": 10,
+   "ho_tro_them_tat_ca": 10,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 16,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-002",
+   "nhan": "T+5148:GK",
+   "nhan_bam": "h:96fa80f30d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:002c853a3e"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 13,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 13,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-003",
+   "nhan": "T+5149:GK",
+   "nhan_bam": "h:dcb6896015"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:b30e0bb672"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 12,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 12,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-004",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:375b73e031"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 11,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-005",
+   "nhan": "T+5148:GK",
+   "nhan_bam": "h:96fa80f30d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:beea0748f4"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 10,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-006",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI PHI"
+    }
+   ],
+   "ho_tro_giu": 10,
+   "ho_tro_giu_tat_ca": 10,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 4,
+   "ho_tro_them_tat_ca": 4,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-007",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:df031e6397"
+    }
+   ],
+   "ho_tro_giu": 26,
+   "ho_tro_giu_tat_ca": 26,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-008",
+   "nhan": "T+5146:GK",
+   "nhan_bam": "h:8ad1257487"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:f79d6e6f0a"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5e45e4059d"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-009",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "CHUYEN"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 9,
+   "ho_tro_them_tat_ca": 9,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-010",
+   "nhan": "T+5149:GK",
+   "nhan_bam": "h:dcb6896015"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:37bb603a1b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-011",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:66ba9d1824"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 14,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-012",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:89a3d4584b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-013",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d2cc4e9316"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 56,
+   "ho_tro_them_tat_ca": 56,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-014",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "VND"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:730d95e1ac"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-015",
+   "nhan": "T+5152:GK",
+   "nhan_bam": "h:06cc588e84"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:a82f4f7758"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 1,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 12,
+   "ho_tro_them_tat_ca": 12,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-016",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d199f61212"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 10,
+   "ho_tro_them_tat_ca": 10,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-017",
+   "nhan": "T+5145:GK",
+   "nhan_bam": "h:235151ef38"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:b30e0bb672"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI CHUYEN"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-018",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_TRIEU"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:b5ebe82dcd"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 1,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-019",
+   "nhan": "T+5148:GK",
+   "nhan_bam": "h:96fa80f30d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1f2253a668"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-020",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:20b49a04a7"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 2,
+   "ho_tro_them_tat_ca": 2,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-021",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:2cb90b93c2"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:7b9ce5f882"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-022",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "NGOAI TE"
+    }
+   ],
+   "ho_tro_giu": 15,
+   "ho_tro_giu_tat_ca": 15,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 80,
+   "ho_tro_them_tat_ca": 80,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-023",
+   "nhan": "T+5145:GK",
+   "nhan_bam": "h:235151ef38"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4c82eb4bb2"
+    }
+   ],
+   "ho_tro_giu": 7,
+   "ho_tro_giu_tat_ca": 7,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 8,
+   "ho_tro_them_tat_ca": 8,
+   "ket": "TRUOT",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-024",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:40eb701880"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 1,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-025",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a6097c1d07"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:72f589e93d"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_start",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_start-026",
+   "nhan": "T+5151:GK",
+   "nhan_bam": "h:4129bb7d79"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a6097c1d07"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:72f589e93d"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 336,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 336,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-001",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:37d93ff52a"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 4,
+   "ho_tro_hoc": 16,
+   "ho_tro_them": 10,
+   "ho_tro_them_tat_ca": 10,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 16,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-002",
+   "nhan": "T+5148:GK",
+   "nhan_bam": "h:96fa80f30d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:002c853a3e"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 13,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 13,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-003",
+   "nhan": "T+5149:GK",
+   "nhan_bam": "h:dcb6896015"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:b30e0bb672"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 12,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 12,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-004",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:375b73e031"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 11,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-005",
+   "nhan": "T+5148:GK",
+   "nhan_bam": "h:96fa80f30d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:beea0748f4"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 10,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-006",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI PHI"
+    }
+   ],
+   "ho_tro_giu": 10,
+   "ho_tro_giu_tat_ca": 10,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 4,
+   "ho_tro_them_tat_ca": 4,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-007",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:df031e6397"
+    }
+   ],
+   "ho_tro_giu": 26,
+   "ho_tro_giu_tat_ca": 26,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 3,
+   "ho_tro_them_tat_ca": 3,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-008",
+   "nhan": "T+5146:GK",
+   "nhan_bam": "h:8ad1257487"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:f79d6e6f0a"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5e45e4059d"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-009",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "CHUYEN"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 9,
+   "ho_tro_them_tat_ca": 9,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-010",
+   "nhan": "T+5149:GK",
+   "nhan_bam": "h:dcb6896015"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:37bb603a1b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-011",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:66ba9d1824"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 14,
+   "ho_tro_them_tat_ca": 14,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-012",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:89a3d4584b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-013",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "VND"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:730d95e1ac"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-014",
+   "nhan": "T+5152:GK",
+   "nhan_bam": "h:06cc588e84"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:a82f4f7758"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 1,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 12,
+   "ho_tro_them_tat_ca": 12,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-015",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d199f61212"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 10,
+   "ho_tro_them_tat_ca": 10,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-016",
+   "nhan": "T+5145:GK",
+   "nhan_bam": "h:235151ef38"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:b30e0bb672"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI CHUYEN"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-017",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_TRIEU"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:b5ebe82dcd"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 1,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-018",
+   "nhan": "T+5148:GK",
+   "nhan_bam": "h:96fa80f30d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1f2253a668"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-019",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:20b49a04a7"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 2,
+   "ho_tro_them_tat_ca": 2,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-020",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:2cb90b93c2"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:7b9ce5f882"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-021",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:42c384f818"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:543ac9e538"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 4,
+   "ho_tro_them_tat_ca": 4,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-022",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "TRON_NGHIN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "NGOAI TE"
+    }
+   ],
+   "ho_tro_giu": 15,
+   "ho_tro_giu_tat_ca": 15,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 80,
+   "ho_tro_them_tat_ca": 80,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-023",
+   "nhan": "T+5145:GK",
+   "nhan_bam": "h:235151ef38"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:4c82eb4bb2"
+    }
+   ],
+   "ho_tro_giu": 7,
+   "ho_tro_giu_tat_ca": 7,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 8,
+   "ho_tro_them_tat_ca": 8,
+   "ket": "TRUOT",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-024",
+   "nhan": "T+5147:GK",
+   "nhan_bam": "h:94d4ebe2c3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:40eb701880"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 1,
+   "ho_tro_them_tat_ca": 1,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-025",
+   "nhan": "T+5150:GK",
+   "nhan_bam": "h:ed5cc733e0"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:8c4555a247"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:7b1bf4e4dc"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 2,
+   "ho_tro_them_tat_ca": 2,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-026",
+   "nhan": "T+5153:GK",
+   "nhan_bam": "h:bb17262fde"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:a6097c1d07"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "GIUA"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:72f589e93d"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "svc_end",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-svc_end-027",
+   "nhan": "T+5151:GK",
+   "nhan_bam": "h:4129bb7d79"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:b30e0bb672"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:05d65b2ed5"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 25,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 25,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-001",
+   "nhan": "VD68",
+   "nhan_bam": "h:cc220d44f7"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:c479de25e4"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 15,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 15,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-002",
+   "nhan": "VD117",
+   "nhan_bam": "h:a175d8f569"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "VND"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:881a55b06e"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 11,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-003",
+   "nhan": "VD70",
+   "nhan_bam": "h:7e6b7cbdb8"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:375b73e031"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 10,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-004",
+   "nhan": "VD543",
+   "nhan_bam": "h:de22c8c23c"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "NO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "APPLE"
+    }
+   ],
+   "ho_tro_giu": 10,
+   "ho_tro_giu_tat_ca": 10,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 57,
+   "ho_tro_them_tat_ca": 58,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "id_payee",
+   "khop_giu": 10,
+   "khop_hoc": 10,
+   "khop_them": 51,
+   "ma": "KT1-id_payee-005",
+   "nhan": "VD428",
+   "nhan_bam": "h:319d305dc3"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:46ea7f9217"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 9,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-006",
+   "nhan": "VD66",
+   "nhan_bam": "h:880dee2e0d"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:01ceeb45e1"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 5,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 15,
+   "ho_tro_them_tat_ca": 15,
+   "ket": "TRUOT",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 8,
+   "khop_them": 7,
+   "ma": "KT1-id_payee-007",
+   "nhan": "VD654",
+   "nhan_bam": "h:da853c1f84"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:054d662ac7"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-008",
+   "nhan": "VD424",
+   "nhan_bam": "h:21a8ac9eb6"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:71e9e4b60b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 6,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 6,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-009",
+   "nhan": "VD123",
+   "nhan_bam": "h:46c446a005"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1e74bbc83b"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 0,
+   "ma": "KT1-id_payee-010",
+   "nhan": "VD99",
+   "nhan_bam": "h:14b07ae5ec"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:6aa3aca125"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 1,
+   "ho_tro_hoc": 5,
+   "ho_tro_them": 5,
+   "ho_tro_them_tat_ca": 7,
+   "ket": "TRUOT",
+   "khoi": "id_payee",
+   "khop_giu": 0,
+   "khop_hoc": 5,
+   "khop_them": 1,
+   "ma": "KT1-id_payee-011",
+   "nhan": "VD55",
+   "nhan_bam": "h:0b3bdcb7eb"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:282e40909f"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 581,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 581,
+   "khop_them": 0,
+   "ma": "KT1-invoice-001",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "PHI"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 65,
+   "ho_tro_hoc": 463,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 635,
+   "ket": "TRUOT",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 463,
+   "khop_them": 0,
+   "ma": "KT1-invoice-002",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:5cbe0f9f9f"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 44,
+   "ho_tro_hoc": 42,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 299,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 42,
+   "khop_them": 0,
+   "ma": "KT1-invoice-003",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:45718a7b3d"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 16,
+   "ho_tro_hoc": 40,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 71,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 2,
+   "khop_hoc": 40,
+   "khop_them": 0,
+   "ma": "KT1-invoice-004",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "VND"
+    },
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 120,
+   "ho_tro_hoc": 572,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 953,
+   "ket": "TRUOT",
+   "khoi": "invoice",
+   "khop_giu": 1,
+   "khop_hoc": 572,
+   "khop_them": 0,
+   "ma": "KT1-invoice-005",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "DAU"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:89f907afc3"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 21,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 21,
+   "khop_them": 0,
+   "ma": "KT1-invoice-006",
+   "nhan": "h:b9a66855d7",
+   "nhan_bam": "h:b9a66855d7"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:6f2168d4c2"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 199,
+   "ho_tro_hoc": 49,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 983,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 4,
+   "khop_hoc": 49,
+   "khop_them": 0,
+   "ma": "KT1-invoice-007",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:3552cc4b66"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 3,
+   "ho_tro_hoc": 13,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 24,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 1,
+   "khop_hoc": 13,
+   "khop_them": 0,
+   "ma": "KT1-invoice-008",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:42c384f818"
+    },
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 7,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 10,
+   "khop_them": 0,
+   "ma": "KT1-invoice-009",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:1edf6cdfe3"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 8,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 54,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 1,
+   "khop_hoc": 10,
+   "khop_them": 0,
+   "ma": "KT1-invoice-010",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:7cdcb84637"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 85,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 11,
+   "khop_them": 0,
+   "ma": "KT1-invoice-011",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tien_te",
+     "gia_tri": "HKD"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 1,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 17,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 9,
+   "khop_them": 0,
+   "ma": "KT1-invoice-012",
+   "nhan": "h:b9a66855d7",
+   "nhan_bam": "h:b9a66855d7"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "dang_so",
+     "gia_tri": "NGUYEN"
+    },
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:1f683fe256"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 2,
+   "ho_tro_hoc": 15,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 15,
+   "khop_them": 0,
+   "ma": "KT1-invoice-013",
+   "nhan": "h:b9a66855d7",
+   "nhan_bam": "h:b9a66855d7"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:7a6863b50c"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 6,
+   "ho_tro_hoc": 11,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 63,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 1,
+   "khop_hoc": 11,
+   "khop_them": 0,
+   "ma": "KT1-invoice-014",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "INTEREST"
+    }
+   ],
+   "ho_tro_giu": 1,
+   "ho_tro_giu_tat_ca": 9,
+   "ho_tro_hoc": 8,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 11,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 1,
+   "khop_hoc": 8,
+   "khop_them": 0,
+   "ma": "KT1-invoice-015",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:09149f137e"
+    }
+   ],
+   "ho_tro_giu": 4,
+   "ho_tro_giu_tat_ca": 39,
+   "ho_tro_hoc": 9,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 177,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 4,
+   "khop_hoc": 9,
+   "khop_them": 0,
+   "ma": "KT1-invoice-016",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:f79d6e6f0a"
+    },
+    {
+     "dac_trung": "ngay_trong_thang",
+     "gia_tri": "CUOI"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 22,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 27,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-invoice-017",
+   "nhan": "h:b9a66855d7",
+   "nhan_bam": "h:b9a66855d7"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "tk",
+     "gia_tri": "h:79882b5fac"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 0,
+   "ho_tro_hoc": 7,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 0,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 7,
+   "khop_them": 0,
+   "ma": "KT1-invoice-018",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:202f1c9530"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 32,
+   "ho_tro_hoc": 10,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 161,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 10,
+   "khop_them": 0,
+   "ma": "KT1-invoice-019",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "NGOAI"
+    }
+   ],
+   "ho_tro_giu": 2,
+   "ho_tro_giu_tat_ca": 15,
+   "ho_tro_hoc": 12,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 187,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 2,
+   "khop_hoc": 12,
+   "khop_them": 0,
+   "ma": "KT1-invoice-020",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "token",
+     "gia_tri": "h:d83a6bf7ea"
+    }
+   ],
+   "ho_tro_giu": 3,
+   "ho_tro_giu_tat_ca": 61,
+   "ho_tro_hoc": 21,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 157,
+   "ket": "DU_DIEU_KIEN",
+   "khoi": "invoice",
+   "khop_giu": 3,
+   "khop_hoc": 21,
+   "khop_them": 0,
+   "ma": "KT1-invoice-021",
+   "nhan": "h:395a1d1383",
+   "nhan_bam": "h:395a1d1383"
+  },
+  {
+   "dieu_kien": [
+    {
+     "dac_trung": "chieu",
+     "gia_tri": "CO"
+    },
+    {
+     "dac_trung": "source_loai",
+     "gia_tri": "h:21c6e840d0"
+    }
+   ],
+   "ho_tro_giu": 0,
+   "ho_tro_giu_tat_ca": 10,
+   "ho_tro_hoc": 16,
+   "ho_tro_them": 0,
+   "ho_tro_them_tat_ca": 85,
+   "ket": "CHUA_KIEM_DUOC",
+   "khoi": "invoice",
+   "khop_giu": 0,
+   "khop_hoc": 16,
+   "khop_them": 0,
+   "ma": "KT1-invoice-022",
+   "nhan": "h:b9a66855d7",
+   "nhan_bam": "h:b9a66855d7"
+  }
+ ]
+}
